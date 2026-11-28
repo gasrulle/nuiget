@@ -186,9 +186,9 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P5.4: the side bar's narrow compact rows keep their severity badge and hide their other label badges.
         expect(scopes('DS-ROW-6')).toEqual({ ...mainHard(), sidebar: 'hard' });
         expect(scopes('DS-ICON-3')).toEqual(mainHard());
-        // UX-P1.4b: the two states whose readiness holds a Verified mark.
+        // UX-P1.4b: the states whose readiness holds a Verified mark; UX-P5.fix-19 the Consolidate pane's Authors.
         expect(scopes('DS-ICON-4')).toEqual({ details: 'hard' });
-        expect(RULES.find(rule => rule.id === 'DS-ICON-4')?.states).toEqual(['main-installed-details', 'main-transitive-details']);
+        expect(RULES.find(rule => rule.id === 'DS-ICON-4')?.states).toEqual(['main-installed-details', 'main-transitive-details', 'main-consolidate-details']);
         expect(scopes('DS-DENSITY-1')).toEqual({ ...mainHard(), sidebar: 'hard' });
         expect(scopes('DS-OVERFLOW-1')).toEqual({ 'main-installed': 'hard', 'main-updates': 'hard', browse: 'hard', details: 'hard', sidebar: 'hard' });
         expect(scopes('DS-OVERFLOW-4')).toEqual({ sidebar: 'hard' });

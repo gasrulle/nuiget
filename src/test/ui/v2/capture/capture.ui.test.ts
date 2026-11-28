@@ -2316,6 +2316,7 @@ return 'selected ' + (document.querySelector('[data-testid="package-row-newtonso
     + ', select ' + (select ? (select.disabled ? 'disabled ' : '') + '"' + (select.selectedOptions[0]?.textContent ?? '') + '"' : 'absent')
     + ', projects ' + document.querySelectorAll('[data-testid="consolidate-projects"] .nuiget-property-term').length
     + ', bars ' + document.querySelectorAll('[data-testid="details-progress"], [data-testid="consolidate-progress"]').length
+    + ', verified marks ' + document.querySelectorAll('[data-testid="package-details-panel"] [data-codicon="verified-filled"]').length
     + ', unsettled "' + unsettled + '"';
 `;
 /** `STATE_MARKERS['main-updates-all']` of `measure.ts`. */

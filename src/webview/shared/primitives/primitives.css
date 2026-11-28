@@ -1001,7 +1001,8 @@
 /* Label–value pairs in two columns: the terms as wide as the widest, one value column (DS-ALIGN-1); a value wraps in its column, and its term stays on its first line. */
 .nuiget-property-list {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    /* A context whose lists share one value column sets `subgrid` (the Consolidate lead, UX-P5.fix-19). */
+    grid-template-columns: var(--nuiget-property-list-columns, max-content minmax(0, 1fr));
     /* One pitch: a one-line row is one line box, rows 6 px apart, 24 px at 13/1.4 (DS-ALIGN-2, UX-P3.12). */
     gap: var(--nuiget-space-3) var(--nuiget-space-5);
     align-items: baseline;

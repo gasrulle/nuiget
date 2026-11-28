@@ -42,7 +42,8 @@ export function ConsolidateTab({ announce, focusSearch }: ListView): React.JSX.E
         if (current !== null && current.toLowerCase() === entry.id.toLowerCase()) {
             return;
         }
-        select({ packageId: entry.id, version: entry.inUse[0] ?? '', origin: 'consolidate', projectPath: null });
+        // The Verified mark of the pane's Authors (UX-P5.fix-19): any referencing project's lite entry that says so; a snapshot of the press.
+        select({ packageId: entry.id, version: entry.inUse[0] ?? '', origin: 'consolidate', projectPath: null, known: { verified: projectsOf(entry).some(path => all.metadata.get(path)?.get(entry.id.toLowerCase())?.verified === true) } });
     };
     const { status, projects, chunks } = all;
     const drift = useMemo(() => versionDrift({ status, projects, chunks }), [status, projects, chunks]);

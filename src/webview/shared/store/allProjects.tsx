@@ -517,10 +517,10 @@ export function versionDrift(state: Pick<AllProjectsState, 'status' | 'projects'
                 item.inUse.push(version);
             }
             const reason = whyNotUpdatable(entry, result)
-                ?? (isCentral(entry) ? `${entry.id} is set in the central package file of ${project.name}` : undefined)
-                ?? (entry.isImplicit ? `${entry.id} is added by the .NET SDK` : undefined)
-                ?? (pattern ? `${entry.id} uses a floating version or range in ${project.name}` : undefined)
-                ?? (entry.targetFrameworks !== undefined ? `${entry.id} is referenced for some target frameworks only in ${project.name}` : undefined);
+                ?? (isCentral(entry) ? 'The version is set in the central package file' : undefined)
+                ?? (entry.isImplicit ? 'The reference is added by the .NET SDK' : undefined)
+                ?? (pattern ? 'The reference uses a floating version or range' : undefined)
+                ?? (entry.targetFrameworks !== undefined ? 'The reference applies to some target frameworks only' : undefined);
             if (reason !== undefined) {
                 item.held.push({ projectPath: project.path, projectName: project.name, version, reason });
                 continue;
