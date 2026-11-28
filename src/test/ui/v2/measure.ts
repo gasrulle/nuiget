@@ -92,6 +92,12 @@ export const COMPACT_VERSION_STATUS: RuleStatus = 'hard';
  */
 export const COMPACT_BADGES_STATUS: RuleStatus = 'hard';
 
+/**
+ * DS-ROW-5's name-to-badge clause in the side bar (a compact row that draws no version puts one line gap between its name's box
+ * and its badge slot; UX-P5.fix-22, design-advisor opening ruling of 2026-11-29). Pending until that item's closing commit.
+ */
+export const NAME_TO_BADGE_STATUS: RuleStatus = { pending: 'P5.fix-22' };
+
 /** The collapse breakpoint of §8 (`@container (max-width: 250px)` in primitives.css). */
 const COLLAPSE_PANE = 250;
 /** §8's staged collapse: a secondary button gives way to its glyph at a pane of at most 300 px (UX-P5.8, design-advisor follow-up 2). */
@@ -320,6 +326,29 @@ export function compactVersionClause(rows: readonly RowFacts[], listAll: boolean
     return {
         text: `versions cut ${cut.length}, slivers ${slivers.length}${unread.length > 0 ? `, not measurable ${unread.length}` : ''}${listed.length > 0 ? ` (${listed.map(pair).join('; ')})` : ''}`,
         pass: slivers.length === 0 && unread.length === 0,
+    };
+}
+
+/** DS-ROW-5's name-to-badge target: one line gap, `--nuiget-space-3` (UX-P5.fix-22). */
+const NAME_TO_BADGE_GAP = 6;
+
+/**
+ * DS-ROW-5's name-to-badge clause (UX-P5.fix-22): over every compact row that draws no version, shows its badge slot and has a cut
+ * name, the badge slot's start less the name's box end is one line gap within `tolerance`. `wide` and `tight` count the rows
+ * outside it; a counted row without a reading is not measurable and never passes. `listAll` prints every counted row as
+ * `<name> <gap>/<facts width>` (the pending reading), otherwise the first three wide or tight.
+ */
+export function nameToBadgeClause(rows: readonly RowFacts[], listAll: boolean, tolerance: number): { text: string; pass: boolean } {
+    const counted = rows.filter(row => row.compact && row.nameCut && row.nameToBadge !== undefined);
+    const unread = counted.filter(row => !Number.isFinite(row.nameToBadge?.gap));
+    const read = counted.filter(row => Number.isFinite(row.nameToBadge?.gap));
+    const wide = read.filter(row => (row.nameToBadge?.gap ?? 0) > NAME_TO_BADGE_GAP + tolerance);
+    const tight = read.filter(row => (row.nameToBadge?.gap ?? 0) < NAME_TO_BADGE_GAP - tolerance);
+    const listed = listAll ? counted : [...wide, ...tight].slice(0, 3);
+    const pair = (row: RowFacts) => `${row.name.slice(0, 24)} ${row.nameToBadge?.gap ?? '?'}/${row.nameToBadge?.facts ?? '?'}`;
+    return {
+        text: `name-to-badge ${counted.length} rows, wide ${wide.length}${tight.length > 0 ? `, tight ${tight.length}` : ''}${unread.length > 0 ? `, not measurable ${unread.length}` : ''}${listed.length > 0 ? ` (${listed.map(pair).join('; ')})` : ''}`,
+        pass: wide.length === 0 && tight.length === 0 && unread.length === 0,
     };
 }
 
@@ -1110,6 +1139,11 @@ export interface RowFacts {
     compactBadges?: Array<{ severity: boolean; shown: boolean; out: number; described?: boolean }>;
     /** UX-P5.4: a compact row's list width (its `.nuiget-listbox-root`, the container DS-ROW-6's 250 query reads). */
     listWidth?: number;
+    /**
+     * UX-P5.fix-22: a compact row that draws no version (none, not displayed, or zero-wide) and shows its badge slot: the slot's start
+     * less the name's box end (`gap`), and its facts line's width (0 when absent or not displayed). Undefined otherwise.
+     */
+    nameToBadge?: { gap: number; facts: number };
     /** UX-P5.fix-17: a cut compact version's box width; undefined otherwise. */
     versionWidth?: number;
     /** UX-P5.fix-17: the width of a cut compact version's first character plus the ellipsis in its computed font; undefined otherwise or without a canvas. */
@@ -2032,6 +2066,16 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
                     return { severity: /nuiget-badge--severity-/.test(badge.className), shown: shownBadge, described, out: shownBadge ? round(Math.max(0, box.left - r.left, r.right - box.right, box.top - r.top, r.bottom - box.bottom)) : 0 };
                 }),
                 listWidth: root ? round(rectOf(root).width) : undefined,
+                // UX-P5.fix-22: a row that draws no version, with its badge slot shown: the slot's start less the name's box end.
+                nameToBadge: (() => {
+                    const slot = option.querySelector('.nuiget-row-badges');
+                    const drawsVersion = Boolean(version) && getComputedStyle(version).display !== 'none' && rectOf(version).width > 0;
+                    if (drawsVersion || !slot || !name || getComputedStyle(slot).display === 'none' || rectOf(slot).width <= 0) {
+                        return undefined;
+                    }
+                    const facts = option.querySelector('.nuiget-row-facts');
+                    return { gap: round(rectOf(slot).left - rectOf(name).right), facts: facts && getComputedStyle(facts).display !== 'none' ? round(rectOf(facts).width) : 0 };
+                })(),
             };
         })() : {}),
         // UX-P5.fix-17: read only where DS-ROW-5's compact-version clause judges, a compact version cut by its box.
@@ -3532,11 +3576,15 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             // UX-P5.4: the side bar's compact badges keep their width inside the option.
             const compactBadges = scope === 'sidebar' ? compactBadgesClause(rows, tolerance) : undefined;
             const compactBadgesText = compactBadges === undefined ? '' : `; ${compactBadges.text}${COMPACT_BADGES_STATUS === 'hard' ? '' : ` (pending ${COMPACT_BADGES_STATUS.pending})`}`;
+            // UX-P5.fix-22: a side bar compact row that draws no version keeps one line gap before its badge slot.
+            const nameToBadge = scope === 'sidebar' ? nameToBadgeClause(rows, NAME_TO_BADGE_STATUS !== 'hard', TOLERANCES.gapMembership) : undefined;
+            const nameToBadgeText = nameToBadge === undefined ? '' : `; ${nameToBadge.text}${NAME_TO_BADGE_STATUS === 'hard' ? '' : ` (pending ${NAME_TO_BADGE_STATUS.pending})`}`;
             return {
-                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}`,
+                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}`,
                 pass: early.length === 0 && plain === 0 && clipped === 0 && versionCut === 0 && (line === undefined || ROW_LINE_STATUS !== 'hard' || line.pass)
                     && (versions === undefined || COMPACT_VERSION_STATUS !== 'hard' || versions.pass)
-                    && (compactBadges === undefined || COMPACT_BADGES_STATUS !== 'hard' || compactBadges.pass),
+                    && (compactBadges === undefined || COMPACT_BADGES_STATUS !== 'hard' || compactBadges.pass)
+                    && (nameToBadge === undefined || NAME_TO_BADGE_STATUS !== 'hard' || nameToBadge.pass),
             };
         }
         default:

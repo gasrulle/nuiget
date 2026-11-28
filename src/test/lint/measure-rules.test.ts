@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -689,7 +689,9 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const versionsSuffix = COMPACT_VERSION_STATUS === 'hard' ? '; versions cut 1, slivers 0' : '; versions cut 1, slivers 0 (Serilog.Sinks.Console 30/15) (pending ' + COMPACT_VERSION_STATUS.pending + ')';
         // UX-P5.4: then the compact-badge clause (no badge in this fixture).
         const badgesSuffix = '; badges 0, clipped 0' + (COMPACT_BADGES_STATUS === 'hard' ? '' : ' (pending ' + COMPACT_BADGES_STATUS.pending + ')');
-        expect(lineOf('sidebar-sections', truncation, 'DS-ROW-5@sidebar-sections')).toMatchObject({ pass: false, status: 'hard', value: '3 rows, 3 names cut; cut before the version: Newtonsoft.Json' + versionsSuffix + badgesSuffix });
+        // UX-P5.fix-22: then the name-to-badge clause (no row of this fixture draws no version beside a badge slot).
+        const nameToBadgeSuffix = '; name-to-badge 0 rows, wide 0' + (NAME_TO_BADGE_STATUS === 'hard' ? '' : ' (pending ' + NAME_TO_BADGE_STATUS.pending + ')');
+        expect(lineOf('sidebar-sections', truncation, 'DS-ROW-5@sidebar-sections')).toMatchObject({ pass: false, status: 'hard', value: '3 rows, 3 names cut; cut before the version: Newtonsoft.Json' + versionsSuffix + badgesSuffix + nameToBadgeSuffix });
     });
 
     it('reads a collapsed glyph button in a list toolbar: the glyph alone below 250, the label above (DS-OVERFLOW-3, UX-P3.fix-12)', () => {
@@ -820,7 +822,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // In the rule: side bar only, the sliver failing once hard; the main line does not change by a character.
         const suffix = COMPACT_VERSION_STATUS === 'hard' ? '' : ' (pending ' + COMPACT_VERSION_STATUS.pending + ')';
         expect(lineOf('sidebar-installed-busy', layout({ rows: [sliver] }), 'DS-ROW-5@sidebar-installed-busy')).toMatchObject({
-            value: '1 rows, 0 names cut; versions cut 1, slivers 1 (Microsoft.Extensions.AI. 8/15)' + suffix + '; badges 0, clipped 0' + (COMPACT_BADGES_STATUS === 'hard' ? '' : ' (pending ' + COMPACT_BADGES_STATUS.pending + ')'), pass: COMPACT_VERSION_STATUS !== 'hard',
+            value: '1 rows, 0 names cut; versions cut 1, slivers 1 (Microsoft.Extensions.AI. 8/15)' + suffix + '; badges 0, clipped 0' + (COMPACT_BADGES_STATUS === 'hard' ? '' : ' (pending ' + COMPACT_BADGES_STATUS.pending + ')') + '; name-to-badge 0 rows, wide 0' + (NAME_TO_BADGE_STATUS === 'hard' ? '' : ' (pending ' + NAME_TO_BADGE_STATUS.pending + ')'), pass: COMPACT_VERSION_STATUS !== 'hard',
         });
         expect(lineOf('sidebar-installed-busy', layout({ rows: [room] }), 'DS-ROW-5@sidebar-installed-busy')).toMatchObject({ pass: true });
         const comfortable = { ...compact('Serilog'), compact: false, list: 'installed-list' } as RowFacts;
@@ -852,7 +854,27 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // In the rules: the side bar's DS-ROW-6 line is the clause; DS-ROW-5's side bar line ends with the badges.
         expect(lineOf('sidebar-installed-deprecated', layout({ rows: [compact('Newtonsoft.Json', { listWidth: 250, compactBadges: [high] })] }), 'DS-ROW-6@sidebar-installed-deprecated')).toMatchObject({ value: 'list 250: label hidden 0, described 0, severity shown 1' });
         expect(lineOf('sidebar-installed-deprecated', layout({ rows: [compact('Newtonsoft.Json', { compactBadges: [high, deprecated] })] }), 'DS-ROW-5@sidebar-installed-deprecated')).toMatchObject({
-            value: '1 rows, 0 names cut; versions cut 0, slivers 0; badges 2, clipped 0' + (COMPACT_BADGES_STATUS === 'hard' ? '' : ' (pending ' + COMPACT_BADGES_STATUS.pending + ')'), pass: true,
+            value: '1 rows, 0 names cut; versions cut 0, slivers 0; badges 2, clipped 0' + (COMPACT_BADGES_STATUS === 'hard' ? '' : ' (pending ' + COMPACT_BADGES_STATUS.pending + ')') + '; name-to-badge 0 rows, wide 0' + (NAME_TO_BADGE_STATUS === 'hard' ? '' : ' (pending ' + NAME_TO_BADGE_STATUS.pending + ')'), pass: true,
+        });
+    });
+
+    it('DS-ROW-5 name-to-badge clause: a compact row that draws no version keeps one line gap before its badge slot (UX-P5.fix-22)', () => {
+        const compact = (name: string, overrides: Record<string, unknown> = {}) => ({ list: 'sidebar-installed-list', compact: true, name, nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, ...overrides }) as RowFacts;
+        const zero = (name: string, gap: number | undefined, overrides: Partial<RowFacts> = {}) => compact(name, { versionShown: false, nameCut: true, nameToBadge: gap === undefined ? undefined : { gap, facts: 0 }, ...overrides });
+        // Today's two body gaps fail as wide; one gap passes, at the edge of the tolerance too.
+        expect(nameToBadgeClause([zero('Newtonsoft.Json', 12)], false, 0.5)).toEqual({ text: 'name-to-badge 1 rows, wide 1 (Newtonsoft.Json 12/0)', pass: false });
+        expect(nameToBadgeClause([zero('Newtonsoft.Json', 6), zero('Microsoft.AspNetCore.Mvc', 6.5)], false, 0.5)).toEqual({ text: 'name-to-badge 2 rows, wide 0', pass: true });
+        expect(nameToBadgeClause([zero('Newtonsoft.Json', 6.6)], false, 0.5).pass).toBe(false);
+        expect(nameToBadgeClause([zero('Newtonsoft.Json', 5.4)], false, 0.5)).toEqual({ text: 'name-to-badge 1 rows, wide 0, tight 1 (Newtonsoft.Json 5.4/0)', pass: false });
+        // While pending every counted row is listed with its gap and facts width.
+        expect(nameToBadgeClause([zero('Newtonsoft.Json', 6)], true, 0.5).text).toBe('name-to-badge 1 rows, wide 0 (Newtonsoft.Json 6/0)');
+        // Not counted: a row without the collector's reading (a drawn version or no badge slot), a name not cut, a comfortable row.
+        expect(nameToBadgeClause([zero('Polly', undefined), zero('Moq', 12, { nameCut: false }), { ...zero('Serilog', 12), compact: false }], true, 0.5)).toEqual({ text: 'name-to-badge 0 rows, wide 0', pass: true });
+        // A counted row whose gap could not be read is not measurable, never a pass.
+        expect(nameToBadgeClause([zero('Dapper', Number.NaN)], false, 0.5)).toEqual({ text: 'name-to-badge 1 rows, wide 0, not measurable 1', pass: false });
+        // In the rule: side bar only, failing once hard; the main line does not change by a character.
+        expect(lineOf('sidebar-narrow-200px', layout({ rows: [zero('Newtonsoft.Json', 12)] }), 'DS-ROW-5@sidebar-narrow-200px')).toMatchObject({
+            value: expect.stringContaining('; name-to-badge 1 rows, wide 1 (Newtonsoft.Json 12/0)' + (NAME_TO_BADGE_STATUS === 'hard' ? '' : ' (pending ' + NAME_TO_BADGE_STATUS.pending + ')')), pass: NAME_TO_BADGE_STATUS !== 'hard',
         });
     });
 
