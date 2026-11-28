@@ -836,7 +836,7 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P3.fix-15: `split`, the main split below and above the sum of both pane minimums (SPLIT_STATUS).
     rule('DS-OVERFLOW-5', { helper: 6, scopes: { details: 'hard', split: 'hard' }, tolerance: TOLERANCES.containment }),
     // UX-P5.fix-19 (design-advisor opening ruling DO 1, architecture-advisor follow-up 1): the lists of one details section share a value column.
-    rule('DS-ALIGN-1', { helper: 2, scopes: { details: 'hard', section: { pending: 'UX-P5.fix-19' } }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { section: LEAD_STATES } }),
+    rule('DS-ALIGN-1', { helper: 2, scopes: { details: 'hard', section: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { section: LEAD_STATES } }),
     // UX-P3.12: the facts rows' pitch (ALIGN_2_STATUS).
     rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES }),
     // UX-P0.18 (negative control (b), design-advisor ruling of 2026-10-24): hard where run 40111706433 and the UX-P0.15 rerun

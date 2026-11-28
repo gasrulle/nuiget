@@ -61,6 +61,7 @@
     "      definition \"\"",
     "      term \"Authors\"",
     "      definition \"\"",
+    "        img \"Verified: the package id prefix is reserved by its owner\"",
     "      term \"License\"",
     "      definition \"\"",
     "        link \"MIT\"",
