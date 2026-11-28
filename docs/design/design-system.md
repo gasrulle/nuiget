@@ -212,7 +212,7 @@ One rule per line. Status is `measurable` (a script decides) or `judge-only`. To
 
 | Id | Rule | Measurement | Tolerance | Status | Catches | Workbench reference (M / C, probe field) |
 |---|---|---|---|---|---|---|
-| DS-ALIGN-1 | Label–value pairs share one value column: a two-column grid with a max-content label column. | max − min of the value lefts in one facts block = 0. | 0 | measurable | V59 | M = C: Extensions editor More Info is a two-column table (`extensionEditor.ts:1148-1212`, TS-read) |
+| DS-ALIGN-1 | Label–value pairs share one value column: a two-column grid with a max-content label column; the lists of one details section share it. | max − min of the value lefts in one facts block = 0. Clause `section` (UX-P5.fix-19): max − min of the value lefts over every list of a details section with two or more lists = 0, each value right of its term. | 0 | measurable | V59 | M = C: Extensions editor More Info is a two-column table (`extensionEditor.ts:1148-1212`, TS-read) |
 | DS-ALIGN-2 | Facts rows keep one pitch: a one-line row is one line box high, rows are 6 px apart (24 px at 13/1.4), and a 12 px mark in a value is centred on its line. | Per `.nuiget-property-list`: the heights of its one-line rows spread at most 0.5; the gap between consecutive rows is 6; the pitch is at least 24; each mark's centre is within 1 of its line's centre. | 0.5 | measurable | P3.12 judge findings | Unbound: WCAG 2.5.8 through axe `target-size` (two 24 px link circles 22 px apart overlap); no workbench number (UX-P3.12 opening ruling of 2026-11-16) |
 
 Rule count per area: GRID 3, INSET 4, HEIGHT 11, ROW 6, TYPE 9, ICON 5, COLOR 7, RADIUS 2, DENSITY 2, OVERFLOW 5,
