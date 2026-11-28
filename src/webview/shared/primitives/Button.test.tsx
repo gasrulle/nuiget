@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, type ButtonProps } from './Button';
+import { expectFocusKept } from './testSupport';
 
 describe('Button', () => {
     it('renders a primary button with the nuiget-button class and a secondary one with its modifier', () => {
@@ -67,5 +68,53 @@ describe('Button', () => {
     it('a button without an icon renders its children alone', () => {
         render(<Button data-testid="b">Plain</Button>);
         expect(screen.getByTestId('b').children).toHaveLength(0);
+    });
+    describe('a button disabled while it holds the focus keeps it (UX-P5.fix-20, A6)', () => {
+        /** Disables itself on its first press, as a details primary does while its operation runs. */
+        function SelfDisabling({ onClick }: { onClick: () => void }): React.JSX.Element {
+            const [busy, setBusy] = useState(false);
+            return <><Button data-testid="go" disabled={busy} onClick={() => { onClick(); setBusy(true); }}>Install</Button><Button data-testid="other">Other</Button></>;
+        }
+
+        it('pressed and then disabled, it keeps the focus as aria-disabled and ignores a second press', async () => {
+            const onClick = vi.fn();
+            render(<SelfDisabling onClick={onClick} />);
+            const button = screen.getByTestId('go');
+            await userEvent.click(button);
+            expectFocusKept(button, 'Button pressed');
+            await userEvent.click(button);
+            await userEvent.keyboard('{Enter}');
+            expect(onClick).toHaveBeenCalledTimes(1);
+        });
+
+        it('once the focus moves on, it is natively disabled', async () => {
+            render(<SelfDisabling onClick={() => undefined} />);
+            const button = screen.getByTestId('go');
+            await userEvent.click(button);
+            act(() => screen.getByTestId('other').focus());
+            expect(button).toBeDisabled();
+            expect(button).not.toHaveAttribute('aria-disabled');
+        });
+
+        it('disabled while another element holds the focus, it is natively disabled at once', () => {
+            const { rerender } = render(<Button data-testid="go">Install</Button>);
+            rerender(<Button data-testid="go" disabled>Install</Button>);
+            expect(screen.getByTestId('go')).toBeDisabled();
+            expect(screen.getByTestId('go')).not.toHaveAttribute('aria-disabled');
+        });
+
+        it('a blur without a focus move, such as the window losing the focus, keeps the hold', async () => {
+            const onClick = vi.fn();
+            render(<SelfDisabling onClick={onClick} />);
+            const button = screen.getByTestId('go');
+            await userEvent.click(button);
+            fireEvent.blur(button);
+            expectFocusKept(button, 'Button after a window blur');
+        });
+
+        it('the stylesheet gives the held form the disabled look in the same rule', () => {
+            const stylesheet = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8');
+            expect(stylesheet).toMatch(/\n\.nuiget-button:disabled,\r?\n\.nuiget-button\[aria-disabled="true"\] \{/);
+        });
     });
 });

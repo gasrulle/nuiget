@@ -4,7 +4,7 @@ import { axe } from 'jest-axe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_PROJECTS, resourceKeys, type BulkOutcome, type InstalledPackage, type InstalledResult, type OperationOutcome, type SessionSnapshot, type TransitiveResult } from '../../../../protocol';
 import { createFakeHost, type FakeHost } from '../../../shared/bus/testSupport';
-import { axeRuleOutcome, expectFocusAfterClose, expectFocusOnListTabStop, installFakeLayout } from '../../../shared/primitives/testSupport';
+import { axeRuleOutcome, expectFocusAfterClose, expectFocusKept, expectFocusOnListTabStop, installFakeLayout } from '../../../shared/primitives/testSupport';
 import { StoreProvider } from '../../../shared/store/StoreProvider';
 import { TYPEAHEAD_RESET_MS } from '../../../shared/primitives';
 import { MainShell } from '../../MainShell';
@@ -1210,14 +1210,46 @@ describe('main panel: Install on a transitive package (UX-P5.6, G6)', () => {
         const user = userEvent.setup();
         const { host, button } = await transitiveSelected({ isCpm: true });
         await user.click(button());
-        // While the preview is asked every install control waits, this one too.
-        expect(button()).toBeDisabled();
+        // While the preview is asked every install control waits, this one too; the pressed one keeps the focus (UX-P5.fix-20).
+        expectFocusKept(button(), 'transitive Install asking the preview');
+        await user.click(button());
         expect(host.requests('cpm/preview').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Microsoft.Extensions.Logging', version: '9.0.0' }]);
         expect(host.requests('ops/install')).toHaveLength(0);
         const preview = { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Microsoft.Extensions.Logging', fromVersion: '8.0.0', toVersion: '9.0.0', affectedProjects: [A] };
         await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview }));
         expect(screen.getByTestId('cpm-preview-dialog')).toBeInTheDocument();
         expect(host.requests('ops/install')).toHaveLength(0);
+    });
+
+    it('a pressed Install keeps the focus while ops/install is unanswered, and a second press asks nothing (UX-P5.fix-20, A6)', async () => {
+        const user = userEvent.setup();
+        const { host, button } = await transitiveSelected();
+        await user.click(button());
+        expectFocusKept(button(), 'transitive Install while ops/install runs');
+        await user.click(button());
+        expect(host.requests('ops/install')).toHaveLength(1);
+    });
+
+    it('after the install settles the pressed Install keeps the focus, described as a direct reference now (UX-P5.fix-20, A6)', async () => {
+        const user = userEvent.setup();
+        const { host, button } = await transitiveSelected();
+        await user.click(button());
+        const done: OperationOutcome = { opId: 'op-1', kind: 'install', status: 'completed', projectPath: A, packageId: 'Microsoft.Extensions.Logging', version: '9.0.0', edit: { ok: true } };
+        await hostSays(() => host.respond(host.requests('ops/install')[0], done));
+        await hostSays(() => host.event('ops/completed', done));
+        await hostSays(() => host.invalidate([[resourceKeys.installed(A), 2]]));
+        await hostSays(() => host.respond(host.requests('installed/get').at(-1)!, { ...installed(A, THREE), packages: [...THREE, pkg('Microsoft.Extensions.Logging', { version: '9.0.0' })] }, 2));
+        expect(button()).toHaveAccessibleDescription('Already a direct reference of this project.');
+        expectFocusKept(button(), 'transitive Install after it settled');
+        await user.click(button());
+        expect(host.requests('ops/install')).toHaveLength(1);
+    });
+
+    it('while the central preview is asked the pressed Install says why (DS-STATE-7, UX-P5.fix-20)', async () => {
+        const user = userEvent.setup();
+        const { button } = await transitiveSelected({ isCpm: true });
+        await user.click(button());
+        expect(button()).toHaveAttribute('title', 'The central version is being checked.');
     });
 
     it('a package already a direct reference says so at the disabled button', async () => {

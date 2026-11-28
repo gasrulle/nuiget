@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ALL_PROJECTS, type InstalledPackage, type SessionSnapshot } from '../../../../protocol';
 import { createFakeHost, type FakeHost } from '../../../shared/bus/testSupport';
-import { expectFocusAfterClose, installFakeLayout } from '../../../shared/primitives/testSupport';
+import { expectFocusAfterClose, expectFocusKept, installFakeLayout } from '../../../shared/primitives/testSupport';
 import { StoreProvider } from '../../../shared/store/StoreProvider';
 import { MainShell } from '../../MainShell';
 import { InstalledTab } from '../installed/InstalledTab';
@@ -152,6 +152,25 @@ describe('main panel: Install in All Projects', () => {
         await user.click(within(dialog).getByRole('button', { name: 'Install in 2 Projects' }));
         expectFocusAfterClose('multi-install-after-retry');
         expect(host.requests('ops/bulkInstall').map(request => request.payload.projectPaths)).toEqual([[A, C]]);
+    });
+
+    it('a focused Install that the preview of a late chunk disables keeps the focus, and a press then installs nothing (UX-P5.fix-20, A6)', async () => {
+        const user = userEvent.setup();
+        const host = await openPicker('withheld');
+        const dialog = screen.getByTestId('multi-install-dialog');
+        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview }));
+        await user.click(within(dialog).getByRole('checkbox', { name: 'App' }));
+        const install = within(dialog).getByRole('button', { name: 'Install in 1 Project' });
+        await waitFor(() => expect(install).toBeEnabled());
+        install.focus();
+        const stream = host.requests('allProjects/installed')[0];
+        await hostSays(() => host.chunk(stream, { kind: 'project', chunk: { projectPath: C, projectName: 'Web', result: { projectPath: C, fidelity: 'authoritative', isCpm: true, packages: [] } } }));
+        await hostSays(() => host.respond(stream, { projectPaths: [A, B, C], errored: [] }));
+        await waitFor(() => expect(host.requests('cpm/preview').filter(request => request.payload.projectPath === B)).toHaveLength(2));
+        expectFocusKept(install, 'multi-install Install while the previews are asked again');
+        await user.click(install);
+        expect(host.requests('ops/bulkInstall')).toHaveLength(0);
+        expect(screen.getByTestId('multi-install-dialog')).toBeInTheDocument();
     });
 
     it('a project whose installed list could not be read cannot be picked', async () => {

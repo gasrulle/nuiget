@@ -223,7 +223,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
                     {consolidation !== undefined ? <ConsolidateAction consolidation={consolidation} chosen={chosen} why={consolidateReason} noteId={noteId} announce={announce} /> : <Button
                         data-testid="install-update-button"
                         disabled={busy || asking || primaryWhy !== undefined}
-                        title={busyWhy ?? (noteShown ? undefined : primaryWhy)}
+                        title={asking ? 'The central version is being checked.' : busyWhy ?? (noteShown ? undefined : primaryWhy)}
                         aria-describedby={noteShown ? noteId : undefined}
                         onClick={changeVersion}
                     >

@@ -1893,7 +1893,7 @@ const heights = {
     }),
     tabStrip: visibleHeight('[data-testid="tab-bar"]'),
     detailsTabs: visibleHeight('[data-testid="package-details-panel"] [role="tablist"]'),
-    buttons: shown('.nuiget-button').map(el => { const style = getComputedStyle(el); return { height: heightOf(el), disabled: el.matches(':disabled'), opacity: style.opacity, hovered: el.matches(':hover'), secondary: el.classList.contains('nuiget-button--secondary'), background: style.backgroundColor, fontSize: style.fontSize, lineHeight: style.lineHeight, padding: paddingOf(style), radius: style.borderTopLeftRadius }; }),
+    buttons: shown('.nuiget-button').map(el => { const style = getComputedStyle(el); return { height: heightOf(el), disabled: el.matches(':disabled, [aria-disabled="true"]'), opacity: style.opacity, hovered: el.matches(':hover'), secondary: el.classList.contains('nuiget-button--secondary'), background: style.backgroundColor, fontSize: style.fontSize, lineHeight: style.lineHeight, padding: paddingOf(style), radius: style.borderTopLeftRadius }; }),
     inputs: inputKinds.flatMap(([kind, selector]) => shown(selector).map(el => ({ kind, id: el.dataset.testid ?? label(el), height: heightOf(el), radius: getComputedStyle(el).borderTopLeftRadius, inLayer: Boolean(el.closest('.nuiget-dialog')) }))),
     layerInputRadius: getComputedStyle(document.documentElement).getPropertyValue('--nuiget-radius-layer-input').trim(),
     iconButtons: shown('.nuiget-icon-button').map(el => {
@@ -2574,7 +2574,7 @@ const stateCells = {
                     const label = wrap || (box.id ? document.querySelector('label[for="' + CSS.escape(box.id) + '"]') : null);
                     const described = (box.getAttribute('aria-describedby') || '').split(' ').filter(Boolean).map(id => document.getElementById(id)).filter(el => el !== null).map(el => el.textContent.trim());
                     const style = label ? getComputedStyle(label) : null;
-                    return { label: label ? label.textContent.trim() : '', described, disabled: box.disabled, colour: style ? style.color : '', opacity: style ? style.opacity : '' };
+                    return { label: label ? label.textContent.trim() : '', described, disabled: box.disabled || box.getAttribute('aria-disabled') === 'true', colour: style ? style.color : '', opacity: style ? style.opacity : '' };
                 }),
                 formMessages: (() => {
                     const panel = document.querySelector('[data-testid="add-source-panel"]');
@@ -2732,7 +2732,8 @@ const focusKind = el => {
     if (role === 'checkbox' || (el.tagName === 'INPUT' && el.type === 'checkbox')) return 'checkbox';
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return 'input';
     if (el.tagName === 'SELECT') return 'select';
-    if (el.tagName === 'BUTTON' && el.closest('.nuiget-section-header')) return 'header';
+    // UX-P5.fix-20 (design-advisor DO 11): the header's own toggle, not an action icon button inside the header.
+    if (el.tagName === 'BUTTON' && el.classList.contains('nuiget-section-toggle')) return 'header';
     if (el.tagName === 'BUTTON' && el.classList.contains('nuiget-icon-button')) return 'icon-button';
     if (el.tagName === 'BUTTON') return 'button';
     // UX-P4.4 (design-advisor ruling of 2026-11-17, DO 13): a link and a list's empty slot ring at the inside offset.

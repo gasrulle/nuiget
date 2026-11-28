@@ -17,7 +17,7 @@ async function readNotificationCentre(clear: boolean): Promise<{ info: string[];
     return read;
 }
 import { enterMainWebview, openMainPanel } from './mainWebview';
-import { findByTestId, leaveWebview, poll, screenshot, waitForTestIdGone, waitForText } from './sidebarWebview';
+import { driverOf, findByTestId, leaveWebview, poll, screenshot, waitForTestIdGone, waitForText } from './sidebarWebview';
 
 /**
  * Browse in the 2.0 main panel in VS Code (plan item P5.6), on the VSIX that `npm run test:ui` packages: a search submitted
@@ -163,8 +163,19 @@ describe('2.0 main panel: browse', () => {
         await poll(async () => (/Install/.test(await install.getText()) && (await install.isEnabled()) ? true : undefined), 'the Install button', 60_000);
         await install.click();
         // The operation is busy from the click on; the first check runs long before `dotnet package add` and the restore
-        // after it could end and enable the button again.
-        await poll(async () => (!(await install.isEnabled()) || /Installing/.test(await install.getText()) ? true : undefined), 'the Install click to start an operation (N85)', 10_000);
+        // after it could end and enable the button again. The pressed button keeps the focus as aria-disabled (UX-P5.fix-20).
+        await poll(async () => (!(await install.isEnabled()) || (await install.getAttribute('aria-disabled')) === 'true' || /Installing/.test(await install.getText()) ? true : undefined), 'the Install click to start an operation (N85)', 10_000);
+        // UX-P5.fix-20 (design-advisor opening ruling DO 10): the pressed Install keeps the focus while its operation runs.
+        const focusOf = (): Promise<string> => driverOf().executeScript<string>("const el = document.activeElement; if (!el || el === document.body || el === document.documentElement) return 'body'; const id = el.getAttribute('data-testid'); return id ? (el.getAttribute('role') || el.tagName.toLowerCase()) + ' {' + id + '}' : 'role ' + (el.getAttribute('role') || el.tagName.toLowerCase());");
+        let focusAfterInstall = '';
+        try {
+            await poll(async () => {
+                focusAfterInstall = await focusOf();
+                return focusAfterInstall.endsWith('{install-update-button}') ? true : undefined;
+            }, 'the focus on the pressed Install (UX-P5.fix-20)', 10_000);
+        } finally {
+            console.warn(`[probe] focus after Install main-search: ${focusAfterInstall}`);
+        }
 
         // `dotnet package add` writes the reference; the outcome is announced after the restore that follows it.
         await poll(async () => (fs.readFileSync(csprojPath, 'utf-8').includes('Include="NUnit"') ? true : undefined), 'NUnit in TestProject.csproj', 240_000);

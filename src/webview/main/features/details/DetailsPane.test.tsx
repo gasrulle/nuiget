@@ -4,7 +4,7 @@ import { axe } from 'jest-axe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_PROJECTS, resourceKeys, type InstalledPackage, type NuGetSource, type PackageMetadata, type SessionSnapshot } from '../../../../protocol';
 import { createFakeHost, type FakeHost } from '../../../shared/bus/testSupport';
-import { axeRuleOutcome, expectFocusAfterClose, expectFocusOnListTabStop, installFakeLayout } from '../../../shared/primitives/testSupport';
+import { axeRuleOutcome, expectFocusAfterClose, expectFocusKept, expectFocusOnListTabStop, installFakeLayout } from '../../../shared/primitives/testSupport';
 import { StoreProvider } from '../../../shared/store/StoreProvider';
 import { MainShell } from '../../MainShell';
 import { InstalledTab } from '../installed/InstalledTab';
@@ -121,7 +121,10 @@ describe('main panel: details', () => {
         expect(primary()).toHaveTextContent('Update');
         await user.click(primary());
         expect(host.requests('ops/update').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '3.1.0', sourceUrl: undefined }]);
-        expect(primary()).toBeDisabled();
+        // UX-P5.fix-20: the pressed button keeps the focus while it waits, and a second press asks nothing.
+        expectFocusKept(primary(), 'details Update pressed');
+        await user.click(primary());
+        expect(host.requests('ops/update')).toHaveLength(1);
 
         await user.click(screen.getByTestId('uninstall-button'));
         // Busy until the operation ends: nothing more is asked.
@@ -139,7 +142,11 @@ describe('main panel: details', () => {
         await user.click(option('browse-list', 'Polly'));
         await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Polly', versions: ['8.4.2'] }));
         await user.click(primary());
-        expect(primary()).toBeDisabled();
+        // UX-P5.fix-20: the pressed button keeps the focus while the preview is asked, says why, and a second press asks nothing.
+        expectFocusKept(primary(), 'details Install asking the preview');
+        expect(primary()).toHaveAttribute('title', 'The central version is being checked.');
+        await user.click(primary());
+        expect(host.requests('cpm/preview')).toHaveLength(1);
         await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Polly', fromVersion: '8.0.0', toVersion: '8.4.2', affectedProjects: [A, B] } }));
         const dialog = screen.getByTestId('cpm-preview-dialog');
         expect(dialog).toHaveAccessibleDescription(/Installing it sets the central version in Directory.Packages.props for every project that uses it: 8.0.0 → 8.4.2/);
@@ -216,6 +223,28 @@ describe('main panel: details', () => {
         expect(host.requests('ops/install').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2', sourceUrl: FEED }]);
     });
 
+    it('a pressed Install keeps the focus while it runs and after its list settles, then says the version is installed (UX-P5.fix-20, A6)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
+        await hostSays(() => host.respond(host.requests('search/query')[0], { query: 'polly', results: [{ id: 'Polly', version: '8.4.2', description: '', authors: '', versions: ['8.4.2'], sourceUrl: FEED }] }));
+        await user.click(option('browse-list', 'Polly'));
+        await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
+        await user.click(primary());
+        expectFocusKept(primary(), 'details Install while ops/install runs');
+        expect(primary()).toHaveAttribute('title', 'An operation on this package is running.');
+        await user.click(primary());
+        expect(host.requests('ops/install')).toHaveLength(1);
+        await hostSays(() => host.respond(host.requests('ops/install')[0], { opId: 'op-1', kind: 'install', status: 'completed', projectPath: A, packageId: 'Polly', version: '8.4.2', edit: { ok: true } }));
+        await hostSays(() => host.event('ops/completed', { opId: 'op-1', kind: 'install', status: 'completed', projectPath: A, packageId: 'Polly', version: '8.4.2', edit: { ok: true } }));
+        await hostSays(() => host.invalidate([[resourceKeys.installed(A), 2]]));
+        await hostSays(() => host.respond(host.requests('installed/get')[1], { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: [pkg('Serilog', '3.0.0'), pkg('Polly', '8.4.2')] }, 2));
+        expect(primary()).toHaveAttribute('title', 'This version is installed');
+        expectFocusKept(primary(), 'details Install after its list settled');
+        await user.click(primary());
+        expect(host.requests('ops/install')).toHaveLength(1);
+    });
+
     it('an update row shows its latest version first; a centrally managed package previews the central change and updates on confirm', async () => {
         const user = userEvent.setup();
         const host = await mountReady([pkg('Newtonsoft.Json', '13.0.1', { declaration: 'central' })], true);
@@ -248,9 +277,13 @@ describe('main panel: details', () => {
         await user.click(screen.getByTestId('uninstall-button'));
         expect(host.requests('ops/remove')).toHaveLength(1);
         for (const button of [screen.getByTestId('uninstall-button'), primary()]) {
-            expect(button).toBeDisabled();
             expect(button).toHaveAttribute('title', 'An operation on this package is running.');
         }
+        // UX-P5.fix-20: the pressed Uninstall keeps the focus while ops/remove is unanswered; the sibling is disabled natively.
+        expectFocusKept(screen.getByTestId('uninstall-button'), 'details Uninstall pressed');
+        expect(primary()).toBeDisabled();
+        await user.click(screen.getByTestId('uninstall-button'));
+        expect(host.requests('ops/remove')).toHaveLength(1);
         expect(primary()).not.toHaveAttribute('aria-describedby');
     });
 
