@@ -54,16 +54,16 @@
     "sidecarSha256": "a29c0ce6e3198734e72475b80295d784d94cb23b936afe90fa14f71cf53dad91"
   },
   "main-consolidate-details.dark-modern.1200.png": {
-    "status": "baseline",
-    "run": "46149229906",
-    "sha256": "c4a285211a99725001f3bfb0ed248c3a6eeb12303c81c4297130bf4e9b984dca",
-    "sidecarSha256": "97d1d2a49e65f49832981bb502eb11383d90436fb3d65e386392a2e3a5ea7021"
+    "status": "approved",
+    "run": "46178558286",
+    "sha256": "8fdd4b5301c37679c273a106848191ee476b923ed110b922b1a80eddf73a8915",
+    "sidecarSha256": "54913399d4e4b4e332993b7ce4036fb1623bfdd17b442ed76c7ec3ac053ca241"
   },
   "main-consolidate-dialog.dark-modern.1200.png": {
-    "status": "baseline",
-    "run": "46149229906",
-    "sha256": "61e1c3a73ea2bf52dc227f6dde48c83685c83f6d04894cc8b8e1d43456145c77",
-    "sidecarSha256": "ac8994d174dec4f12a171e23d6e0499ff442c544ab1f35f802219b33b1444dd3"
+    "status": "approved",
+    "run": "46178558286",
+    "sha256": "8893019fac0b3b4e0981d1a103e0ccc5f87d533c6e513fa84843a49d3a497881",
+    "sidecarSha256": "ecf6a8ed1d6102438e99d0228bee9d9d765e330028903b6f99eaa5a9b4743eea"
   },
   "main-consolidate.dark-modern.1200.png": {
     "status": "approved",
