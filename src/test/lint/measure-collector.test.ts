@@ -720,6 +720,28 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(collect().endOfP0.stateCells.detailsLead).toEqual({ caption: 20, below: 20 });
     });
 
+    it('reads a details section\'s lists: each visible value\'s left and its term\'s, one-row lists included, only where a section holds two lists (DS-ALIGN-1 section, UX-P5.fix-19)', () => {
+        expect(collect().endOfP0.stateCells.detailsSections).toEqual([]);
+        document.querySelector('[data-testid="package-details-panel"] [role="tablist"]')?.insertAdjacentHTML('afterend', [
+            '<section class="nuiget-details-section" data-rect="620,121,880,300">',
+            '<dl class="nuiget-property-list" data-rect="620,140,880,190">',
+            '<dt class="nuiget-property-term" data-rect="620,140,680,158">App</dt><dd class="nuiget-property-value" data-rect="748,140,880,158">12.0.1</dd>',
+            '<dt class="nuiget-property-term" data-rect="620,164,680,182">Lib</dt><dd class="nuiget-property-value" data-rect="748,164,880,182">13.0.2</dd>',
+            '</dl>',
+            '<div class="nuiget-details-block" data-rect="620,200,880,240">',
+            '<dl class="nuiget-property-list" data-rect="620,220,880,238">',
+            '<dt class="nuiget-property-term" data-rect="620,220,700,238">Catalog</dt><dd class="nuiget-property-value" data-rect="725,220,880,238">13.0.3</dd>',
+            '</dl>',
+            '</div>',
+            '</section>',
+            // A section with one list is not read.
+            '<section class="nuiget-details-section" data-rect="620,300,880,340"><dl class="nuiget-property-list" data-rect="620,300,880,318">',
+            '<dt class="nuiget-property-term" data-rect="620,300,680,318">Version</dt><dd class="nuiget-property-value" data-rect="748,300,880,318">1.0.0</dd>',
+            '</dl></section>',
+        ].join(''));
+        expect(collect().endOfP0.stateCells.detailsSections).toEqual([{ lists: 2, values: [{ value: 748, term: 620 }, { value: 748, term: 620 }, { value: 725, term: 620 }] }]);
+    });
+
     it('reads each banner of the details facts on boxes: its glyph from the pane and its inline padding (DS-INSET-4 facts-banner, UX-P5.fix-7)', () => {
         expect(collect().endOfP0.stateCells.detailsFactsBanner).toEqual([]);
         // A hidden banner is no banner; a banner outside the facts (the header's) is not read.
