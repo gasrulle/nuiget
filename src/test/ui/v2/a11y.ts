@@ -1256,9 +1256,9 @@ export function focusClickLine(where: string, reading: FocusClickReading, target
 /**
  * UX-P5.fix-20 (design-advisor opening ruling DO 13): the side bar's Installed pane header given the keyboard focus (Shift+Tab, Tab
  * after the DS-FOCUS-3 probe's step f) rings 1 px solid `focusBorder` at DS-FOCUS-1's offset, −2 under Modern UI and −1 in the
- * classic look. Read by the capture suite's probe `DS-FOCUS-3 after a click`, pending until the item's push 2.
+ * classic look. Read by the capture suite's probe `DS-FOCUS-3 after a click`; hard since the item's push 2.
  */
-export const PANE_RING_STATUS: RuleStatus = { pending: 'P5.fix-20' };
+export const PANE_RING_STATUS: RuleStatus = 'hard';
 
 /** The test id of the pane header the probe focuses. */
 export const PANE_RING_TESTID = 'section-header-installed';

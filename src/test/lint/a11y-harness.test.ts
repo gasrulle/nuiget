@@ -290,19 +290,19 @@ describe('the accessibility harness (UX-P0.23)', () => {
             .toBe('[aria] main-updates: 1 nodes, differs (-1 +1; first removed: listbox "Installed"; first added: listbox "Updates")');
     });
     it('reads the keyboard ring of the side bar pane header against the offset of DS-FOCUS-1, failing only once hard (UX-P5.fix-20)', () => {
-        // Pending until push 2 (design-advisor opening ruling DO 13 and 18).
-        expect(PANE_RING_STATUS).toEqual({ pending: 'P5.fix-20' });
+        // Hard since push 2 (design-advisor opening ruling DO 13 and 18).
+        expect(PANE_RING_STATUS).toBe('hard');
         const ring: FocusClickReading = { kind: 'button', testid: 'section-header-installed', focusVisible: true, width: 1, style: 'solid', colour: 'rgb(0, 120, 212)', offset: -2 };
         const modern = { colour: '#0078d4', offset: -2 };
         expect(paneRingLine('modern', ring, modern, 'hard')).toEqual({
             line: '[probe] DS-FOCUS-1 sidebar pane header modern: button {section-header-installed}, focus-visible true, outline 1 solid rgb(0, 120, 212) offset -2 (target 1 solid #0078d4 offset -2) (hard)',
             failure: undefined,
         });
-        // Today's −1 under Modern UI: printed pending, a failure once hard.
+        // The −1 push 1 read under Modern UI: printed while pending, a failure once hard (the default since push 2).
         const minusOne = { ...ring, offset: -1 };
-        expect(paneRingLine('modern', minusOne, modern).line).toMatch(/offset -1 \(target 1 solid #0078d4 offset -2\) \(pending P5\.fix-20\)$/);
-        expect(paneRingLine('modern', minusOne, modern).failure).toBeUndefined();
-        expect(paneRingLine('modern', minusOne, modern, 'hard').failure).toBeDefined();
+        expect(paneRingLine('modern', minusOne, modern, { pending: 'P5.fix-20' }).line).toMatch(/offset -1 \(target 1 solid #0078d4 offset -2\) \(pending P5\.fix-20\)$/);
+        expect(paneRingLine('modern', minusOne, modern, { pending: 'P5.fix-20' }).failure).toBeUndefined();
+        expect(paneRingLine('modern', minusOne, modern).failure).toBeDefined();
         // A ring without focus-visible, or on another element, is not the keyboard ring.
         expect(paneRingLine('modern', { ...ring, focusVisible: false }, modern, 'hard').failure).toBeDefined();
         expect(paneRingLine('modern', { ...ring, testid: 'section-action' }, modern, 'hard').failure).toBeDefined();
