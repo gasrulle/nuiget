@@ -3,7 +3,7 @@ import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
-import { acceptedSelectors, acceptedTargetSelectors, ARIA_SNAPSHOT, CONTRAST_PENDING, CONTRAST_STATUS, type ContrastPair, type ContrastRun, LAYER_SELECTOR, momentLines, MOMENTS, pairContrast, type Resolved, RESOLVE_CONTRAST, resolvedLines, RUN_CONTRAST, TEXTS_UNDER, type AriaNode, ariaLine, ariaLineFor, ariaSnapshot, AXE_ACCEPTED, AXE_EXTRA_RULES, AXE_PENDING, type AxeRule, axeLines, compareAria, DESCRIBE_FOCUS, type FocusFacts, focusLine, FULL_AXE_RULE, FULL_AXE_STATUS, type FullAxe, KEYS_AWAITING_ARIA, KEYS_EXPECTED, KEYS_PENDING, KEYS_STATUS, KEYS_TREE_TAIL, FEEDBACK_STATUS, feedbackLines, FOCUS_CLICK_STATUS, focusClickLine, type FocusClickReading, ringPresent, keysLines, LIVE_EXPECTED, liveLines, maskDigits, MOTION_BREATHE_MS, MOTION_ON, type MotionOnFacts, motionOnLines, MOTION_STATUS, type MotionFacts, motionLines, motionRootLines, MOTION_STATES, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, showsRing, treeTail } from '../ui/v2/a11y';
+import { acceptedSelectors, acceptedTargetSelectors, ARIA_SNAPSHOT, CONTRAST_PENDING, CONTRAST_STATUS, type ContrastPair, type ContrastRun, LAYER_SELECTOR, momentLines, MOMENTS, pairContrast, type Resolved, RESOLVE_CONTRAST, resolvedLines, RUN_CONTRAST, TEXTS_UNDER, type AriaNode, ariaLine, ariaLineFor, ariaSnapshot, AXE_ACCEPTED, AXE_EXTRA_RULES, AXE_PENDING, type AxeRule, axeLines, compareAria, DESCRIBE_FOCUS, type FocusFacts, focusLine, FULL_AXE_RULE, FULL_AXE_STATUS, type FullAxe, KEYS_AWAITING_ARIA, KEYS_EXPECTED, KEYS_PENDING, KEYS_STATUS, KEYS_TREE_TAIL, FEEDBACK_STATUS, feedbackLines, FOCUS_CLICK_STATUS, focusClickLine, PANE_RING_STATUS, paneRingLine, type FocusClickReading, ringPresent, keysLines, LIVE_EXPECTED, liveLines, maskDigits, MOTION_BREATHE_MS, MOTION_ON, type MotionOnFacts, motionOnLines, MOTION_STATUS, type MotionFacts, motionLines, motionRootLines, MOTION_STATES, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, showsRing, treeTail } from '../ui/v2/a11y';
 import type { Mask } from '../ui/v2/states';
 import { trackerStatuses } from '../../../scripts/check-design-tokens.mjs';
 
@@ -289,6 +289,26 @@ describe('the accessibility harness (UX-P0.23)', () => {
         expect(ariaLineFor('main-updates', snapshot, { state: 'main-updates', lines: ['listbox "Installed"'] }))
             .toBe('[aria] main-updates: 1 nodes, differs (-1 +1; first removed: listbox "Installed"; first added: listbox "Updates")');
     });
+    it('reads the keyboard ring of the side bar pane header against the offset of DS-FOCUS-1, failing only once hard (UX-P5.fix-20)', () => {
+        // Pending until push 2 (design-advisor opening ruling DO 13 and 18).
+        expect(PANE_RING_STATUS).toEqual({ pending: 'P5.fix-20' });
+        const ring: FocusClickReading = { kind: 'button', testid: 'section-header-installed', focusVisible: true, width: 1, style: 'solid', colour: 'rgb(0, 120, 212)', offset: -2 };
+        const modern = { colour: '#0078d4', offset: -2 };
+        expect(paneRingLine('modern', ring, modern, 'hard')).toEqual({
+            line: '[probe] DS-FOCUS-1 sidebar pane header modern: button {section-header-installed}, focus-visible true, outline 1 solid rgb(0, 120, 212) offset -2 (target 1 solid #0078d4 offset -2) (hard)',
+            failure: undefined,
+        });
+        // Today's −1 under Modern UI: printed pending, a failure once hard.
+        const minusOne = { ...ring, offset: -1 };
+        expect(paneRingLine('modern', minusOne, modern).line).toMatch(/offset -1 \(target 1 solid #0078d4 offset -2\) \(pending P5\.fix-20\)$/);
+        expect(paneRingLine('modern', minusOne, modern).failure).toBeUndefined();
+        expect(paneRingLine('modern', minusOne, modern, 'hard').failure).toBeDefined();
+        // A ring without focus-visible, or on another element, is not the keyboard ring.
+        expect(paneRingLine('modern', { ...ring, focusVisible: false }, modern, 'hard').failure).toBeDefined();
+        expect(paneRingLine('modern', { ...ring, testid: 'section-action' }, modern, 'hard').failure).toBeDefined();
+        expect(paneRingLine('classic', { ...ring, offset: -1 }, { colour: '#0078d4', offset: -1 }, 'hard').failure).toBeUndefined();
+    });
+
     it('reads DS-FOCUS-3 after a click as a ring present or absent against its target, failing only once hard (UX-P5.fix-10)', () => {
         // Hard since UX-P5.fix-10 push 2 (design-advisor opening ruling and follow-ups 1 to 3 of 2026-11-27).
         expect(FOCUS_CLICK_STATUS).toBe('hard');

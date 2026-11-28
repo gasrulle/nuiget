@@ -81,6 +81,10 @@ function AddSourcePanel({ onDone, announce }: { onDone: () => void; announce: (m
 
     const submit = (event: React.FormEvent): void => {
         event.preventDefault();
+        // A submit button disabled while it holds the focus still submits its form (UX-P5.fix-20): one add at a time.
+        if (adding) {
+            return;
+        }
         const trimmed = url.trim();
         if (trimmed.length === 0) {
             setError('Enter the URL of the source.');
@@ -187,7 +191,7 @@ function AddSourcePanel({ onDone, announce }: { onDone: () => void; announce: (m
             ) : null}
             <div className="nuiget-add-source-actions">
                 <Button variant="secondary" onClick={onDone}>Back</Button>
-                <Button type="submit" data-testid="add-source-submit" disabled={adding}>{adding ? 'Adding...' : 'Add Source'}</Button>
+                <Button type="submit" data-testid="add-source-submit" disabled={adding} title={adding ? 'The source is being added.' : undefined}>{adding ? 'Adding...' : 'Add Source'}</Button>
             </div>
         </form>
     );

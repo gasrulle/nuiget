@@ -86,7 +86,7 @@ export function TransitiveDetails({ selection, onInstall, asking }: { selection:
                         <Button
                             data-testid="install-update-button"
                             disabled={busy || asking || blocked}
-                            title={busy ? 'An operation on this package is running.' : blocked ? undefined : 'Install this version as a direct reference of the project.'}
+                            title={busy ? 'An operation on this package is running.' : blocked ? undefined : asking ? 'The central version is being checked.' : 'Install this version as a direct reference of the project.'}
                             aria-describedby={blocked ? noteId : undefined}
                             onClick={onInstall}
                         >

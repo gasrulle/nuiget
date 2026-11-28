@@ -803,6 +803,25 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(collect().endOfP0.focus).toMatchObject({ kind: 'button', inLayer: false });
     });
 
+    it('reads a text button and a dialog option\'s box disabled while focused (aria-disabled) as disabled (UX-P5.fix-20)', () => {
+        const button = document.createElement('button');
+        button.className = 'nuiget-button';
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('data-rect', '16,80,100,106');
+        (document.querySelector('[data-testid="nuiget-app"]') as HTMLElement).append(button);
+        expect(collect().heights.buttons.at(-1)).toMatchObject({ disabled: true });
+        document.body.insertAdjacentHTML('beforeend', '<div class="nuiget-dialog" data-rect="200,100,700,600"><label class="nuiget-dialog-option" data-rect="240,200,660,218"><input type="checkbox" aria-disabled="true" data-rect="240,200,258,218">Store the password encrypted</label></div>');
+        expect(collect().endOfP0.stateCells.dialogCheckLabels?.[0]).toMatchObject({ label: 'Store the password encrypted', disabled: true });
+    });
+
+    it('names a focused section header by its toggle; an action icon button inside the header is an icon button (DS-FOCUS-1, UX-P5.fix-20)', () => {
+        document.body.insertAdjacentHTML('beforeend', '<div class="nuiget-section-header" data-variant="pane" data-rect="0,0,300,22"><button class="nuiget-section-toggle" data-testid="section-header-p520" data-rect="0,0,260,22">Installed</button><button class="nuiget-icon-button" data-testid="section-action-p520" data-rect="270,1,290,21"></button></div>');
+        (document.querySelector('[data-testid="section-header-p520"]') as HTMLButtonElement).focus();
+        expect(collect().endOfP0.focus).toMatchObject({ kind: 'header', label: '[section-header-p520]' });
+        (document.querySelector('[data-testid="section-action-p520"]') as HTMLButtonElement).focus();
+        expect(collect().endOfP0.focus?.kind).toBe('icon-button');
+    });
+
     it('reads the topmost dialog\'s list items, never a lead or a covered dialog\'s (DS-COPY-2 dialog-list, UX-P4.fix-5)', () => {
         expect(collect().endOfP0.stateCells.dialogListItems).toBeUndefined();
         document.body.insertAdjacentHTML('beforeend', [

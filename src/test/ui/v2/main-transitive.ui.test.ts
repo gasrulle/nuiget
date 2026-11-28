@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
-import { By, Workbench } from 'vscode-extension-tester';
+import { By, Key, Workbench } from 'vscode-extension-tester';
 import { chooseProjectCommitted, enterMainWebview, openMainPanel, optionFor, untilProjects } from './mainWebview';
 import { driverOf, findByTestId, leaveWebview, poll, screenshot, waitForText } from './sidebarWebview';
 
@@ -140,8 +140,18 @@ describe('2.0 main panel: transitive packages', () => {
         const install = await findByTestId('install-update-button', 30_000);
         await poll(async () => ((await install.getText()) === 'Install' && (await install.isEnabled()) ? true : undefined), 'the Install button of the transitive details', 60_000);
         await install.click();
-        // The operation is busy from the click on (N85).
-        await poll(async () => (!(await install.isEnabled()) || /Installing/.test(await install.getText()) ? true : undefined), 'the Install click to start an operation (N85)', 10_000);
+        // The operation is busy from the click on (N85); the pressed button keeps the focus as aria-disabled (UX-P5.fix-20).
+        await poll(async () => (!(await install.isEnabled()) || (await install.getAttribute('aria-disabled')) === 'true' || /Installing/.test(await install.getText()) ? true : undefined), 'the Install click to start an operation (N85)', 10_000);
+        // UX-P5.fix-20 (design-advisor opening ruling DO 10): the pressed Install keeps the focus while it runs and after it settles.
+        const focusOf = (): Promise<string> => driverOf().executeScript<string>("const el = document.activeElement; if (!el || el === document.body || el === document.documentElement) return 'body'; const id = el.getAttribute('data-testid'); return id ? (el.getAttribute('role') || el.tagName.toLowerCase()) + ' {' + id + '}' : 'role ' + (el.getAttribute('role') || el.tagName.toLowerCase());");
+        let focusRead = '';
+        const onInstall = async (): Promise<true | undefined> => {
+            focusRead = await focusOf();
+            return focusRead.endsWith('{install-update-button}') ? true : undefined;
+        };
+        await poll(onInstall, 'the focus on the pressed Install while it runs (UX-P5.fix-20)', 10_000).catch((error: unknown) => {
+            throw new Error(`[probe] focus after Install main-transitive: ${focusRead} while it runs; ${error instanceof Error ? error.message : String(error)}`);
+        });
 
         await poll(async () => (fs.readFileSync(projectPath, 'utf-8').includes(`Include="Serilog" Version="${version}"`) ? true : undefined), `Serilog ${version} in Transitive.csproj`, 240_000);
         await waitForText('status-live', 'Installed Serilog', 240_000);
@@ -152,8 +162,31 @@ describe('2.0 main panel: transitive packages', () => {
                 return undefined;
             }
             const button = await pane[0].findElement(By.css('[data-testid="install-update-button"]'));
-            return !(await button.isEnabled()) && ((await pane[0].getAttribute('textContent')) ?? '').includes('Already a direct reference of this project.') ? true : undefined;
+            const off = !(await button.isEnabled()) || (await button.getAttribute('aria-disabled')) === 'true';
+            return off && ((await pane[0].getAttribute('textContent')) ?? '').includes('Already a direct reference of this project.') ? true : undefined;
         }, 'the transitive details kept, Install disabled with its reason', 240_000);
+        try {
+            await poll(onInstall, 'the focus on the settled Install (UX-P5.fix-20)', 10_000);
+        } finally {
+            console.warn(`[probe] focus after Install main-transitive: ${focusRead}`);
+        }
+        // UX-P5.fix-20 (design-advisor follow-up 2): Shift+Tab releases the hold, and the button is then natively disabled.
+        await driverOf().actions().clear();
+        await driverOf().actions().keyDown(Key.SHIFT).sendKeys(Key.TAB).keyUp(Key.SHIFT).perform();
+        type Release = { focus: string; disabled: boolean; ariaDisabled: string | null };
+        const RELEASE = `const button = document.querySelector('[data-testid="install-update-button"]'); const focus = (() => { const el = document.activeElement; if (!el || el === document.body || el === document.documentElement) return 'body'; const id = el.getAttribute('data-testid'); return id ? (el.getAttribute('role') || el.tagName.toLowerCase()) + ' {' + id + '}' : 'role ' + (el.getAttribute('role') || el.tagName.toLowerCase()); })(); return { focus, disabled: button !== null && button.matches(':disabled'), ariaDisabled: button === null ? null : button.getAttribute('aria-disabled') };`;
+        let release: Release = { focus: '', disabled: false, ariaDisabled: null };
+        try {
+            await poll(async () => {
+                release = await driverOf().executeScript<Release>(RELEASE);
+                return release.disabled ? true : undefined;
+            }, 'Install natively disabled once the focus left it (UX-P5.fix-20)', 10_000);
+        } finally {
+            console.warn(`[probe] release after Install main-transitive: focus ${release.focus}, install-update-button :disabled ${release.disabled}, aria-disabled ${release.ariaDisabled}`);
+        }
+        expect(release.ariaDisabled).to.equal(null);
+        expect(release.focus).not.to.equal('body');
+        expect(release.focus).not.to.match(/\{install-update-button\}$/);
         await clearNotificationCentre();
     });
 });

@@ -4,7 +4,7 @@ import { axe } from 'jest-axe';
 import { describe, expect, it } from 'vitest';
 import type { NuGetSource, SessionSnapshot } from '../../../../protocol';
 import { createFakeHost, type FakeHost } from '../../../shared/bus/testSupport';
-import { axeRuleOutcome, expectFocusAfterClose } from '../../../shared/primitives/testSupport';
+import { axeRuleOutcome, expectFocusAfterClose, expectFocusKept } from '../../../shared/primitives/testSupport';
 import { StoreProvider } from '../../../shared/store/StoreProvider';
 import { MainShell } from '../../MainShell';
 import { hasEnvironmentPlaceholder } from './SourceSettingsDialog';
@@ -82,9 +82,15 @@ describe('main panel: sources', () => {
         expect(within(row('Old')).getByRole('checkbox')).not.toBeChecked();
         await user.click(within(row('Contoso')).getByRole('checkbox', { name: /Contoso/ }));
         expect(host.requests('sources/disable').map(request => request.payload)).toEqual([{ sourceName: 'Contoso' }]);
-        expect(within(row('Contoso')).getByRole('checkbox')).toBeDisabled();
+        // UX-P5.fix-20: the pressed box keeps the focus while its write runs, and a second press asks nothing.
+        expectFocusKept(within(row('Contoso')).getByRole('checkbox'), 'source box toggled');
+        await user.click(within(row('Contoso')).getByRole('checkbox'));
+        expect(host.requests('sources/disable')).toHaveLength(1);
         await hostSays(() => host.respond(host.requests('sources/disable')[0], { sources: SOURCES.map(source => (source.name === 'Contoso' ? { ...source, enabled: false } : source)) }, 2));
         expect(within(row('Contoso')).getByRole('checkbox')).not.toBeChecked();
+        // Answered, the box is enabled again with the focus still on it.
+        expect(within(row('Contoso')).getByRole('checkbox')).toBeEnabled();
+        expect(within(row('Contoso')).getByRole('checkbox')).toHaveFocus();
         await waitFor(() => expect(said()).toBe('Contoso disabled'));
         // The selector follows the list: a disabled source is no choice.
         expect([...selector().options].map(option => option.textContent)).toEqual(['All Sources', 'nuget.org']);
@@ -191,6 +197,23 @@ describe('main panel: sources', () => {
         await hostSays(() => host.respond(host.requests('sources/add')[0], { sources: [...SOURCES, { name: 'Example', url: 'https://pkgs.example/v3/index.json', enabled: true }] }, 2));
         await waitFor(() => expect(said()).toBe('Example added'));
         expect(row('Example')).toBeInTheDocument();
+    });
+
+    it('a pressed Add Source keeps the focus while sources/add runs, says why, and a second press adds nothing (UX-P5.fix-20, A6)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await openDialog();
+        await user.click(within(dialog()).getByRole('button', { name: 'Add Source...' }));
+        const panel = screen.getByTestId('add-source-panel');
+        await user.type(within(panel).getByLabelText('URL'), 'https://pkgs.example/v3/index.json');
+        const submit = within(panel).getByTestId('add-source-submit');
+        await user.click(submit);
+        expect(host.requests('sources/add')).toHaveLength(1);
+        expectFocusKept(submit, 'Add Source pressed');
+        expect(submit).toHaveAttribute('title', 'The source is being added.');
+        await user.click(submit);
+        await user.keyboard('{Enter}');
+        expect(host.requests('sources/add')).toHaveLength(1);
     });
 
     it('a %VAR% password is stored in clear text on Windows: the encrypt box is off and disabled and sources/add carries storeEncrypted false', async () => {

@@ -1252,3 +1252,24 @@ export function focusClickLine(where: string, reading: FocusClickReading, target
     const line = `[probe] DS-FOCUS-3 ${where}: ${reading.kind}${reading.testid ? ` {${reading.testid}}` : ''}, focus-visible ${reading.focusVisible}, ${outline}: ring ${present ? 'present' : 'absent'} (target ${target.present ? 'present' : 'absent'}: 1 solid ${target.colour} offset ${target.offset}) (${statusText(status)})`;
     return { line, failure: status === 'hard' && present !== target.present ? line : undefined };
 }
+
+/**
+ * UX-P5.fix-20 (design-advisor opening ruling DO 13): the side bar's Installed pane header given the keyboard focus (Shift+Tab, Tab
+ * after the DS-FOCUS-3 probe's step f) rings 1 px solid `focusBorder` at DS-FOCUS-1's offset, −2 under Modern UI and −1 in the
+ * classic look. Read by the capture suite's probe `DS-FOCUS-3 after a click`, pending until the item's push 2.
+ */
+export const PANE_RING_STATUS: RuleStatus = { pending: 'P5.fix-20' };
+
+/** The test id of the pane header the probe focuses. */
+export const PANE_RING_TESTID = 'section-header-installed';
+
+/**
+ * One `[probe] DS-FOCUS-1 sidebar pane header <look>` line. It meets its target when the focus is on the header's toggle, is
+ * focus-visible, and shows the ring at the target; against its target it fails only once `status` is `hard`.
+ */
+export function paneRingLine(look: string, reading: FocusClickReading, target: { colour: string; offset: number }, status: RuleStatus = PANE_RING_STATUS): { line: string; failure: string | undefined } {
+    const meets = reading.testid === PANE_RING_TESTID && reading.focusVisible && ringPresent(reading, { ...target, present: true });
+    const outline = reading.kind === 'body' ? 'no focused element' : `outline ${reading.width} ${reading.style} ${reading.colour} offset ${reading.offset}`;
+    const line = `[probe] DS-FOCUS-1 sidebar pane header ${look}: ${reading.kind}${reading.testid ? ` {${reading.testid}}` : ''}, focus-visible ${reading.focusVisible}, ${outline} (target 1 solid ${target.colour} offset ${target.offset}) (${statusText(status)})`;
+    return { line, failure: status === 'hard' && !meets ? line : undefined };
+}

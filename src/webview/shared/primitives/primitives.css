@@ -1076,8 +1076,12 @@
     --nuiget-button-bg: var(--nuiget-button-hover-bg);
 }
 
-/* After :hover at equal specificity, so a disabled button keeps its rest fill; opacity 0.4 is the workbench's (D51). */
-.nuiget-button:disabled {
+/*
+ * After :hover at equal specificity, so a disabled button keeps its rest fill; opacity 0.4 is the workbench's (D51). A button
+ * disabled while it holds the focus is `aria-disabled` and looks the same (A6, UX-P5.fix-20).
+ */
+.nuiget-button:disabled,
+.nuiget-button[aria-disabled="true"] {
     --nuiget-button-bg: var(--nuiget-button-rest-bg);
     opacity: var(--nuiget-opacity-disabled);
     cursor: default;
@@ -1179,7 +1183,9 @@
     forced-color-adjust: none;
 }
 
-.nuiget-checkbox-input:disabled {
+/* A box disabled while it holds the focus is `aria-disabled` and looks the same (A6, UX-P5.fix-20). */
+.nuiget-checkbox-input:disabled,
+.nuiget-checkbox-input[aria-disabled="true"] {
     border-color: var(--nuiget-color-fg-disabled);
 }
 
@@ -1503,8 +1509,8 @@
     min-height: var(--nuiget-target-min);
 }
 
-/* A disabled box's label is in disabledForeground, as the workbench's disabled check box (DS-COLOR-6 check-labels, UX-P5.fix-9). */
-.nuiget-dialog-option:has(:disabled) {
+/* A disabled box's label is in disabledForeground, as the workbench's disabled check box (DS-COLOR-6 check-labels, UX-P5.fix-9, UX-P5.fix-20). */
+.nuiget-dialog-option:has(:disabled, [aria-disabled="true"]) {
     color: var(--nuiget-color-fg-disabled);
 }
 

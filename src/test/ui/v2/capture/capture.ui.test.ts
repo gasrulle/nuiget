@@ -14,7 +14,7 @@ import { artboardOf } from '../artboards';
 import { type Capture, captureFile, floorCaptures, isReady, type Lane, type Look, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
 import { CAPTURE_FACTS, type CropRect, type Sidecar, sidecarFile } from '../golden';
-import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
+import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, PANE_RING_STATUS, PANE_RING_TESTID, paneRingLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
 
 /**
  * The capture suite of the named states (UX-P0.8), on the dense workspace (`npm run test:ui:capture`, and the classic
@@ -3738,8 +3738,24 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                 await (await driverOf().findElement(By.css(SIDEBAR_TOGGLE))).click();
                 await until(`document.querySelector('${SIDEBAR_TOGGLE}')?.getAttribute("aria-expanded") === "true"`, 'the Installed pane open again', 10_000);
                 console.warn(`[probe] DS-FOCUS-3 restore panes: ${panesBefore} → ${await script<string>(PANES)}`);
+                // g. The same pane header by keyboard, Shift+Tab then Tab: DS-FOCUS-1's ring, −2 under Modern UI, −1 in the classic
+                // look and on the floor (UX-P5.fix-20, design-advisor opening ruling DO 13 and 14).
+                await driverOf().actions().clear();
+                await driverOf().actions().keyDown(Key.SHIFT).sendKeys(Key.TAB).keyUp(Key.SHIFT).sendKeys(Key.TAB).perform();
+                try {
+                    await until(`document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') === '${PANE_RING_TESTID}'`, 'the Installed pane header focused by keyboard', 10_000);
+                } catch {
+                    const where = await script<{ reading: FocusClickReading }>(READ_FOCUS_CLICK);
+                    notReachable(`sidebar pane header: the focus is on ${where.reading.kind}${where.reading.testid ? ` {${where.reading.testid}}` : ''}, not {${PANE_RING_TESTID}}`);
+                }
+                const pane = await script<{ reading: FocusClickReading; focus: string }>(READ_FOCUS_CLICK);
+                const paneVerdict = paneRingLine(LOOK, pane.reading, { colour: pane.focus, offset: sidebarRings ? -1 : -2 }, PANE_RING_STATUS);
+                console.warn(paneVerdict.line);
+                if (paneVerdict.failure !== undefined) {
+                    failures.push(paneVerdict.failure);
+                }
                 await leaveWebview();
-                if (FOCUS_CLICK_STATUS === 'hard' && failures.length > 0) {
+                if (failures.length > 0) {
                     throw new Error(failures.join('\n'));
                 }
             });

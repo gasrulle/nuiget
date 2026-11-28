@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { expectFocusAfterClose, expectFocusOnListTabStop, FOCUS_AFTER_CLOSE_PENDING } from './testSupport';
+import { expectFocusAfterClose, expectFocusKept, expectFocusOnListTabStop, FOCUS_AFTER_CLOSE_PENDING } from './testSupport';
 
 /** UX-P0.24 (`a11y-focus-after-close`, A6): the guard every feature test calls after its dialog closes. */
 describe('expectFocusAfterClose (UX-P0.24)', () => {
@@ -67,5 +67,43 @@ describe('expectFocusOnListTabStop (UX-P4.4)', () => {
         document.querySelector<HTMLElement>('[data-testid="other"]')!.focus();
         expect(() => expectFocusOnListTabStop('installed-list')).toThrow('[focus] expected the active row of installed-list, found button[data-testid="other"]');
         expect(() => expectFocusOnListTabStop('updates-list')).toThrow('[focus] the list updates-list has no active row');
+    });
+});
+
+/** UX-P5.fix-20 (A6): a control its own activation disabled holds the focus, is not natively disabled and says aria-disabled. */
+describe('expectFocusKept (UX-P5.fix-20)', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('passes on a focused aria-disabled button', () => {
+        document.body.innerHTML = '<button data-testid="go" aria-disabled="true">Install</button>';
+        const button = document.querySelector<HTMLButtonElement>('button')!;
+        button.focus();
+        expect(() => expectFocusKept(button, 'kept')).not.toThrow();
+    });
+
+    it('fails when the focus is elsewhere or on the page, naming where it is', () => {
+        document.body.innerHTML = '<button data-testid="go" aria-disabled="true">Install</button><button data-testid="other">Other</button>';
+        const button = document.querySelector<HTMLButtonElement>('[data-testid="go"]')!;
+        document.querySelector<HTMLButtonElement>('[data-testid="other"]')!.focus();
+        expect(() => expectFocusKept(button, 'elsewhere')).toThrow('[focus] elsewhere: expected the focus on button[data-testid="go"], found button[data-testid="other"]');
+        (document.activeElement as HTMLElement).blur();
+        expect(() => expectFocusKept(button, 'page')).toThrow('found <body>');
+    });
+
+    it('fails on a focused button that is natively disabled (jsdom keeps the focus there; Chromium does not)', () => {
+        document.body.innerHTML = '<button data-testid="go" aria-disabled="true">Install</button>';
+        const button = document.querySelector<HTMLButtonElement>('button')!;
+        button.focus();
+        button.disabled = true;
+        expect(() => expectFocusKept(button, 'native')).toThrow('is natively disabled');
+    });
+
+    it('fails on a focused button without aria-disabled', () => {
+        document.body.innerHTML = '<button data-testid="go">Install</button>';
+        const button = document.querySelector<HTMLButtonElement>('button')!;
+        button.focus();
+        expect(() => expectFocusKept(button, 'plain')).toThrow('is not aria-disabled');
     });
 });

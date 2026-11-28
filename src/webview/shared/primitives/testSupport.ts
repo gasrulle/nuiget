@@ -150,6 +150,24 @@ export function expectFocusOnListTabStop(listTestId: string): void {
     }
 }
 
+/**
+ * UX-P5.fix-20 (design-advisor opening ruling DO 8): a control that its own activation disables keeps the focus. jsdom keeps the
+ * focus on a natively disabled button where Chromium's focus fixup drops it to `<body>`, so the focus alone proves nothing: the
+ * element must hold the focus, must not match `:disabled`, and says it is disabled as `aria-disabled="true"`.
+ */
+export function expectFocusKept(element: Element, caseId: string): void {
+    const active = document.activeElement;
+    if (active !== element) {
+        throw new Error(`[focus] ${caseId}: expected the focus on ${describeFocus(element)}, found ${active === null || active === document.body ? '<body>' : describeFocus(active)}`);
+    }
+    if (element.matches(':disabled')) {
+        throw new Error(`[focus] ${caseId}: ${describeFocus(element)} holds the focus but is natively disabled, which drops the focus in Chromium (A6)`);
+    }
+    if (element.getAttribute('aria-disabled') !== 'true') {
+        throw new Error(`[focus] ${caseId}: ${describeFocus(element)} holds the focus but is not aria-disabled`);
+    }
+}
+
 /** Records the `contextmenu` events that reach a row's wrapper this test: what VS Code's host page reads (ADR-013 Decision 4). */
 export function recordRowMenus(): { contexts: Array<Record<string, unknown>>; positions: Array<{ x: number; y: number }> } {
     const contexts: Array<Record<string, unknown>> = [];
