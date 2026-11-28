@@ -96,6 +96,8 @@
     --nuiget-welcome-button-max: 300px;
     /* ADR-011 Decision 3, DS-FOCUS-3: a side-bar surface rings after a pointer press in the classic look (UX-P5.fix-10). */
     --nuiget-focus-pointer-style: solid;
+    /* DS-FOCUS-1: a side bar pane header's keyboard ring sits one stroke inside in the classic look (UX-P5.fix-20). */
+    --nuiget-pane-header-focus-offset: calc(var(--nuiget-line-width) * -1);
 
     /* Typography in px: the workbench font ramp (`--vscode-fontSize-*`, `--vscode-fontWeight-*`, exported from 1.129.0) (DS-TYPE-*) */
     --nuiget-font-family: var(--vscode-font-family);
@@ -263,6 +265,8 @@
     /* Under Modern UI the side bar rings for keys only. `initial`, not `none`: a guaranteed-invalid value lets the surface
        carrier and a clicked row's focus layer fall back, so the high-contrast selection and hover lines stay (UX-P5.fix-10). */
     --nuiget-focus-pointer-style: initial;
+    /* DS-FOCUS-1: under Modern UI the pane header's ring sits two strokes inside (paneHeaders.css, UX-P5.fix-20). */
+    --nuiget-pane-header-focus-offset: calc(var(--nuiget-line-width) * -2);
     --nuiget-font-size-badge: var(--nuiget-font-size-xs);
     --nuiget-font-size-section-title: var(--nuiget-font-size-label);
     --nuiget-font-weight-section-title: var(--nuiget-font-weight-semibold);

@@ -346,9 +346,14 @@ describe('2.0 webview stylesheets', () => {
         const ring = 'outline: var(--nuiget-line-width) var(--nuiget-focus-after-click, none) var(--nuiget-color-focus)';
         const primitives = parseRules(readFileSync(PRIMITIVES, 'utf8'));
         const carried = primitives.filter(rule => rule.declarations.includes(ring));
-        expect(carried.map(rule => rule.prelude.split(',').map(selector => selector.trim()))).toEqual([['.nuiget-icon-button:focus', '.nuiget-select-input:focus', '.nuiget-section-toggle:focus'], ['.nuiget-button:focus', '.nuiget-checkbox-input:focus']]);
+        expect(carried.map(rule => rule.prelude.split(',').map(selector => selector.trim()))).toEqual([['.nuiget-icon-button:focus', '.nuiget-select-input:focus'], ['.nuiget-button:focus', '.nuiget-checkbox-input:focus'], ['.nuiget-section-toggle:focus']]);
         expect(carried[0]?.declarations).toContain('outline-offset: calc(var(--nuiget-line-width) * -1)');
         expect(carried[1]?.declarations).toContain('outline-offset: calc(var(--nuiget-line-width) * 2)');
+        // UX-P5.fix-20 (design-advisor opening ruling DO 16, 17): the toggle reads its offset from the carrier, which only the pane rule sets.
+        expect(carried[2]?.declarations).toContain('outline-offset: var(--nuiget-section-toggle-focus-offset, calc(var(--nuiget-line-width) * -1))');
+        const setters = [PRIMITIVES, 'src/webview/main/main.css', 'src/webview/sidebar/sidebar.css'].flatMap(file => parseRules(readFileSync(file, 'utf8')))
+            .filter(rule => rule.declarations.some(declaration => declaration.startsWith('--nuiget-section-toggle-focus-offset:')));
+        expect(setters.map(rule => [rule.prelude, rule.declarations.find(declaration => declaration.startsWith('--nuiget-section-toggle-focus-offset:'))])).toEqual([['.nuiget-section-header[data-variant="pane"]', '--nuiget-section-toggle-focus-offset: var(--nuiget-pane-header-focus-offset)']]);
         // One carrier set by the surface (design-advisor opening ruling of UX-P5.fix-10, DO 7): the dialog's own carrier is gone.
         for (const file of [PRIMITIVES, 'src/webview/main/main.css', 'src/webview/sidebar/sidebar.css']) {
             expect(readFileSync(file, 'utf8'), file).not.toContain('--nuiget-control-outline-style');
