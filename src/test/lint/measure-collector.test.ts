@@ -1034,6 +1034,25 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         }
     });
 
+    it('reads a compact row that draws no version beside its badge slot: the slot start less the name box end, and the facts width (DS-ROW-5, UX-P5.fix-22)', () => {
+        const rowHtml = (top: number, name: string, facts: string, badges: string) => `<div class="nuiget-row nuiget-row--compact" data-rect="0,${top},300,${top + 22}"><div class="nuiget-row-option nuiget-row-option--compact" role="option" data-rect="4,${top},296,${top + 22}"><span class="nuiget-row-name" data-rect="28,${top + 3},96,${top + 19}" data-text="28,${top + 3},96,${top + 19}">${name}</span>${facts}${badges}</div></div>`;
+        const slot = (top: number) => `<span class="nuiget-row-badges" data-rect="108,${top + 2},160,${top + 20}"><span class="nuiget-badge nuiget-badge--severity-high" data-rect="108,${top + 2},160,${top + 20}">High</span></span>`;
+        document.querySelector('.nuiget-list')?.insertAdjacentHTML('beforeend',
+            // A zero-wide version in a facts line, a row with no version element, a drawn version, and a row with no badge slot.
+            rowHtml(500, 'Newtonsoft.Json', '<span class="nuiget-row-facts" data-rect="102,503,102,519"><span class="nuiget-row-version" data-rect="102,503,102,519">13.0.1</span></span>', slot(500))
+            + rowHtml(522, 'Humanizer.Core', '', slot(522))
+            + rowHtml(544, 'Dapper', '<span class="nuiget-row-facts" data-rect="102,547,140,563"><span class="nuiget-row-version" data-rect="102,547,140,563">2.1.35</span></span>', slot(544))
+            + rowHtml(566, 'Polly', '<span class="nuiget-row-facts" data-rect="102,569,102,585"><span class="nuiget-row-version" data-rect="102,569,102,585">8.4.2</span></span>', ''));
+        const rows = collect().rows;
+        // Two body gaps today: the slot starts 12 after the name's box; the zero-wide facts line has no width.
+        expect(rows.find(row => row.name === 'Newtonsoft.Json' && row.compact)?.nameToBadge).toEqual({ gap: 12, facts: 0 });
+        expect(rows.find(row => row.name === 'Humanizer.Core')?.nameToBadge).toEqual({ gap: 12, facts: 0 });
+        // A drawn version or no badge slot: no reading. A comfortable row carries none either.
+        expect(rows.find(row => row.name === 'Dapper')?.nameToBadge).toBeUndefined();
+        expect(rows.find(row => row.name === 'Polly')?.nameToBadge).toBeUndefined();
+        expect(rows.find(row => row.name === 'Serilog')).not.toHaveProperty('nameToBadge');
+    });
+
     it('reads a sidebar tree row at its level: the title and name x less its indents, a group row as a compact row, a start padding as a slot (UX-P3.7c)', () => {
         document.body.insertAdjacentHTML('beforeend', '<main data-testid="nuiget-sidebar" id="tree-fixture" style="--nuiget-tree-indent: 8px" data-rect="0,0,300,600">'
             + '<div class="nuiget-row nuiget-row--compact" data-row-kind="group" data-level="2" data-rect="0,100,300,122"><div class="nuiget-row-group nuiget-row-group--compact" role="treeitem" data-rect="4,100,296,122"><div class="nuiget-section-header" data-rect="4,100,296,122"><span class="nuiget-section-title" data-rect="36,103,80,119" data-text="36,103,80,119">App</span></div></div></div>'
