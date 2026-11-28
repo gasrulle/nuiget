@@ -114,7 +114,7 @@ describe('the Consolidate pane (UX-P5.3c, F3)', () => {
         expect(within(section()).getByRole('heading', { name: 'Projects' })).toBeInTheDocument();
         expect(within(section()).getAllByRole('term').map(term => term.textContent)).toEqual(['App', 'Lib', 'Tool']);
         expect(within(section()).getByRole('heading', { name: 'Not Changed' })).toBeInTheDocument();
-        expect(section()).toHaveTextContent(`13.0.3 ${ID} is set in the central package file of Tool.`);
+        expect(section()).toHaveTextContent('13.0.3 The version is set in the central package file.');
         await hostSays(() => host.fail(host.requests('package/metadata')[0], 'failed', 'The feed did not answer'));
         expect(screen.getByTestId('details-error')).toBeInTheDocument();
         expect(section()).toBeInTheDocument();
@@ -269,10 +269,53 @@ describe('the Consolidate pane (UX-P5.3c, F3)', () => {
         const projects = screen.getByTestId('consolidate-projects');
         expect([...projects.querySelectorAll('dl')].filter(list => list.querySelector('dt') === null)).toHaveLength(0);
         expect(within(projects).getByRole('heading', { name: 'Not Changed' })).toBeInTheDocument();
-        expect(within(projects).getAllByText(`${ID} is added by the .NET SDK.`)).toHaveLength(2);
+        expect(within(projects).getAllByText('The reference is added by the .NET SDK.')).toHaveLength(2);
         expect(screen.getByTestId('consolidate-button')).toBeDisabled();
         expect(screen.getByTestId('consolidate-button')).toHaveAccessibleDescription('No reference of this package can be changed from here.');
         expect(await axe(screen.getByTestId('package-details-panel'))).toHaveNoViolations();
+    });
+
+    /** UX-P5.fix-19: the fan-out's lite entries for Newtonsoft.Json, per project, then the Consolidate row pressed and its details answered. */
+    async function verifiedPane(lite: Array<{ path: string; verified?: boolean }>): Promise<HTMLElement> {
+        const user = userEvent.setup();
+        const host = await mount();
+        await stream(host, DRIFT, false);
+        const request = host.requests('allProjects/installed')[0];
+        for (const { path, verified } of lite) {
+            await hostSays(() => host.chunk(request, { kind: 'metadata', projectPath: path, packages: [{ id: ID, version: '13.0.3', verified }] }));
+        }
+        await hostSays(() => host.respond(request, { projectPaths: PROJECTS.map(project => project.path), errored: [] }));
+        await user.click(screen.getByTestId('consolidate-tab'));
+        await user.click(row());
+        await hostSays(() => host.respond(host.requests('package/versions')[0], LIST));
+        await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: { id: ID, version: '13.0.3', description: 'Json.NET', authors: 'James Newton-King', dependencies: [] } }));
+        const authors = within(screen.getByTestId('package-details-panel')).getByText('Authors', { selector: 'dt' }).nextElementSibling as HTMLElement;
+        return authors;
+    }
+
+    it('the Authors fact shows the Verified mark when any referencing project\'s lite entry says so (UX-P5.fix-19)', async () => {
+        const authors = await verifiedPane([{ path: A, verified: true }, { path: B, verified: false }]);
+        expect(within(authors).getByRole('img', { name: /Verified/ })).toHaveAttribute('data-codicon', 'verified-filled');
+    });
+
+    it('the Authors fact shows no Verified mark when no referencing project\'s lite entry says so (UX-P5.fix-19)', async () => {
+        const authors = await verifiedPane([{ path: A, verified: false }, { path: B }]);
+        expect(authors.querySelector('[data-codicon="verified-filled"]')).toBeNull();
+    });
+
+    it('a row pressed before any lite entry carries no Verified mark for that selection, and a later entry does not add it (UX-P5.fix-19)', async () => {
+        const user = userEvent.setup();
+        const host = await mount();
+        await stream(host, DRIFT, false);
+        await user.click(screen.getByTestId('consolidate-tab'));
+        await user.click(row());
+        const request = host.requests('allProjects/installed')[0];
+        await hostSays(() => host.chunk(request, { kind: 'metadata', projectPath: A, packages: [{ id: ID, version: '12.0.1', verified: true }] }));
+        await hostSays(() => host.respond(request, { projectPaths: PROJECTS.map(project => project.path), errored: [] }));
+        await hostSays(() => host.respond(host.requests('package/versions')[0], LIST));
+        await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: { id: ID, version: '13.0.3', description: 'Json.NET', authors: 'James Newton-King', dependencies: [] } }));
+        const authors = within(screen.getByTestId('package-details-panel')).getByText('Authors', { selector: 'dt' }).nextElementSibling as HTMLElement;
+        expect(authors.querySelector('[data-codicon="verified-filled"]')).toBeNull();
     });
 
     it('confirms with the changeable projects only and sends their payload; Cancel and Confirm leave the focus on the button and the list', async () => {

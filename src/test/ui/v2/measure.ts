@@ -898,7 +898,7 @@ export const RULES: readonly RuleDefinition[] = [
     rule('DS-TYPE-2', { helper: 3, scopes: inGroups('hard', ...ALL), tolerance: TOLERANCES.fontExact }),
     rule('DS-TYPE-3', { helper: 3, scopes: inGroups('hard', 'main-installed', 'main-updates', 'browse', 'details', 'dialogs', 'sources', 'sidebar'), tolerance: TOLERANCES.containment }),
     // UX-P1.4b: the Verified mark in the states whose readiness holds it; a row list of another state may still be provisional.
-    rule('DS-ICON-4', { helper: 3, scopes: { details: 'hard' }, tolerance: TOLERANCES.containment, states: ['main-installed-details', 'main-transitive-details'] }),
+    rule('DS-ICON-4', { helper: 3, scopes: { details: 'hard' }, tolerance: TOLERANCES.containment, states: ['main-installed-details', 'main-transitive-details', 'main-consolidate-details'] }),
     rule('DS-LOOK-1', { helper: 3, scopes: inGroups('hard', ...ALL), tolerance: TOLERANCES.containment }),
     // UX-P3.fix-4 (H27; design-advisor opening ruling of 2026-11-13, DO 10): the side bar's text keeps its subpixel rendering,
     // read per DOM text line from the crop (`fringe.ts`) after the shot; the `ui` lane's host is the one whose LCD it reads.

@@ -29,7 +29,10 @@ describe('PropertyList', () => {
         const stylesheet = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8');
         const list = rule(stylesheet, '.nuiget-property-list');
         expect(list).toContain('display: grid;');
-        expect(list).toContain('grid-template-columns: max-content minmax(0, 1fr);');
+        // The default is the carrier's fallback; only a context that shares one value column sets `subgrid` (UX-P5.fix-19).
+        expect(list).toContain('grid-template-columns: var(--nuiget-property-list-columns, max-content minmax(0, 1fr));');
+        const main = readFileSync('src/webview/main/main.css', 'utf8');
+        expect(main.match(/--nuiget-property-list-columns:[^;]*;/g)).toEqual(['--nuiget-property-list-columns: subgrid;']);
         expect(rule(stylesheet, '.nuiget-property-term')).toContain('color: var(--nuiget-color-fg-muted);');
         const value = rule(stylesheet, '.nuiget-property-value');
         expect(value).toContain('overflow-wrap: anywhere;');

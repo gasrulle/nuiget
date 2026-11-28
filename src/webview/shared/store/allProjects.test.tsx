@@ -424,10 +424,10 @@ describe('the Consolidate model (UX-P5.3a, F3)', () => {
         expect(drift.entries.map(entry => entry.id)).toEqual(['NETStandard.Library', 'Serilog']);
         const [sdk, serilog] = drift.entries;
         expect(sdk.versions).toEqual([]);
-        expect(sdk.held.map(held => held.reason)).toEqual(['NETStandard.Library is added by the .NET SDK', 'NETStandard.Library is added by the .NET SDK']);
+        expect(sdk.held.map(held => held.reason)).toEqual(['The reference is added by the .NET SDK', 'The reference is added by the .NET SDK']);
         expect(serilog.versions).toEqual([{ version: '4.0.0', projects: [{ projectPath: B, projectName: 'B' }] }]);
         expect(serilog.held).toEqual([
-            { projectPath: A, projectName: 'A', version: '3.1.0', reason: 'Serilog is set in the central package file of A' },
+            { projectPath: A, projectName: 'A', version: '3.1.0', reason: 'The version is set in the central package file' },
             { projectPath: C, projectName: 'C', version: '', reason: 'Serilog cannot be updated: its reference could not be resolved' },
         ]);
         // The central 3.1.0 counts, the unresolved reference adds no version (UX-P5.3b).
@@ -445,12 +445,12 @@ describe('the Consolidate model (UX-P5.3a, F3)', () => {
         const [polly, serilog] = drift.entries;
         expect(serilog.versions).toEqual([{ version: '3.1.0', projects: [{ projectPath: C, projectName: 'C' }] }]);
         expect(serilog.held).toEqual([
-            { projectPath: A, projectName: 'A', version: '3.1.1', reason: 'Serilog uses a floating version or range in A' },
-            { projectPath: B, projectName: 'B', version: '4.0.0', reason: 'Serilog uses a floating version or range in B' },
+            { projectPath: A, projectName: 'A', version: '3.1.1', reason: 'The reference uses a floating version or range' },
+            { projectPath: B, projectName: 'B', version: '4.0.0', reason: 'The reference uses a floating version or range' },
         ]);
         expect([serilog.versionCount, serilog.projectCount]).toEqual([3, 3]);
         expect(polly.versions).toEqual([{ version: '8.4.2', projects: [{ projectPath: A, projectName: 'A' }, { projectPath: C, projectName: 'C' }] }]);
-        expect(polly.held).toEqual([{ projectPath: B, projectName: 'B', version: '8.4.0', reason: 'Polly is referenced for some target frameworks only in B' }]);
+        expect(polly.held).toEqual([{ projectPath: B, projectName: 'B', version: '8.4.0', reason: 'The reference applies to some target frameworks only' }]);
         expect([polly.versionCount, polly.projectCount]).toEqual([2, 3]);
         // A held reference is never written: the payload leaves it out.
         expect(consolidationUpdates(serilog, '3.1.1')).toEqual([{ projectPath: C, projectName: 'C', packages: [{ id: 'Serilog', version: '3.1.1' }] }]);
@@ -486,7 +486,7 @@ describe('the Consolidate model (UX-P5.3a, F3)', () => {
             listed(B, [pkg('Moq', '4.*', { versionType: 'floating' })]),
             listed(C, [pkg('Moq', '4.18.0')]),
         ])).entries;
-        expect(moq.held).toEqual([{ projectPath: B, projectName: 'B', version: '4.*', reason: 'Moq uses a floating version or range in B' }]);
+        expect(moq.held).toEqual([{ projectPath: B, projectName: 'B', version: '4.*', reason: 'The reference uses a floating version or range' }]);
         expect([moq.versionCount, moq.projectCount]).toEqual([2, 3]);
     });
 
