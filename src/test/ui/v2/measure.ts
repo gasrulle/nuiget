@@ -367,7 +367,7 @@ export function collapsedGlyphClause(buttons: readonly CollapsibleButton[]): { t
 export type StateGroup = 'main-installed' | 'main-updates' | 'browse' | 'details' | 'dialogs' | 'sources' | 'sidebar';
 
 /** The element groups Appendix B names for DS-INSET-2 (the sidebar is a state group there). */
-export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead';
+export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section';
 
 export type Scope = StateGroup | ElementGroup;
 
@@ -835,7 +835,8 @@ export const RULES: readonly RuleDefinition[] = [
     rule('DS-OVERFLOW-3', { helper: 6, scopes: { toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard' }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_HEADER_STATES } }),
     // UX-P3.fix-15: `split`, the main split below and above the sum of both pane minimums (SPLIT_STATUS).
     rule('DS-OVERFLOW-5', { helper: 6, scopes: { details: 'hard', split: 'hard' }, tolerance: TOLERANCES.containment }),
-    rule('DS-ALIGN-1', { helper: 2, scopes: { details: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES }),
+    // UX-P5.fix-19 (design-advisor opening ruling DO 1, architecture-advisor follow-up 1): the lists of one details section share a value column.
+    rule('DS-ALIGN-1', { helper: 2, scopes: { details: 'hard', section: { pending: 'UX-P5.fix-19' } }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { section: LEAD_STATES } }),
     // UX-P3.12: the facts rows' pitch (ALIGN_2_STATUS).
     rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES }),
     // UX-P0.18 (negative control (b), design-advisor ruling of 2026-10-24): hard where run 40111706433 and the UX-P0.15 rerun
@@ -988,7 +989,7 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
             // UX-P3.fix-13 (GOLDEN ruling of UX-P3.fix-12, DO 3): the list toolbar beside the details pane is measured too.
             // UX-P5.fix-3 (design-advisor opening ruling of 2026-11-22, DO 2): the first block of the details tab panel (DS-INSET-4 `panel-top`).
             // UX-P5.fix-7 (design-advisor opening ruling of 2026-11-26, DO 5): a banner inside the details facts (DS-INSET-4 `facts-banner`).
-            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead'];
+            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section'];
         case 'dialogs':
             // UX-P4.fix-3 (design-advisor opening ruling of 2026-11-17, DO 1): a dialog's text line heights, in the sources dialog too.
             // UX-P4.fix-5 (design-advisor opening ruling of 2026-11-18, DO 1b): a dialog list's items, DS-COPY-2.
@@ -1476,6 +1477,8 @@ export interface StateCells {
      * the content-box top of the next in-flow block after the lead from the section's bottom (`null` without one).
      */
     detailsLead?: { caption: number | null; below: number | null };
+    /** UX-P5.fix-19: per details section with two or more lists, each value's left and its term's left (DS-ALIGN-1 `section`). */
+    detailsSections?: Array<{ lists: number; values: Array<{ value: number; term: number | null }> }>;
     /**
      * Each shown banner inside the details facts (DS-INSET-4 `facts-banner`, UX-P5.fix-7): its severity glyph's left from the
      * details pane's left, the banner's computed inline padding; its top from the facts' content-box top, its computed block
@@ -2555,6 +2558,16 @@ const stateCells = {
                         below: next && nextStyle ? round(rectOf(next).top + px(nextStyle.borderTopWidth) + px(nextStyle.paddingTop) - rectOf(section).bottom) : null,
                     };
                 })(),
+                // UX-P5.fix-19 (design-advisor opening ruling DO 1, architecture-advisor follow-up 1 DO 4): a details section's lists, each
+                // visible value's left and its term's, one-row lists included.
+                detailsSections: [...document.querySelectorAll('.nuiget-details-section')].filter(visible).map(section => {
+                    const lists = [...section.querySelectorAll('.nuiget-property-list')].filter(visible);
+                    const values = lists.flatMap(list => [...list.querySelectorAll('.nuiget-property-value')].filter(visible).map(dd => {
+                        const dt = dd.previousElementSibling;
+                        return { value: round(rectOf(dd).left), term: dt && visible(dt) ? round(rectOf(dt).left) : null };
+                    }));
+                    return { lists: lists.length, values };
+                }).filter(entry => entry.lists >= 2),
                 // UX-P5.fix-9 (design-advisor opening ruling of 2026-11-27, DO 1): a dialog's check boxes and the add form's messages.
                 dialogCheckLabels: [...document.querySelectorAll('.nuiget-dialog input[type="checkbox"]')].filter(box => visible(box) && !box.closest('.nuiget-source-row, .nuiget-multi-install')).map(box => {
                     const wrap = box.closest('label');
@@ -4802,7 +4815,7 @@ function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: 
     const cells = layout.endOfP0.stateCells;
     const tolerance = definition.tolerance;
     const notMeasurable = (why: string) => ({ value: `${NOT_MEASURABLE} (${why})`, pass: false });
-    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message');
+    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-ALIGN-1' && scope === 'section') || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message');
     if (!own) {
         return undefined;
     }
@@ -4895,6 +4908,22 @@ function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: 
             pass: banners.every(banner => near(banner.start, DETAILS_CONTENT_X, tolerance) && near(banner.padStart, 0, tolerance) && near(banner.padEnd, 0, tolerance)
                 && near(banner.top, 0, tolerance) && near(banner.padTop, 0, tolerance) && near(banner.padBottom, 0, tolerance) && (banner.below === null || banner.below === undefined || near(banner.below, FACTS_BANNER_BELOW, tolerance))
                 && (banner.inner ?? []).every(gap => near(gap, FACTS_NOTICE_INNER, tolerance))),
+        };
+    }
+    if (definition.id === 'DS-ALIGN-1' && scope === 'section') {
+        // UX-P5.fix-19: max − min of the value lefts over the lists of a details section, every value right of its term (a list
+        // collapsed to one column would otherwise read 0).
+        const sections = cells.detailsSections ?? [];
+        if (sections.length === 0) {
+            return notMeasurable('no section with two lists');
+        }
+        const lefts = sections.flatMap(entry => entry.values.map(item => item.value));
+        const spread = lefts.length === 0 ? 0 : tenth(Math.max(...lefts) - Math.min(...lefts));
+        const lists = sections.reduce((sum, entry) => sum + entry.lists, 0);
+        const notRight = sections.flatMap(entry => entry.values).filter(item => item.term === null || item.value <= item.term).length;
+        return {
+            value: `value left spread ${spread} (${lists} lists, ${lefts.length} values)${notRight > 0 ? `; ${notRight} values not right of their term` : ''}`,
+            pass: spread <= tolerance && notRight === 0,
         };
     }
     if (definition.id === 'DS-INSET-4' && scope === 'lead') {

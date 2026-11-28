@@ -199,7 +199,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(lineOf('sidebar-sections', layout(), 'DS-OVERFLOW-4@sidebar-sections')).toMatchObject({ pass: false, value: 'not measurable (the suite read no view title)' });
         expect(scopes('DS-OVERFLOW-3')).toEqual({ toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard' });
         expect(scopes('DS-OVERFLOW-5')).toEqual({ details: 'hard', split: 'hard' });
-        expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard' });
+        // UX-P5.fix-19: the lists of one details section share a value column, pending until its closing commit.
+        expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: { pending: 'UX-P5.fix-19' } });
         // UX-P3.12: the facts rows' pitch, on the details states that show facts.
         expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS });
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.exceptStates).toEqual(RULES.find(rule => rule.id === 'DS-ALIGN-1')?.exceptStates);
@@ -2089,6 +2090,22 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         expect(lineOf('main-consolidate-details', withCells({ detailsLead: undefined }), name)).toMatchObject({ pass: false, value: 'not measurable (no Projects section)' });
         // Only the Consolidate pane reads it.
         expect(lineOf('main-installed-details', withCells({ detailsLead: { caption: 20, below: 20 } }), 'DS-INSET-4@main-installed-details/lead')).toBeUndefined();
+    });
+
+    it('reads the value lefts over every list of a details section with two lists, each value right of its term (DS-ALIGN-1 section, UX-P5.fix-19)', () => {
+        const name = 'DS-ALIGN-1@main-consolidate-details/section';
+        const two = (second: number, term = 441) => [{ lists: 2, values: [{ value: 569, term: 441 }, { value: 569, term: 441 }, { value: second, term }] }];
+        expect(lineOf('main-consolidate-details', withCells({ detailsSections: two(569) }), name))
+            .toMatchObject({ pass: true, status: { pending: 'UX-P5.fix-19' }, value: 'value left spread 0 (2 lists, 3 values)' });
+        // Today's two columns: the Not Changed value 23 left of the Projects values.
+        expect(lineOf('main-consolidate-details', withCells({ detailsSections: two(546) }), name)).toMatchObject({ pass: false, value: 'value left spread 23 (2 lists, 3 values)' });
+        // A list collapsed to one column puts every value at its term's left: spread 0, still a failure.
+        expect(lineOf('main-consolidate-details', withCells({ detailsSections: [{ lists: 2, values: [{ value: 441, term: 441 }, { value: 441, term: 441 }] }] }), name))
+            .toMatchObject({ pass: false, value: 'value left spread 0 (2 lists, 2 values); 2 values not right of their term' });
+        expect(lineOf('main-consolidate-details', withCells({ detailsSections: [] }), name)).toMatchObject({ pass: false, value: 'not measurable (no section with two lists)' });
+        expect(lineOf('main-consolidate-details', withCells({ detailsSections: undefined }), name)).toMatchObject({ pass: false, value: 'not measurable (no section with two lists)' });
+        // Only the Consolidate pane reads it.
+        expect(lineOf('main-installed-details', withCells({ detailsSections: two(569) }), 'DS-ALIGN-1@main-installed-details/section')).toBeUndefined();
     });
 
     it('reads the details tab panel\'s first block at the 20 px content inset under the strip (DS-INSET-4 panel-top, UX-P5.fix-3)', () => {
