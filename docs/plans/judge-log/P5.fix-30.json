@@ -1,0 +1,221 @@
+{
+    "item": "P5.fix-30",
+    "runs": [
+        {
+            "runId": "46285790790",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "3d6b6e2f (push 2)",
+            "look": "modern",
+            "workflow": "wf_ef77bcd0-c40",
+            "mode": "screen",
+            "note": "The 400 cell and the two 800 cells against main-installed-all.dark-modern.1200 (the P5.8 pairing); no 400 artboard exists. P5.8 single-judge main-installed-all@800#D2 and main-updates-all@800#D3 (a wrapped leaf losing its block padding) are fixed by this item: `DS-TYPE-4@main-installed-all/message-leaf-main: … 2 lines: height 44.4, line 18.2, above 4, below 4 (target 44.4, line 18.2)` and the same in main-updates-all at 800 (judge-log P5.8.json not edited).",
+            "captures": {
+                "main-installed-all@400": {
+                    "png": "captures/46285790790/ui-screenshots/main-installed-all.dark-modern.400.png",
+                    "sha256": "9e0339f25c3b96f28f60586f92327b21556484bacaa00910626bbcc70a146ecf",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "dce6273bcca271aa5091d0247b164c494b370bd4ae205302e25480047e3b550b"
+                },
+                "main-installed-all@800": {
+                    "png": "captures/46285790790/ui-screenshots/main-installed-all.dark-modern.800.png",
+                    "sha256": "695d782c1489d602185e6b6fa4a16089cff7a324a8cc776aeb3db74fc55c9e21",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "dce6273bcca271aa5091d0247b164c494b370bd4ae205302e25480047e3b550b"
+                },
+                "main-updates-all@800": {
+                    "png": "captures/46285790790/ui-screenshots/main-updates-all.dark-modern.800.png",
+                    "sha256": "d6ecc2adfb21c96f57331f8420fc17bfb89b4c2940faa1508e42cf3e13f47323",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "dce6273bcca271aa5091d0247b164c494b370bd4ae205302e25480047e3b550b"
+                }
+            },
+            "panel": {
+                "candidates": 15,
+                "standing": 3,
+                "refuted": 2,
+                "singleJudge": 5,
+                "incomplete": 0,
+                "blocking": 1
+            },
+            "singleJudge": [
+                {
+                    "id": "main-installed-all@400#D2",
+                    "state": "main-installed-all@400",
+                    "finding": "[geometry] In the bulk toolbar, the Collapse All / Expand All icon button sits about 4 px after the collapsed Select All button (Select All border 16-49, glyph 59-71, so the 22 px button starts near 54), where the redline puts it 8 px after Select All (select-all-button ends at 89.7, expand-collapse-button starts at 97.7). The product's 1200 capture has the same 4 px shift, so this is not a narrow-pane effect.",
+                    "severity": "major",
+                    "box": [
+                        16,
+                        175,
+                        61,
+                        26
+                    ],
+                    "rule": "judge-only",
+                    "lenses": [
+                        "geometry"
+                    ]
+                },
+                {
+                    "id": "main-installed-all@400#D3",
+                    "state": "main-installed-all@400",
+                    "finding": "[states] The tab strip draws a third tab, Consolidate ('CON...'), after Installed and Updates. The artboard's tab strip and the spec.json list only installed-tab and updates-tab, while design-system.md §8 declares Consolidate under All Projects, so the artboard and redline disagree with the Design System about this state's tabs.",
+                    "severity": "minor",
+                    "box": [
+                        100,
+                        135,
+                        62,
+                        35
+                    ],
+                    "rule": "spec-conflict",
+                    "lenses": [
+                        "states"
+                    ]
+                },
+                {
+                    "id": "main-installed-all@800#D2",
+                    "state": "main-installed-all@800",
+                    "finding": "[geometry] In the bulk toolbar, the gap from the collapsed Select All button (x 16-49) to the Collapse All / Expand All icon button is 4 px: the glyph sits at 59-71, so the 22 px button spans about 54-76. The spec puts the expand-collapse button 8 px after Select All (select-all-button ends at 89.7, expand-collapse-button x 97.7), and the artboard draws that 8 px gap (glyph at 103-115).",
+                    "severity": "major",
+                    "box": [
+                        16,
+                        143,
+                        60,
+                        26
+                    ],
+                    "rule": "judge-only",
+                    "lenses": [
+                        "geometry"
+                    ]
+                },
+                {
+                    "id": "main-updates-all@800#D2",
+                    "state": "main-updates-all@800",
+                    "finding": "[geometry] In the bulk toolbar, the Collapse All/Expand All icon button sits about 4 px after the collapsed Select All button (border ends at x 50, glyph ink starts at x 59, so the 22 px box starts near x 54). The spec puts it 8 px after Select All (select-all-button right 89.7, expand-collapse-button x 97.7; glyph ink 13 px after the button border in the artboard against 9 px here).",
+                    "severity": "major",
+                    "box": [
+                        16,
+                        143,
+                        60,
+                        26
+                    ],
+                    "rule": "judge-only",
+                    "lenses": [
+                        "geometry"
+                    ]
+                },
+                {
+                    "id": "main-updates-all@800#D3",
+                    "state": "main-updates-all@800",
+                    "finding": "[states] The tab strip draws a third tab, Consolidate with its count badge, that the approved artboard and its spec.json do not have (they draw only installed-tab and updates-tab in tab-bar). The Design System's overflow table declares the tab under All Projects, so the artboard and redline are behind the rules, not the capture wrong.",
+                    "severity": "minor",
+                    "box": [
+                        184,
+                        103,
+                        86,
+                        34
+                    ],
+                    "rule": "spec-conflict",
+                    "lenses": [
+                        "states"
+                    ]
+                }
+            ],
+            "findings": [
+                {
+                    "id": "main-installed-all@400#D1",
+                    "state": "main-installed-all@400",
+                    "finding": "[native] In the three read-only rows under Unsupported.csproj (Newtonsoft.Json, Polly, Serilog) the facts line reads '13.0.3 ·... ·...': the authors and the Read-only status are each cut to a bare ellipsis and the Verified mark the artboard draws before the author is gone (no #4daafc pixel on the line), so the line shows separators and ellipses with no content, which no Extensions-view row does; it should drop a fact by priority or keep at least the mark and one character. | [native] In the Unresolved.csproj rows the facts line ends in a fragment that is only an ellipsis ('13.0.3 · [Verified] ...' for Newtonsoft.Json, 'unresolved ·...' for Serilog), against the artboard's 'James Newton-King' and 'Its reference could not be resolved.': the author and status are cut to zero characters instead of being hidden by priority, so the row reads as broken text rather than a native narrow row. | [states] In the three Unsupported.csproj rows (Newtonsoft.Json#2, Polly, Serilog#2), the facts line reads only '<version> ·… ·…'. The authors, the Verified mark and the 'Read-only' status are all cut down to a separator plus a bare ellipsis, with no character left, and the separator sits against the ellipsis. At the same width the Unresolved.csproj Newtonsoft.Json row keeps a spaced '· <verified> …'. The artboard draws these lines as '· <verified> <authors> · Read-only'.",
+                    "severity": "minor",
+                    "box": [
+                        46,
+                        624,
+                        84,
+                        164
+                    ],
+                    "rule": "DS-ROW-5",
+                    "lenses": [
+                        "native",
+                        "states"
+                    ],
+                    "disposition": "accepted-as-design",
+                    "ruling": "design-advisor follow-up 2 of UX-P5.fix-30, 2026-11-29 (docs/plans/handoff/P5.fix-30.md)",
+                    "evidence": "DECISIONS row of 2026-11-15 (UX-P3.fix-14): the facts line shares its room and a fragment may ellipsize; this run: `DS-ROW-5@main-installed-all: 15 rows, 8 names cut; badges clipped 0; version whole ×15; line children inside ×48, sliced 0 (hard)`. The facts line is not this item's; the bare ellipses at a 172 pane go to the UX-P3.fix-14 thread."
+                },
+                {
+                    "id": "main-installed-all@800#D1",
+                    "state": "main-installed-all@800",
+                    "finding": "[native] In the 280 px list pane the Installed and Updates tab labels are cut to one letter ('I...', 'U...', with 'CONS...' beside them) while all four count badges keep their full width. This inverts the overflow table's order for the tab strip: badges leave the strip first, then labels ellipsize. A VS Code user can no longer tell the tabs apart, where the artboard's strip shows 'INSTALLED' and 'UPDATES' as whole words. | [geometry] In the tab strip of the 280 px list pane, the tab labels are cut to 'I...', 'U...' and 'CONS...' while all count badges stay in the strip. The artboard draws the whole labels INSTALLED and UPDATES. The section 8 overflow table says the badges leave the strip first (below 250) and only then do the labels ellipsize, so at 280 no label should be cut to a single letter (pixel runs: label 'I...' at x 16-29, badges at 43-69 and 76-96; 'U...' at 117-135; 'CONS...' at 193-234; the last badge ends at 263). | [states] At the 280 px list pane the tab strip ellipsizes the labels to a single letter ('I...', 'U...') and 'CONS...' while all four count badges stay in the strip. DS §8 gives the tab strip the opposite order: the badges leave first, then the labels ellipsize. The artboard's 'INSTALLED' and 'UPDATES' labels are whole, and here the tab names can no longer be read.",
+                    "severity": "blocking",
+                    "box": [
+                        6,
+                        103,
+                        268,
+                        35
+                    ],
+                    "rule": "DS-OVERFLOW-3",
+                    "lenses": [
+                        "native",
+                        "geometry",
+                        "states"
+                    ],
+                    "disposition": "accepted-as-design",
+                    "ruling": "design-advisor follow-up 2 of UX-P5.fix-30, 2026-11-29 (docs/plans/handoff/P5.fix-30.md)",
+                    "evidence": "§8's tab-strip row: the badges leave below 250; the pane is 280; this run: `DS-OVERFLOW-3@main-installed-all/tabs: [tab-bar] 3/3 reachable; badges shown 4 (hard)` at 800. Unchanged by this item; UX-P5.fix-31 carries the stricter clause (labels cut 0 while any badge is shown)."
+                },
+                {
+                    "id": "main-updates-all@800#D1",
+                    "state": "main-updates-all@800",
+                    "finding": "[native] In the three Unsupported.csproj update rows (Newtonsoft.Json, Polly, Serilog) the facts line draws the authors and the status as two empty fragments, '13.0.4 ·…   ·…', each a separator and an ellipsis with no character and a blank run between them, where the artboard's matching rows read '13.0.3 · ✓ James Newton-King · Read-only' and the Unresolved row of the same capture keeps '· ✓ J…'. No built-in Extensions row footer ellipsizes a part down to a sliver. | [geometry] In the three Unsupported.csproj rows (Newtonsoft.Json, Polly, Serilog), the facts line cuts both the authors and the status to a bare '·...' with no character drawn, and in the Polly and Serilog lines about 20-25 px of blank space sits between the two cut parts. The artboard's rows at 459/531/603 draw the authors with the Verified mark and 'Read-only', and DS-ROW-5 says those parts share the space left after the version and ellipsize. Instead, both parts are cut to nothing while room is left unused.",
+                    "severity": "major",
+                    "box": [
+                        98,
+                        466,
+                        138,
+                        162
+                    ],
+                    "rule": "DS-ROW-5",
+                    "lenses": [
+                        "native",
+                        "geometry"
+                    ],
+                    "disposition": "accepted-as-design",
+                    "ruling": "design-advisor follow-up 2 of UX-P5.fix-30, 2026-11-29 (docs/plans/handoff/P5.fix-30.md)",
+                    "evidence": "DECISIONS row of 2026-11-15 (UX-P3.fix-14); this run: `DS-ROW-5@main-updates-all: 16 rows, 6 names cut; badges clipped 0; version whole ×16; line children inside ×51, sliced 0 (hard)`. Unchanged by this item."
+                }
+            ],
+            "refuted": [
+                {
+                    "id": "geometry-3",
+                    "state": "main-installed-all@800",
+                    "finding": "Under All Projects the capture draws a third tab, Consolidate (count 2), at x 183-273 in the tab strip. The artboard and the spec's tab-bar elements have only the Installed and Updates tabs, while the Design System's overflow table lists Consolidate under All Projects, so the artboard and the spec disagree on this tab.",
+                    "severity": "minor",
+                    "box": [
+                        183,
+                        103,
+                        91,
+                        35
+                    ],
+                    "rule": "spec-conflict",
+                    "lens": "geometry",
+                    "verdict": "refuted",
+                    "reason": "The premise is wrong: the artboard and spec.json agree, since neither has a Consolidate tab, so this is no §6 spec-conflict. The extra 'CONS... 2' tab in the crop is the Consolidate tab that DS §8's overflow table defines under All Projects, so the capture follows the rules and the reference lags. That is not a defect in the capture."
+                },
+                {
+                    "id": "states-2",
+                    "state": "main-installed-all@800",
+                    "finding": "The capture draws a third tab, 'CONS...' (Consolidate) with a count badge of 2, that neither the approved artboard nor the redline has: spec.json lists only installed-tab and updates-tab in tab-bar. DS §8 and §9 define a Consolidate tab under All Projects, so the reference lags the rules rather than the capture adding an element. Reported once so the reference gets updated.",
+                    "severity": "minor",
+                    "box": [
+                        183,
+                        103,
+                        91,
+                        35
+                    ],
+                    "rule": "judge-only",
+                    "lens": "states",
+                    "verdict": "refuted",
+                    "reason": "The crop shows the Consolidate tab, which DS §8 places under All Projects ('Tab strip (Installed/Updates, and Consolidate under All Projects)'). The capture draws a rule-defined element, the reference has not caught up, and there is no visible defect in the product, as the finding itself admits."
+                }
+            ]
+        }
+    ]
+}

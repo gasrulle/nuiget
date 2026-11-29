@@ -198,8 +198,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(lineOf('sidebar-sections', layout({ viewTitleActions: 6 }), 'DS-OVERFLOW-4@sidebar-sections')).toMatchObject({ pass: false });
         expect(lineOf('sidebar-sections', layout(), 'DS-OVERFLOW-4@sidebar-sections')).toMatchObject({ pass: false, value: 'not measurable (the suite read no view title)' });
         // UX-P5.fix-23: the side bar placeholder at 170 and 200, hard since its closing commit.
-        // UX-P5.fix-30: a main-list group header's label badges at the pane floor, pending for its reading push.
-        expect(scopes('DS-OVERFLOW-3')).toEqual({ toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: 'hard', headers: { pending: 'P5.fix-30' } });
+        // UX-P5.fix-30: a main-list group header's label badges at the pane floor, hard since its closing.
+        expect(scopes('DS-OVERFLOW-3')).toEqual({ toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: 'hard', headers: 'hard' });
         expect(scopes('DS-OVERFLOW-5')).toEqual({ details: 'hard', split: 'hard' });
         // UX-P5.fix-19: the lists of one details section share a value column, hard since its closing commit (run 46178558286: spread 0).
         expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard' });
@@ -226,8 +226,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(scopes('DS-TYPE-1')).toEqual({ ...hard('main-installed', 'main-updates', 'browse', 'details', 'dialogs', 'sidebar'), sources: 'hard' });
         // UX-P3.10 push A (DO 4): the compact message leaf clause, hard since UX-P3.10 push E.
         // UX-P4.fix-3 (design-advisor opening ruling of 2026-11-17): the dialog text clause, hard since the Dialog's declaration.
-        // UX-P5.fix-30: the comfortable message leaf's lines and block space, pending for its reading push.
-        expect(scopes('DS-TYPE-4')).toEqual({ ...hard('main-installed', 'main-updates', 'browse', 'details', 'dialogs'), sidebar: 'hard', sources: 'hard', 'message-leaf': 'hard', 'dialog-text': 'hard', 'message-leaf-main': { pending: 'P5.fix-30' } });
+        // UX-P5.fix-30: the comfortable message leaf's lines and block space, hard since its closing.
+        expect(scopes('DS-TYPE-4')).toEqual({ ...hard('main-installed', 'main-updates', 'browse', 'details', 'dialogs'), sidebar: 'hard', sources: 'hard', 'message-leaf': 'hard', 'dialog-text': 'hard', 'message-leaf-main': 'hard' });
         expect(scopes('DS-TYPE-6')).toEqual(hard('main-installed', 'main-updates', 'details', 'sidebar', 'browse'));
         expect(scopes('DS-ROW-4')).toEqual(hard('main-installed', 'main-updates', 'browse', 'details', 'sidebar'));
         // UX-P3.10 push C: the details cells, hard since UX-P3.10 push E.
@@ -2319,7 +2319,7 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         const headers = 'DS-OVERFLOW-3@main-installed-all/headers';
         // Today's form at the floor: both pills drawn; the fix clips them; above the floor none is clipped.
         expect(lineOf('main-installed-all', page({ groupHeaders: { pane: 170, headers: 4, shown: 2, clipped: 0, cut: 0, zeroWide: 0 } }), headers))
-            .toMatchObject({ pass: false, status: { pending: 'P5.fix-30' }, value: 'pane 170; group headers 4; label badges shown 2, clipped 0, cut 0; titles zero-wide 0' });
+            .toMatchObject({ pass: false, status: 'hard', value: 'pane 170; group headers 4; label badges shown 2, clipped 0, cut 0; titles zero-wide 0' });
         expect(lineOf('main-installed-all', page({ groupHeaders: { pane: 170, headers: 4, shown: 0, clipped: 2, cut: 0, zeroWide: 0 } }), headers)?.pass).toBe(true);
         expect(lineOf('main-installed-all', page({ groupHeaders: { pane: 550, headers: 6, shown: 2, clipped: 0, cut: 0, zeroWide: 0 } }), headers)?.pass).toBe(true);
         expect(lineOf('main-installed-all', page({ groupHeaders: { pane: 550, headers: 6, shown: 1, clipped: 1, cut: 0, zeroWide: 0 } }), headers)?.pass).toBe(false);
@@ -2330,7 +2330,7 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         const leaf = 'DS-TYPE-4@main-installed-all/message-leaf-main';
         // A wrapped leaf with no block space today; the target is 2 × 18.2 + 2 × 4 under Modern UI, 2 × 18.2 + 2 × 1.9 in classic.
         expect(lineOf('main-installed-all', page({ mainLeaves: [{ lines: 2, height: 36.4, lineHeight: 18.2, minHeight: 28, above: 0, below: 0 }] }), leaf))
-            .toMatchObject({ pass: false, status: { pending: 'P5.fix-30' }, value: '2 lines: height 36.4, line 18.2, above 0, below 0 (target 44.4, line 18.2)' });
+            .toMatchObject({ pass: false, status: 'hard', value: '2 lines: height 36.4, line 18.2, above 0, below 0 (target 44.4, line 18.2)' });
         expect(lineOf('main-installed-all', page({ mainLeaves: [{ lines: 2, height: 44.4, lineHeight: 18.2, minHeight: 28, above: 4, below: 4 }] }), leaf)?.pass).toBe(true);
         expect(lineOf('main-installed-all', page({ mainLeaves: [{ lines: 2, height: 40.2, lineHeight: 18.2, minHeight: 22, above: 1.9, below: 1.9 }] }), leaf)?.pass).toBe(true);
         expect(lineOf('main-installed-all', page({ mainLeaves: [{ lines: 1, height: 28, lineHeight: 18.2, minHeight: 28, above: 5, below: 5 }] }), leaf)?.pass).toBe(true);

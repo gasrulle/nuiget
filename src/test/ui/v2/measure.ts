@@ -199,12 +199,16 @@ export const BANNER_MARK_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-OVERFLOW-3 `headers` (UX-P5.fix-30, design-advisor opening ruling of 2026-11-29, DO 5): a main-list group header's label badges
- * leave the pixels at a pane of 250 or less and are whole above it. Pending for the reading push; that item flips it.
+ * leave the pixels at a pane of 250 or less and are whole above it. Hard since that item's closing (run 46282783462: the 400 cell
+ * `pane 172; … shown 0, clipped 2`; the negative control on b2db97bf, run 46285142924: `shown 2 … titles zero-wide 1`).
  */
-export const GROUP_HEADERS_STATUS: RuleStatus = { pending: 'P5.fix-30' };
+export const GROUP_HEADERS_STATUS: RuleStatus = 'hard';
 
-/** DS-TYPE-4 `message-leaf-main` (UX-P5.fix-30, DO 6): a comfortable message leaf's lines and block space. Pending; that item flips it. */
-export const MAIN_LEAF_STATUS: RuleStatus = { pending: 'P5.fix-30' };
+/**
+ * DS-TYPE-4 `message-leaf-main` (UX-P5.fix-30, DO 6): a comfortable message leaf's lines and block space. Hard since that item's closing
+ * (run 46285790790: one line 28 / 4.9 and 22 / 1.9, wrapped 44.4 and 80.8 with 4 above and below; before, n × 18.2 with none).
+ */
+export const MAIN_LEAF_STATUS: RuleStatus = 'hard';
 
 /** UX-P5.fix-30 (DO 6): the cells whose tree shows a comfortable message leaf (the Unsupported project's). */
 export const MAIN_LEAF_STATES: readonly string[] = ['main-installed-all', 'main-updates-all'];
