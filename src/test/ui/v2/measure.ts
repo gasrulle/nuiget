@@ -2787,17 +2787,20 @@ const stateCells = {
                     const lines = new Set(pieces.flatMap(piece => piece.tops)).size;
                     return { text: text.trim(), width: round(rectOf(el).width - px(style.paddingLeft) - px(style.paddingRight)), lines, pieces: pieces.map(({ tops, ...piece }) => piece), arrows };
                 }) : undefined,
-                // UX-P5.fix-30 (design-advisor opening ruling DO 6): a comfortable leaf's lines (distinct text rect tops) and its block space.
+                // UX-P5.fix-30 (design-advisor opening ruling DO 6, follow-up 1): a comfortable leaf's lines (its text's height over its line height) and its block space.
                 mainLeaves: shown('.nuiget-row-message--comfortable').map(el => {
                     const range = document.createRange();
                     range.selectNodeContents(el);
                     const rects = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
                     const row = el.closest('.nuiget-row') || el;
                     const box = rectOf(row);
-                    const lines = rects.length === 0 ? 0 : new Set(rects.map(rect => Math.round(rect.top))).size;
+                    // The text's own height over its line height, as the compact collector counts: an inline box on another top is no line of
+                    // its own (UX-P5.fix-30 follow-up 1; run 46282783462 read one line too many by distinct tops).
+                    const lineHeight = px(getComputedStyle(el).lineHeight);
+                    const lines = rects.length === 0 ? 0 : lineHeight > 0 ? Math.max(1, Math.round(range.getBoundingClientRect().height / lineHeight)) : 1;
                     const above = rects.length === 0 ? Number.NaN : round(Math.min(...rects.map(rect => rect.top)) - box.top);
                     const below = rects.length === 0 ? Number.NaN : round(box.bottom - Math.max(...rects.map(rect => rect.bottom)));
-                    return { lines, height: round(box.height), lineHeight: px(getComputedStyle(el).lineHeight), minHeight: px(getComputedStyle(row).minBlockSize), above, below };
+                    return { lines, height: round(box.height), lineHeight, minHeight: px(getComputedStyle(row).minBlockSize), above, below };
                 }),
                 // UX-P5.fix-30 (design-advisor opening ruling DO 5): the comfortable group rows' label badges against the pane floor.
                 groupHeaders: (() => {
