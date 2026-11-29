@@ -228,6 +228,8 @@
     --nuiget-color-input-border: var(--vscode-input-border, transparent);
     --nuiget-color-input-placeholder: var(--vscode-input-placeholderForeground);
     --nuiget-color-input-error-border: var(--vscode-inputValidation-errorBorder, var(--vscode-errorForeground));
+    /* The ring of a focused invalid field: the error colour, as the workbench draws its focused invalid box (UX-P5.fix-14); Highlight in forced colours. */
+    --nuiget-color-input-error-ring: var(--vscode-inputValidation-errorBorder, var(--vscode-errorForeground));
 
     /* Colours: scrollbars and the sash */
     --nuiget-color-scrollbar: var(--vscode-scrollbarSlider-background);
@@ -377,6 +379,7 @@ body.vscode-high-contrast-light {
         --nuiget-color-input-border: ButtonBorder;
         --nuiget-color-input-placeholder: GrayText;
         --nuiget-color-input-error-border: CanvasText;
+        --nuiget-color-input-error-ring: Highlight;
         --nuiget-color-scrollbar: ButtonText;
         --nuiget-color-scrollbar-hover: Highlight;
         --nuiget-color-scrollbar-active: Highlight;

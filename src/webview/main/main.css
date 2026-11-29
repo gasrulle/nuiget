@@ -684,6 +684,12 @@ a:focus {
     padding: var(--nuiget-space-2) 0;
 }
 
+/* A mark that leads a text block sits on the block's first line: the check box on the name's line; Remove stays centred (UX-P5.fix-14). */
+.nuiget-source-check {
+    display: flex;
+    align-self: flex-start;
+}
+
 .nuiget-source-text {
     display: flex;
     flex: 1;

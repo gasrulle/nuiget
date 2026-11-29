@@ -306,9 +306,17 @@ describe('2.0 webview stylesheets', () => {
     });
 
     it('selects and text fields ring at offset one stroke inside (DS-FOCUS-1)', () => {
-        const shared = parseRules(readFileSync(PRIMITIVES, 'utf8')).find(rule => rule.prelude.includes('.nuiget-select-input:focus-visible'));
-        expect(shared?.prelude).toContain('.nuiget-text-field:focus-visible');
+        const rules = parseRules(readFileSync(PRIMITIVES, 'utf8'));
+        const shared = rules.find(rule => rule.prelude.includes('.nuiget-select-input:focus-visible'));
         expect(shared?.declarations).toContain('outline-offset: calc(var(--nuiget-line-width) * -1)');
+        // UX-P5.fix-14 (design-advisor opening ruling DO 4): the text field rings in a rule of its own, through the carrier an invalid
+        // field sets to the error ring, the focus colour otherwise; still one stroke inside.
+        expect(shared?.prelude).not.toContain('.nuiget-text-field:focus-visible');
+        const field = rules.find(rule => rule.prelude === '.nuiget-text-field:focus-visible');
+        expect(field?.declarations).toEqual(['outline: var(--nuiget-line-width) solid var(--nuiget-text-field-ring, var(--nuiget-color-focus))', 'outline-offset: calc(var(--nuiget-line-width) * -1)']);
+        expect(rules.find(rule => rule.prelude === '.nuiget-text-field[aria-invalid="true"]')?.declarations).toContain('--nuiget-text-field-ring: var(--nuiget-color-input-error-ring)');
+        const setters = rules.filter(rule => rule.declarations.some(declaration => declaration.startsWith('--nuiget-text-field-ring:')));
+        expect(setters.map(rule => rule.prelude)).toEqual(['.nuiget-text-field[aria-invalid="true"]']);
     });
 
     it('text buttons and check boxes ring at offset two strokes (DS-FOCUS-1)', () => {
@@ -327,7 +335,7 @@ describe('2.0 webview stylesheets', () => {
             .flatMap(rule => rule.prelude.split(',').map(selector => selector.trim())));
         for (const selector of [
             '.nuiget-button:focus-visible', '.nuiget-tab:focus', '.nuiget-icon-button:focus-visible',
-            '.nuiget-section-toggle:focus-visible', '.nuiget-sash:focus-visible', '.nuiget-select-input:focus-visible', '.nuiget-text-field:focus-visible',
+            '.nuiget-section-toggle:focus-visible', '.nuiget-sash:focus-visible', '.nuiget-select-input:focus-visible',
             '.nuiget-readme-copy:focus', '.nuiget-checkbox-input:focus-visible',
         ]) {
             expect(ringed, selector).toContain(selector);
@@ -335,7 +343,7 @@ describe('2.0 webview stylesheets', () => {
         // UX-P5.fix-11 (design-advisor opening ruling DO 12): the README copy button rings on any focus, a click included.
         expect(ringed).not.toContain('.nuiget-readme-copy:focus-visible');
         const outlines = rules.flatMap(rule => rule.declarations).filter(declaration => /^outline:/.test(declaration));
-        expect(outlines.filter(declaration => !['outline: none', 'outline: var(--nuiget-line-width) solid var(--nuiget-color-focus)', 'outline: var(--nuiget-line-width) solid var(--nuiget-color-contrast-border)', 'outline: var(--nuiget-line-width) var(--nuiget-row-ring, var(--nuiget-row-outline-style, none) var(--nuiget-row-outline-color, transparent))', 'outline: var(--nuiget-line-width) var(--nuiget-focus-after-click, none) var(--nuiget-color-focus)'].includes(declaration))).toEqual([]);
+        expect(outlines.filter(declaration => !['outline: none', 'outline: var(--nuiget-line-width) solid var(--nuiget-color-focus)', 'outline: var(--nuiget-line-width) solid var(--nuiget-color-contrast-border)', 'outline: var(--nuiget-line-width) var(--nuiget-row-ring, var(--nuiget-row-outline-style, none) var(--nuiget-row-outline-color, transparent))', 'outline: var(--nuiget-line-width) var(--nuiget-focus-after-click, none) var(--nuiget-color-focus)', 'outline: var(--nuiget-line-width) solid var(--nuiget-text-field-ring, var(--nuiget-color-focus))'].includes(declaration))).toEqual([]);
         // A row rings in `list.focusOutline` through its carriers (DS-FOCUS-2).
         const rowRing = rules.find(rule => rule.declarations.includes('--nuiget-row-outline-color: var(--nuiget-color-list-focus-outline)'));
         expect(rowRing?.prelude.split(',').map(selector => selector.trim())).toEqual(['.nuiget-row-option--compact:focus-visible', '.nuiget-row-option--comfortable:focus', '.nuiget-row-group--compact:focus-visible', '.nuiget-row-group--comfortable:focus']);

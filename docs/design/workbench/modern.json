@@ -6,7 +6,7 @@
   "platform": "linux",
   "dpr": 1,
   "window": "1440x900",
-  "run": "46214739888",
+  "run": "46224622489",
   "widgets": {
     "extensionsRow": {
       "fontSize": "13px",
@@ -1502,6 +1502,27 @@
         "textWidth": 219.2,
         "whiteSpace": "nowrap"
       }
+    },
+    "invalidInput": {
+      "border": {
+        "colour": "rgb(190, 17, 0)",
+        "style": "solid",
+        "width": "1px"
+      },
+      "boxOutline": {
+        "colour": "rgb(204, 204, 204)",
+        "offset": "-1px",
+        "style": "none",
+        "width": "0px"
+      },
+      "classes": "monaco-inputbox synthetic-focus error",
+      "fieldOutline": {
+        "colour": "rgb(204, 204, 204)",
+        "offset": "-1px",
+        "style": "none",
+        "width": "0px"
+      },
+      "focused": true
     }
   }
 }
