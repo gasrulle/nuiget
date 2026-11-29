@@ -401,7 +401,7 @@ export function collapsedGlyphClause(buttons: readonly CollapsibleButton[]): { t
 export type StateGroup = 'main-installed' | 'main-updates' | 'browse' | 'details' | 'dialogs' | 'sources' | 'sidebar';
 
 /** The element groups Appendix B names for DS-INSET-2 (the sidebar is a state group there). */
-export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section';
+export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark';
 
 export type Scope = StateGroup | ElementGroup;
 
@@ -595,6 +595,9 @@ export const LEAD_STATES: readonly string[] = ['main-consolidate-details'];
 export const ADVISORY_STATES: readonly string[] = ['main-installed-details'];
 /** DS-COPY-3, DS-COLOR-6 `check-labels` and DS-INSET-1 `form-message` (UX-P5.fix-9): the add-source form after an invalid submit. */
 export const SOURCE_FORM_STATES: readonly string[] = ['main-sources-add-invalid'];
+
+/** UX-P5.fix-14: the sources dialog cells that list source rows (DS-ALIGN-2 `lead-mark`). */
+export const SOURCE_ROW_STATES: readonly string[] = ['main-sources', 'main-sources-revalidating', 'main-sources-error'];
 
 /**
  * The main states whose search box is empty, where DS-OVERFLOW-2's `placeholder` scope reads the main box (UX-P3.fix-15); the
@@ -873,7 +876,8 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P5.fix-19 (design-advisor opening ruling DO 1, architecture-advisor follow-up 1): the lists of one details section share a value column.
     rule('DS-ALIGN-1', { helper: 2, scopes: { details: 'hard', section: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { section: LEAD_STATES } }),
     // UX-P3.12: the facts rows' pitch (ALIGN_2_STATUS).
-    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES }),
+    // UX-P5.fix-14 (design-advisor opening ruling DO 2): a source row's leading check box on its name's first line, pending first.
+    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS, 'lead-mark': { pending: 'P5.fix-14' } }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { 'lead-mark': SOURCE_ROW_STATES } }),
     // UX-P0.18 (negative control (b), design-advisor ruling of 2026-10-24): hard where run 40111706433 and the UX-P0.15 rerun
     // pair read green in every capture of the group; the red groups to the items that make them hold.
     rule('DS-TYPE-1', { helper: 3, scopes: { ...inGroups('hard', ...MAIN, 'dialogs', 'sidebar'), sources: 'hard' }, tolerance: TOLERANCES.containment }),
@@ -903,7 +907,8 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P5.fix-2 (design-advisor opening ruling of 2026-11-22): a main-panel dialog's focused control rings on any focus, however
     // the dialog was opened (DS-FOCUS-3 `dialog-focus`); it supersedes UX-P3.5 follow-up 2's pointer-open clause for the main
     // panel (run 42402701440 read outline none on a click-opened Cancel). A side-bar dialog keeps the side bar's branch.
-    rule('DS-FOCUS-1', { helper: 6, scopes: { controls: 'hard', tabs: 'hard' }, tolerance: TOLERANCES.containment, scopeStates: { controls: FOCUSED_CONTROL_STATES, tabs: FOCUSED_TAB_STATES } }),
+    // UX-P5.fix-14 (design-advisor opening ruling DO 2): a focused invalid text field rings in the error colour, pending first.
+    rule('DS-FOCUS-1', { helper: 6, scopes: { controls: 'hard', tabs: 'hard', 'invalid-field': { pending: 'P5.fix-14' } }, tolerance: TOLERANCES.containment, scopeStates: { controls: FOCUSED_CONTROL_STATES, tabs: FOCUSED_TAB_STATES, 'invalid-field': SOURCE_FORM_STATES } }),
     rule('DS-FOCUS-2', { helper: 6, scopes: { rows: 'hard' }, tolerance: TOLERANCES.containment, states: ['main-installed-focus', 'main-installed-details', 'main-transitive-details', 'main-browse-details', 'main-consolidate-details', 'main-transitive-expanded', 'main-details-readme'] }),
     // The main-panel branch of the premise P-3: the states whose setup clicked a row or a tab.
     // UX-P5.fix-2 (DO 2-3): clause `dialog-focus`, the focused control of a main-panel dialog, hard since the item's CSS (reading run
@@ -1024,7 +1029,7 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
             // UX-P3.fix-13 (GOLDEN ruling of UX-P3.fix-12, DO 3): the list toolbar beside the details pane is measured too.
             // UX-P5.fix-3 (design-advisor opening ruling of 2026-11-22, DO 2): the first block of the details tab panel (DS-INSET-4 `panel-top`).
             // UX-P5.fix-7 (design-advisor opening ruling of 2026-11-26, DO 5): a banner inside the details facts (DS-INSET-4 `facts-banner`).
-            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section'];
+            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section', 'invalid-field', 'lead-mark'];
         case 'dialogs':
             // UX-P4.fix-3 (design-advisor opening ruling of 2026-11-17, DO 1): a dialog's text line heights, in the sources dialog too.
             // UX-P4.fix-5 (design-advisor opening ruling of 2026-11-18, DO 1b): a dialog list's items, DS-COPY-2.
@@ -1032,7 +1037,8 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
             return ['chrome', 'layers', 'labels', 'dialog-text', 'dialog-list', 'dialog-focus'];
         case 'sources':
             // UX-P5.fix-9 (design-advisor opening ruling of 2026-11-27, DO 1): a dialog's check box labels and the add form's messages.
-            return ['chrome', 'controls', 'text-buttons', 'icon-buttons', 'dialog-text', 'dialog-focus', 'check-labels', 'form-message'];
+            // UX-P5.fix-14 (design-advisor opening ruling DO 2): the focused invalid field and a source row's leading check box.
+            return ['chrome', 'controls', 'text-buttons', 'icon-buttons', 'dialog-text', 'dialog-focus', 'check-labels', 'form-message', 'invalid-field', 'lead-mark'];
         // UX-P3.10 push A (design-advisor opening ruling of 2026-11-14, DO 4): the side bar's icon buttons, disabled labels, compact
         // skeleton bars and compact message leaves.
         case 'sidebar':
@@ -1438,7 +1444,7 @@ export interface EndOfP0 {
     /** UX-P0.14: the focused element (`document.activeElement`, the body excepted) and its outline (DS-FOCUS-1..3). */
     focus: FocusFacts | undefined;
     /** The theme's focus colours as VS Code put them on the root (hex, or empty when the theme leaves the key unset). */
-    focusColours: { focusBorder: string; listFocusOutline: string; contrastActiveBorder: string };
+    focusColours: { focusBorder: string; listFocusOutline: string; contrastActiveBorder: string; inputErrorBorder?: string };
     /** Every visible disabled affordance (`aria-disabled` or a disabled button) and its reason in text (DS-STATE-7). */
     disabled: Array<{ label: string; reason: string }>;
 }
@@ -1534,6 +1540,8 @@ export interface StateCells {
     dialogCheckLabels?: Array<{ label: string; described: string[]; disabled: boolean; colour: string; opacity: string }>;
     /** Each visible banner of the add-source form (UX-P5.fix-9): its glyph's left from the URL field's left, and its computed padding. */
     formMessages?: Array<{ start: number; pad: string }>;
+    /** UX-P5.fix-14: per source row, its check box's vertical centre less its name's first line's centre (DS-ALIGN-2 `lead-mark`). */
+    sourceRows?: Array<{ name: string; delta: number }>;
     detailsAdvisories?: { lines: Array<{ word: string; codicon: string | null; colour: string }>; colours: { error: string; warning: string; info: string } };
     detailsFactsBanner?: Array<{ start: number; padStart: number; padEnd: number; top: number; padTop: number; padBottom: number; below?: number | null; inner?: number[] }>;
     /** Each compact message leaf: its computed line height, its row's height and its rendered lines. */
@@ -1575,6 +1583,9 @@ export interface FocusFacts {
     band: Box | undefined;
     /** The focused element is inside a layer (`LAYER_SELECTOR` of `a11y.ts`): DS-FOCUS-3 `dialog-focus` (UX-P5.fix-2). */
     inLayer: boolean;
+    /** UX-P5.fix-14: the focused element carries `aria-invalid="true"`, and its top border colour (DS-FOCUS-1 `invalid-field`). */
+    invalid?: boolean;
+    borderColour?: string;
 }
 
 /** DS-LOOK-1: the look table's tokens as they compute under each look (design-system.md §6). */
@@ -2626,6 +2637,16 @@ const stateCells = {
                     const style = label ? getComputedStyle(label) : null;
                     return { label: label ? label.textContent.trim() : '', described, disabled: box.disabled || box.getAttribute('aria-disabled') === 'true', colour: style ? style.color : '', opacity: style ? style.opacity : '' };
                 }),
+                // UX-P5.fix-14 (design-advisor opening ruling DO 2): a source row's check box against its name's first line.
+                sourceRows: shown('.nuiget-source-row').map(row => {
+                    const box = row.querySelector('.nuiget-checkbox-input');
+                    const name = row.querySelector('.nuiget-source-name');
+                    if (!box || !name) return { name: '', delta: Number.NaN };
+                    const lines = name.getClientRects();
+                    const line = lines.length > 0 ? lines[0] : rectOf(name);
+                    const b = rectOf(box);
+                    return { name: name.textContent.trim(), delta: round((b.top + b.height / 2) - (line.top + line.height / 2)) };
+                }),
                 formMessages: (() => {
                     const panel = document.querySelector('[data-testid="add-source-panel"]');
                     const field = document.querySelector('[data-testid="add-source-url"]');
@@ -2803,6 +2824,8 @@ if (activeEl) {
         variant: headerBox ? headerBox.dataset.variant || '' : '', box: edgesOf(activeEl), band: bandEl ? edgesOf(bandEl) : undefined,
         // A layer's roots as LAYER_SELECTOR (a11y.ts) names them; a page script cannot import it.
         inLayer: activeEl.closest('.nuiget-dialog, [role="dialog"], [role="alertdialog"]') !== null,
+        invalid: activeEl.getAttribute('aria-invalid') === 'true',
+        borderColour: style.borderTopColor,
     };
 }
 const disabled = [...new Set([...scope.querySelectorAll('[aria-disabled="true"]'), ...scope.querySelectorAll('button:disabled')])].filter(visible).map(el => {
@@ -2873,6 +2896,8 @@ const endOfP0 = {
         focusBorder: rootVars.getPropertyValue('--vscode-focusBorder').trim(),
         listFocusOutline: rootVars.getPropertyValue('--vscode-list-focusOutline').trim(),
         contrastActiveBorder: rootVars.getPropertyValue('--vscode-contrastActiveBorder').trim(),
+        // UX-P5.fix-14: the resolved inputValidation.errorBorder a focused invalid field's border and ring read (DS-FOCUS-1 invalid-field).
+        inputErrorBorder: computedColour('--nuiget-color-input-error-border'),
     },
     disabled,
     unselectable,
@@ -4084,6 +4109,16 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
             return { value: parts.join('; '), pass: fits(toolbar) && fits(header) && boundsHold };
         }
         case 'DS-ALIGN-2': {
+            // UX-P5.fix-14 (design-advisor opening ruling DO 2): a leading check box sits on its name's first line, within 1.
+            if (scope === 'lead-mark') {
+                const rows = facts.stateCells.sourceRows ?? [];
+                if (rows.length === 0) {
+                    return notMeasurable('no source row');
+                }
+                const deltas = rows.map(row => Math.abs(row.delta));
+                const max = deltas.some(delta => !Number.isFinite(delta)) ? Number.NaN : Math.max(...deltas);
+                return { value: `${rows.length} rows, check box centre − name line centre max ${Number.isFinite(max) ? tenth(max) : 'not measurable'} (target ≤ 1)`, pass: Number.isFinite(max) && max <= 1 };
+            }
             const blocks = facts.factRows ?? [];
             if (blocks.length === 0) {
                 return notMeasurable('no facts block');
@@ -4326,6 +4361,19 @@ function evaluateFocusAndState(definition: RuleDefinition, scope: Scope, state: 
             };
         }
         case 'DS-FOCUS-1': {
+            // UX-P5.fix-14 (design-advisor opening ruling DO 2): a focused invalid field's border and ring both take the error colour.
+            if (scope === 'invalid-field') {
+                if (focus === undefined || focus.kind !== 'input' || focus.invalid !== true || !focus.inLayer) {
+                    return notMeasurable('no focused invalid text field in a layer');
+                }
+                const error = focusColours.inputErrorBorder ?? '';
+                const border = focus.borderColour ?? '';
+                const ring = isRing(focus.outline, 'solid', error, tolerance) && near(focus.outline.offset, -1, tolerance);
+                return {
+                    value: `${focus.label} invalid and focused: border ${border}, ${outlineText(focus.outline)} (target border and ring ${error || 'unset'}, ring 1 solid at -1)`,
+                    pass: sameColour(border, error) && ring,
+                };
+            }
             const kinds: ReadonlyArray<FocusFacts['kind']> = scope === 'tabs' ? ['tab'] : ['input', 'select', 'button', 'checkbox', 'header', 'link', 'empty'];
             // The rule names the offsets of inputs, selects, tabs, headers, check boxes and text buttons, not icon buttons.
             if (scope !== 'tabs' && focus?.kind === 'icon-button') {

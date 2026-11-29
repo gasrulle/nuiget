@@ -110,7 +110,41 @@ export interface Exemplar {
      * canvas width in its computed font. `found: false` names the container's descendant classes instead.
      */
     placeholders: Record<string, PlaceholderReading>;
+    /**
+     * UX-P5.fix-14 (design-advisor opening ruling DO 1): a workbench input box marked invalid (`.monaco-inputbox.error`) that holds
+     * the focus, read in the Search view with regex on and an unclosed group typed: its classes, its border, and the outline of the
+     * box and of its inner field. `null` when the box never carried `error` (the phase prints why).
+     */
+    invalidInput?: InvalidInputReading | null;
 }
+
+/** One reading of a focused invalid workbench input box (UX-P5.fix-14). */
+export interface InvalidInputReading {
+    classes: string;
+    focused: boolean;
+    border: { width: string; style: string; colour: string };
+    boxOutline: { width: string; style: string; colour: string; offset: string };
+    fieldOutline: { width: string; style: string; colour: string; offset: string };
+}
+
+/** The Search view's query box (UX-P5.fix-14). */
+const SEARCH_BOX = '.search-view .search-widget .search-container .monaco-inputbox';
+
+/** Reads the Search box once it is marked invalid; null otherwise. */
+const READ_INVALID_INPUT = `
+const box = document.querySelector(arguments[0]);
+if (!box || !box.classList.contains('error')) return null;
+const field = box.querySelector('textarea, input');
+const b = getComputedStyle(box);
+const f = field ? getComputedStyle(field) : b;
+return {
+    classes: box.className,
+    focused: box.contains(document.activeElement),
+    border: { width: b.borderTopWidth, style: b.borderTopStyle, colour: b.borderTopColor },
+    boxOutline: { width: b.outlineWidth, style: b.outlineStyle, colour: b.outlineColor, offset: b.outlineOffset },
+    fieldOutline: { width: f.outlineWidth, style: f.outlineStyle, colour: f.outlineColor, offset: f.outlineOffset },
+};
+`;
 
 /** One reading of the Extensions search box's placeholder (UX-P5.fix-23). */
 export type PlaceholderReading =
@@ -275,6 +309,36 @@ export async function measureExemplar(): Promise<Exemplar> {
         }, 'the command palette', 30_000);
         await untilVisible(LAYER.row[0], 'a command palette row');
         exemplar.layer = await look(LAYER);
+    });
+
+    // UX-P5.fix-14 (design-advisor opening ruling DO 1): a focused invalid input box, the Search view's with regex on and "(" typed.
+    // Fails closed: a box that never carries `error` records null. The text, the regex toggle and the Extensions view are restored.
+    await phase('invalid input', async () => {
+        exemplar.invalidInput = null;
+        await driver.actions().sendKeys(Key.ESCAPE).perform();
+        await driver.actions().clear();
+        const control = await poll(async () => new ActivityBar().getViewControl('Search'), 'the Search view control', 20_000);
+        await control.openView();
+        await untilVisible(SEARCH_BOX, 'the Search box');
+        const field = async () => driver.findElement(By.css(`${SEARCH_BOX} textarea, ${SEARCH_BOX} input`));
+        const regex = await driver.findElement(By.css('.search-view .search-widget .monaco-custom-toggle.codicon-regex'));
+        const regexWasOn = (await regex.getAttribute('aria-checked')) === 'true';
+        try {
+            if (!regexWasOn) {
+                await regex.click();
+            }
+            await (await field()).click();
+            await (await field()).sendKeys(Key.chord(MODIFIER, 'a'), Key.BACK_SPACE, '(');
+            await poll(async () => ((await driver.executeScript<InvalidInputReading | null>(READ_INVALID_INPUT, SEARCH_BOX)) !== null ? true : undefined), 'the Search box marked invalid', 10_000);
+            exemplar.invalidInput = await driver.executeScript<InvalidInputReading | null>(READ_INVALID_INPUT, SEARCH_BOX);
+        } finally {
+            await (await field()).sendKeys(Key.chord(MODIFIER, 'a'), Key.BACK_SPACE).catch(() => undefined);
+            if (!regexWasOn && (await regex.getAttribute('aria-checked').catch(() => 'false')) === 'true') {
+                await regex.click().catch(() => undefined);
+            }
+            const extensions = await new ActivityBar().getViewControl('Extensions').catch(() => undefined);
+            await extensions?.openView().catch(() => undefined);
+        }
     });
 
     // Leave the workbench as the heights found it: one empty editor area and the side bar's width.

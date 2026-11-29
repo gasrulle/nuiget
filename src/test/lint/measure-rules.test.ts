@@ -76,7 +76,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P3.6: the add form's focused field joined after its reading run (run 42420897265: 1 solid focusBorder offset -1).
         expect(definition('DS-FOCUS-1')?.pendingStates).toBeUndefined();
         // UX-P5.fix-5 (design-advisor opening ruling DO 10): main-updates-vulnerable joins the focused-tab cells of its sibling main-updates.
-        expect(definition('DS-FOCUS-1')?.scopeStates).toEqual({ controls: ['main-browse-results', 'main-details-readonly', 'main-installed-filter', 'main-installed-vulnerable', 'main-installed-vulnerable-unavailable', 'main-installed-all-vulnerable-unavailable', 'main-installed-filter-nomatch', 'main-installed-unfocused', 'main-quicksearch-open', 'main-quicksearch-versions', 'main-sources-add'], tabs: ['main-installed-error', 'main-installed-unresolved', 'main-installed-single', 'main-installed-all', 'main-installed-cpm', 'main-installed-hover', 'main-installed-toolbar-hover', 'main-installed-unsupported', 'main-updates', 'main-updates-unsupported', 'main-updates-vulnerable'] });
+        expect(definition('DS-FOCUS-1')?.scopeStates).toEqual({ controls: ['main-browse-results', 'main-details-readonly', 'main-installed-filter', 'main-installed-vulnerable', 'main-installed-vulnerable-unavailable', 'main-installed-all-vulnerable-unavailable', 'main-installed-filter-nomatch', 'main-installed-unfocused', 'main-quicksearch-open', 'main-quicksearch-versions', 'main-sources-add'], tabs: ['main-installed-error', 'main-installed-unresolved', 'main-installed-single', 'main-installed-all', 'main-installed-cpm', 'main-installed-hover', 'main-installed-toolbar-hover', 'main-installed-unsupported', 'main-updates', 'main-updates-unsupported', 'main-updates-vulnerable'], 'invalid-field': ['main-sources-add-invalid'] });
         // UX-P3.5: the dialog scopes only where they can measure (design-advisor ruling of 2026-11-07, DO 6).
         // UX-P5.3c (design-advisor opening ruling DO 10): the Consolidate confirmation joins the dialog states.
         const dialogStates = ['main-consolidate-dialog', 'main-installed-bulk-dialog', 'sidebar-update-all-dialog', 'main-browse-multi-install-dialog', 'main-sources-remove-dialog', 'main-installed-uninstall-dialog', 'sidebar-uninstall-dialog', 'main-updates-update-all-dialog'];
@@ -203,7 +203,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P5.fix-19: the lists of one details section share a value column, hard since its closing commit (run 46178558286: spread 0).
         expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard' });
         // UX-P3.12: the facts rows' pitch, on the details states that show facts.
-        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS });
+        // UX-P5.fix-14: a source row's leading check box on its name's first line, pending until its closing commit.
+        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS, 'lead-mark': { pending: 'P5.fix-14' } });
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.exceptStates).toEqual(RULES.find(rule => rule.id === 'DS-ALIGN-1')?.exceptStates);
         // UX-P3.3a: the README tab shows no facts by design, the only state DS-ALIGN-1 has no subject in.
         // UX-P3.10 push C: the details cells with no facts block, by fact.
@@ -242,7 +243,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P3.3b closing 1: main-details-readme's header and list are hard; its details scope waits with SPEC's own.
         expect(RULES.find(rule => rule.id === 'SPEC')?.pendingStates).toBeUndefined();
         // UX-P0.14 (design-advisor ruling of 2026-10-24): the six of the research's 27 a ready state renders.
-        expect(scopes('DS-FOCUS-1')).toEqual({ controls: 'hard', tabs: 'hard' });
+        expect(scopes('DS-FOCUS-1')).toEqual({ controls: 'hard', tabs: 'hard', 'invalid-field': { pending: 'P5.fix-14' } });
         expect(scopes('DS-FOCUS-2')).toEqual({ rows: 'hard' });
         expect(scopes('DS-FOCUS-3')).toEqual({ rows: 'hard', tabs: 'hard', 'dialog-focus': 'hard' });
         expect(RULES.find(rule => rule.id === 'DS-FOCUS-3')?.states).toEqual(['main-installed-details', 'main-updates', 'main-consolidate-dialog', 'main-installed-bulk-dialog', 'main-installed-uninstall-dialog', 'main-updates-update-all-dialog', 'main-sources-remove-dialog', 'main-browse-multi-install-dialog', 'main-sources']);
@@ -2283,6 +2284,27 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         expect(lineOf('sidebar-sections', page({ placeholderFit: { text: 'Search or @', width: 160, room: 106 } }, 170), name))
             .toMatchObject({ pass: true, value: 'placeholder "Search or @" 160 of 106 px (printed at 170)' });
         expect(lineOf('sidebar-sections', page({}), name)).toMatchObject({ pass: false, value: 'not measurable (no search box placeholder)' });
+    });
+
+    it('reads the border and ring of a focused invalid field against the error colour, and the check box of a source row against its name line (DS-FOCUS-1 invalid-field, DS-ALIGN-2 lead-mark, UX-P5.fix-14)', () => {
+        const error = 'rgb(190, 17, 0)';
+        const field = { kind: 'input', label: '[add-source-url]', box: { left: 0, top: 0, right: 100, bottom: 26 }, band: undefined, variant: '', inLayer: true, invalid: true };
+        const withFocus = (focus: Record<string, unknown> | undefined) => layout({ endOfP0: { ...layout().endOfP0, focus, focusColours: { focusBorder: '#0078d4', listFocusOutline: '', contrastActiveBorder: '', inputErrorBorder: error } } as Layout['endOfP0'] });
+        const name = 'DS-FOCUS-1@main-sources-add-invalid/invalid-field';
+        // Today: the focus ring paints over the error border.
+        expect(lineOf('main-sources-add-invalid', withFocus({ ...field, borderColour: error, outline: { width: 1, style: 'solid', colour: 'rgb(0, 120, 212)', offset: -1 } }), name))
+            .toMatchObject({ pass: false, status: { pending: 'P5.fix-14' }, value: '[add-source-url] invalid and focused: border rgb(190, 17, 0), outline 1 solid rgb(0, 120, 212) offset -1 (target border and ring rgb(190, 17, 0), ring 1 solid at -1)' });
+        expect(lineOf('main-sources-add-invalid', withFocus({ ...field, borderColour: error, outline: { width: 1, style: 'solid', colour: error, offset: -1 } }), name)?.pass).toBe(true);
+        // A border alone in the error colour, the ring missing or at another offset, is not the fix.
+        expect(lineOf('main-sources-add-invalid', withFocus({ ...field, borderColour: error, outline: { width: 1, style: 'solid', colour: error, offset: 1 } }), name)?.pass).toBe(false);
+        expect(lineOf('main-sources-add-invalid', withFocus({ ...field, invalid: false, borderColour: error, outline: { width: 1, style: 'solid', colour: error, offset: -1 } }), name))
+            .toMatchObject({ pass: false, value: 'not measurable (no focused invalid text field in a layer)' });
+        const rows = (sourceRows: unknown) => layout({ endOfP0: { ...layout().endOfP0, stateCells: { ...layout().endOfP0.stateCells, sourceRows } } as Layout['endOfP0'] });
+        const mark = 'DS-ALIGN-2@main-sources/lead-mark';
+        expect(lineOf('main-sources', rows([{ name: 'nuget.org', delta: 22 }, { name: 'Contoso', delta: 0 }]), mark))
+            .toMatchObject({ pass: false, status: { pending: 'P5.fix-14' }, value: '2 rows, check box centre − name line centre max 22 (target ≤ 1)' });
+        expect(lineOf('main-sources', rows([{ name: 'nuget.org', delta: -0.1 }]), mark)?.pass).toBe(true);
+        expect(lineOf('main-sources', rows([]), mark)).toMatchObject({ pass: false, value: 'not measurable (no source row)' });
     });
 
     it('reads the side bar placeholder at 200 px and below against its room, wider cells left to DS-OVERFLOW-2 (DS-OVERFLOW-3 placeholder, UX-P5.fix-23)', () => {
