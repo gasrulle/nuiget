@@ -170,7 +170,7 @@ export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}):
                         hint="When no list is open under the box, Ctrl+Down (Cmd+Down) moves to the package list."
                         onFocusList={() => { if (mode === 'browse') { focusList('sidebar-browse-list'); } else if (!focusList('sidebar-installed-list')) { focusList('sidebar-updates-list'); } }}
                         label="Search packages, or filter with @installed or @updates"
-                        placeholder="Search or type @ to filter"
+                        placeholder="Search or @"
                         prefixes={PREFIXES}
                         value={query}
                         onChange={setQuery}
