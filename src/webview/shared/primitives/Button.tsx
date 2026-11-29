@@ -8,7 +8,7 @@ export interface ButtonProps {
     disabled?: boolean;
     onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
     children: React.ReactNode;
-    /** A glyph the button shows alone when its toolbar is narrower than 250 px (the Extensions `narrow` breakpoint, §8); the label stays the name and the text of a wide button. */
+    /** A glyph the button shows alone in a narrow bulk toolbar: at a pane of 250 px or less, a secondary button at 300 px or less (§8); the label stays the name and the text of a wide button. */
     icon?: React.ReactNode;
     title?: string;
     'aria-pressed'?: boolean;

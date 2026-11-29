@@ -3773,6 +3773,64 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
         });
     }
 
+    if (LANE === 'ui') {
+        // UX-P5.fix-31 (design-advisor opening ruling of 2026-11-29, DO 4 and DO 6): under All Projects, the bulk toolbar's primary width
+        // with every package selected (a reading, no status) and the Collapse All / Expand All toggle keeping the focus on its swap (A6),
+        // by pointer and by Enter. Never Restore, Ctrl+Enter or Confirm; the selection and the collapsed groups are restored.
+        describe('the bulk toolbar and the Collapse All toggle under All Projects (UX-P5.fix-31)', () => {
+            afterEach(async function () {
+                this.timeout(120_000);
+                await driverOf().actions().clear();
+                await leaveWebview();
+                await enterMainWebview();
+                if (await script<boolean>('const b = document.querySelector(\'[data-testid="select-all-button"]\'); return b !== null && b.getAttribute("aria-pressed") === "true";')) {
+                    await clickVisible('select-all-button');
+                }
+                if (await script<boolean>('const b = document.querySelector(\'[data-testid="expand-collapse-button"]\'); return b !== null && b.getAttribute("aria-label") === "Expand All";')) {
+                    await clickVisible('expand-collapse-button');
+                    await until('document.querySelector(\'[data-testid="expand-collapse-button"]\').getAttribute("aria-label") === "Collapse All"', 'Collapse All back', 10_000);
+                }
+                await script<void>('delete window.__nuigetToggle;');
+                await parkMainPointer();
+                await leaveWebview();
+            });
+
+            it('reads the bulk toolbar with every package selected and the focus kept on the Collapse All toggle (UX-P5.fix-31)', async function () {
+                this.timeout(300_000);
+                await driverOf().actions().clear();
+                await freshMainPanel();
+                await REACH['main-installed-all'].reach();
+                // (b) The primary's width at 0 and with every package selected; one line needs a pane of 96 + W (32 + 34 + 4 + 22 + 4).
+                const primaryWidth = 'return Math.round(document.querySelector(\'[data-testid="uninstall-selected-button"]\').getBoundingClientRect().width * 10) / 10;';
+                const w0 = await script<number>(primaryWidth);
+                await clickVisible('select-all-button');
+                await until('document.querySelector(\'[data-testid="select-all-button"]\').getAttribute("aria-pressed") === "true"', 'Select All pressed', 10_000);
+                const w = await script<number>(primaryWidth);
+                const n = await script<string>('return ((document.querySelector(\'[data-testid="uninstall-selected-button"]\').textContent || "").match(/\\d+/) || ["?"])[0];');
+                await clickVisible('select-all-button');
+                await until('document.querySelector(\'[data-testid="select-all-button"]\').getAttribute("aria-pressed") === "false"', 'Select All released', 10_000);
+                const need = Math.ceil(96 + w);
+                console.warn(`[probe] bulk toolbar with ${n} selected ${LOOK}: primary ${w} px (${w0} at 0); one line needs a pane of ${need}; ${need > 251 ? `wraps at 251..${need - 1}` : 'no wrap above 250'}`);
+                // (d) The toggle, marked by an expando (no attribute), pressed by pointer and then by Enter: the same element keeps the focus.
+                const NAME = 'document.querySelector(\'[data-testid="expand-collapse-button"]\')?.getAttribute("aria-label")';
+                await until(`${NAME} === "Collapse All"`, 'the toggle named Collapse All', 30_000);
+                await script<void>('window.__nuigetToggle = document.querySelector(\'[data-testid="expand-collapse-button"]\');');
+                const reading = 'const a = document.activeElement; return { same: a === window.__nuigetToggle, testid: a && a.dataset ? a.dataset.testid || "" : "", tag: a ? a.tagName.toLowerCase() : "", name: a && a.getAttribute ? a.getAttribute("aria-label") || "" : "" };';
+                await clickVisible('expand-collapse-button');
+                await until(`${NAME} === "Expand All" && [...document.querySelectorAll('[data-testid^="group-row-project-"]')].every(row => row.getAttribute("aria-expanded") !== "true" && row.querySelector('[aria-expanded="true"]') === null)`, 'Expand All, no project group row expanded', 10_000);
+                const afterClick = await script<{ same: boolean; testid: string; tag: string; name: string }>(reading);
+                await driverOf().actions().sendKeys(Key.ENTER).perform();
+                await until(`${NAME} === "Collapse All"`, 'Collapse All again', 10_000);
+                const afterEnter = await script<{ same: boolean; testid: string; tag: string; name: string }>(reading);
+                const describeFocus = (r: { same: boolean; testid: string; tag: string; name: string }): string => `${r.tag === 'button' ? 'button' : r.tag || 'nothing'} {${r.testid}} "${r.name}", ${r.same ? 'same element' : 'another element'}`;
+                console.warn(`[probe] focus after Collapse All ${LOOK}: ${describeFocus(afterClick)}; after Enter: ${describeFocus(afterEnter)} (hard)`);
+                if (!afterClick.same || !afterEnter.same) {
+                    throw new Error(`[probe] focus after Collapse All ${LOOK}: the focus left the toggle (${describeFocus(afterClick)}; ${describeFocus(afterEnter)})`);
+                }
+            });
+        });
+    }
+
     if (LANE === 'ui' && LOOK === 'modern') {
         // UX-P4.fix-8 (architecture-advisor and design-advisor rulings of 2026-11-18): the one reading with motion on. A nested
         // describe, so it runs after every test above it, the walks and the theme dump included (the dump's body class is tracked

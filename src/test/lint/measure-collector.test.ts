@@ -269,7 +269,8 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 52 });
         Object.defineProperty(label, 'clientWidth', { configurable: true, value: 24 });
         const read = () => collect().endOfP0.controlsOut.find(entry => entry.container === 'tabs')?.tabBadges;
-        expect(read()).toEqual({ pane: 170, badges: [{ w: 1, h: 1 }, { w: 1, h: 1 }], labelsCut: 1 });
+        // UX-P5.fix-31: also the tabs, the width needed for no cut label (the tab's 74 plus its label's cut 28) and the per-tab widths.
+        expect(read()).toEqual({ pane: 170, badges: [{ w: 1, h: 1 }, { w: 1, h: 1 }], labelsCut: 1, tabs: 1, need: 102, perTab: [{ label: 52, badges: [1, 1] }] });
         (bar.querySelector('.nuiget-tab-count') as HTMLElement).setAttribute('data-rect', '42,46,60,64');
         expect(read()?.badges[0]).toEqual({ w: 18, h: 18 });
         expect(collect().endOfP0.controlsOut.find(entry => entry.container === 'toolbars')?.tabBadges).toBeUndefined();

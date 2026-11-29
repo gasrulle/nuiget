@@ -583,7 +583,8 @@
 /*
  * The staged collapse of a bulk toolbar (§8, UX-P5.8, design-advisor follow-up 2): at a pane of 300 px or less Select All, the
  * toolbar's one secondary button, gives way to its glyph before the primary does at 250, so the toolbar keeps one line with Collapse All.
- * The label is clipped, never removed: it stays the button's name. After the 250 query, which it does not narrow.
+ * The label is clipped, never removed: it stays the button's name. After the 250 query, which it does not narrow. The scope is the
+ * `icon` prop: webview-controls.test.ts pins its callers to the three bulk toolbars, the secondary ones to Select All (UX-P5.fix-31).
  */
 @container (max-width: 300px) {
     .nuiget-button--secondary .nuiget-button-icon {
