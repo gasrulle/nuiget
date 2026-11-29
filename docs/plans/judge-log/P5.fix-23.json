@@ -1,0 +1,123 @@
+{
+ "item": "P5.fix-23",
+ "runs": [
+  {
+   "runId": "46217087367",
+   "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+   "tree": "3aa8af29 (the proving push)",
+   "look": "modern",
+   "workflow": "wf_57be931d-dd4",
+   "mode": "screen",
+   "note": "The two Modern UI narrow cells (170, 200) against main-installed-all.dark-modern.1200 (the P5.fix-22 and P5.4 pairing).",
+   "captures": {
+    "sidebar-sections": {
+     "png": "captures/46217087367/ui-screenshots/sidebar-sections.dark-modern.170.png",
+     "sha256": "10971bc07b904e458fc8997d79e86340fc2c96eb7140a0a54aa695109999362f",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+     "artboardSha256": "7590b25da2eefd8bf1d34bcb6cd42090be7ec904774037389f8ad28e4cefff89"
+    },
+    "sidebar-narrow-200px": {
+     "png": "captures/46217087367/ui-screenshots/sidebar-narrow-200px.dark-modern.200.png",
+     "sha256": "a33556d92b9ccee764ae08bee7288095828067e69483b3f99a92e6f87974dc64",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+     "artboardSha256": "7590b25da2eefd8bf1d34bcb6cd42090be7ec904774037389f8ad28e4cefff89"
+    }
+   },
+   "panel": {
+    "candidates": 2,
+    "standing": 0,
+    "refuted": 2,
+    "singleJudge": 0,
+    "incomplete": 0,
+    "blocking": 0
+   },
+   "singleJudge": [],
+   "findings": [],
+   "refuted": [
+    {
+     "id": "native-1",
+     "state": "sidebar-sections",
+     "finding": "At rest, every compact row in the Installed pane stops its text and badge at about x 133, leaving roughly 33 px of empty band before the row's end at x 166. Names are cut early because of it (\"Microsoft.Exte...\", \"Newt...\" beside the High badge). In the Explorer tree-row exemplar (DS-ROW-3) and Q2, the label runs to the row's end padding at rest and gives way only to actions shown on hover or focus, so at 170 px the list looks squeezed against a native side-bar tree. The Updates pane rows below show the same reserved end space.",
+     "severity": "major",
+     "box": [
+      28,
+      82,
+      138,
+      330
+     ],
+     "rule": "DS-ROW-5",
+     "lens": "native",
+     "verdict": "refuted",
+     "reason": "The crop shows the compact rows' text and the High badge stopping near x 133, about 33 px before the band's end at 166. That empty band is the declared end slot of 32 px (6 + 22 + 4) that the row's one action overlays (DECISIONS.md row on the compact row, UX-P3.7a; primitives.css .nuiget-row-option--compact; DS-INSET-3 a). DS-ROW-5 is met as drawn: the versions collapse before the names are cut. So this is a declared difference, not a defect."
+    },
+    {
+     "id": "geometry-1",
+     "state": "sidebar-narrow-200px",
+     "finding": "At rest, the compact rows' text column ends at x≈164, about 32 px before the 196 px end of the band, while no action is showing. So 'FluentValidation 11...', 'Humanizer.Core 2...' and 'System.Text.Json 8...' are cut beside an empty end slot. A side-bar tree row (the Q2 exemplar) lets its label use the band up to its end padding until a hover action appears. Every other geometry value matches its rule: header 28 px tall with the badge 10 px from the edge (DS-HEIGHT-1, DS-INSET-3 b), title and rows at x 28 and the search row 8/8 (DS-INSET-1/2), 22 px row pitch (DS-HEIGHT-2), divider inset 4 (DS-DIVIDER-1), and badges 1/1 in the band (DS-ROW-7).",
+     "severity": "minor",
+     "box": [
+      140,
+      82,
+      56,
+      330
+     ],
+     "rule": "judge-only",
+     "lens": "geometry",
+     "verdict": "refuted",
+     "reason": "The crop (clamped at the 200 px PNG edge) shows the compact rows' text ending at x 156 to 163 by pixel scan, and 196 − 32 = 164; that is the end slot of 32 (6 + 22 + 4) the action overlays, which the ruled compact-row decision declares (DECISIONS 2026-11-08, UX-P3.7a; primitives.css compact padding-inline-end). The finding cites no rule against it, only a judge-only reading of the exemplar, so rubric §6 excludes it."
+    }
+   ]
+  },
+  {
+   "runId": "46217087367",
+   "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+   "tree": "3aa8af29 (the proving push)",
+   "look": "classic",
+   "workflow": "wf_24f337fe-f5c",
+   "mode": "screen",
+   "note": "The two new classic narrow cells (170, 200) against main-installed-all.dark-modern-classic.1200 (one look and one name per call).",
+   "captures": {
+    "sidebar-sections": {
+     "png": "captures/46217087367/ui-screenshots/sidebar-sections.dark-modern-classic.170.png",
+     "sha256": "c9009723d16d7c74a8e82a9d15a14e753368dbf428ee0741c8e57674ae54b81a",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern-classic.1200.png",
+     "artboardSha256": "0b44ce584582f5bfbd3619ed848b7e6c6a577c930799be30daedd6fd6d003636"
+    },
+    "sidebar-narrow-200px": {
+     "png": "captures/46217087367/ui-screenshots/sidebar-narrow-200px.dark-modern-classic.200.png",
+     "sha256": "e33f3dbb9345c458a39b19eee4ca8d01197ac2d2ae1ee4cf73d1429ac431c3d0",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern-classic.1200.png",
+     "artboardSha256": "0b44ce584582f5bfbd3619ed848b7e6c6a577c930799be30daedd6fd6d003636"
+    }
+   },
+   "panel": {
+    "candidates": 1,
+    "standing": 0,
+    "refuted": 1,
+    "singleJudge": 0,
+    "incomplete": 0,
+    "blocking": 0
+   },
+   "singleJudge": [],
+   "findings": [],
+   "refuted": [
+    {
+     "id": "native-1",
+     "state": "sidebar-narrow-200px",
+     "finding": "Compact rows end their text about 32 px before the pane edge (truncated names and the Newtonsoft badge stop at x≈167 in a 200 px side bar, while the search box above ends at x=179 and the header count badge at x=187). With no row hovered or selected, 'Microsoft.Extensions...' and 'Newtonsoft....' cut early beside an empty strip. A native side-bar tree row (the Explorer exemplar) runs its label to the pane edge at rest and only makes room for actions on hover or focus.",
+     "severity": "minor",
+     "box": [
+      20,
+      99,
+      180,
+      220
+     ],
+     "rule": "judge-only",
+     "lens": "native",
+     "verdict": "refuted",
+     "reason": "The box is inside the 200x813 PNG and the crop shows the compact rows' cut names and the High badge ending at x=163-167 (measured per row against the 24,24,24 background), with an empty strip to x=199. That strip is the row's reserved end action slot, which the Design System declares: the narrow-width table says a sidebar compact row at 170 keeps its actions ('actions stay'), DS-INSET-3(a) ends the last action 6 px inside the band, and the action overlays the end slot of the row's padding. So this is a declared design choice, not a defect against a rule or the artboard. The cited artboard and redline are the main panel's (main-installed-all) and say nothing about side bar rows."
+    }
+   ]
+  }
+ ]
+}

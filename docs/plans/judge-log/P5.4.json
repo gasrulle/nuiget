@@ -71,7 +71,8 @@
           "rule": "DS-OVERFLOW-3",
           "disposition": "fixed",
           "owner": "planning row (GOLDEN ruling DO 4): the side bar search placeholder cut without an ellipsis at 200; not this item's change, also in the pre-item 170 crop",
-          "ruling": "docs/plans/handoff/P5.4.md, Advisor decisions, design-advisor GOLDEN ruling of 2026-11-28 (DO 4)"
+          "ruling": "docs/plans/handoff/P5.fix-23.md, Advisor decisions, design-advisor second and GOLDEN CLASS rulings of 2026-11-29",
+          "evidence": "fixed by UX-P5.fix-23: the search hint \"Search or @\" fits at 170 and 200 in both looks (DS-OVERFLOW-3 placeholder: 79.2 of 98, 122, 128 and 152 px), run 46217087367; design-judge wf_57be931d-dd4 and wf_24f337fe-f5c stand no placeholder finding"
         }
       ],
       "findings": [
