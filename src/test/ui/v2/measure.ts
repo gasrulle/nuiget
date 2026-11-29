@@ -224,9 +224,10 @@ export const BANNER_MARK_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-ALIGN-1 `pane` (UX-P5.fix-32, design-advisor opening ruling of 2026-11-29, DO 4): the lists of one Details tab panel (a lead and the
- * facts) share one value column. Pending for the reading push; that item flips it.
+ * facts) share one value column. Hard since that item's closing (run 46310155744 read 17.6 on the product before the change; run
+ * 46313160510: 0 (3 lists, 11 values)).
  */
-export const PANE_COLUMN_STATUS: RuleStatus = { pending: 'P5.fix-32' };
+export const PANE_COLUMN_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-OVERFLOW-3 `headers` (UX-P5.fix-30, design-advisor opening ruling of 2026-11-29, DO 5): a main-list group header's label badges
