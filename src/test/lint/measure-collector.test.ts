@@ -794,6 +794,20 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(collect().endOfP0.stateCells.detailsLead).toEqual({ caption: 20, below: 20 });
     });
 
+    it('reads every list of the Details tab panel, a lead\'s and the facts\', each value\'s left and its term\'s (DS-ALIGN-1 pane, UX-P5.fix-32)', () => {
+        // Today's form: the lead's lists put their values at 569, the facts' at 551.
+        document.querySelector('[data-testid="package-details-panel"] [role="tablist"]')?.insertAdjacentHTML('afterend', [
+            '<div role="tabpanel" data-rect="441,101,900,700">',
+            '<div class="nuiget-details-lead" data-rect="441,101,900,240"><section class="nuiget-details-section" data-rect="461,121,880,240">',
+            '<dl class="nuiget-property-list" data-rect="461,140,880,160"><dt data-rect="461,140,560,158">Gateway.csproj</dt><dd class="nuiget-property-value" data-rect="569,140,880,158">12.0.1</dd></dl>',
+            '<dl class="nuiget-property-list" data-rect="461,180,880,200"><dt data-rect="461,180,560,198">Unresolved.csproj</dt><dd class="nuiget-property-value" data-rect="569,180,880,198">13.0.3</dd></dl>',
+            '</section></div>',
+            '<div class="nuiget-details-info" data-rect="441,240,900,600"><dl class="nuiget-property-list" data-rect="461,260,880,300"><dt data-rect="461,260,540,278">Version</dt><dd class="nuiget-property-value" data-rect="551,260,880,278">13.0.3</dd></dl></div>',
+            '</div>',
+        ].join(''));
+        expect(collect().endOfP0.stateCells.detailsPaneLists).toEqual({ lists: 3, values: [{ value: 569, term: 461 }, { value: 569, term: 461 }, { value: 551, term: 461 }] });
+    });
+
     it('reads a details section\'s lists: each visible value\'s left and its term\'s, one-row lists included, only where a section holds two lists (DS-ALIGN-1 section, UX-P5.fix-19)', () => {
         expect(collect().endOfP0.stateCells.detailsSections).toEqual([]);
         document.querySelector('[data-testid="package-details-panel"] [role="tablist"]')?.insertAdjacentHTML('afterend', [

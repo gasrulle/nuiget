@@ -202,7 +202,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(scopes('DS-OVERFLOW-3')).toEqual({ toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: 'hard', headers: 'hard' });
         expect(scopes('DS-OVERFLOW-5')).toEqual({ details: 'hard', split: 'hard' });
         // UX-P5.fix-19: the lists of one details section share a value column, hard since its closing commit (run 46178558286: spread 0).
-        expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard' });
+        // UX-P5.fix-32: the lists of one Details tab panel (a lead and the facts) share one value column, pending for its reading push.
+        expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard', pane: { pending: 'P5.fix-32' } });
         // UX-P3.12: the facts rows' pitch, on the details states that show facts.
         // UX-P5.fix-14: a source row's leading check box on its name's first line, hard since its push 2.
         // UX-P5.fix-29: a banner's glyph on its sentence's first line, hard since its push 2 on the cells that showed a banner in the
@@ -2330,6 +2331,23 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
             .toMatchObject({ pass: false, status: 'hard', value: '2 rows, check box centre − name line centre max 22 (target ≤ 1)' });
         expect(lineOf('main-sources', rows([{ name: 'nuget.org', delta: -0.1 }]), mark)?.pass).toBe(true);
         expect(lineOf('main-sources', rows([]), mark)).toMatchObject({ pass: false, value: 'not measurable (no source row)' });
+    });
+
+    it('reads the value column over every list of the Details tab panel, a lead and the facts (DS-ALIGN-1 pane, UX-P5.fix-32)', () => {
+        const page = (detailsPaneLists: unknown) => layout({ endOfP0: { ...layout().endOfP0, stateCells: { ...layout().endOfP0.stateCells, detailsPaneLists } } as Layout['endOfP0'] });
+        const name = 'DS-ALIGN-1@main-consolidate-details/pane';
+        // Today: the lead's values at 569, the facts' at 551 (judge main-consolidate-details#D1).
+        expect(lineOf('main-consolidate-details', page({ lists: 3, values: [{ value: 569, term: 461 }, { value: 569, term: 461 }, { value: 551, term: 461 }] }), name))
+            .toMatchObject({ pass: false, status: { pending: 'P5.fix-32' }, value: 'value left spread 18 (3 lists, 3 values)' });
+        expect(lineOf('main-consolidate-details', page({ lists: 3, values: [{ value: 569, term: 461 }, { value: 569, term: 461 }] }), name)?.pass).toBe(true);
+        // A value at or left of its term, or a term not read, fails; one list has no column to share.
+        expect(lineOf('main-consolidate-details', page({ lists: 2, values: [{ value: 569, term: 569 }, { value: 569, term: 461 }] }), name))
+            .toMatchObject({ pass: false, value: 'value left spread 0 (2 lists, 2 values); 1 values not right of their term' });
+        expect(lineOf('main-consolidate-details', page({ lists: 1, values: [{ value: 551, term: 461 }] }), name)).toMatchObject({ pass: false, value: 'not measurable (fewer than two lists in the Details tab panel)' });
+        // Lists with no value read are no evidence of one column.
+        expect(lineOf('main-consolidate-details', page({ lists: 2, values: [] }), name)).toMatchObject({ pass: false, value: 'not measurable (fewer than two values read in the Details tab panel)' });
+        // Only the Consolidate pane has a lead: the other details cells are not read.
+        expect(lineOf('main-installed-details', page({ lists: 1, values: [] }), 'DS-ALIGN-1@main-installed-details/pane')).toBeUndefined();
     });
 
     it('reads a main-list group header\'s label badges against the pane floor and a comfortable leaf\'s block space (DS-OVERFLOW-3 headers, DS-TYPE-4 message-leaf-main, UX-P5.fix-30)', () => {
