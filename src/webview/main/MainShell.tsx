@@ -242,7 +242,7 @@ export function MainShell({ installed, updates, consolidate, browse, details, vi
                         inputRef={searchRef}
                         testId="search-input"
                         label="Search packages, or filter with @installed, @updates or @vulnerable"
-                        placeholder="Search or type @ to filter"
+                        placeholder="Search or @"
                         prefixes={FILTER_PREFIXES}
                         value={query}
                         onChange={setQuery}
