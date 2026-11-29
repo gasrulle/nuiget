@@ -345,6 +345,19 @@ describe('main panel: details', () => {
         expect(dependencies).not.toHaveTextContent('System.Diagnostics.DiagnosticSource');
     });
 
+    it('a details pane without a lead keeps the info box a plain block: no led grid (DS-ALIGN-1 pane, UX-P5.fix-32)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
+        await hostSays(() => host.respond(host.requests('search/query')[0], { query: 'polly', results: [{ id: 'Polly', version: '8.4.2', description: '', authors: 'App vNext', versions: ['8.4.2'], sourceUrl: FEED, totalDownloads: 42_000, verified: true }] }));
+        await user.click(option('browse-list', 'Polly'));
+        await hostSays(() => host.respond(metadataOf(host)[0], { metadata: metadata('Polly', '8.4.2', { sourceUrl: FEED }) }));
+        const info = pane().querySelector('.nuiget-details-info') as HTMLElement;
+        expect(info).not.toBeNull();
+        expect(info).not.toHaveClass('nuiget-details-info--led');
+        expect(pane().querySelector('.nuiget-details-lead')).toBeNull();
+    });
+
     it('details show size and downloads', async () => {
         const user = userEvent.setup();
         const host = await mountReady();

@@ -112,6 +112,8 @@ const LIVE_DETAILS: Mask = { selector: '[data-testid="package-details-panel"]', 
 const LIVE_DETAILS_HEADER: Mask = { selector: '[data-testid="package-details-panel"] [data-testid="details-header"]', reason: 'the version select and the installed row follow nuget.org versions' };
 /** The facts under a banner of the details facts: package content read per run (UX-P5.fix-7); the banner's wrapper stays unmasked. */
 const LIVE_DETAILS_FACTS: Mask = { selector: '[data-testid="package-details-panel"] .nuiget-details-info > :not(.nuiget-details-notice)', reason: 'the facts under the banner are package content read per run' };
+/** The Consolidate pane's facts once its lead sits inside the info box (UX-P5.fix-32, design-advisor DO 7): the facts masked, the lead read. */
+const LIVE_LED_FACTS: Mask = { selector: '[data-testid="package-details-panel"] .nuiget-details-info > :not(.nuiget-details-notice, .nuiget-details-lead)', reason: 'the facts under the lead are package content read per run' };
 const LIVE_SUGGESTIONS: Mask = { selector: '[data-testid="search-suggestions"]', reason: 'nuget.org suggestions change between runs' };
 /** The search box of a state whose setup leaves the focus in it (UX-P0.15, design-advisor ruling). */
 const LIVE_CARET: Mask = { selector: '[data-testid="search-input"]', reason: 'the caret blinks and the selection differs between runs (H27)' };
@@ -212,9 +214,9 @@ export const STATES: readonly NamedState[] = [
     // UX-P5.fix-19 (design-advisor opening ruling DO 6): only the header and the facts masked, the lead read, tolerance 0; the dialog's
     // lower part stays under the facts rectangle (a mask has no z-order; a planning row).
     { ...ready('main-consolidate-details', 'main', [primary('main')],
-        'All Projects, the Consolidate tab, the Newtonsoft.Json row pressed and selected: the pane shows Consolidate... enabled, the version selector at the default target marked "(in use)", the Projects section leading the Details tab and the facts of that version (UX-P5.3c).', [LIVE_DETAILS_HEADER, LIVE_DETAILS_FACTS, LIVE_ICONS]), diffTolerance: 0 },
+        'All Projects, the Consolidate tab, the Newtonsoft.Json row pressed and selected: the pane shows Consolidate... enabled, the version selector at the default target marked "(in use)", the Projects section leading the Details tab and the facts of that version (UX-P5.3c).', [LIVE_DETAILS_HEADER, LIVE_LED_FACTS, LIVE_ICONS]), diffTolerance: 0 },
     { ...ready('main-consolidate-dialog', 'main', [primary('main')],
-        'The Consolidate pane of Newtonsoft.Json, Consolidate... pressed: the confirmation "Consolidate Newtonsoft.Json to <version>?" lists each project it changes as "Newtonsoft.Json <old> → <new>", the focus on Cancel; cancelled after the capture, never confirmed (UX-P5.3c).', [LIVE_DETAILS_HEADER, LIVE_DETAILS_FACTS, LIVE_ICONS]), diffTolerance: 0 },
+        'The Consolidate pane of Newtonsoft.Json, Consolidate... pressed: the confirmation "Consolidate Newtonsoft.Json to <version>?" lists each project it changes as "Newtonsoft.Json <old> → <new>", the focus on Cancel; cancelled after the capture, never confirmed (UX-P5.3c).', [LIVE_DETAILS_HEADER, LIVE_LED_FACTS, LIVE_ICONS]), diffTolerance: 0 },
     { ...ready('main-browse-results', 'main', [primary('main')],
         '"Newtonsoft.Json" searched with Enter; the Browse list shows package-row-newtonsoft.json.', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: 0 },
     { ...ready('main-browse-hover', 'main', [primary('main')],
