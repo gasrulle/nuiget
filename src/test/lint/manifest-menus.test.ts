@@ -115,7 +115,7 @@ describe('package.json menus', () => {
         for (const { command, title, category, shortTitle } of manifest.contributes.commands) {
             expect(category, `${command}: category`).toBe(hidden.has(command) ? undefined : 'nUIget');
             expect(title.startsWith('nUIget'), `${command}: ${title}`).toBe(false);
-            expect(shortTitle?.startsWith('nUIget') ?? false, `${command}: ${shortTitle}`).toBe(false);
+            expect(shortTitle, `${command}: shortTitle`).toBeUndefined();
         }
         const titleOf = (command: string): string | undefined => manifest.contributes.commands.find(entry => entry.command === command)?.title;
         expect(titleOf('nuiget.openManager')).toBe('Manage NuGet Packages');
