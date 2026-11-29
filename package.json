@@ -82,7 +82,6 @@
                 "command": "nuiget.openManager",
                 "title": "Manage NuGet Packages",
                 "category": "nUIget",
-                "shortTitle": "Manage Packages",
                 "icon": "$(package)"
             },
             {
