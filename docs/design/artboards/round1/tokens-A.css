@@ -9,6 +9,13 @@
  * row names at 28. The classic look (?look=classic) overrides the values the looks do not share at the end.
  */
 :root {
+    /* The product's ruled forms (UX-P5.fix-6): the placeholder, the error ring, the severity glyph and the label badge, tokens.css */
+    --nuiget-color-input-placeholder: var(--vscode-input-placeholderForeground);
+    --nuiget-color-error: var(--vscode-errorForeground);
+    --nuiget-color-icon-error: var(--vscode-problemsErrorIcon-foreground, var(--vscode-editorError-foreground));
+    --nuiget-label-badge-padding-block: var(--nuiget-space-2);
+    --nuiget-label-badge-padding-inline: var(--nuiget-space-3);
+    --nuiget-radius-label-badge: var(--nuiget-radius-pill);
     /* Spacing ramp (spacing.size*): 4 inside a group, 8 between groups */
     --nuiget-space-hairline: var(--vscode-strokeThickness, 1px);
     --nuiget-space-1: var(--vscode-spacing-size20, 2px);
@@ -184,6 +191,9 @@
  * (DS-SCROLL-1); the host's title bar 35.
  */
 :root[data-look="classic"] {
+    --nuiget-label-badge-padding-block: var(--nuiget-space-1);
+    --nuiget-label-badge-padding-inline: var(--nuiget-space-2);
+    --nuiget-radius-label-badge: var(--vscode-cornerRadius-xSmall, 2px);
     --nuiget-header-height: 22px;
     --nuiget-header-font-size: var(--nuiget-font-size-meta);
     --nuiget-header-transform: uppercase;
