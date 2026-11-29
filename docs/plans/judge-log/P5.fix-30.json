@@ -157,9 +157,9 @@
                         "geometry",
                         "states"
                     ],
-                    "disposition": "accepted-as-design",
+                    "disposition": "fixed",
                     "ruling": "design-advisor follow-up 2 of UX-P5.fix-30, 2026-11-29 (docs/plans/handoff/P5.fix-30.md)",
-                    "evidence": "§8's tab-strip row: the badges leave below 250; the pane is 280; this run: `DS-OVERFLOW-3@main-installed-all/tabs: [tab-bar] 3/3 reachable; badges shown 4 (hard)` at 800. Unchanged by this item; UX-P5.fix-31 carries the stricter clause (labels cut 0 while any badge is shown)."
+                    "evidence": "Run 46299394300 (d79647a7): `DS-OVERFLOW-3@main-installed-all/tabs: [tab-bar] 3/3 reachable; badges hidden 4, labels cut 0; pane 280; badges shown 0, hidden 4; labels cut 0; need 260 (hard)`; design-advisor follow-up 2 of UX-P5.fix-31."
                 },
                 {
                     "id": "main-updates-all@800#D1",

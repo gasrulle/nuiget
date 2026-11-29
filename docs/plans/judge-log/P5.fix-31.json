@@ -1,0 +1,126 @@
+{
+    "item": "P5.fix-31",
+    "runs": [
+        {
+            "runId": "46299394300",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "d79647a7 (push 2)",
+            "look": "modern",
+            "workflow": "wf_6364d6e6-149",
+            "mode": "screen",
+            "note": "The two 800 cells against main-installed-all.dark-modern.1200 (the P5.fix-30 pairing). P5.fix-30's blocking main-installed-all@800#D1 (the tab strip at 280) no longer stands: `DS-OVERFLOW-3@main-installed-all/tabs: … pane 280; badges shown 0, hidden 4; labels cut 0; need 260 (hard)`; re-disposed `fixed` in P5.fix-30.json.",
+            "captures": {
+                "main-installed-all@800": {
+                    "png": "captures/46299394300/ui-screenshots/main-installed-all.dark-modern.800.png",
+                    "sha256": "5fc39f070bd4f517ecf82eb1dfe5865bb98b36483b903cf8727b5c10dac7708e",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "dce6273bcca271aa5091d0247b164c494b370bd4ae205302e25480047e3b550b"
+                },
+                "main-updates-all@800": {
+                    "png": "captures/46299394300/ui-screenshots/main-updates-all.dark-modern.800.png",
+                    "sha256": "6619cfca0faa5c52ba90e5a4fabe5a96b64aca8019e5c61f4dd248963b58c81b",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "dce6273bcca271aa5091d0247b164c494b370bd4ae205302e25480047e3b550b"
+                }
+            },
+            "panel": {
+                "candidates": 6,
+                "standing": 1,
+                "refuted": 1,
+                "singleJudge": 3,
+                "incomplete": 0,
+                "blocking": 0
+            },
+            "singleJudge": [
+                {
+                    "id": "main-installed-all@800#D2",
+                    "state": "main-installed-all@800",
+                    "finding": "[native] The list's scrollbar thumb is drawn with rounded ends (the Modern UI radius 4 of DS-SCROLL-1 and DS-RADIUS-2), while the approved artboard draws the same thumb square-cornered (x 412-420). The capture follows the rule and the artboard drawing departs from it, so this is an artboard/spec disagreement, not a product defect.",
+                    "severity": "minor",
+                    "box": [
+                        272,
+                        536,
+                        8,
+                        110
+                    ],
+                    "rule": "spec-conflict",
+                    "lenses": [
+                        "native"
+                    ]
+                },
+                {
+                    "id": "main-installed-all@800#D1",
+                    "state": "main-installed-all@800",
+                    "finding": "[geometry] In the bulk toolbar, the Collapse All icon button sits about 4 px after the collapsed Select All button: the glyph's ink starts at x 59 and the button ends at x 49, which puts the box near 53.7. The redline places expand-collapse-button 8 px after select-all-button (select-all ends at 89.7, expand-collapse starts at 97.7), and the artboard draws that 8 px gap (glyph ink 13 px after the button against 9 px here).",
+                    "severity": "major",
+                    "box": [
+                        16,
+                        143,
+                        60,
+                        26
+                    ],
+                    "rule": "judge-only",
+                    "lenses": [
+                        "geometry"
+                    ]
+                },
+                {
+                    "id": "main-installed-all@800#D3",
+                    "state": "main-installed-all@800",
+                    "finding": "[states] The tab strip draws a third tab, CONSOLIDATE, that neither the approved artboard (Installed and Updates only, x 6-247) nor the redline (installed-tab and updates-tab only) has. Design-system §8's tab-strip row declares a Consolidate tab under All Projects, so the artboard and spec look out of date rather than the product being wrong.",
+                    "severity": "minor",
+                    "box": [
+                        156,
+                        103,
+                        98,
+                        35
+                    ],
+                    "rule": "spec-conflict",
+                    "lenses": [
+                        "states"
+                    ]
+                }
+            ],
+            "findings": [
+                {
+                    "id": "main-updates-all@800#D1",
+                    "state": "main-updates-all@800",
+                    "finding": "[native] In the three Unsupported.csproj rows (Newtonsoft.Json, Polly, Serilog) the facts line after the new version shows only '·...   ·...': both the authors with their Verified mark and the Read-only status are cut to a bare ellipsis glued to the separator dot. The Unresolved row above keeps '· ✓ J...', and the artboard's rows read '13.0.3 · ✓ James Newton-King · Read-only'. An Extensions row never draws an ellipsis with no text before it, so these lines look broken rather than truncated. | [states] In the three rows under Unsupported.csproj (Newtonsoft.Json, Polly, Serilog) the facts line after the version shows only two bare '·...' slivers with no character of the author, no Verified mark and no 'Read-only' status, spaced unevenly. The artboard's matching rows draw '13.0.3 · ✓ James Newton-King · Read-only', and the Unresolved row in the same capture keeps '· ✓ J...'. The read-only status this state should show cannot be read in the pixels.",
+                    "severity": "minor",
+                    "box": [
+                        98,
+                        466,
+                        136,
+                        160
+                    ],
+                    "rule": "DS-ROW-5",
+                    "lenses": [
+                        "native",
+                        "states"
+                    ],
+                    "disposition": "accepted-as-design",
+                    "ruling": "design-advisor follow-up 2 of UX-P5.fix-31, 2026-11-29 (docs/plans/handoff/P5.fix-31.md)",
+                    "evidence": "DECISIONS row of 2026-11-15 (UX-P3.fix-14): the facts line shares its room and a fragment may ellipsize; this run: `DS-ROW-5@main-updates-all: 16 rows, 6 names cut; badges clipped 0; version whole ×16; line children inside ×51, sliced 0 (hard)`. Unchanged by this item."
+                }
+            ],
+            "refuted": [
+                {
+                    "id": "geometry-1",
+                    "state": "main-updates-all@800",
+                    "finding": "In the bulk toolbar, the collapsed Select All button (16–50) and the Collapse All icon button (box about 54–76) are about 4 px apart. The redline puts 8 px between select-all-button (x 16, w 73.7, ending at 89.7) and expand-collapse-button (x 97.7), and the artboard draws 8 px.",
+                    "severity": "major",
+                    "box": [
+                        16,
+                        143,
+                        60,
+                        26
+                    ],
+                    "rule": "judge-only",
+                    "lens": "geometry",
+                    "verdict": "refuted",
+                    "reason": "In the crop the collapsed Select All border ends at x 49 and the Collapse All glyph starts at x 59 (10 px). The artboard has 14 px (89 to 103), so the capture's gap is about 4 against the artboard's 8. But 4 is the toolbar's declared gap: `.nuiget-toolbar` sets gap var(--nuiget-space-2), and the DECISIONS 2026-11-28 staged-collapse row sizes the toolbar as '34 + 4 + 22 + 4 + 147'. Every control in this toolbar is 4 apart, so it is not a same-role gap mismatch; the artboard's 8 is artboard drift, not a defect of this state."
+                }
+            ]
+        }
+    ]
+}
