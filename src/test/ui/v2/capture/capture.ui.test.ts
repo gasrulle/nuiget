@@ -3284,6 +3284,12 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
             for (const [width, parts] of Object.entries(exemplar.sideBarWidths)) {
                 console.warn(`[exemplar] side bar ${width}: viewlet "${parts.viewlet?.classes ?? ''}", row ${parts.row?.rect.h ?? 'absent'}, icon ${parts.icon === null ? 'hidden' : `${parts.icon.rect.w}x${parts.icon.rect.h}`}`);
             }
+            // UX-P5.fix-23 (design-advisor opening ruling DO 1): the Extensions box's placeholder at each side bar width.
+            for (const [width, reading] of Object.entries(exemplar.placeholders)) {
+                console.warn(reading.found
+                    ? `[exemplar] placeholder ${width}: "${reading.text}" ${reading.scrollWidth} of ${reading.clientWidth} px, text ${reading.textWidth ?? '?'} px, overflow ${reading.overflowX}, text-overflow ${reading.textOverflow}, white-space ${reading.whiteSpace}`
+                    : `[exemplar] placeholder ${width}: not found (${reading.classes})`);
+            }
             for (const [width, parts] of Object.entries(exemplar.editorWidths)) {
                 console.warn(`[exemplar] editor ${width}: header ${parts.header === null ? 'absent' : `${parts.header.rect.w}x${parts.header.rect.h} padding ${parts.header.padding}${parts.header.overflowsX ? ' overflows' : ''}`}, navbar ${parts.navbar?.rect.h ?? 'absent'}, actions ${parts.actions === null ? 'absent' : `${parts.actions.rect.w}${parts.actions.overflowsX ? ' overflow' : ''}`}`);
             }
