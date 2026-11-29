@@ -140,6 +140,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Long package names in the side bar no longer leave an extra gap before their badges**
 - **The search hint is no longer cut off in a narrow side bar**
 - **A message's icon lines up with its first line**
+- **Project labels no longer run past the edge of a narrow package list**
+- **A long project message in the package list no longer touches the rows around it**
 
 ## [2.0.0] - 2026-10-17
 

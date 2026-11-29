@@ -161,11 +161,17 @@
     "sha256": "67ca8b06908728396a057c9f502a694027e5e4214c94439c0c2a8effaf0a7fa7",
     "sidecarSha256": "b11fb8956fcf4622454fdb488fead4fd3a6ef85a80759fbed0f2c230cbdd85b7"
   },
+  "main-installed-all.dark-modern.400.png": {
+    "status": "approved",
+    "run": "46285790790",
+    "sha256": "9e0339f25c3b96f28f60586f92327b21556484bacaa00910626bbcc70a146ecf",
+    "sidecarSha256": "9644982db63c51ba546047709ed7b0fa9869738efa1ffc46443cfb3b70a37af1"
+  },
   "main-installed-all.dark-modern.800.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "6fe3be2e5d8b182d44a5ead83217c3f5c10cb83596fa76488e6bb80b07ee62e7",
-    "sidecarSha256": "d3f02c923914f056490cb394e11040b1c32bd1cb12031e29502739bc15f90ff5"
+    "run": "46285790790",
+    "sha256": "695d782c1489d602185e6b6fa4a16089cff7a324a8cc776aeb3db74fc55c9e21",
+    "sidecarSha256": "707a7fb5f05c62356f6feb29d30e169fae388a819d9f230eff643e04d964ce1a"
   },
   "main-installed-all.light-modern.1200.png": {
     "status": "approved",
@@ -517,9 +523,9 @@
   },
   "main-updates-all.dark-modern.800.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "a154973d676748682affc79a32636b057a29a2483000b79521d433305eb65e65",
-    "sidecarSha256": "b363dd7da9ff303d5225a341163c714f3ecdc9efb71435a805713456206d1948"
+    "run": "46285790790",
+    "sha256": "d6ecc2adfb21c96f57331f8420fc17bfb89b4c2940faa1508e42cf3e13f47323",
+    "sidecarSha256": "6169a2158527f100c8f81da0befd4e1098101d447a2b2e396cfc8fe84e7e82ac"
   },
   "main-updates-empty-uptodate.dark-modern.1200.png": {
     "status": "approved",
