@@ -301,6 +301,44 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(collect().endOfP0.stateCells.bannerMarks).toEqual([{ delta: 0, lines: 1, action: 0 }, { delta: 8, lines: 1, action: null }]);
     });
 
+    it('reads a group header\'s label badges at the pane floor: drawn ones shown, clipped ones out of the overflow sets (DS-OVERFLOW-3 headers, UX-P5.fix-30)', () => {
+        const main = document.querySelector('main') as HTMLElement;
+        const header = (clip: string) => '<div class="nuiget-listbox-root" data-rect="0,320,170,400"><div class="nuiget-row" data-row-kind="group" data-rect="0,320,170,348">'
+            + '<div class="nuiget-row-group nuiget-row-group--comfortable" data-rect="0,320,170,348"><div class="nuiget-section-header" data-testid="section-box-unsupported" data-variant="group" data-rect="0,320,170,348">'
+            + '<span class="nuiget-section-title" data-rect="36,326,60,342" data-text="36,326,60,342">Unsupported.csproj</span>'
+            + `<span class="nuiget-badge nuiget-badge--label" style="${clip}" data-rect="${clip === '' ? '64,326,145,342' : '64,326,65,327'}">Unsupported</span>`
+            + `<span class="nuiget-badge nuiget-badge--label" style="${clip}" data-rect="${clip === '' ? '149,326,218,342' : '149,326,150,327'}">provisional</span>`
+            + '<span class="nuiget-badge nuiget-badge--count" data-rect="130,326,150,342">3</span></div></div></div></div>';
+        // Today's form at a 170 pane: both pills drawn, one past the box's end; the clause reads them as shown.
+        main.insertAdjacentHTML('beforeend', header(''));
+        const drawn = collect();
+        expect(drawn.endOfP0.stateCells.groupHeaders).toEqual({ pane: 170, headers: 1, shown: 2, clipped: 0, cut: 0, zeroWide: 0 });
+        expect(drawn.overflow.badges.some(line => line.startsWith('unsupported "provisional"'))).toBe(true);
+        // The fixed form: both clipped to 1 × 1 by the query; they leave the overflow sets and count as clipped.
+        main.querySelector('.nuiget-listbox-root')?.remove();
+        main.insertAdjacentHTML('beforeend', header('position: absolute; clip-path: inset(50%)'));
+        const clipped = collect();
+        expect(clipped.endOfP0.stateCells.groupHeaders).toEqual({ pane: 170, headers: 1, shown: 0, clipped: 2, cut: 0, zeroWide: 0 });
+        // The count stays drawn and listed; the two label badges leave the list.
+        expect(clipped.overflow.badges.filter(line => line.startsWith('unsupported '))).toEqual(['unsupported "3" 130–150 (box right 170)']);
+        expect(clipped.overflow.outside.some(line => line.includes('provisional') || line.includes('Unsupported'))).toBe(false);
+    });
+
+    it('reads a comfortable message leaf\'s lines, height and block space from its text rects and its row (DS-TYPE-4 message-leaf-main, UX-P5.fix-30)', () => {
+        const main = document.querySelector('main') as HTMLElement;
+        // Two text lines (tops 461 and 479) in a 36.4 px row: no block space above the first or below the last.
+        main.insertAdjacentHTML('beforeend', '<div class="nuiget-row" data-row-kind="message" style="min-block-size: 28px" data-rect="0,461,280,497.4">'
+            + '<div class="nuiget-row-message nuiget-row-message--comfortable" style="line-height: 18.2px" data-rect="0,461,280,497.4"><span data-text="36,461,270,479.2">This project</span></div></div>');
+        const rects = Range.prototype.getClientRects;
+        Range.prototype.getClientRects = function (this: Range & { node?: Node }) {
+            if ((this.node as Element | undefined)?.classList?.contains('nuiget-row-message--comfortable')) {
+                return [rect('36,461,270,479.2'), rect('36,479.2,200,497.4')] as unknown as DOMRectList;
+            }
+            return rects.call(this);
+        };
+        expect(collect().endOfP0.stateCells.mainLeaves).toEqual([{ lines: 2, height: 36.4, lineHeight: 18.2, minHeight: 28, above: 0, below: 0 }]);
+    });
+
     it('counts a 22 px icon button centred among 26 px buttons as one toolbar line, by vertical centre (DS-OVERFLOW-3, DS-HEIGHT-8, UX-P5.8)', () => {
         // Design-advisor follow-up 1 of 2026-11-28 (UX-P5.8): a control joins a line when its centre is within 1 px of that line's.
         const toolbar = document.querySelector('[data-testid="installed-toolbar"]') as HTMLElement;
