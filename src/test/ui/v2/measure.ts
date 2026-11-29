@@ -329,6 +329,9 @@ export function compactVersionClause(rows: readonly RowFacts[], listAll: boolean
     };
 }
 
+/** The states where DS-ROW-5's name-to-badge clause must count at least one row (UX-P5.fix-22, step-2 ruling DO 5). */
+export const NAME_TO_BADGE_WITNESS_STATES: readonly string[] = ['sidebar-narrow-200px', 'sidebar-all-projects'];
+
 /** DS-ROW-5's name-to-badge target: one line gap, `--nuiget-space-3` (UX-P5.fix-22). */
 const NAME_TO_BADGE_GAP = 6;
 
@@ -336,9 +339,10 @@ const NAME_TO_BADGE_GAP = 6;
  * DS-ROW-5's name-to-badge clause (UX-P5.fix-22): over every compact row that draws no version, shows its badge slot and has a cut
  * name, the badge slot's start less the name's box end is one line gap within `tolerance`. `wide` and `tight` count the rows
  * outside it; a counted row without a reading is not measurable and never passes. `listAll` prints every counted row as
- * `<name> <gap>/<facts width>` (the pending reading), otherwise the first three wide or tight.
+ * `<name> <gap>/<facts width>` (the pending reading), otherwise the first three wide or tight. In a `witness` state (step-2 ruling DO 5)
+ * no counted row fails. The Browse cells count live search rows: n there differs per run, and only `wide` and `tight` are judged.
  */
-export function nameToBadgeClause(rows: readonly RowFacts[], listAll: boolean, tolerance: number): { text: string; pass: boolean } {
+export function nameToBadgeClause(rows: readonly RowFacts[], listAll: boolean, tolerance: number, witness = false): { text: string; pass: boolean } {
     const counted = rows.filter(row => row.compact && row.nameCut && row.nameToBadge !== undefined);
     const unread = counted.filter(row => !Number.isFinite(row.nameToBadge?.gap));
     const read = counted.filter(row => Number.isFinite(row.nameToBadge?.gap));
@@ -347,8 +351,8 @@ export function nameToBadgeClause(rows: readonly RowFacts[], listAll: boolean, t
     const listed = listAll ? counted : [...wide, ...tight].slice(0, 3);
     const pair = (row: RowFacts) => `${row.name.slice(0, 24)} ${row.nameToBadge?.gap ?? '?'}/${row.nameToBadge?.facts ?? '?'}`;
     return {
-        text: `name-to-badge ${counted.length} rows, wide ${wide.length}${tight.length > 0 ? `, tight ${tight.length}` : ''}${unread.length > 0 ? `, not measurable ${unread.length}` : ''}${listed.length > 0 ? ` (${listed.map(pair).join('; ')})` : ''}`,
-        pass: wide.length === 0 && tight.length === 0 && unread.length === 0,
+        text: `name-to-badge ${counted.length} rows, wide ${wide.length}${tight.length > 0 ? `, tight ${tight.length}` : ''}${unread.length > 0 ? `, not measurable ${unread.length}` : ''}${witness && counted.length === 0 ? ', no counted row in a witness state' : ''}${listed.length > 0 ? ` (${listed.map(pair).join('; ')})` : ''}`,
+        pass: wide.length === 0 && tight.length === 0 && unread.length === 0 && !(witness && counted.length === 0),
     };
 }
 
@@ -3577,7 +3581,7 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             const compactBadges = scope === 'sidebar' ? compactBadgesClause(rows, tolerance) : undefined;
             const compactBadgesText = compactBadges === undefined ? '' : `; ${compactBadges.text}${COMPACT_BADGES_STATUS === 'hard' ? '' : ` (pending ${COMPACT_BADGES_STATUS.pending})`}`;
             // UX-P5.fix-22: a side bar compact row that draws no version keeps one line gap before its badge slot.
-            const nameToBadge = scope === 'sidebar' ? nameToBadgeClause(rows, NAME_TO_BADGE_STATUS !== 'hard', TOLERANCES.gapMembership) : undefined;
+            const nameToBadge = scope === 'sidebar' ? nameToBadgeClause(rows, NAME_TO_BADGE_STATUS !== 'hard', TOLERANCES.gapMembership, NAME_TO_BADGE_WITNESS_STATES.includes(state)) : undefined;
             const nameToBadgeText = nameToBadge === undefined ? '' : `; ${nameToBadge.text}${NAME_TO_BADGE_STATUS === 'hard' ? '' : ` (pending ${NAME_TO_BADGE_STATUS.pending})`}`;
             return {
                 value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}`,

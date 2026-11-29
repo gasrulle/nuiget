@@ -872,6 +872,10 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(nameToBadgeClause([zero('Polly', undefined), zero('Moq', 12, { nameCut: false }), { ...zero('Serilog', 12), compact: false }], true, 0.5)).toEqual({ text: 'name-to-badge 0 rows, wide 0', pass: true });
         // A counted row whose gap could not be read is not measurable, never a pass.
         expect(nameToBadgeClause([zero('Dapper', Number.NaN)], false, 0.5)).toEqual({ text: 'name-to-badge 1 rows, wide 0, not measurable 1', pass: false });
+        // A witness state (step-2 ruling DO 5) must count a row; elsewhere no counted row passes, as the Browse cells' live rows may.
+        expect(nameToBadgeClause([], false, 0.5, true)).toEqual({ text: 'name-to-badge 0 rows, wide 0, no counted row in a witness state', pass: false });
+        expect(nameToBadgeClause([], false, 0.5)).toEqual({ text: 'name-to-badge 0 rows, wide 0', pass: true });
+        expect(nameToBadgeClause([zero('Newtonsoft.Json', 6)], false, 0.5, true).pass).toBe(true);
         // In the rule: side bar only, failing once hard; the main line does not change by a character.
         expect(lineOf('sidebar-narrow-200px', layout({ rows: [zero('Newtonsoft.Json', 12)] }), 'DS-ROW-5@sidebar-narrow-200px')).toMatchObject({
             value: expect.stringContaining('; name-to-badge 1 rows, wide 1 (Newtonsoft.Json 12/0)' + (NAME_TO_BADGE_STATUS === 'hard' ? '' : ' (pending ' + NAME_TO_BADGE_STATUS.pending + ')')), pass: NAME_TO_BADGE_STATUS !== 'hard',
