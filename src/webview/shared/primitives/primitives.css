@@ -1369,9 +1369,27 @@
     color: var(--nuiget-color-fg);
 }
 
+/*
+ * The glyph and the sentence are one unit, the glyph centred in a box one line high at the unit's top, so it sits on the first line
+ * of a wrapped sentence; the action stays centred on the block (DS-ALIGN-2 `banner-mark`, UX-P5.fix-29).
+ */
+.nuiget-banner-message {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: var(--nuiget-space-4);
+    min-width: 0;
+}
+
+.nuiget-banner-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    block-size: 1lh;
+}
+
 /* The severity glyph's role (DS-STATE-4); the Extensions view's message has no coloured bar. */
 .nuiget-banner-icon {
-    flex: none;
     color: var(--nuiget-color-icon-info);
 }
 
