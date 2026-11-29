@@ -6,7 +6,7 @@
   "platform": "linux",
   "dpr": 1,
   "window": "1440x900",
-  "run": "40085462839",
+  "run": "46214739888",
   "widgets": {
     "extensionsRow": {
       "fontSize": "13px",
@@ -1469,6 +1469,38 @@
         },
         "selector": ".quick-input-widget",
         "textTransform": "none"
+      }
+    },
+    "placeholders": {
+      "170": {
+        "clientWidth": 75,
+        "found": true,
+        "overflowX": "hidden",
+        "scrollWidth": 219,
+        "text": "Search Extensions in Marketplace",
+        "textOverflow": "ellipsis",
+        "textWidth": 219.2,
+        "whiteSpace": "nowrap"
+      },
+      "200": {
+        "clientWidth": 105,
+        "found": true,
+        "overflowX": "hidden",
+        "scrollWidth": 219,
+        "text": "Search Extensions in Marketplace",
+        "textOverflow": "ellipsis",
+        "textWidth": 219.2,
+        "whiteSpace": "nowrap"
+      },
+      "250": {
+        "clientWidth": 155,
+        "found": true,
+        "overflowX": "hidden",
+        "scrollWidth": 219,
+        "text": "Search Extensions in Marketplace",
+        "textOverflow": "ellipsis",
+        "textWidth": 219.2,
+        "whiteSpace": "nowrap"
       }
     }
   }
