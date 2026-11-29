@@ -3,7 +3,7 @@
   "theme": "dark-modern",
   "look": "modern",
   "width": 250,
-  "tolerance": 0.5,
+  "tolerance": 0,
   "masks": [
     {
       "selector": "[data-testid=\"sidebar-updates-list\"]",
@@ -27,5 +27,5 @@
     "chromium": "150",
     "image": "ubuntu26 20261122.9.1"
   },
-  "run": "46208026685"
+  "run": "46217087367"
 }

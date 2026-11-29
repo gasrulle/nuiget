@@ -197,8 +197,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(lineOf('sidebar-sections', layout({ viewTitleActions: 4 }), 'DS-OVERFLOW-4@sidebar-sections')).toMatchObject({ pass: true, value: 'view-title actions 4 (target ≤ 4)' });
         expect(lineOf('sidebar-sections', layout({ viewTitleActions: 6 }), 'DS-OVERFLOW-4@sidebar-sections')).toMatchObject({ pass: false });
         expect(lineOf('sidebar-sections', layout(), 'DS-OVERFLOW-4@sidebar-sections')).toMatchObject({ pass: false, value: 'not measurable (the suite read no view title)' });
-        // UX-P5.fix-23: the side bar placeholder at 170 and 200, pending until its closing commit.
-        expect(scopes('DS-OVERFLOW-3')).toEqual({ toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: { pending: 'P5.fix-23' } });
+        // UX-P5.fix-23: the side bar placeholder at 170 and 200, hard since its closing commit.
+        expect(scopes('DS-OVERFLOW-3')).toEqual({ toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: 'hard' });
         expect(scopes('DS-OVERFLOW-5')).toEqual({ details: 'hard', split: 'hard' });
         // UX-P5.fix-19: the lists of one details section share a value column, hard since its closing commit (run 46178558286: spread 0).
         expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard' });
@@ -2288,9 +2288,12 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
     it('reads the side bar placeholder at 200 px and below against its room, wider cells left to DS-OVERFLOW-2 (DS-OVERFLOW-3 placeholder, UX-P5.fix-23)', () => {
         const page = (cells: Record<string, unknown>, width: number) => layout({ width, endOfP0: { ...layout().endOfP0, fonts: { root: 'sans', others: [] }, stateCells: { ...layout().endOfP0.stateCells, ...cells } } as Layout['endOfP0'] });
         const name = (state: string) => `DS-OVERFLOW-3@${state}/placeholder`;
-        // Today at 170: the copy is wider than its room (run 46208026685: 164 of 122 px), a failure printed while pending.
-        expect(lineOf('sidebar-sections', page({ placeholderFit: { text: 'Search or @', width: 164, room: 122 } }, 170), name('sidebar-sections')))
-            .toMatchObject({ pass: false, status: { pending: 'P5.fix-23' }, value: 'placeholder "Search or @" 164 of 122 px at 170' });
+        // A copy wider than its room at 170 (the old hint's 164 of 122 px, run 46208026685) fails the hard clause.
+        expect(lineOf('sidebar-sections', page({ placeholderFit: { text: 'Search or type @ to filter', width: 164, room: 122 } }, 170), name('sidebar-sections')))
+            .toMatchObject({ pass: false, status: 'hard', value: 'placeholder "Search or type @ to filter" 164 of 122 px at 170' });
+        // The shipped copy fits (run 46217087367: 79.2 of 98 px in the classic look).
+        expect(lineOf('sidebar-sections', page({ placeholderFit: { text: 'Search or @', width: 79.2, room: 98 } }, 170), name('sidebar-sections')))
+            .toMatchObject({ pass: true, status: 'hard', value: 'placeholder "Search or @" 79.2 of 98 px at 170' });
         expect(lineOf('sidebar-narrow-200px', page({ placeholderFit: { text: 'Search or type @', width: 98, room: 152 } }, 200), name('sidebar-narrow-200px')))
             .toMatchObject({ pass: true, value: 'placeholder "Search or type @" 98 of 152 px at 200' });
         // A wider cell is DS-OVERFLOW-2's; a cell without a placeholder is not measurable.
