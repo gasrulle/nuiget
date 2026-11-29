@@ -94,9 +94,10 @@ export const COMPACT_BADGES_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-ROW-5's name-to-badge clause in the side bar (a compact row that draws no version puts one line gap between its name's box
- * and its badge slot; UX-P5.fix-22, design-advisor opening ruling of 2026-11-29). Pending until that item's closing commit.
+ * and its badge slot; UX-P5.fix-22, design-advisor opening ruling of 2026-11-29). Hard since that item's closing commit (GOLDEN ruling of
+ * 2026-11-29, proving run 46208026685: every counted row `6/0`, `wide 0` in every side bar line of both looks).
  */
-export const NAME_TO_BADGE_STATUS: RuleStatus = { pending: 'P5.fix-22' };
+export const NAME_TO_BADGE_STATUS: RuleStatus = 'hard';
 
 /** The collapse breakpoint of §8 (`@container (max-width: 250px)` in primitives.css). */
 const COLLAPSE_PANE = 250;
