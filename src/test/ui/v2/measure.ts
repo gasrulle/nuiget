@@ -48,6 +48,28 @@ export interface TabBadges {
     pane: number | undefined;
     badges: Array<{ w: number; h: number }>;
     labelsCut: number;
+    /** UX-P5.fix-31: the strip's tabs, the width it needs for no label to be cut, and each tab's label and badge widths. */
+    tabs?: number;
+    need?: number;
+    perTab?: Array<{ label: number; badges: number[] }>;
+}
+
+/**
+ * DS-OVERFLOW-3's tab-label sub-clause (UX-P5.fix-31, design-advisor opening ruling of 2026-11-29, DO 2): no label is cut while any
+ * tab badge is shown, at every pane (§8: the badges leave first, then the labels ellipsize). Pending for the reading push; that item
+ * flips it with the fix.
+ */
+export const TAB_LABELS_STATUS: RuleStatus = { pending: 'P5.fix-31' };
+
+/** The tab-label sub-clause's print and verdict for one strip: the pane, the badges shown and hidden, the labels cut and the width needed. */
+export function tabLabelsClause(tabs: TabBadges): { text: string; pass: boolean } {
+    const hidden = tabs.badges.filter(badge => badge.w <= 1 && badge.h <= 1).length;
+    const shown = tabs.badges.length - hidden;
+    const widths = TAB_LABELS_STATUS === 'hard' || tabs.perTab === undefined ? '' : ` (${tabs.perTab.map(tab => [tab.label, ...tab.badges].join('+')).join('; ')})`;
+    return {
+        text: `pane ${tabs.pane ?? '?'}; badges shown ${shown}, hidden ${hidden}; labels cut ${tabs.labelsCut}; need ${tabs.need ?? '?'}${widths}`,
+        pass: !(shown > 0 && tabs.labelsCut > 0),
+    };
 }
 
 /**
@@ -2454,6 +2476,17 @@ const controlsIn = (kind, container) => {
         pane: holderWidth(container),
         badges: [...container.querySelectorAll('.nuiget-tab-count, .nuiget-tab-badge')].map(el => { const r = rectOf(el); return { w: round(r.width), h: round(r.height) }; }),
         labelsCut: [...container.querySelectorAll('.nuiget-tab-label')].filter(el => el.scrollWidth > el.clientWidth).length,
+        // UX-P5.fix-31 (design-advisor opening ruling DO 1): the tabs, the width the strip needs for no label to be cut (its inline
+        // padding plus each tab's width and its label's cut), and each tab's label and badge widths.
+        tabs: container.querySelectorAll('.nuiget-tab').length,
+        need: round(px(getComputedStyle(container).paddingLeft) + px(getComputedStyle(container).paddingRight) + [...container.querySelectorAll('.nuiget-tab')].reduce((sum, tab) => {
+            const label = tab.querySelector('.nuiget-tab-label');
+            return sum + rectOf(tab).width + (label ? Math.max(0, label.scrollWidth - label.clientWidth) : 0);
+        }, 0)),
+        perTab: [...container.querySelectorAll('.nuiget-tab')].map(tab => {
+            const label = tab.querySelector('.nuiget-tab-label');
+            return { label: label ? round(label.scrollWidth) : 0, badges: [...tab.querySelectorAll('.nuiget-tab-count, .nuiget-tab-badge')].map(el => round(rectOf(el).width)) };
+        }),
     } : undefined;
     // UX-P3.fix-14: a button whose own box overflows has a cut label (a collapsed one keeps its glyph and a clipped label); the control rows.
     const toolbarFit = kind === 'toolbars' ? (() => {
@@ -4156,7 +4189,10 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
             if (strips.length > 0) {
                 const verdicts = strips.map(tabBadgesClause);
                 const clause = verdicts.map(verdict => verdict.text).join('; ') + (TAB_BADGES_STATUS === 'hard' ? '' : ` (pending ${TAB_BADGES_STATUS.pending})`);
-                return { value: `${reach}; ${clause}`, pass: reachable && (TAB_BADGES_STATUS !== 'hard' || verdicts.every(verdict => verdict.pass)) };
+                // UX-P5.fix-31 (DO 2): the labels sub-clause, printed at every pane; asserted once it is hard.
+                const labels = strips.map(tabLabelsClause);
+                const labelsText = '; ' + labels.map(verdict => verdict.text).join('; ') + (TAB_LABELS_STATUS === 'hard' ? '' : ` (pending UX-${TAB_LABELS_STATUS.pending})`);
+                return { value: `${reach}; ${clause}${labelsText}`, pass: reachable && (TAB_BADGES_STATUS !== 'hard' || verdicts.every(verdict => verdict.pass)) && (TAB_LABELS_STATUS !== 'hard' || labels.every(verdict => verdict.pass)) };
             }
             const collapsible = kind === 'toolbars' ? containers.flatMap(entry => entry.collapsible ?? []) : [];
             const fits = kind === 'toolbars' ? containers.map(entry => entry.toolbarFit).filter((entry): entry is ToolbarFit => entry !== undefined) : [];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -742,9 +742,22 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(tabBadgesClause({ pane: 400, badges: [{ w: 1, h: 1 }], labelsCut: 0 })).toEqual({ text: 'badges shown 0, hidden 1', pass: false });
         const line = value('main-installed-single', facts({ controlsOut: [{ container: 'tabs', label: '[tab-bar]', out: 0, hidden: 0, menu: false, total: 2, tabBadges: today }] }), 'DS-OVERFLOW-3@main-installed-single/tabs');
         const suffix = TAB_BADGES_STATUS === 'hard' ? '' : ' (pending ' + TAB_BADGES_STATUS.pending + ')';
-        expect(line).toMatchObject({ value: '[tab-bar] 2/2 reachable; badges hidden 0, shown 3, labels cut 2' + suffix, pass: TAB_BADGES_STATUS !== 'hard' });
+        // UX-P5.fix-31: the labels sub-clause follows, printed at every pane.
+        const labelsSuffix = TAB_LABELS_STATUS === 'hard' ? '' : ' (pending UX-' + TAB_LABELS_STATUS.pending + ')';
+        expect(line).toMatchObject({ value: '[tab-bar] 2/2 reachable; badges hidden 0, shown 3, labels cut 2' + suffix + '; pane 170; badges shown 3, hidden 0; labels cut 2; need ?' + labelsSuffix, pass: TAB_BADGES_STATUS !== 'hard' });
         // A strip without badges keeps the reachability line alone.
         expect(value('main-installed-single', facts({ controlsOut: [{ container: 'tabs', label: '[tab-bar]', out: 0, hidden: 0, menu: false, total: 2, tabBadges: { pane: 400, badges: [], labelsCut: 0 } }] }), 'DS-OVERFLOW-3@main-installed-single/tabs')).toMatchObject({ value: '[tab-bar] 2/2 reachable', pass: true });
+    });
+
+    it('fails a cut tab label while a tab badge is shown, at every pane (DS-OVERFLOW-3 tabs, UX-P5.fix-31)', () => {
+        const four = (size: number) => [{ w: size, h: size }, { w: size, h: size }, { w: size, h: size }, { w: size, h: size }];
+        // Today at the 280 pane with three tabs (main-installed-all and main-updates-all at 800): four badges shown, three labels cut.
+        expect(tabLabelsClause({ pane: 280, badges: four(18), labelsCut: 3, tabs: 3, need: 378 })).toMatchObject({ pass: false, text: expect.stringMatching(/^pane 280; badges shown 4, hidden 0; labels cut 3; need 378/) });
+        // At the floor the badges are clipped first: cut labels are §8's second step.
+        expect(tabLabelsClause({ pane: 172, badges: four(1), labelsCut: 3, tabs: 3, need: 378 }).pass).toBe(true);
+        // Wide enough: badges shown, no label cut.
+        expect(tabLabelsClause({ pane: 420, badges: four(18), labelsCut: 0, tabs: 3, need: 378 }).pass).toBe(true);
+        expect(TAB_LABELS_STATUS).toEqual({ pending: 'P5.fix-31' });
     });
 
     it('measures the list toolbar beside a details pane, except where the pane opens from Browse (UX-P3.fix-13)', () => {

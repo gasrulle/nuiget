@@ -52,4 +52,25 @@ describe('the webviews\' controls', () => {
         const starters = walk('src/webview').filter(file => readFileSync(file, 'utf8').includes("run('ops/restore'")).map(file => path.basename(file));
         expect(starters).toEqual(['useRestore.ts']);
     });
+
+    it('gives a Button its collapse glyph only in a bulk toolbar, a secondary one only for Select All (§8 Bulk toolbar, UX-P5.fix-31)', () => {
+        // The 250 and 300 px collapse rules of primitives.css are scoped by the `icon` prop alone; this set is what they reach.
+        const tag = /<Button\b(?:[^<>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*>/g;
+        const sites = sources('src/webview').flatMap(file => {
+            const text = readFileSync(file, 'utf8');
+            return [...text.matchAll(tag)].filter(match => /\bicon=\{/.test(match[0])).map(match => {
+                const at = match.index ?? 0;
+                const inToolbar = text.lastIndexOf('<Toolbar', at) > text.lastIndexOf('</Toolbar>', at);
+                return `${path.basename(file)} ${/data-testid="([^"]+)"/.exec(match[0])?.[1] ?? '?'} ${/variant="secondary"/.test(match[0]) ? 'secondary' : 'primary'}${inToolbar ? '' : ' outside a Toolbar'}`;
+            });
+        }).sort();
+        expect(sites, 'a Button with `icon` collapses to its glyph in a narrow pane: §8\'s Bulk toolbar row names every site').toEqual([
+            'AllProjectsUpdates.tsx select-all-button secondary',
+            'AllProjectsUpdates.tsx update-all-button primary',
+            'InstalledTab.tsx select-all-button secondary',
+            'InstalledTab.tsx uninstall-selected-button primary',
+            'UpdatesTab.tsx select-all-button secondary',
+            'UpdatesTab.tsx update-all-button primary',
+        ]);
+    });
 });
