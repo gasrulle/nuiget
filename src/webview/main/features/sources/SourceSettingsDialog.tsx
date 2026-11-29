@@ -35,7 +35,10 @@ function SourceRow({ source, fileLabel, announce, onRemove }: { source: NuGetSou
     // The check box is named by the source alone; its URL and the file that declares it describe it (UX-P3.6).
     return (
         <li className="nuiget-source-row" data-testid={sourceRowId(source.name)} aria-busy={busy || undefined}>
-            <Checkbox id={toggleId} checked={source.enabled} disabled={busy} onChange={toggle} aria-describedby={source.configFile ? `${urlId} ${fileId}` : urlId} />
+            {/* The box sits on the name's line, not on the whole block (DS-ALIGN-2 lead-mark, UX-P5.fix-14). */}
+            <span className="nuiget-source-check">
+                <Checkbox id={toggleId} checked={source.enabled} disabled={busy} onChange={toggle} aria-describedby={source.configFile ? `${urlId} ${fileId}` : urlId} />
+            </span>
             <span className="nuiget-source-text">
                 <label htmlFor={toggleId} className={source.enabled ? 'nuiget-source-name' : 'nuiget-source-name nuiget-source-name--off'}>{source.name}</label>
                 <span id={urlId} className="nuiget-source-url">{source.url}</span>

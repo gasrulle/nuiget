@@ -876,8 +876,8 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P5.fix-19 (design-advisor opening ruling DO 1, architecture-advisor follow-up 1): the lists of one details section share a value column.
     rule('DS-ALIGN-1', { helper: 2, scopes: { details: 'hard', section: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { section: LEAD_STATES } }),
     // UX-P3.12: the facts rows' pitch (ALIGN_2_STATUS).
-    // UX-P5.fix-14 (design-advisor opening ruling DO 2): a source row's leading check box on its name's first line, pending first.
-    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS, 'lead-mark': { pending: 'P5.fix-14' } }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { 'lead-mark': SOURCE_ROW_STATES } }),
+    // UX-P5.fix-14 (design-advisor opening ruling DO 2, 6): a source row's leading check box on its name's first line, hard since push 2.
+    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS, 'lead-mark': 'hard' }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { 'lead-mark': SOURCE_ROW_STATES } }),
     // UX-P0.18 (negative control (b), design-advisor ruling of 2026-10-24): hard where run 40111706433 and the UX-P0.15 rerun
     // pair read green in every capture of the group; the red groups to the items that make them hold.
     rule('DS-TYPE-1', { helper: 3, scopes: { ...inGroups('hard', ...MAIN, 'dialogs', 'sidebar'), sources: 'hard' }, tolerance: TOLERANCES.containment }),
@@ -907,8 +907,8 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P5.fix-2 (design-advisor opening ruling of 2026-11-22): a main-panel dialog's focused control rings on any focus, however
     // the dialog was opened (DS-FOCUS-3 `dialog-focus`); it supersedes UX-P3.5 follow-up 2's pointer-open clause for the main
     // panel (run 42402701440 read outline none on a click-opened Cancel). A side-bar dialog keeps the side bar's branch.
-    // UX-P5.fix-14 (design-advisor opening ruling DO 2): a focused invalid text field rings in the error colour, pending first.
-    rule('DS-FOCUS-1', { helper: 6, scopes: { controls: 'hard', tabs: 'hard', 'invalid-field': { pending: 'P5.fix-14' } }, tolerance: TOLERANCES.containment, scopeStates: { controls: FOCUSED_CONTROL_STATES, tabs: FOCUSED_TAB_STATES, 'invalid-field': SOURCE_FORM_STATES } }),
+    // UX-P5.fix-14 (design-advisor opening ruling DO 2, 6): a focused invalid text field rings in the error colour, hard since push 2.
+    rule('DS-FOCUS-1', { helper: 6, scopes: { controls: 'hard', tabs: 'hard', 'invalid-field': 'hard' }, tolerance: TOLERANCES.containment, scopeStates: { controls: FOCUSED_CONTROL_STATES, tabs: FOCUSED_TAB_STATES, 'invalid-field': SOURCE_FORM_STATES } }),
     rule('DS-FOCUS-2', { helper: 6, scopes: { rows: 'hard' }, tolerance: TOLERANCES.containment, states: ['main-installed-focus', 'main-installed-details', 'main-transitive-details', 'main-browse-details', 'main-consolidate-details', 'main-transitive-expanded', 'main-details-readme'] }),
     // The main-panel branch of the premise P-3: the states whose setup clicked a row or a tab.
     // UX-P5.fix-2 (DO 2-3): clause `dialog-focus`, the focused control of a main-panel dialog, hard since the item's CSS (reading run

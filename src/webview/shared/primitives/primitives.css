@@ -696,7 +696,6 @@
 
 /* An outline, not a shadow: it is still drawn in forced-colours mode, where the token is `Highlight`. */
 .nuiget-select-input:focus-visible,
-.nuiget-text-field:focus-visible,
 .nuiget-icon-button:focus-visible,
 .nuiget-tab:focus,
 .nuiget-dialog:focus-visible,
@@ -1151,7 +1150,10 @@
 
 /* ── TextField ── */
 
-/* Two carriers: --nuiget-text-field-end-space, set by the search box for its actions, and --nuiget-text-field-radius, set by a layer (DS-RADIUS-2). */
+/*
+ * Three carriers: --nuiget-text-field-end-space, set by the search box for its actions; --nuiget-text-field-radius, set by a layer
+ * (DS-RADIUS-2); and --nuiget-text-field-ring, set by an invalid field for its focus ring (UX-P5.fix-14).
+ */
 .nuiget-text-field {
     box-sizing: border-box;
     inline-size: 100%;
@@ -1178,7 +1180,14 @@
     appearance: none;
 }
 
+/* A focused field rings inside its border; an invalid one rings in the error colour, as the workbench's focused invalid box (UX-P5.fix-14). */
+.nuiget-text-field:focus-visible {
+    outline: var(--nuiget-line-width) solid var(--nuiget-text-field-ring, var(--nuiget-color-focus));
+    outline-offset: calc(var(--nuiget-line-width) * -1);
+}
+
 .nuiget-text-field[aria-invalid="true"] {
+    --nuiget-text-field-ring: var(--nuiget-color-input-error-ring);
     border-color: var(--nuiget-color-input-error-border);
 }
 

@@ -203,8 +203,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P5.fix-19: the lists of one details section share a value column, hard since its closing commit (run 46178558286: spread 0).
         expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard' });
         // UX-P3.12: the facts rows' pitch, on the details states that show facts.
-        // UX-P5.fix-14: a source row's leading check box on its name's first line, pending until its closing commit.
-        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS, 'lead-mark': { pending: 'P5.fix-14' } });
+        // UX-P5.fix-14: a source row's leading check box on its name's first line, hard since its push 2.
+        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS, 'lead-mark': 'hard' });
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.exceptStates).toEqual(RULES.find(rule => rule.id === 'DS-ALIGN-1')?.exceptStates);
         // UX-P3.3a: the README tab shows no facts by design, the only state DS-ALIGN-1 has no subject in.
         // UX-P3.10 push C: the details cells with no facts block, by fact.
@@ -243,7 +243,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P3.3b closing 1: main-details-readme's header and list are hard; its details scope waits with SPEC's own.
         expect(RULES.find(rule => rule.id === 'SPEC')?.pendingStates).toBeUndefined();
         // UX-P0.14 (design-advisor ruling of 2026-10-24): the six of the research's 27 a ready state renders.
-        expect(scopes('DS-FOCUS-1')).toEqual({ controls: 'hard', tabs: 'hard', 'invalid-field': { pending: 'P5.fix-14' } });
+        expect(scopes('DS-FOCUS-1')).toEqual({ controls: 'hard', tabs: 'hard', 'invalid-field': 'hard' });
         expect(scopes('DS-FOCUS-2')).toEqual({ rows: 'hard' });
         expect(scopes('DS-FOCUS-3')).toEqual({ rows: 'hard', tabs: 'hard', 'dialog-focus': 'hard' });
         expect(RULES.find(rule => rule.id === 'DS-FOCUS-3')?.states).toEqual(['main-installed-details', 'main-updates', 'main-consolidate-dialog', 'main-installed-bulk-dialog', 'main-installed-uninstall-dialog', 'main-updates-update-all-dialog', 'main-sources-remove-dialog', 'main-browse-multi-install-dialog', 'main-sources']);
@@ -2293,7 +2293,7 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         const name = 'DS-FOCUS-1@main-sources-add-invalid/invalid-field';
         // Today: the focus ring paints over the error border.
         expect(lineOf('main-sources-add-invalid', withFocus({ ...field, borderColour: error, outline: { width: 1, style: 'solid', colour: 'rgb(0, 120, 212)', offset: -1 } }), name))
-            .toMatchObject({ pass: false, status: { pending: 'P5.fix-14' }, value: '[add-source-url] invalid and focused: border rgb(190, 17, 0), outline 1 solid rgb(0, 120, 212) offset -1 (target border and ring rgb(190, 17, 0), ring 1 solid at -1)' });
+            .toMatchObject({ pass: false, status: 'hard', value: '[add-source-url] invalid and focused: border rgb(190, 17, 0), outline 1 solid rgb(0, 120, 212) offset -1 (target border and ring rgb(190, 17, 0), ring 1 solid at -1)' });
         expect(lineOf('main-sources-add-invalid', withFocus({ ...field, borderColour: error, outline: { width: 1, style: 'solid', colour: error, offset: -1 } }), name)?.pass).toBe(true);
         // A border alone in the error colour, the ring missing or at another offset, is not the fix.
         expect(lineOf('main-sources-add-invalid', withFocus({ ...field, borderColour: error, outline: { width: 1, style: 'solid', colour: error, offset: 1 } }), name)?.pass).toBe(false);
@@ -2302,7 +2302,7 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         const rows = (sourceRows: unknown) => layout({ endOfP0: { ...layout().endOfP0, stateCells: { ...layout().endOfP0.stateCells, sourceRows } } as Layout['endOfP0'] });
         const mark = 'DS-ALIGN-2@main-sources/lead-mark';
         expect(lineOf('main-sources', rows([{ name: 'nuget.org', delta: 22 }, { name: 'Contoso', delta: 0 }]), mark))
-            .toMatchObject({ pass: false, status: { pending: 'P5.fix-14' }, value: '2 rows, check box centre − name line centre max 22 (target ≤ 1)' });
+            .toMatchObject({ pass: false, status: 'hard', value: '2 rows, check box centre − name line centre max 22 (target ≤ 1)' });
         expect(lineOf('main-sources', rows([{ name: 'nuget.org', delta: -0.1 }]), mark)?.pass).toBe(true);
         expect(lineOf('main-sources', rows([]), mark)).toMatchObject({ pass: false, value: 'not measurable (no source row)' });
     });

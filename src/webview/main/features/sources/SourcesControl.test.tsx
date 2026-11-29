@@ -199,6 +199,16 @@ describe('main panel: sources', () => {
         expect(row('Example')).toBeInTheDocument();
     });
 
+    it('a source row leads with its check box in a wrapper of its own, which the stylesheet puts on the name line (DS-ALIGN-2 lead-mark, UX-P5.fix-14)', async () => {
+        await mountReady();
+        await openDialog();
+        const box = within(row('nuget.org')).getByRole('checkbox', { name: 'nuget.org' });
+        const wrapper = box.closest('.nuiget-source-check');
+        expect(wrapper).not.toBeNull();
+        expect(wrapper?.parentElement).toBe(row('nuget.org'));
+        expect(row('nuget.org').firstElementChild).toBe(wrapper);
+    });
+
     it('a pressed Add Source keeps the focus while sources/add runs, says why, and a second press adds nothing (UX-P5.fix-20, A6)', async () => {
         const user = userEvent.setup();
         const host = await mountReady();
