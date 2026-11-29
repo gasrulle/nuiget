@@ -330,13 +330,40 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         main.insertAdjacentHTML('beforeend', '<div class="nuiget-row" data-row-kind="message" style="min-block-size: 28px" data-rect="0,461,280,497.4">'
             + '<div class="nuiget-row-message nuiget-row-message--comfortable" style="line-height: 18.2px" data-rect="0,461,280,497.4"><span data-text="36,461,270,479.2">This project</span></div></div>');
         const rects = Range.prototype.getClientRects;
+        const bounds = Range.prototype.getBoundingClientRect;
+        const isLeaf = (range: Range & { node?: Node }) => (range.node as Element | undefined)?.classList?.contains('nuiget-row-message--comfortable') === true;
         Range.prototype.getClientRects = function (this: Range & { node?: Node }) {
-            if ((this.node as Element | undefined)?.classList?.contains('nuiget-row-message--comfortable')) {
-                return [rect('36,461,270,479.2'), rect('36,479.2,200,497.4')] as unknown as DOMRectList;
-            }
-            return rects.call(this);
+            return isLeaf(this) ? [rect('36,461,270,479.2'), rect('36,479.2,200,497.4')] as unknown as DOMRectList : rects.call(this);
         };
-        expect(collect().endOfP0.stateCells.mainLeaves).toEqual([{ lines: 2, height: 36.4, lineHeight: 18.2, minHeight: 28, above: 0, below: 0 }]);
+        Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
+            return isLeaf(this) ? rect('36,461,270,497.4') as DOMRect : bounds.call(this);
+        };
+        try {
+            expect(collect().endOfP0.stateCells.mainLeaves).toEqual([{ lines: 2, height: 36.4, lineHeight: 18.2, minHeight: 28, above: 0, below: 0 }]);
+        } finally {
+            Range.prototype.getBoundingClientRect = bounds;
+        }
+    });
+
+    it('counts a comfortable leaf\'s lines by its text height over its line height, never by distinct rect tops (DS-TYPE-4 message-leaf-main, UX-P5.fix-30 follow-up 1)', () => {
+        const main = document.querySelector('main') as HTMLElement;
+        // One line in a 28 px row, 4.9 above and below; the range also holds an inline box whose top is 0.6 lower (run 46282783462 read "2 lines").
+        main.insertAdjacentHTML('beforeend', '<div class="nuiget-row" data-row-kind="message" style="min-block-size: 28px" data-rect="0,461,280,489">'
+            + '<div class="nuiget-row-message nuiget-row-message--comfortable" style="line-height: 18.2px" data-rect="0,461,280,489"><span>Not supported.</span></div></div>');
+        const rects = Range.prototype.getClientRects;
+        const bounds = Range.prototype.getBoundingClientRect;
+        const isLeaf = (range: Range & { node?: Node }) => (range.node as Element | undefined)?.classList?.contains('nuiget-row-message--comfortable') === true;
+        Range.prototype.getClientRects = function (this: Range & { node?: Node }) {
+            return isLeaf(this) ? [rect('36,465.9,200,484.1'), rect('36,466.5,200,483.5')] as unknown as DOMRectList : rects.call(this);
+        };
+        Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
+            return isLeaf(this) ? rect('36,465.9,200,484.1') as DOMRect : bounds.call(this);
+        };
+        try {
+            expect(collect().endOfP0.stateCells.mainLeaves).toEqual([{ lines: 1, height: 28, lineHeight: 18.2, minHeight: 28, above: 4.9, below: 4.9 }]);
+        } finally {
+            Range.prototype.getBoundingClientRect = bounds;
+        }
     });
 
     it('counts a 22 px icon button centred among 26 px buttons as one toolbar line, by vertical centre (DS-OVERFLOW-3, DS-HEIGHT-8, UX-P5.8)', () => {

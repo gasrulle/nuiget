@@ -207,6 +207,17 @@
     --nuiget-section-header-inset-end: var(--nuiget-row-action-end-inset);
 }
 
+/*
+ * A wrapped sentence in a comfortable tree (the main list) is body text with block space: its lines take the body line height and keep
+ * up to 4 px above the first and below the last, while a one-line leaf stays at the group row's height (DS-TYPE-4 `message-leaf-main`,
+ * UX-P5.fix-30). min() keeps the space on the ramp: 4 in the 28 px Modern row, 1.9 in the 22 px classic one.
+ */
+.nuiget-row-message--comfortable {
+    box-sizing: border-box;
+    line-height: var(--nuiget-line-height);
+    padding-block: min(var(--nuiget-space-2), calc((var(--nuiget-group-row-height, var(--nuiget-pane-header-height)) - var(--nuiget-line-height) * var(--nuiget-font-size-md)) / 2));
+}
+
 .nuiget-row-message--compact {
     --nuiget-message-inset: calc(var(--nuiget-row-inset-x) + var(--nuiget-pane-header-padding-start));
     /*
