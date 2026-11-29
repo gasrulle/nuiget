@@ -139,6 +139,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The keyboard focus stays on Install, Uninstall or a source check box while it works**
 - **Long package names in the side bar no longer leave an extra gap before their badges**
 - **The search hint is no longer cut off in a narrow side bar**
+- **A message's icon lines up with its first line**
 
 ## [2.0.0] - 2026-10-17
 
