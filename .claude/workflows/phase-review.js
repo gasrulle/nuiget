@@ -141,7 +141,7 @@ const ARCH_PROMPT = [
     'changed only in items that name them, behind the sentinel; owner-only paths (.claude/settings.json, ' +
     '.claude/settings.local.json, .claude/launch.json, .mcp.json) changed only by the owner\'s patch; no test deleted, ' +
     'skipped or weakened unless its item names it, and .claude/.test-retire never committed; the import boundaries ' +
-    'and the Node 18.15 host rule; the docs duties of every item (CHANGELOG, ARCHITECTURE.md, gotchas, .claude/ mirrors).',
+    'and the Node 20.9 host rule; the docs duties of every item (CHANGELOG, ARCHITECTURE.md, gotchas, .claude/ mirrors).',
   'Return your answer in the PHASE REVIEW text shape of your instructions as `answer`, verbatim, and the same content as ' +
     'structured fields: verdict, blocking (defect, where = path:line, rule = plan section or ADR, fix), nonBlocking ' +
     '(observation, where, item that should pick it up), checked.',

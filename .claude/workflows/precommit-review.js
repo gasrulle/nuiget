@@ -110,7 +110,7 @@ const REVIEWERS = [
       '- The DS-* rules the row names (docs/design/design-system.md) are what the CSS and components now implement; a ' +
         'token change in src/webview/shared/tokens.css comes with docs/design/tokens.json.',
       '- The rows of the gotcha table in .github/copilot-instructions.md that cover the touched paths hold (import ' +
-        'boundaries, the Node 18.15 extension host, the Chromium 114 CSS baseline, an ops/install always naming its ' +
+        'boundaries, the Node 20.9 extension host, the Chromium 122 CSS baseline, an ops/install always naming its ' +
         'version, and the rest).',
       '- Logic errors, missed callers of a changed export, and type holes the gates would not catch.',
     ].join('\n'),
