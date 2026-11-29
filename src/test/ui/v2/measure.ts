@@ -190,6 +190,12 @@ export interface BadgeGaps {
 /** DS-ALIGN-2, the facts rows' pitch (UX-P3.12, design-advisor opening ruling of 2026-11-16). Hard since that item's closing (proving run 43790398405). */
 export const ALIGN_2_STATUS: RuleStatus = 'hard';
 
+/**
+ * DS-ALIGN-2 `banner-mark` (UX-P5.fix-29, design-advisor opening ruling of 2026-11-29, DO 3): a banner's severity glyph on its
+ * sentence's first line and its action centred on the block. Pending for the reading push; that item flips it.
+ */
+export const BANNER_MARK_STATUS: RuleStatus = { pending: 'P5.fix-29' };
+
 /** DS-ROW-1's badge clause: 8 px from the name to the first badge, pills 4 apart (UX-P3.12). Hard since that item's closing (proving run 43790398405). */
 export const BADGE_GAP_STATUS: RuleStatus = 'hard';
 
@@ -401,7 +407,7 @@ export function collapsedGlyphClause(buttons: readonly CollapsibleButton[]): { t
 export type StateGroup = 'main-installed' | 'main-updates' | 'browse' | 'details' | 'dialogs' | 'sources' | 'sidebar';
 
 /** The element groups Appendix B names for DS-INSET-2 (the sidebar is a state group there). */
-export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark';
+export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark';
 
 export type Scope = StateGroup | ElementGroup;
 
@@ -877,7 +883,8 @@ export const RULES: readonly RuleDefinition[] = [
     rule('DS-ALIGN-1', { helper: 2, scopes: { details: 'hard', section: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { section: LEAD_STATES } }),
     // UX-P3.12: the facts rows' pitch (ALIGN_2_STATUS).
     // UX-P5.fix-14 (design-advisor opening ruling DO 2, 6): a source row's leading check box on its name's first line, hard since push 2.
-    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS, 'lead-mark': 'hard' }, tolerance: TOLERANCES.containment, exceptStates: DETAILS_NO_FACTS_STATES, scopeStates: { 'lead-mark': SOURCE_ROW_STATES } }),
+    // UX-P5.fix-29: the facts clause's exception is its own scope's, so the banner clause reads the details cells that show no facts.
+    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS, 'lead-mark': 'hard', 'banner-mark': BANNER_MARK_STATUS }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_FACTS_STATES }, scopeStates: { 'lead-mark': SOURCE_ROW_STATES } }),
     // UX-P0.18 (negative control (b), design-advisor ruling of 2026-10-24): hard where run 40111706433 and the UX-P0.15 rerun
     // pair read green in every capture of the group; the red groups to the items that make them hold.
     rule('DS-TYPE-1', { helper: 3, scopes: { ...inGroups('hard', ...MAIN, 'dialogs', 'sidebar'), sources: 'hard' }, tolerance: TOLERANCES.containment }),
@@ -1021,30 +1028,30 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
         case 'main-installed':
         case 'main-updates':
             // UX-P5.3b (follow-up 3, DO 1): the Consolidate list has no bulk toolbar.
-            return [...(state !== undefined && NO_TOOLBAR_STATES.includes(state) ? [] : ['toolbars' as const]), 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'placeholder', 'split', ...firstRow];
+            return [...(state !== undefined && NO_TOOLBAR_STATES.includes(state) ? [] : ['toolbars' as const]), 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'placeholder', 'split', 'banner-mark', ...firstRow];
         case 'browse':
-            return ['main-header', 'rows', 'chrome', 'controls', 'text-buttons', 'icon-buttons', 'popup'];
+            return ['main-header', 'rows', 'chrome', 'controls', 'text-buttons', 'icon-buttons', 'popup', 'banner-mark'];
         case 'details':
             // UX-P3.10 push D (design-advisor fix ruling of 2026-11-14, DEFECTS 1): the details and README skeleton's first mark.
             // UX-P3.fix-13 (GOLDEN ruling of UX-P3.fix-12, DO 3): the list toolbar beside the details pane is measured too.
             // UX-P5.fix-3 (design-advisor opening ruling of 2026-11-22, DO 2): the first block of the details tab panel (DS-INSET-4 `panel-top`).
             // UX-P5.fix-7 (design-advisor opening ruling of 2026-11-26, DO 5): a banner inside the details facts (DS-INSET-4 `facts-banner`).
-            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section', 'invalid-field', 'lead-mark'];
+            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section', 'invalid-field', 'lead-mark', 'banner-mark'];
         case 'dialogs':
             // UX-P4.fix-3 (design-advisor opening ruling of 2026-11-17, DO 1): a dialog's text line heights, in the sources dialog too.
             // UX-P4.fix-5 (design-advisor opening ruling of 2026-11-18, DO 1b): a dialog list's items, DS-COPY-2.
             // UX-P5.fix-2 (design-advisor opening ruling of 2026-11-22, DO 2b): the focused control of a main-panel dialog.
-            return ['chrome', 'layers', 'labels', 'dialog-text', 'dialog-list', 'dialog-focus'];
+            return ['chrome', 'layers', 'labels', 'dialog-text', 'dialog-list', 'dialog-focus', 'banner-mark'];
         case 'sources':
             // UX-P5.fix-9 (design-advisor opening ruling of 2026-11-27, DO 1): a dialog's check box labels and the add form's messages.
             // UX-P5.fix-14 (design-advisor opening ruling DO 2): the focused invalid field and a source row's leading check box.
-            return ['chrome', 'controls', 'text-buttons', 'icon-buttons', 'dialog-text', 'dialog-focus', 'check-labels', 'form-message', 'invalid-field', 'lead-mark'];
+            return ['chrome', 'controls', 'text-buttons', 'icon-buttons', 'dialog-text', 'dialog-focus', 'check-labels', 'form-message', 'invalid-field', 'lead-mark', 'banner-mark'];
         // UX-P3.10 push A (design-advisor opening ruling of 2026-11-14, DO 4): the side bar's icon buttons, disabled labels, compact
         // skeleton bars and compact message leaves.
         case 'sidebar':
             // UX-P3.11 (design-advisor opening ruling DO 7): the search box's placeholder fits its text room.
             // UX-P3.fix-9: the sidebar's sash (DS-DIVIDER-6, DS-COLOR-5), hard since that item's closing (SIDEBAR_SASH_STATUS).
-            return ['chrome', 'icon-buttons', 'labels', 'skeleton', 'message-leaf', 'placeholder', 'sash'];
+            return ['chrome', 'icon-buttons', 'labels', 'skeleton', 'message-leaf', 'placeholder', 'sash', 'banner-mark'];
         default:
             return ['chrome'];
     }
@@ -1542,6 +1549,11 @@ export interface StateCells {
     formMessages?: Array<{ start: number; pad: string }>;
     /** UX-P5.fix-14: per source row, its check box's vertical centre less its name's first line's centre (DS-ALIGN-2 `lead-mark`). */
     sourceRows?: Array<{ name: string; delta: number }>;
+    /**
+     * UX-P5.fix-29: per shown banner, its glyph's vertical centre less its sentence's first line's centre (read by a range, the text
+     * being a flex item), the sentence's lines, and its button's centre less the banner's content-box centre (`null` without one).
+     */
+    bannerMarks?: Array<{ delta: number; lines: number; action: number | null }>;
     detailsAdvisories?: { lines: Array<{ word: string; codicon: string | null; colour: string }>; colours: { error: string; warning: string; info: string } };
     detailsFactsBanner?: Array<{ start: number; padStart: number; padEnd: number; top: number; padTop: number; padBottom: number; below?: number | null; inner?: number[] }>;
     /** Each compact message leaf: its computed line height, its row's height and its rendered lines. */
@@ -2646,6 +2658,24 @@ const stateCells = {
                     const line = lines.length > 0 ? lines[0] : rectOf(name);
                     const b = rectOf(box);
                     return { name: name.textContent.trim(), delta: round((b.top + b.height / 2) - (line.top + line.height / 2)) };
+                }),
+                // UX-P5.fix-29 (design-advisor opening ruling DO 2): a banner's glyph against its sentence's first line, by a text range.
+                bannerMarks: shown('.nuiget-banner').map(banner => {
+                    const glyph = banner.querySelector('svg.nuiget-banner-icon');
+                    const text = banner.querySelector('.nuiget-banner-text');
+                    if (!glyph || !text) return { delta: Number.NaN, lines: 0, action: null };
+                    const range = document.createRange();
+                    range.selectNodeContents(text);
+                    const rects = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+                    if (rects.length === 0) return { delta: Number.NaN, lines: 0, action: null };
+                    const first = rects[0];
+                    const g = rectOf(glyph);
+                    const button = [...banner.querySelectorAll('button')].find(candidate => !text.contains(candidate));
+                    const style = getComputedStyle(banner);
+                    const box = rectOf(banner);
+                    const contentCentre = (box.top + parseFloat(style.paddingTop) + box.top + box.height - parseFloat(style.paddingBottom)) / 2;
+                    const action = button ? round((rectOf(button).top + rectOf(button).height / 2) - contentCentre) : null;
+                    return { delta: round((g.top + g.height / 2) - (first.top + first.height / 2)), lines: new Set(rects.map(rect => Math.round(rect.top))).size, action };
                 }),
                 formMessages: (() => {
                     const panel = document.querySelector('[data-testid="add-source-panel"]');
@@ -4110,6 +4140,14 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
         }
         case 'DS-ALIGN-2': {
             // UX-P5.fix-14 (design-advisor opening ruling DO 2): a leading check box sits on its name's first line, within 1.
+            // UX-P5.fix-29 (design-advisor opening ruling DO 3): a banner's glyph on its sentence's first line, its action centred on the block.
+            if (scope === 'banner-mark') {
+                const banners = facts.stateCells.bannerMarks ?? [];
+                if (banners.length === 0) {
+                    return notMeasurable('no banner');
+                }
+                return bannerMarkClause(banners);
+            }
             if (scope === 'lead-mark') {
                 const rows = facts.stateCells.sourceRows ?? [];
                 if (rows.length === 0) {
@@ -4503,6 +4541,26 @@ function scrolledPastHeaders(layout: Layout): { value: string; pass: boolean } |
  * frame's width (MS-8's `docDelta`).
  */
 export const ZOOM_STATUS: RuleStatus = 'hard';
+
+/**
+ * DS-ALIGN-2 `banner-mark` (UX-P5.fix-29, design-advisor opening ruling of 2026-11-29, DO 3): every banner's glyph centre within 1 of
+ * its sentence's first line's centre, and every banner button's centre within 1 of the banner's content-box centre.
+ */
+export function bannerMarkClause(banners: ReadonlyArray<{ delta: number; lines: number; action: number | null }>): { value: string; pass: boolean } {
+    // A missing value (NaN in the page, `null` over WebDriver) is not measurable, never 0.
+    const measured = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+    const glyphs = banners.map(banner => (measured(banner.delta) ? Math.abs(banner.delta) : Number.NaN));
+    // A banner without a button reads `null`, `undefined` once the layout's nulls are dropped.
+    const actions = banners.flatMap(banner => (typeof banner.action === 'number' ? [Math.abs(banner.action)] : []));
+    const finite = [...glyphs, ...actions].every(value => Number.isFinite(value));
+    const glyphMax = Math.max(...glyphs);
+    const actionMax = actions.length === 0 ? undefined : Math.max(...actions);
+    const wrapped = banners.filter(banner => banner.lines > 1).length;
+    const maxLines = Math.max(...banners.map(banner => banner.lines));
+    const show = (value: number): string => (Number.isFinite(value) ? `${tenth(value)}` : 'not measurable');
+    const value = `${banners.length} banners (${wrapped} wrapped, max ${maxLines} lines), glyph centre − first line centre max ${show(glyphMax)} (target ≤ 1), action centre − block centre max ${actionMax === undefined ? 'none' : show(actionMax)} (target ≤ 1)`;
+    return { value, pass: finite && glyphMax <= 1 && (actionMax === undefined || actionMax <= 1) };
+}
 
 /** The words a busy row's status may read (DS-STATE-6, UX-P4.7; Finishing while a successful edit waits for its list, X31, UX-P4.8c). */
 const BUSY_WORDS = ['Installing', 'Updating', 'Uninstalling', 'Restoring', 'Queued', 'Finishing'];
