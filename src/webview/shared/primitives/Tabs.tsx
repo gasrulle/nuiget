@@ -57,7 +57,9 @@ export function Tabs<K extends string>({ tabs, selected, onSelect, label, childr
     const selectedTab = tabs.find(tab => tab.id === selected);
 
     return (
-        <div className="nuiget-tabs">
+        // Three tabs or more (Consolidate under All Projects) need a wider pane before their labels are cut: their badges leave at a
+        // wider query (§8 Tab strip, UX-P5.fix-31).
+        <div className={tabs.length >= 3 ? 'nuiget-tabs nuiget-tabs--many' : 'nuiget-tabs'}>
             <div className="nuiget-tablist" role="tablist" aria-label={label} data-testid={testId} onKeyDown={onKeyDown}>
                 {tabs.map(tab => {
                     const isSelected = tab.id === selected;

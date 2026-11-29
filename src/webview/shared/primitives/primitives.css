@@ -601,6 +601,24 @@
     }
 }
 
+/*
+ * A strip of three tabs or more (Consolidate under All Projects) is cut at a wider pane than two: its badges leave the pixels at a pane of
+ * 410 or less and stay in the tab's name, before the labels ellipsize (§8 Tab strip, DS-OVERFLOW-3 `tabs`, UX-P5.fix-31). 410 is the
+ * widest three-tab need read on CI (378.3, run 46295693361) plus four badge digits, so the default 420 pane keeps its badges. After the
+ * 250 and 300 queries, which it does not narrow.
+ */
+@container (max-width: 410px) {
+    .nuiget-tabs--many .nuiget-tab-count,
+    .nuiget-tabs--many .nuiget-tab-badge {
+        position: absolute;
+        inline-size: var(--nuiget-line-width);
+        block-size: var(--nuiget-line-width);
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 @container (max-width: 200px) {
     .nuiget-row-icon {
         display: none;

@@ -757,7 +757,12 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(tabLabelsClause({ pane: 172, badges: four(1), labelsCut: 3, tabs: 3, need: 378 }).pass).toBe(true);
         // Wide enough: badges shown, no label cut.
         expect(tabLabelsClause({ pane: 420, badges: four(18), labelsCut: 0, tabs: 3, need: 378 }).pass).toBe(true);
-        expect(TAB_LABELS_STATUS).toEqual({ pending: 'P5.fix-31' });
+        expect(TAB_LABELS_STATUS).toBe('hard');
+        // A three-tab strip drops its badges at a pane of 410 or less (T, follow-up 1); a two-tab strip still at 250.
+        expect(tabBadgesClause({ pane: 280, badges: four(1), labelsCut: 0, tabs: 3 })).toEqual({ text: 'badges hidden 4, labels cut 0', pass: true });
+        expect(tabBadgesClause({ pane: 280, badges: four(18), labelsCut: 3, tabs: 3 }).pass).toBe(false);
+        expect(tabBadgesClause({ pane: 420, badges: four(18), labelsCut: 0, tabs: 3 })).toEqual({ text: 'badges shown 4', pass: true });
+        expect(tabBadgesClause({ pane: 280, badges: four(18), labelsCut: 0, tabs: 2 })).toEqual({ text: 'badges shown 4', pass: true });
     });
 
     it('measures the list toolbar beside a details pane, except where the pane opens from Browse (UX-P3.fix-13)', () => {

@@ -57,9 +57,9 @@ export interface TabBadges {
 /**
  * DS-OVERFLOW-3's tab-label sub-clause (UX-P5.fix-31, design-advisor opening ruling of 2026-11-29, DO 2): no label is cut while any
  * tab badge is shown, at every pane (§8: the badges leave first, then the labels ellipsize). Pending for the reading push; that item
- * flips it with the fix.
+ * flips it with the fix. Hard since its push 2 (run 46295693361 read `labels cut 3` with four badges shown at the two 280 panes).
  */
-export const TAB_LABELS_STATUS: RuleStatus = { pending: 'P5.fix-31' };
+export const TAB_LABELS_STATUS: RuleStatus = 'hard';
 
 /** The tab-label sub-clause's print and verdict for one strip: the pane, the badges shown and hidden, the labels cut and the width needed. */
 export function tabLabelsClause(tabs: TabBadges): { text: string; pass: boolean } {
@@ -123,6 +123,9 @@ export const NAME_TO_BADGE_STATUS: RuleStatus = 'hard';
 
 /** The collapse breakpoint of §8 (`@container (max-width: 250px)` in primitives.css). */
 const COLLAPSE_PANE = 250;
+
+/** A strip of three tabs or more drops its badges at a pane of 410 or less (§8 Tab strip, UX-P5.fix-31 follow-up 1: T = 410). */
+const MANY_TABS_PANE = 410;
 /** §8's staged collapse: a secondary button gives way to its glyph at a pane of at most 300 px (UX-P5.8, design-advisor follow-up 2). */
 const SECONDARY_COLLAPSE_PANE = 300;
 
@@ -412,11 +415,11 @@ export function nameToBadgeClause(rows: readonly RowFacts[], listAll: boolean, t
 }
 
 /**
- * At a pane of at most 250 px every tab badge's box is at most 1×1 (clipped, still named); above it every present badge
- * has a box. The labels cut (`scrollWidth > clientWidth`) are printed, not judged: §8 allows the ellipsis second.
+ * At a pane of at most 250 px, or at most 410 px for a strip of three tabs or more (`MANY_TABS_PANE`, UX-P5.fix-31), every tab badge's
+ * box is at most 1×1 (clipped, still named); above it every present badge has a box. The labels cut (`scrollWidth > clientWidth`) are printed, not judged: §8 allows the ellipsis second.
  */
 export function tabBadgesClause(tabs: TabBadges): { text: string; pass: boolean } {
-    const narrow = tabs.pane !== undefined && tabs.pane <= COLLAPSE_PANE;
+    const narrow = tabs.pane !== undefined && tabs.pane <= ((tabs.tabs ?? 0) >= 3 ? MANY_TABS_PANE : COLLAPSE_PANE);
     const hidden = tabs.badges.filter(badge => badge.w <= 1 && badge.h <= 1).length;
     const shown = tabs.badges.length - hidden;
     const text = narrow
