@@ -6,7 +6,7 @@
   "platform": "linux",
   "dpr": 1,
   "window": "1440x900",
-  "run": "40085462839",
+  "run": "46214739888",
   "widgets": {
     "extensionsRow": {
       "fontSize": "13px",
@@ -884,6 +884,32 @@
           },
           "selector": ".extension-editor .navbar .action-label",
           "textTransform": "uppercase"
+        },
+        {
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "0px 0px 0px 0px none rgb(157, 157, 157)",
+          "borderBottom": "0px none rgb(157, 157, 157)",
+          "boxShadow": "none",
+          "classes": "action-label",
+          "color": "rgb(157, 157, 157)",
+          "fontSize": "11px",
+          "fontWeight": "400",
+          "lineHeight": "36px",
+          "opacity": "1",
+          "outline": "3px none rgb(157, 157, 157)",
+          "outlineOffset": "0px",
+          "overflowsX": false,
+          "padding": "0px 10px 0px 10px",
+          "pseudo": {},
+          "radius": "0px",
+          "rect": {
+            "h": 36,
+            "w": 105.8,
+            "x": 626.9,
+            "y": 242.4
+          },
+          "selector": ".extension-editor .navbar .action-label",
+          "textTransform": "uppercase"
         }
       ]
     },
@@ -910,7 +936,7 @@
             "h": 76,
             "w": 107.1,
             "x": 1401.5,
-            "y": 510.5
+            "y": 383
           },
           "selector": ".extension-editor > .header .monaco-action-bar",
           "textTransform": "none"
@@ -933,7 +959,7 @@
           "pseudo": {},
           "radius": "0px",
           "rect": {
-            "h": 538.5,
+            "h": 593.1,
             "w": 209,
             "x": 1225.5,
             "y": 65
@@ -960,7 +986,7 @@
           "radius": "0px",
           "rect": {
             "h": 30,
-            "w": 343.3,
+            "w": 226.8,
             "x": 1401.5,
             "y": 85
           },
@@ -988,7 +1014,7 @@
             "h": 37,
             "w": 209,
             "x": 1225.5,
-            "y": 603.5
+            "y": 658.1
           },
           "selector": ".extension-editor .navbar",
           "textTransform": "none"
@@ -1013,10 +1039,10 @@
           "pseudo": {},
           "radius": "0px",
           "rect": {
-            "h": 54,
-            "w": 204,
+            "h": 28,
+            "w": 190.3,
             "x": 1226,
-            "y": 310.2
+            "y": 255.6
           },
           "selector": ".extension-editor > .header .monaco-action-bar",
           "textTransform": "none"
@@ -1039,7 +1065,7 @@
           "pseudo": {},
           "radius": "0px",
           "rect": {
-            "h": 316.2,
+            "h": 308.4,
             "w": 380,
             "x": 1050,
             "y": 65
@@ -1066,7 +1092,7 @@
           "radius": "0px",
           "rect": {
             "h": 30,
-            "w": 343.3,
+            "w": 226.8,
             "x": 1226,
             "y": 85
           },
@@ -1094,7 +1120,7 @@
             "h": 37,
             "w": 380,
             "x": 1050,
-            "y": 381.2
+            "y": 373.4
           },
           "selector": ".extension-editor .navbar",
           "textTransform": "none"
@@ -1120,9 +1146,9 @@
           "radius": "0px",
           "rect": {
             "h": 28,
-            "w": 211.3,
+            "w": 190.3,
             "x": 1031,
-            "y": 235.6
+            "y": 217.4
           },
           "selector": ".extension-editor > .header .monaco-action-bar",
           "textTransform": "none"
@@ -1145,7 +1171,7 @@
           "pseudo": {},
           "radius": "0px",
           "rect": {
-            "h": 215.6,
+            "h": 233.8,
             "w": 570,
             "x": 855,
             "y": 65
@@ -1172,7 +1198,7 @@
           "radius": "0px",
           "rect": {
             "h": 30,
-            "w": 343.3,
+            "w": 226.8,
             "x": 1031,
             "y": 85
           },
@@ -1200,7 +1226,7 @@
             "h": 37,
             "w": 570,
             "x": 855,
-            "y": 280.6
+            "y": 298.8
           },
           "selector": ".extension-editor .navbar",
           "textTransform": "none"
@@ -1226,9 +1252,9 @@
           "radius": "0px",
           "rect": {
             "h": 28,
-            "w": 211.3,
+            "w": 190.3,
             "x": 836,
-            "y": 197.4
+            "y": 179.2
           },
           "selector": ".extension-editor > .header .monaco-action-bar",
           "textTransform": "none"
@@ -1251,7 +1277,7 @@
           "pseudo": {},
           "radius": "0px",
           "rect": {
-            "h": 177.4,
+            "h": 195.6,
             "w": 760,
             "x": 660,
             "y": 65
@@ -1278,7 +1304,7 @@
           "radius": "0px",
           "rect": {
             "h": 30,
-            "w": 343.3,
+            "w": 226.8,
             "x": 836,
             "y": 85
           },
@@ -1306,7 +1332,7 @@
             "h": 37,
             "w": 760,
             "x": 660,
-            "y": 242.4
+            "y": 260.6
           },
           "selector": ".extension-editor .navbar",
           "textTransform": "none"
@@ -1443,6 +1469,38 @@
         },
         "selector": ".quick-input-widget",
         "textTransform": "none"
+      }
+    },
+    "placeholders": {
+      "170": {
+        "clientWidth": 77,
+        "found": true,
+        "overflowX": "hidden",
+        "scrollWidth": 219,
+        "text": "Search Extensions in Marketplace",
+        "textOverflow": "ellipsis",
+        "textWidth": 219.2,
+        "whiteSpace": "nowrap"
+      },
+      "200": {
+        "clientWidth": 107,
+        "found": true,
+        "overflowX": "hidden",
+        "scrollWidth": 219,
+        "text": "Search Extensions in Marketplace",
+        "textOverflow": "ellipsis",
+        "textWidth": 219.2,
+        "whiteSpace": "nowrap"
+      },
+      "250": {
+        "clientWidth": 157,
+        "found": true,
+        "overflowX": "hidden",
+        "scrollWidth": 219,
+        "text": "Search Extensions in Marketplace",
+        "textOverflow": "ellipsis",
+        "textWidth": 219.2,
+        "whiteSpace": "nowrap"
       }
     }
   }
