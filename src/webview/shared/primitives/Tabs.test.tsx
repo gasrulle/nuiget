@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useState } from 'react';
@@ -46,6 +47,20 @@ describe('Tabs', () => {
         // A tab whose panel is not rendered points at nothing.
         expect(tabs[1]).not.toHaveAttribute('aria-controls');
         expect(screen.getByTestId('installed-tab')).toBe(tabs[0]);
+    });
+
+    it('marks a strip of three tabs or more for its wider query, never two; the query follows the 250 and 300 ones (§8 Tab strip, UX-P5.fix-31)', () => {
+        const { container, rerender } = render(<Tabs tabs={TABS} selected="installed" onSelect={() => undefined} label="Package lists"><p>content</p></Tabs>);
+        expect(container.querySelector('.nuiget-tabs')).toHaveClass('nuiget-tabs--many');
+        rerender(<Tabs tabs={TABS.slice(0, 2)} selected="installed" onSelect={() => undefined} label="Package lists"><p>content</p></Tabs>);
+        expect(container.querySelector('.nuiget-tabs')).not.toHaveClass('nuiget-tabs--many');
+        const css = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8').replace(/\r\n/g, '\n');
+        const many = css.indexOf('@container (max-width: 410px)');
+        expect(many).toBeGreaterThan(css.indexOf('@container (max-width: 300px)'));
+        expect(css.indexOf('@container (max-width: 300px)')).toBeGreaterThan(css.indexOf('@container (max-width: 250px)'));
+        const block = css.slice(many, css.indexOf('\n}\n', many));
+        expect(block).toMatch(/\.nuiget-tabs--many \.nuiget-tab-count,\n\s+\.nuiget-tabs--many \.nuiget-tab-badge \{[^}]*clip-path: inset\(50%\)/);
+        expect(block).not.toContain('display: none');
     });
 
     it('one tab stop: the selected tab', async () => {

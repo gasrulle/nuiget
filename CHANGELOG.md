@@ -142,6 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A message's icon lines up with its first line**
 - **Project labels no longer run past the edge of a narrow package list**
 - **A long project message in the package list no longer touches the rows around it**
+- **Tab names stay readable in a narrow package list under All Projects**
 
 ## [2.0.0] - 2026-10-17
 

@@ -3809,8 +3809,11 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                 const n = await script<string>('return ((document.querySelector(\'[data-testid="uninstall-selected-button"]\').textContent || "").match(/\\d+/) || ["?"])[0];');
                 await clickVisible('select-all-button');
                 await until('document.querySelector(\'[data-testid="select-all-button"]\').getAttribute("aria-pressed") === "false"', 'Select All released', 10_000);
-                const need = Math.ceil(96 + w);
-                console.warn(`[probe] bulk toolbar with ${n} selected ${LOOK}: primary ${w} px (${w0} at 0); one line needs a pane of ${need}; ${need > 251 ? `wraps at 251..${need - 1}` : 'no wrap above 250'}`);
+                // UX-P5.fix-31 follow-up 1 (DO 2): the unrounded need, and the projection with one more digit in the count.
+                const need = Math.round((96 + w) * 10) / 10;
+                const more = Math.round((96 + w + (w - w0)) * 10) / 10;
+                const wraps = (pane: number): string => (Math.ceil(pane) > 251 ? `wraps at 251..${Math.ceil(pane) - 1}` : 'no wrap above 250');
+                console.warn(`[probe] bulk toolbar with ${n} selected ${LOOK}: primary ${w} px (${w0} at 0); one line needs a pane of ${need}; ${wraps(need)}; with one more digit ${more}: ${wraps(more)}`);
                 // (d) The toggle, marked by an expando (no attribute), pressed by pointer and then by Enter: the same element keeps the focus.
                 const NAME = 'document.querySelector(\'[data-testid="expand-collapse-button"]\')?.getAttribute("aria-label")';
                 await until(`${NAME} === "Collapse All"`, 'the toggle named Collapse All', 30_000);
