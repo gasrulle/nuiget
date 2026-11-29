@@ -192,9 +192,19 @@ export const ALIGN_2_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-ALIGN-2 `banner-mark` (UX-P5.fix-29, design-advisor opening ruling of 2026-11-29, DO 3): a banner's severity glyph on its
- * sentence's first line and its action centred on the block. Pending for the reading push; that item flips it.
+ * sentence's first line and its action centred on the block. Hard since its push 2; the reading run 46269754012 (de3664ec) read 9.7
+ * on a two-line sentence and 18.8 on a three-line one, 0.6 on every one-line banner, every action 0.
  */
-export const BANNER_MARK_STATUS: RuleStatus = { pending: 'P5.fix-29' };
+export const BANNER_MARK_STATUS: RuleStatus = 'hard';
+
+/** UX-P5.fix-29 (design-advisor opening ruling DO 4, DO 7): every state that showed a banner in the reading run 46269754012. */
+export const BANNER_MARK_STATES: readonly string[] = [
+    'main-browse-error', 'main-browse-unavailable', 'main-consolidate', 'main-consolidate-details', 'main-details-deprecated', 'main-details-error',
+    'main-details-offline', 'main-details-readonly', 'main-details-unsupported', 'main-installed-all-vulnerable-unavailable', 'main-installed-error',
+    'main-installed-unsupported', 'main-installed-vulnerable-unavailable', 'main-readme-error', 'main-sources-add-invalid', 'main-sources-error',
+    'main-updates-error', 'main-updates-unavailable', 'main-updates-unsupported', 'sidebar-browse-error', 'sidebar-browse-unavailable',
+    'sidebar-updates-error', 'sidebar-updates-unavailable', 'sidebar-updates-unsupported',
+];
 
 /** DS-ROW-1's badge clause: 8 px from the name to the first badge, pills 4 apart (UX-P3.12). Hard since that item's closing (proving run 43790398405). */
 export const BADGE_GAP_STATUS: RuleStatus = 'hard';
@@ -884,7 +894,7 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P3.12: the facts rows' pitch (ALIGN_2_STATUS).
     // UX-P5.fix-14 (design-advisor opening ruling DO 2, 6): a source row's leading check box on its name's first line, hard since push 2.
     // UX-P5.fix-29: the facts clause's exception is its own scope's, so the banner clause reads the details cells that show no facts.
-    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS, 'lead-mark': 'hard', 'banner-mark': BANNER_MARK_STATUS }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_FACTS_STATES }, scopeStates: { 'lead-mark': SOURCE_ROW_STATES } }),
+    rule('DS-ALIGN-2', { helper: 2, scopes: { details: ALIGN_2_STATUS, 'lead-mark': 'hard', 'banner-mark': BANNER_MARK_STATUS }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_FACTS_STATES }, scopeStates: { 'lead-mark': SOURCE_ROW_STATES, 'banner-mark': BANNER_MARK_STATES } }),
     // UX-P0.18 (negative control (b), design-advisor ruling of 2026-10-24): hard where run 40111706433 and the UX-P0.15 rerun
     // pair read green in every capture of the group; the red groups to the items that make them hold.
     rule('DS-TYPE-1', { helper: 3, scopes: { ...inGroups('hard', ...MAIN, 'dialogs', 'sidebar'), sources: 'hard' }, tolerance: TOLERANCES.containment }),

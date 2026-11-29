@@ -57,6 +57,17 @@ describe('Banner', () => {
         expect(screen.queryByRole('button')).toBeNull();
     });
 
+    it('holds the glyph in a one-line mark beside the sentence, and the action beside that unit (DS-ALIGN-2, UX-P5.fix-29)', () => {
+        const { container } = render(<Banner severity="error" action={{ label: 'Retry', onClick: () => undefined }}>The sources could not be read.</Banner>);
+        const banner = container.querySelector('.nuiget-banner') as HTMLElement;
+        const message = banner.querySelector(':scope > .nuiget-banner-message') as HTMLElement;
+        expect(message).not.toBeNull();
+        expect([...banner.children].map(child => child.className)).toEqual(['nuiget-banner-message', 'nuiget-button nuiget-button--secondary']);
+        expect(message.querySelector(':scope > .nuiget-banner-mark > svg.nuiget-banner-icon')).not.toBeNull();
+        expect([...message.children].map(child => child.className)).toEqual(['nuiget-banner-mark', 'nuiget-visually-hidden', 'nuiget-banner-text']);
+        expect(message.querySelector(':scope > .nuiget-banner-text')).toHaveTextContent('The sources could not be read.');
+    });
+
     it('has no axe violations', async () => {
         const { container } = render(<main>
             <Banner severity="warning" action={{ label: 'Retry', onClick: () => undefined }}>Sources unreachable</Banner>
