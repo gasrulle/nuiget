@@ -137,6 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Adding a source with an invalid URL returns the focus to the URL field, and the password option says why it cannot be ticked**
 - **Package versions in the side bar are no longer cut to a single stray character**
 - **The keyboard focus stays on Install, Uninstall or a source check box while it works**
+- **Long package names in the side bar no longer leave an extra gap before their badges**
 
 ## [2.0.0] - 2026-10-17
 

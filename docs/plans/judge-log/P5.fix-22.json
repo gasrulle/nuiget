@@ -1,0 +1,175 @@
+{
+ "item": "P5.fix-22",
+ "runs": [
+  {
+   "runId": "46208026685",
+   "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+   "tree": "7821d5a8 (step 2, the proving push)",
+   "look": "modern",
+   "workflow": "wf_0687e976-98a",
+   "mode": "screen",
+   "note": "The four cells of the opening ruling DEFECTS against main-installed-all.dark-modern.1200 (no side bar artboard; the P5.fix-5 and P5.4 pairing).",
+   "captures": {
+    "sidebar-narrow-200px": {
+     "png": "captures/46208026685/ui-screenshots/sidebar-narrow-200px.dark-modern.200.png",
+     "sha256": "ba52362bf06ce26f53174205e2ef8bb811721ff66a9eea79f7701c8e50009a15",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+     "artboardSha256": "7590b25da2eefd8bf1d34bcb6cd42090be7ec904774037389f8ad28e4cefff89"
+    },
+    "sidebar-sections": {
+     "png": "captures/46208026685/ui-screenshots/sidebar-sections.dark-modern.170.png",
+     "sha256": "03e2b51f7737988dba7f7e8361c6f75975893c72c2b4170e22b5446b6fddb5bb",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+     "artboardSha256": "7590b25da2eefd8bf1d34bcb6cd42090be7ec904774037389f8ad28e4cefff89"
+    },
+    "sidebar-installed-deprecated": {
+     "png": "captures/46208026685/ui-screenshots/sidebar-installed-deprecated.dark-modern.300.png",
+     "sha256": "0d879ba4f86961da6503a445a2ba28621d49c125bbf125e393317a1449338b00",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+     "artboardSha256": "7590b25da2eefd8bf1d34bcb6cd42090be7ec904774037389f8ad28e4cefff89"
+    },
+    "sidebar-all-projects": {
+     "png": "captures/46208026685/ui-screenshots/sidebar-all-projects.dark-modern.300.png",
+     "sha256": "8e360156a60d949fcdc9dd38a2605fbc2a9f8b5eb0b44b21bfac33844709a8cb",
+     "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+     "artboardSha256": "7590b25da2eefd8bf1d34bcb6cd42090be7ec904774037389f8ad28e4cefff89"
+    }
+   },
+   "panel": {
+    "candidates": 9,
+    "standing": 2,
+    "refuted": 5,
+    "singleJudge": 0,
+    "incomplete": 0,
+    "blocking": 1
+   },
+   "singleJudge": [],
+   "findings": [
+    {
+     "id": "sidebar-narrow-200px#D1",
+     "state": "sidebar-narrow-200px",
+     "finding": "[geometry] The search box placeholder is hard-cut mid-glyph at about x 163 (\"Search or type @ to filt\", the end of 'filter' lost against the Filter button), although the overflow table (design-system §8, row 'Sidebar header (search box)', minimum 170) declares that the placeholder fits by its copy; at 200 px it does not fit. | [states] The side bar search box's placeholder is cut mid-word at 200 px ('Search or type @ to filt' runs under the Filter button), but the overflow table row for the side bar header (DS §8, 170 px minimum) says the placeholder fits by its copy at the sidebar's minimum, with no truncation declared (and none can be drawn on a placeholder).",
+     "severity": "blocking",
+     "box": [
+      14,
+      28,
+      156,
+      18
+     ],
+     "rule": "DS-OVERFLOW-3",
+     "lenses": [
+      "geometry",
+      "states"
+     ],
+     "disposition": "fixed",
+     "evidence": "predates this item: single-judge `sidebar-narrow-200px#D1` of P5.4 and the pre-item 170 crop; this item changes no header rule",
+     "ruling": "docs/plans/handoff/P5.fix-22.md, Advisor decisions, design-advisor GOLDEN ruling of 2026-11-29 (DO 5)",
+     "owner": "UX-P5.fix-23"
+    },
+    {
+     "id": "sidebar-sections#D1",
+     "state": "sidebar-sections",
+     "finding": "[native] At 170 px the search box placeholder is cut mid-word, reading 'Search or type @ t' and stopping hard against the Filter button. The overflow table (§8, Sidebar header row at 170) says the placeholder fits by its copy, so the hint loses 'to filter' and shows a clipped glyph. | [states] At 170 px the search box placeholder is cut mid-word to \"Search or type @ t\" against the Filter button. The overflow table (§8, sidebar header row, min width 170) says the placeholder fits by its copy, and the copy is \"Search or type @ to filter\", so the \"to filter\" hint is lost.",
+     "severity": "major",
+     "box": [
+      14,
+      28,
+      124,
+      18
+     ],
+     "rule": "DS-OVERFLOW-3",
+     "lenses": [
+      "native",
+      "states"
+     ],
+     "disposition": "fixed",
+     "evidence": "predates this item: single-judge `sidebar-narrow-200px#D1` of P5.4 and the pre-item 170 crop; this item changes no header rule",
+     "ruling": "docs/plans/handoff/P5.fix-22.md, Advisor decisions, design-advisor GOLDEN ruling of 2026-11-29 (DO 5)",
+     "owner": "UX-P5.fix-23"
+    }
+   ],
+   "refuted": [
+    {
+     "id": "native-1",
+     "state": "sidebar-narrow-200px",
+     "finding": "At rest every compact Installed row stops its text about 33 px before the end of the row band (names and badges end near x 163; the band ends near x 196). Names cut early because of it: Newtonso... sits beside its High badge, and Microsoft.Extensio... and Serilog.Sinks.Cons... end in blank space. In VS Code's Explorer and SCM tree rows (Q2), labels run to the band's end and inline actions take room only on hover.",
+     "severity": "minor",
+     "box": [
+      100,
+      82,
+      96,
+      330
+     ],
+     "rule": "judge-only",
+     "lens": "native",
+     "verdict": "refuted",
+     "reason": "The crop shows the row text ending at x 158-163 (measured rightmost painted pixel per row) with a blank strip to the band end near 196, but this strip is the ratified compact-row action end slot of 32 px (6 + 22 + 4) that the one action overlays (DECISIONS 2026-11-08, UX-P3.7a, design-advisor ruling; primitives.css .nuiget-row-option--compact end padding), so it is a declared design departure from the Explorer exemplar, not a finding (rubric §4 and §6)."
+    },
+    {
+     "id": "geometry-2",
+     "state": "sidebar-narrow-200px",
+     "finding": "Every compact row's content stops at x of about 163 while its band runs to 196, leaving a blank end strip of about 32 px at rest in both lists. The names ellipsize beside it, so six rows read the same 'Microsoft.Extensio...'. The row's trailing badge (Newtonsoft's High pill, ending at 163) also does not keep the end the section header's count keeps (ending at 189, 10 px from the pane edge). The Explorer tree-row exemplar runs its label to the band end.",
+     "severity": "major",
+     "box": [
+      28,
+      170,
+      168,
+      22
+     ],
+     "rule": "judge-only",
+     "lens": "geometry",
+     "verdict": "refuted",
+     "reason": "The crop shows three 'Microsoft.Extensio...' rows ending near x 158, with blank space to the band end, but that space is the declared 32 px action end slot (DECISIONS 2026-11-08, UX-P3.7a). DS-INSET-3 (a) asks only that a row's last action end 6 inside the band, and (b) covers section headers, so a label badge ending before the slot breaks no rule."
+    },
+    {
+     "id": "native-2",
+     "state": "sidebar-sections",
+     "finding": "At rest, with nothing hovered or focused, every compact row's text stops at x≈133 and leaves an empty end column of about 32 px to the band edge (x 166), so six names are cut early (Microsoft.Exte..., NETStandard...., Serilog.Sinks...., System.Text.J...). Their ellipses also stop short of the header count badge's end (x 159). A workbench tree row lets its label use the full width until its inline actions show on hover.",
+     "severity": "minor",
+     "box": [
+      120,
+      82,
+      46,
+      332
+     ],
+     "rule": "judge-only",
+     "lens": "native",
+     "verdict": "refuted",
+     "reason": "Row text does end at x 131 to 133, with about 32 px free before the band edge at 166. That space is the compact row's declared action slot of 32 px (6 + 22 + 4) under DECISIONS 2026-11-08 (UX-P3.7a): the '.nuiget-row-option--compact' end padding is the slot the one action overlays. It is a design decision, not a defect."
+    },
+    {
+     "id": "native-1",
+     "state": "sidebar-installed-deprecated",
+     "finding": "In the Installed rows that carry badges (Newtonsoft.Json, Serilog), the badge slot ends at x 264 and leaves about 32 px of empty row band before the band's end (296). The section headers' count badges end at x 290, so the trailing edges do not line up. Newtonsoft.Json is cut to 'Newtonsoft.Js...' even though that blank space would fit the whole name. A native side-bar tree row (SCM decorations, Explorer problem counts) puts its trailing decoration at the row's end inset while no hover action is shown, and its label truncates only when the width is really used up.",
+     "severity": "major",
+     "box": [
+      28,
+      302,
+      268,
+      66
+     ],
+     "rule": "judge-only",
+     "lens": "native",
+     "verdict": "refuted",
+     "reason": "The crop (box clamped to x 12-300) shows the Newtonsoft.Json and Serilog badges ending at about x 264, with about 30 px of empty band after them, while the Updates count ends at about x 290. That empty space is deliberate. In primitives.css, .nuiget-row-option--compact keeps an end padding (row-action-end-inset + action-size + space-2) as the slot the row's one action covers (DS-ROW-3, DS-INSET-3 a), and DS-ROW-5 makes the name ellipsize while the badges keep their width. No rule or spec entry says row badges must line up with the section header's count badge, so this is a design preference outside the rules (rubric §6), not a defect."
+    },
+    {
+     "id": "states-1",
+     "state": "sidebar-all-projects",
+     "finding": "The folder group rows of the All Projects tree read 'app' (y 93) and 'tools' (y 774) in lower case, while the artboard's folder group header draws the same kind of label capitalised ('Tools', section-header-folder-tools, --nuiget-header-transform), so one folder label has two casings across the surfaces and the side bar's group labels are not Title Case.",
+     "severity": "major",
+     "box": [
+      8,
+      85,
+      52,
+      18
+     ],
+     "rule": "DS-COPY-1",
+     "lens": "states",
+     "verdict": "refuted",
+     "reason": "The crop shows the tree group row 'app' at y 93, which is the workspace folder's own name rendered verbatim (InstalledSection.tsx pushes `title: folder`), so it is workspace data like the verbatim 'Catalog.csproj' and falls under rubric §6 live content rather than a DS-COPY-1 label; the artboard's 'Tools' is the main panel's section header with its Modern UI CSS `capitalize` transform (--nuiget-header-transform, tokens.css:273), a different element on a different surface, not a copy string."
+    }
+   ]
+  }
+ ]
+}
