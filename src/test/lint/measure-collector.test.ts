@@ -293,6 +293,14 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(collect().heights.badges.filter(badge => badge.glyph !== undefined)).toHaveLength(1);
     });
 
+    it('reads a banner\'s glyph against its sentence\'s first line by a text range, and its button against the block (DS-ALIGN-2 banner-mark, UX-P5.fix-29)', () => {
+        const main = document.querySelector('main') as HTMLElement;
+        // The stub's range reads its rects from the text's parent's `data-text`: here the sentence's first line, 611 to 629.
+        main.insertAdjacentHTML('beforeend', '<div class="nuiget-banner nuiget-banner--error" style="padding: 7px 16px" data-rect="0,600,600,640" data-text="40,611,300,629"><svg class="nuiget-banner-icon" data-rect="16,612,32,628"></svg><span class="nuiget-banner-text" data-rect="40,602,300,638">The sources could not be read.</span><button class="nuiget-button" data-rect="500,607,560,633">Retry</button></div>');
+        main.insertAdjacentHTML('beforeend', '<div class="nuiget-banner nuiget-banner--warning" style="padding: 7px 16px" data-rect="0,650,600,690" data-text="40,661,300,679"><svg class="nuiget-banner-icon" data-rect="16,670,32,686"></svg><span class="nuiget-banner-text" data-rect="40,661,300,679">Read-only.</span></div>');
+        expect(collect().endOfP0.stateCells.bannerMarks).toEqual([{ delta: 0, lines: 1, action: 0 }, { delta: 8, lines: 1, action: null }]);
+    });
+
     it('counts a 22 px icon button centred among 26 px buttons as one toolbar line, by vertical centre (DS-OVERFLOW-3, DS-HEIGHT-8, UX-P5.8)', () => {
         // Design-advisor follow-up 1 of 2026-11-28 (UX-P5.8): a control joins a line when its centre is within 1 px of that line's.
         const toolbar = document.querySelector('[data-testid="installed-toolbar"]') as HTMLElement;
