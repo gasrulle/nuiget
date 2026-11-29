@@ -22,7 +22,7 @@ const PROJECTS = [{ name: 'A', path: A }, { name: 'B', path: B }];
 const pkg = (id: string, changes: Partial<InstalledPackage> = {}): InstalledPackage => ({ id, version: '1.0.0', versionType: 'standard', declaration: 'project', ...changes });
 const update = (id: string, installedVersion: string, latestVersion: string): PackageUpdate => ({ id, installedVersion, latestVersion });
 
-function setUp(options: { selected?: string; packages?: InstalledPackage[]; updates?: PackageUpdate[]; sourcesUnavailable?: boolean; projects?: typeof PROJECTS } = {}) {
+function setUp(options: { selected?: string; packages?: InstalledPackage[]; upgrade?: InstalledPackage[]; updates?: PackageUpdate[]; sourcesUnavailable?: boolean; projects?: typeof PROJECTS } = {}) {
     const commands = new Map<string, () => Promise<void> | void>();
     const onDidChange = vi.fn();
     const snapshot = { selectedProject: options.selected ?? A, selectedSource: 'all', includePrerelease: false };
@@ -32,7 +32,11 @@ function setUp(options: { selected?: string; packages?: InstalledPackage[]; upda
             invalidate: vi.fn(),
             projects: vi.fn(async () => ({ value: options.projects ?? PROJECTS })),
             updates: vi.fn(async (projectPath: string) => ({ projectPath, updates: options.updates ?? [], sourcesUnavailable: options.sourcesUnavailable ?? false, generation: 1 })),
-            installed: vi.fn(async (projectPath: string) => ({ result: { projectPath, fidelity: 'authoritative', isCpm: false, packages: options.packages ?? [] }, generation: 1 })),
+            installed: vi.fn(async (projectPath: string) => ({
+                result: { projectPath, fidelity: 'authoritative', isCpm: false, packages: options.packages ?? [] },
+                generation: 1,
+                ...(options.upgrade === undefined ? {} : { upgrade: Promise.resolve({ projectPath, fidelity: 'authoritative', isCpm: true, packages: options.upgrade }) }),
+            })),
         },
     } as unknown as HostServices;
     registerPaletteCommands(services, (command, handler) => commands.set(command, handler as () => Promise<void>));
@@ -80,6 +84,18 @@ describe('the palette commands (UX-P5.7a, G7)', () => {
         expect(handlers.operations.bulkUpdate).toHaveBeenCalledWith(expect.anything(), { projectPath: A, packages: [{ id: 'Serilog', version: '2.0.0', sourceUrl: undefined }, { id: 'Moq', version: '4.20.0', sourceUrl: undefined }] });
         expect(handlers.submitFromHost).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ kind: 'bulkUpdate' }), { kind: 'update', projectPaths: [A], packageIds: ['Serilog', 'Moq'] });
         expect(pickers.pickSingleProject).not.toHaveBeenCalled();
+    });
+
+    it('nuiget.updateAllPackages takes the central rows from the authoritative list when the answer carries an upgrade (N76, D7)', async () => {
+        vi.mocked(vscode.window.showInformationMessage).mockResolvedValue('Update' as never);
+        const { run } = setUp({
+            packages: [pkg('Serilog'), pkg('Newtonsoft.Json')],
+            upgrade: [pkg('Serilog'), pkg('Newtonsoft.Json', { declaration: 'central' })],
+            updates: [update('Serilog', '1.0.0', '2.0.0'), update('Newtonsoft.Json', '12.0.1', '13.0.3')],
+        });
+        await run('nuiget.updateAllPackages');
+        expect(vscode.window.showInformationMessage).toHaveBeenCalledWith('Update 1 package in A?', { modal: true, detail: 'Serilog 1.0.0 → 2.0.0' }, 'Update');
+        expect(handlers.operations.bulkUpdate).toHaveBeenCalledWith(expect.anything(), { projectPath: A, packages: [{ id: 'Serilog', version: '2.0.0', sourceUrl: undefined }] });
     });
 
     it('nuiget.updateAllPackages asks one package in the singular and picks the project under All Projects', async () => {

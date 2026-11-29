@@ -35,6 +35,9 @@ The 2.0 layers import each other in one direction only. Source of truth: §3 of
 - `src/protocol/**`, `src/core/contracts.ts` and `docs/adr/**` are frozen. Change them only in a plan item
   that names them, behind the `.claude/.contract-change` sentinel. Never widen a contract to fix a type error.
 - Never stub a module that a later plan item creates. A missing neighbour means the item is blocked.
+- The host imports one webview module, `src/webview/shared/installed/updateRule.ts` (the update-candidate rule,
+  UX-P5.7a), which has type-only imports from the protocol. `src/test/lint/import-boundaries.test.ts` fails for
+  any other host import under `src/webview` and for a value import in that file.
 
 ## Enforcement
 
