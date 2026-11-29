@@ -256,6 +256,8 @@ export const STATES: readonly NamedState[] = [
         ...themeSensitive('sidebar'),
         { theme: 'dark-modern', look: 'modern', width: 250 },
         { theme: 'dark-modern', look: 'modern', width: 170 },
+        // UX-P5.fix-23 (design-advisor opening ruling DO 2): the classic look at 170, for the placeholder clause.
+        { theme: 'dark-modern', look: 'classic', width: 170 },
     ], 'The nUIget side bar view with Gateway selected; the Installed section lists package-row-serilog and the Updates section has a row.', [LIVE_SIDEBAR_UPDATES]), diffTolerance: 0 },
     { ...ready('sidebar-hover', 'sidebar', [primary('sidebar'), { ...primary('sidebar'), look: 'classic' }],
         'Gateway selected; the pointer rests on package-row-serilog in the Installed section: the hovered band and its action (DS-ROW-3, DS-INSET-3 a; UX-P3.7a).', [LIVE_SIDEBAR_UPDATES]), diffTolerance: 0 },
@@ -271,7 +273,7 @@ export const STATES: readonly NamedState[] = [
         'All Projects selected in the main panel and "@installed" typed in the sidebar box: the Installed pane alone with its tree, the two folder rows, the project rows, and their rows from the top of the tree (the message leaves are read in sidebar-all-projects-tools); the box is cleared and Gateway chosen again after the capture (UX-P3.7c).', [LIVE_SIDEBAR_CARET]), diffTolerance: 0 },
     { ...ready('sidebar-all-projects-updates', 'sidebar', [primary('sidebar'), { ...primary('sidebar'), look: 'classic' }],
         'All Projects selected in the main panel and "@updates" typed in the sidebar box: the Updates pane alone with its tree, scrolled to the Tools folder, whose Empty project says nothing is installed and whose Unsupported project says why it is read-only, as message leaves, above its read-only rows; the box is cleared and Gateway chosen again after the capture (UX-P3.7d).', [LIVE_SIDEBAR_UPDATES, LIVE_SIDEBAR_CARET]), diffTolerance: 0 },
-    { ...ready('sidebar-narrow-200px', 'sidebar', [{ theme: 'dark-modern', look: 'modern', width: 200 }],
+    { ...ready('sidebar-narrow-200px', 'sidebar', [{ theme: 'dark-modern', look: 'modern', width: 200 }, { theme: 'dark-modern', look: 'classic', width: 200 }],
         'The side bar at 200 px with Gateway selected; both sections keep their rows.', [LIVE_SIDEBAR_UPDATES]), diffTolerance: 0 },
     { ...ready('sidebar-update-all-dialog', 'sidebar', [primary('sidebar')],
         'Gateway selected, Update all pressed in the Updates section header; the confirmation is open and is cancelled after the capture, never confirmed.', [LIVE_SIDEBAR_UPDATES, LIVE_BULK_LIST]), diffTolerance: 0 },

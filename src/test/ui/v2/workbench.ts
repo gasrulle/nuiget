@@ -104,7 +104,32 @@ export interface Exemplar {
     editor: { header: LookMeasure | null; navbarLabels: LookMeasure[] };
     editorWidths: Record<string, Record<string, LookMeasure | null>>;
     layer: Record<string, LookMeasure | null>;
+    /**
+     * UX-P5.fix-23 (design-advisor opening ruling DO 1): the Extensions search box's placeholder at each side bar width, the box
+     * empty: its text, its element's client and scroll widths, its overflow, text-overflow and white-space, and the text's
+     * canvas width in its computed font. `found: false` names the container's descendant classes instead.
+     */
+    placeholders: Record<string, PlaceholderReading>;
 }
+
+/** One reading of the Extensions search box's placeholder (UX-P5.fix-23). */
+export type PlaceholderReading =
+    | { found: true; text: string; clientWidth: number; scrollWidth: number; overflowX: string; textOverflow: string; whiteSpace: string; textWidth: number | null }
+    | { found: false; classes: string };
+
+/** Reads the placeholder element of the Extensions search box, which is empty at that point (UX-P5.fix-23). */
+const READ_PLACEHOLDER = `
+const box = document.querySelector('.extensions-viewlet .suggest-input-container');
+if (!box) return { found: false, classes: 'no .suggest-input-container' };
+const el = box.querySelector('.suggest-input-placeholder') || box.querySelector('[class*="placeholder"]');
+if (!el) return { found: false, classes: [...box.querySelectorAll('*')].map(node => typeof node.className === 'string' ? node.className : '').filter(Boolean).slice(0, 16).join(' | ') };
+const style = getComputedStyle(el);
+const context = document.createElement('canvas').getContext('2d');
+const text = (el.textContent || '').trim();
+let textWidth = null;
+if (context) { context.font = style.font; textWidth = Math.round(context.measureText(text).width * 10) / 10; }
+return { found: true, text, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: style.overflowX, textOverflow: style.textOverflow, whiteSpace: style.whiteSpace, textWidth };
+`;
 
 const EXTENSIONS = {
     viewlet: ['.extensions-viewlet'],
@@ -152,7 +177,7 @@ export const EXEMPLAR_EDITOR_WIDTHS: readonly number[] = [800, 600, 400, 220];
 
 export async function measureExemplar(): Promise<Exemplar> {
     const driver = driverOf();
-    const exemplar: Exemplar = { rowStates: {}, sideBarWidths: {}, editor: { header: null, navbarLabels: [] }, editorWidths: {}, layer: {} };
+    const exemplar: Exemplar = { rowStates: {}, sideBarWidths: {}, editor: { header: null, navbarLabels: [] }, editorWidths: {}, layer: {}, placeholders: {} };
     const look = async (specs: Record<string, readonly string[]>): Promise<Record<string, LookMeasure | null>> =>
         driver.executeScript<Record<string, LookMeasure | null>>(MEASURE_LOOK, Object.entries(specs));
     const rowState = async (selector: string): Promise<RowState> => ({
@@ -222,6 +247,7 @@ export async function measureExemplar(): Promise<Exemplar> {
             await setPartWidth('sidebar', width);
             await untilVisible(EXTENSIONS.row[0], 'an extension row');
             exemplar.sideBarWidths[String(width)] = await look(EXTENSIONS);
+            exemplar.placeholders[String(width)] = await driver.executeScript<PlaceholderReading>(READ_PLACEHOLDER);
         }
     });
 

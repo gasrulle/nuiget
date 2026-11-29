@@ -866,7 +866,8 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P3.7b (design trigger 6, design-advisor ruling): the sidebar's view-title actions, read by the capture suite in the top document.
     rule('DS-OVERFLOW-4', { helper: 6, scopes: { sidebar: 'hard' }, tolerance: TOLERANCES.containment }),
     rule('DS-OVERFLOW-1', { helper: 6, scopes: { ...inGroups('hard', 'main-installed', 'main-updates', 'browse', 'details'), sidebar: 'hard' }, tolerance: TOLERANCES.containment }),
-    rule('DS-OVERFLOW-3', { helper: 6, scopes: { toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard' }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_HEADER_STATES } }),
+    // UX-P5.fix-23 (design-advisor opening ruling DO 3): the side bar placeholder at 170 and 200, pending first.
+    rule('DS-OVERFLOW-3', { helper: 6, scopes: { toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: { pending: 'P5.fix-23' } }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_HEADER_STATES }, scopeStates: { placeholder: ['sidebar-sections', 'sidebar-narrow-200px'] } }),
     // UX-P3.fix-15: `split`, the main split below and above the sum of both pane minimums (SPLIT_STATUS).
     rule('DS-OVERFLOW-5', { helper: 6, scopes: { details: 'hard', split: 'hard' }, tolerance: TOLERANCES.containment }),
     // UX-P5.fix-19 (design-advisor opening ruling DO 1, architecture-advisor follow-up 1): the lists of one details section share a value column.
@@ -4007,6 +4008,17 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
             }
             return { value: `view-title actions ${layout.viewTitleActions} (target ≤ 4)`, pass: layout.viewTitleActions <= 4 };
         case 'DS-OVERFLOW-3': {
+            // UX-P5.fix-23 (opening ruling DO 3): at 200 px and below the side bar placeholder fits its box; wider cells are DS-OVERFLOW-2's.
+            if (scope === 'placeholder') {
+                const fit = facts.stateCells.placeholderFit;
+                if (fit === undefined) {
+                    return notMeasurable('no search box placeholder');
+                }
+                if (layout.width > 200) {
+                    return { value: `placeholder judged by DS-OVERFLOW-2 at ${layout.width}`, pass: true };
+                }
+                return { value: `placeholder "${fit.text}" ${fit.width} of ${fit.room} px at ${layout.width}`, pass: fit.width <= fit.room + tolerance };
+            }
             const kind = scope === 'details' ? 'details' : scope === 'tabs' ? 'tabs' : scope === 'main-header' ? 'main-header' : 'toolbars';
             const containers = facts.controlsOut.filter(entry => entry.container === kind);
             if (containers.length === 0) {
