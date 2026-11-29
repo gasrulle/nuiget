@@ -18,8 +18,8 @@
       ]
     },
     {
-      "selector": "[data-testid=\"package-details-panel\"] .nuiget-details-info > :not(.nuiget-details-notice)",
-      "reason": "the facts under the banner are package content read per run",
+      "selector": "[data-testid=\"package-details-panel\"] .nuiget-details-info > :not(.nuiget-details-notice, .nuiget-details-lead)",
+      "reason": "the facts under the lead are package content read per run",
       "rects": [
         {
           "h": 19,
@@ -69,5 +69,5 @@
     "chromium": "150",
     "image": "ubuntu26 20261122.9.1"
   },
-  "run": "46217087367"
+  "run": "46313160510"
 }

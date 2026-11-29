@@ -202,8 +202,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(scopes('DS-OVERFLOW-3')).toEqual({ toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: 'hard', headers: 'hard' });
         expect(scopes('DS-OVERFLOW-5')).toEqual({ details: 'hard', split: 'hard' });
         // UX-P5.fix-19: the lists of one details section share a value column, hard since its closing commit (run 46178558286: spread 0).
-        // UX-P5.fix-32: the lists of one Details tab panel (a lead and the facts) share one value column, pending for its reading push.
-        expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard', pane: { pending: 'P5.fix-32' } });
+        // UX-P5.fix-32: the lists of one Details tab panel (a lead and the facts) share one value column, hard since its closing.
+        expect(scopes('DS-ALIGN-1')).toEqual({ details: 'hard', section: 'hard', pane: 'hard' });
         // UX-P3.12: the facts rows' pitch, on the details states that show facts.
         // UX-P5.fix-14: a source row's leading check box on its name's first line, hard since its push 2.
         // UX-P5.fix-29: a banner's glyph on its sentence's first line, hard since its push 2 on the cells that showed a banner in the
@@ -2338,7 +2338,7 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         const name = 'DS-ALIGN-1@main-consolidate-details/pane';
         // Today: the lead's values at 569, the facts' at 551 (judge main-consolidate-details#D1).
         expect(lineOf('main-consolidate-details', page({ lists: 3, values: [{ value: 569, term: 461 }, { value: 569, term: 461 }, { value: 551, term: 461 }] }), name))
-            .toMatchObject({ pass: false, status: { pending: 'P5.fix-32' }, value: 'value left spread 18 (3 lists, 3 values)' });
+            .toMatchObject({ pass: false, status: 'hard', value: 'value left spread 18 (3 lists, 3 values)' });
         expect(lineOf('main-consolidate-details', page({ lists: 3, values: [{ value: 569, term: 461 }, { value: 569, term: 461 }] }), name)?.pass).toBe(true);
         // A value at or left of its term, or a term not read, fails; one list has no column to share.
         expect(lineOf('main-consolidate-details', page({ lists: 2, values: [{ value: 569, term: 569 }, { value: 569, term: 461 }] }), name))

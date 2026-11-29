@@ -1,0 +1,78 @@
+{
+    "item": "P5.fix-32",
+    "runs": [
+        {
+            "runId": "46313160510",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "0aa4fbf7 (push 2)",
+            "look": "modern",
+            "workflow": "wf_e4426247-e0d",
+            "mode": "screen",
+            "note": "main-consolidate-details against main-installed-details.dark-modern.1200 (the pairing of the Consolidate pane cells). P5.fix-19's main-consolidate-details#D1 (two value columns 18 px apart) no longer stands: `DS-ALIGN-1@main-consolidate-details/pane: value left spread 0 (3 lists, 11 values)` on this run, 17.6 on run 46310155744; fixed by this item (P5.fix-19.json not edited).",
+            "captures": {
+                "main-consolidate-details": {
+                    "png": "captures/46313160510/ui-screenshots/main-consolidate-details.dark-modern.1200.png",
+                    "sha256": "4d12a6cf1a220c76d08421d0d03bde79cb5d030981c74b4004c04be0fddf40fe",
+                    "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+                    "artboardSha256": "eaa9ebb898af5c7ed68d47c2e18fbb3b84394b2541544e96e820cf11f97fcc7b"
+                }
+            },
+            "panel": {
+                "candidates": 1,
+                "standing": 0,
+                "refuted": 1,
+                "singleJudge": 0,
+                "incomplete": 0,
+                "blocking": 0
+            },
+            "singleJudge": [],
+            "findings": [],
+            "refuted": [
+                {
+                    "id": "geometry-1",
+                    "state": "main-consolidate-details",
+                    "finding": "In the Details tab panel, the gap above the package description lead is larger than the panel's other gaps between sections. Ink to ink, the last line of the Not Changed list (\"The version is set in the central package file.\", ink bottom y 400) sits 26 px above the lead \"Json.NET is a popular...\" (ink top y 427). The Projects list to the Not Changed heading is 21 px (ink 322 to 344), and Report abuse to the Dependencies heading is 21 px (ink 614 to 636). The artboard keeps its between-section gaps equal: Report abuse to Vulnerabilities is 34 px line to line, and Vulnerabilities to Dependencies is 35 px. So the lead is pushed about 5 px further down than any other section start.",
+                    "severity": "major",
+                    "box": [
+                        441,
+                        384,
+                        425,
+                        58
+                    ],
+                    "rule": "judge-only",
+                    "lens": "geometry",
+                    "verdict": "refuted",
+                    "reason": "The crop does show the Consolidate Projects section (ending 'The version is set in the central package file.') followed by the description line. But the hard measurement 'DS-INSET-4@main-consolidate-details/lead: caption 20 (target 20); next block 20 (target 20) (hard)' shows the next block sits exactly the specified 20 px below the section, matching the panel-top inset. The 21 px gaps the judge compared against are a different role: lists inside the section, governed by 'DS-GRID-2a: gaps 4, 8 (hard)'. The artboard (main-installed-details) draws no Consolidate section, so it gives no same-role gap to compare. Ink-to-ink differences of about 5 px come from line-box leading, not from a spacing defect."
+                }
+            ]
+        },
+        {
+            "runId": "46313160510",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "0aa4fbf7 (push 2)",
+            "look": "modern",
+            "workflow": "wf_c54282e5-24a",
+            "mode": "screen",
+            "note": "main-consolidate-dialog against main-installed-details.dark-modern.1200 (the pairing of P5.3c and P5.fix-19): the dialog crop shows the joined value column behind the scrim and was re-adopted with the details cell, so it is judged too (precommit-review wf_d1aa005a-8dd, RUN-ux §4.3).",
+            "captures": {
+                "main-consolidate-dialog": {
+                    "png": "captures/46313160510/ui-screenshots/main-consolidate-dialog.dark-modern.1200.png",
+                    "sha256": "17f31ae3b542eb7d679ee8276bd9d115888e88ad87955df00a2bdb744fe09051",
+                    "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+                    "artboardSha256": "eaa9ebb898af5c7ed68d47c2e18fbb3b84394b2541544e96e820cf11f97fcc7b"
+                }
+            },
+            "panel": {
+                "candidates": 0,
+                "standing": 0,
+                "refuted": 0,
+                "singleJudge": 0,
+                "incomplete": 0,
+                "blocking": 0
+            },
+            "singleJudge": [],
+            "findings": [],
+            "refuted": []
+        }
+    ]
+}
