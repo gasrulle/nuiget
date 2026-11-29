@@ -197,6 +197,18 @@ export const ALIGN_2_STATUS: RuleStatus = 'hard';
  */
 export const BANNER_MARK_STATUS: RuleStatus = 'hard';
 
+/**
+ * DS-OVERFLOW-3 `headers` (UX-P5.fix-30, design-advisor opening ruling of 2026-11-29, DO 5): a main-list group header's label badges
+ * leave the pixels at a pane of 250 or less and are whole above it. Pending for the reading push; that item flips it.
+ */
+export const GROUP_HEADERS_STATUS: RuleStatus = { pending: 'P5.fix-30' };
+
+/** DS-TYPE-4 `message-leaf-main` (UX-P5.fix-30, DO 6): a comfortable message leaf's lines and block space. Pending; that item flips it. */
+export const MAIN_LEAF_STATUS: RuleStatus = { pending: 'P5.fix-30' };
+
+/** UX-P5.fix-30 (DO 6): the cells whose tree shows a comfortable message leaf (the Unsupported project's). */
+export const MAIN_LEAF_STATES: readonly string[] = ['main-installed-all', 'main-updates-all'];
+
 /** UX-P5.fix-29 (design-advisor opening ruling DO 4, DO 7): every state that showed a banner in the reading run 46269754012. */
 export const BANNER_MARK_STATES: readonly string[] = [
     'main-browse-error', 'main-browse-unavailable', 'main-consolidate', 'main-consolidate-details', 'main-details-deprecated', 'main-details-error',
@@ -417,7 +429,7 @@ export function collapsedGlyphClause(buttons: readonly CollapsibleButton[]): { t
 export type StateGroup = 'main-installed' | 'main-updates' | 'browse' | 'details' | 'dialogs' | 'sources' | 'sidebar';
 
 /** The element groups Appendix B names for DS-INSET-2 (the sidebar is a state group there). */
-export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark';
+export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark' | 'message-leaf-main';
 
 export type Scope = StateGroup | ElementGroup;
 
@@ -886,7 +898,7 @@ export const RULES: readonly RuleDefinition[] = [
     rule('DS-OVERFLOW-4', { helper: 6, scopes: { sidebar: 'hard' }, tolerance: TOLERANCES.containment }),
     rule('DS-OVERFLOW-1', { helper: 6, scopes: { ...inGroups('hard', 'main-installed', 'main-updates', 'browse', 'details'), sidebar: 'hard' }, tolerance: TOLERANCES.containment }),
     // UX-P5.fix-23 (design-advisor opening ruling DO 3): the side bar placeholder at 170 and 200, hard since its closing (run 46217087367).
-    rule('DS-OVERFLOW-3', { helper: 6, scopes: { toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: 'hard' }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_HEADER_STATES }, scopeStates: { placeholder: ['sidebar-sections', 'sidebar-narrow-200px'] } }),
+    rule('DS-OVERFLOW-3', { helper: 6, scopes: { toolbars: 'hard', tabs: 'hard', 'main-header': 'hard', details: 'hard', placeholder: 'hard', headers: GROUP_HEADERS_STATUS }, tolerance: TOLERANCES.containment, scopeExceptStates: { details: DETAILS_NO_HEADER_STATES }, scopeStates: { placeholder: ['sidebar-sections', 'sidebar-narrow-200px'] } }),
     // UX-P3.fix-15: `split`, the main split below and above the sum of both pane minimums (SPLIT_STATUS).
     rule('DS-OVERFLOW-5', { helper: 6, scopes: { details: 'hard', split: 'hard' }, tolerance: TOLERANCES.containment }),
     // UX-P5.fix-19 (design-advisor opening ruling DO 1, architecture-advisor follow-up 1): the lists of one details section share a value column.
@@ -901,7 +913,7 @@ export const RULES: readonly RuleDefinition[] = [
     // UX-P3.10 push A (DO 4): `message-leaf`, a compact message leaf that wraps sets body text, not the row's line box.
     // UX-P4.fix-3 (design-advisor opening ruling of 2026-11-17, DO 1): `dialog-text`, a dialog's title and text containers at 1.4;
     // hard since its declaration (DO 5; the reading run 44111085167 printed every part `normal`).
-    rule('DS-TYPE-4', { helper: 3, scopes: { ...inGroups('hard', ...MAIN, 'dialogs'), sidebar: 'hard', sources: 'hard', 'message-leaf': 'hard', 'dialog-text': 'hard' }, tolerance: TOLERANCES.gapMembership, scopeStates: { 'message-leaf': ['sidebar-all-projects-updates', 'sidebar-all-projects-tools'], 'dialog-text': DIALOG_TEXT_STATES } }),
+    rule('DS-TYPE-4', { helper: 3, scopes: { ...inGroups('hard', ...MAIN, 'dialogs'), sidebar: 'hard', sources: 'hard', 'message-leaf': 'hard', 'dialog-text': 'hard', 'message-leaf-main': MAIN_LEAF_STATUS }, tolerance: TOLERANCES.gapMembership, scopeStates: { 'message-leaf': ['sidebar-all-projects-updates', 'sidebar-all-projects-tools'], 'dialog-text': DIALOG_TEXT_STATES, 'message-leaf-main': MAIN_LEAF_STATES } }),
     rule('DS-TYPE-6', {
         helper: 3, scopes: inGroups('hard', 'main-installed', 'main-updates', 'details', 'sidebar', 'browse'), tolerance: TOLERANCES.fontExact, exceptStates: [...NO_ROW_STATES, ...SIDEBAR_NO_ROW_STATES],
     }),
@@ -1038,7 +1050,7 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
         case 'main-installed':
         case 'main-updates':
             // UX-P5.3b (follow-up 3, DO 1): the Consolidate list has no bulk toolbar.
-            return [...(state !== undefined && NO_TOOLBAR_STATES.includes(state) ? [] : ['toolbars' as const]), 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'placeholder', 'split', 'banner-mark', ...firstRow];
+            return [...(state !== undefined && NO_TOOLBAR_STATES.includes(state) ? [] : ['toolbars' as const]), 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'placeholder', 'split', 'banner-mark', 'message-leaf-main', ...firstRow];
         case 'browse':
             return ['main-header', 'rows', 'chrome', 'controls', 'text-buttons', 'icon-buttons', 'popup', 'banner-mark'];
         case 'details':
@@ -1568,6 +1580,10 @@ export interface StateCells {
     detailsFactsBanner?: Array<{ start: number; padStart: number; padEnd: number; top: number; padTop: number; padBottom: number; below?: number | null; inner?: number[] }>;
     /** Each compact message leaf: its computed line height, its row's height and its rendered lines. */
     messageLeaves?: Array<{ lineHeight: number; height: number; lines: number }>;
+    /** UX-P5.fix-30: each comfortable message leaf: its lines, row height, line height, the row's minimum height, and the block space above its first line and below its last. */
+    mainLeaves?: Array<{ lines: number; height: number; lineHeight: number; minHeight: number; above: number; below: number }>;
+    /** UX-P5.fix-30: the comfortable group rows in the window: the list pane's content width, the rows, their label badges shown, clipped and cut, and titles with text drawn zero-wide. */
+    groupHeaders?: { pane: number; headers: number; shown: number; clipped: number; cut: number; zeroWide: number };
     /** The topmost dialog's title and text containers, each with its computed line height as the page gives it (`normal` kept; UX-P4.fix-3). */
     dialogText?: Array<{ part: 'title' | 'description' | 'body' | 'option'; lineHeight: string }>;
     /** The trimmed text of each visible list item of the topmost dialog, never its lead (UX-P4.fix-5). */
@@ -2164,13 +2180,14 @@ for (const container of shown(overflowContainers)) {
             if (area > containment) note(overflow.collisions, label(container) + ' ' + label(children[i]) + ' × ' + label(children[j]));
         }
     }
-    for (const child of new Set([...children, ...[...container.querySelectorAll('.nuiget-badge')].filter(visible)])) {
+    // UX-P5.fix-30 (design-advisor opening ruling DO 4): a badge clipped away by the pane floor's query is in the name, not the pixels.
+    for (const child of new Set([...children, ...[...container.querySelectorAll('.nuiget-badge')].filter(visible).filter(badge => !clippedAway(badge))])) {
         const c = rectOf(child);
         if (round(c.left) < round(left) - containment || round(c.right) > round(right) + containment) note(overflow.outside, label(container) + ' ' + label(child) + ' ' + extent(c) + ' outside ' + round(left) + '–' + round(right));
     }
     if (/hidden|clip/.test(style.overflowX + ' ' + style.overflowY) && (container.scrollWidth > container.clientWidth || container.scrollHeight > container.clientHeight)) note(overflow.clipped, label(container));
 }
-overflow.badges = shown('[data-testid^="section-box-"] .nuiget-badge').map(badge => {
+overflow.badges = shown('[data-testid^="section-box-"] .nuiget-badge').filter(badge => !clippedAway(badge)).map(badge => {
     const box = badge.closest('[data-testid^="section-box-"]');
     return box.dataset.testid.replace(/^section-box-/, '') + ' "' + badgeLabel(badge) + '" ' + extent(rectOf(badge)) + ' (box right ' + round(rectOf(box).right) + ')';
 });
@@ -2770,6 +2787,36 @@ const stateCells = {
                     const lines = new Set(pieces.flatMap(piece => piece.tops)).size;
                     return { text: text.trim(), width: round(rectOf(el).width - px(style.paddingLeft) - px(style.paddingRight)), lines, pieces: pieces.map(({ tops, ...piece }) => piece), arrows };
                 }) : undefined,
+                // UX-P5.fix-30 (design-advisor opening ruling DO 6): a comfortable leaf's lines (distinct text rect tops) and its block space.
+                mainLeaves: shown('.nuiget-row-message--comfortable').map(el => {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    const rects = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+                    const row = el.closest('.nuiget-row') || el;
+                    const box = rectOf(row);
+                    const lines = rects.length === 0 ? 0 : new Set(rects.map(rect => Math.round(rect.top))).size;
+                    const above = rects.length === 0 ? Number.NaN : round(Math.min(...rects.map(rect => rect.top)) - box.top);
+                    const below = rects.length === 0 ? Number.NaN : round(box.bottom - Math.max(...rects.map(rect => rect.bottom)));
+                    return { lines, height: round(box.height), lineHeight: px(getComputedStyle(el).lineHeight), minHeight: px(getComputedStyle(row).minBlockSize), above, below };
+                }),
+                // UX-P5.fix-30 (design-advisor opening ruling DO 5): the comfortable group rows' label badges against the pane floor.
+                groupHeaders: (() => {
+                    const rows = shown('.nuiget-row-group--comfortable');
+                    const pane = rows.length > 0 ? rows[0].closest('.nuiget-listbox-root') : null;
+                    let shownBadges = 0, clipped = 0, cut = 0, zeroWide = 0;
+                    for (const row of rows) {
+                        for (const badge of row.querySelectorAll('.nuiget-badge--label')) {
+                            if (!visible(badge)) continue;
+                            if (clippedAway(badge)) { clipped++; continue; }
+                            shownBadges++;
+                            if (badge.scrollWidth > badge.clientWidth) cut++;
+                        }
+                        const title = row.querySelector('.nuiget-section-title');
+                        if (title && title.textContent.trim() !== '' && rectOf(title).width < 1) zeroWide++;
+                    }
+                    const paneWidth = pane ? round(rectOf(pane).width - px(getComputedStyle(pane).paddingLeft) - px(getComputedStyle(pane).paddingRight)) : 0;
+                    return { pane: paneWidth, headers: rows.length, shown: shownBadges, clipped, cut, zeroWide };
+                })(),
                 messageLeaves: shown('.nuiget-row-message--compact').map(el => {
                     const range = document.createRange();
                     range.selectNodeContents(el);
@@ -4084,6 +4131,10 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
                 }
                 return { value: `placeholder "${fit.text}" ${fit.width} of ${fit.room} px at ${layout.width}`, pass: fit.width <= fit.room + tolerance };
             }
+            // UX-P5.fix-30 (design-advisor opening ruling DO 5): a scope of its own, never the toolbars' fall-through.
+            if (scope === 'headers') {
+                return groupHeadersClause(facts.stateCells.groupHeaders);
+            }
             const kind = scope === 'details' ? 'details' : scope === 'tabs' ? 'tabs' : scope === 'main-header' ? 'main-header' : 'toolbars';
             const containers = facts.controlsOut.filter(entry => entry.container === kind);
             if (containers.length === 0) {
@@ -4572,6 +4623,44 @@ export function bannerMarkClause(banners: ReadonlyArray<{ delta: number; lines: 
     return { value, pass: finite && glyphMax <= 1 && (actionMax === undefined || actionMax <= 1) };
 }
 
+/**
+ * DS-OVERFLOW-3 `headers` (UX-P5.fix-30, design-advisor opening ruling of 2026-11-29, DO 5): at a pane of 250 or less a main-list group
+ * header shows no label badge (they leave the pixels and stay in the row's name), above it none is clipped; never a cut badge or a title
+ * drawn zero-wide. A window with no group header has no subject (the UX-P3.fix-1 answer).
+ */
+export function groupHeadersClause(headers: StateCells['groupHeaders']): { value: string; pass: boolean } {
+    if (headers === undefined) {
+        return { value: `${NOT_MEASURABLE} (no group-header facts)`, pass: false };
+    }
+    if (headers.headers === 0) {
+        return { value: 'no group header in the window', pass: true };
+    }
+    const floor = headers.pane <= 250;
+    const value = `pane ${headers.pane}; group headers ${headers.headers}; label badges shown ${headers.shown}, clipped ${headers.clipped}, cut ${headers.cut}; titles zero-wide ${headers.zeroWide}`;
+    return { value, pass: (floor ? headers.shown === 0 : headers.clipped === 0) && headers.cut === 0 && headers.zeroWide === 0 };
+}
+
+/** The body line of a wrapped leaf (13 px at 1.4) and the most block space a wrapped comfortable leaf keeps on each side. */
+const MAIN_LEAF_LINE = 18.2;
+const MAIN_LEAF_SPACE = 4;
+
+/**
+ * DS-TYPE-4 `message-leaf-main` (UX-P5.fix-30, DO 6): one line is the group row's height; n lines are n × 18.2 plus twice the block space
+ * min(4, (row − 18.2) / 2), so M 44.4 and C 40.2 for two lines.
+ */
+export function mainLeafClause(leaves: NonNullable<StateCells['mainLeaves']>, tolerance: number): { value: string; pass: boolean } {
+    if (leaves.length === 0) {
+        return { value: `${NOT_MEASURABLE} (no comfortable message leaf)`, pass: false };
+    }
+    const targetOf = (leaf: { lines: number; minHeight: number }): number => (leaf.lines <= 1 ? leaf.minHeight : tenth(leaf.lines * MAIN_LEAF_LINE + 2 * Math.min(MAIN_LEAF_SPACE, (leaf.minHeight - MAIN_LEAF_LINE) / 2)));
+    const holds = (leaf: NonNullable<StateCells['mainLeaves']>[number]): boolean => leaf.lines >= 1 && Number.isFinite(leaf.above) && Number.isFinite(leaf.below)
+        && Math.abs(leaf.height - targetOf(leaf)) <= tolerance && (leaf.lines === 1 || Math.abs(leaf.lineHeight - MAIN_LEAF_LINE) <= tolerance);
+    return {
+        value: leaves.map(leaf => `${leaf.lines} line${leaf.lines === 1 ? '' : 's'}: height ${leaf.height}, line ${leaf.lineHeight}, above ${leaf.above}, below ${leaf.below} (target ${targetOf(leaf)}${leaf.lines > 1 ? `, line ${MAIN_LEAF_LINE}` : ''})`).join('; '),
+        pass: leaves.every(holds),
+    };
+}
+
 /** The words a busy row's status may read (DS-STATE-6, UX-P4.7; Finishing while a successful edit waits for its list, X31, UX-P4.8c). */
 const BUSY_WORDS = ['Installing', 'Updating', 'Uninstalling', 'Restoring', 'Queued', 'Finishing'];
 
@@ -4997,7 +5086,7 @@ function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: 
     const cells = layout.endOfP0.stateCells;
     const tolerance = definition.tolerance;
     const notMeasurable = (why: string) => ({ value: `${NOT_MEASURABLE} (${why})`, pass: false });
-    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-ALIGN-1' && scope === 'section') || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message');
+    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text' || scope === 'message-leaf-main')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-ALIGN-1' && scope === 'section') || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message');
     if (!own) {
         return undefined;
     }
@@ -5148,6 +5237,9 @@ function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: 
     }
     if (scope === 'dialog-list') {
         return definition.id === 'DS-OVERFLOW-7' ? dialogListWrapClause(cells.dialogListLines) : dialogListClause(cells.dialogListItems);
+    }
+    if (scope === 'message-leaf-main') {
+        return mainLeafClause(cells.mainLeaves ?? [], tolerance);
     }
     const leaves = cells.messageLeaves ?? [];
     if (leaves.length === 0) {

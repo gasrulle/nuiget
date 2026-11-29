@@ -149,9 +149,9 @@ export const STATES: readonly NamedState[] = [
         { theme: 'dark-modern', look: 'modern', width: 220 },
     ], 'Gateway selected; the Installed list shows its direct rows (package-row-newtonsoft.json present).', [LIVE_ICONS]), diffTolerance: 0 },
     // UX-P5.8 (design-advisor opening ruling of 2026-11-28, DO 6; follow-up 1, DO 3): the toolbar's fit with Collapse All at an 800 px
-    // panel; the 400 cell waits for the group header's fix row.
-    { ...ready('main-installed-all', 'main', [...themeSensitive('main'), { theme: 'dark-modern', look: 'modern', width: 800 }],
-        'Scrolled to the Tools folder, whose Unsupported project shows its badges and its message leaf; the Unresolved project is unrestored by design (NU1015). All Projects selected; six project sections, the Transitive group\'s restore-needed message for the unrestored Unresolved project, the Unsupported section header shows "Unsupported" and "provisional". The provisional badge is the Unsupported project\'s permanent one (an SDK-8 project is never evaluated), not the SDK-10 provisional window.', [LIVE_ICONS]), diffTolerance: 0 },
+    // panel. UX-P5.fix-30 (design-advisor opening ruling of 2026-11-29, DO 3): the 400 cell back, its list pane at the 170 px floor.
+    { ...ready('main-installed-all', 'main', [...themeSensitive('main'), { theme: 'dark-modern', look: 'modern', width: 800 }, { theme: 'dark-modern', look: 'modern', width: 400 }],
+        'Scrolled to the Tools folder, whose Unsupported project shows its badges (at a list pane of 250 px or less they are in the row\'s name, not drawn) and its message leaf; the Unresolved project is unrestored by design (NU1015). All Projects selected; six project sections, the Transitive group\'s restore-needed message for the unrestored Unresolved project, the Unsupported section header shows "Unsupported" and "provisional". The provisional badge is the Unsupported project\'s permanent one (an SDK-8 project is never evaluated), not the SDK-10 provisional window.', [LIVE_ICONS]), diffTolerance: 0 },
     { ...ready('main-installed-unsupported', 'main', [primary('main')],
         'Unsupported selected; the Unsupported banner, the read-only list and both header badges; the transitive header shows its count and framework badge (the prefetch settled).', [LIVE_ICONS]), diffTolerance: 0 },
     { ...ready('main-installed-cpm', 'main', [primary('main')],

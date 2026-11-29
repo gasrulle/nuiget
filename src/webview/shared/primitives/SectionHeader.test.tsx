@@ -86,6 +86,21 @@ describe('SectionHeader', () => {
         expect(screen.getByRole('button', { name: 'Updates' })).toBeInTheDocument();
     });
 
+    it('a main-list group header\'s label badges leave the pixels at the pane floor by the clip form, never removed (DS-OVERFLOW-3 headers, UX-P5.fix-30)', () => {
+        const css = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8').replace(/\r\n/g, '\n');
+        const start = css.indexOf('@container (max-width: 250px)');
+        const narrow = css.slice(start, css.indexOf('\n}\n', start));
+        // Inside the 250 query, at (0,2,0), on comfortable group rows only; the count keeps its place.
+        const rule = /\n\s+\.nuiget-row-group--comfortable \.nuiget-badge--label \{([^}]*)\}/.exec(narrow);
+        expect(rule).not.toBeNull();
+        expect(rule?.[1]).toContain('clip-path: inset(50%)');
+        expect(rule?.[1]).toContain('position: absolute');
+        expect(rule?.[1]).not.toContain('display: none');
+        expect(rule?.[1]).not.toContain('visibility');
+        expect(css).not.toMatch(/\.nuiget-row-group--compact[^{]*\.nuiget-badge--label/);
+        expect(css).not.toMatch(/\.nuiget-badge--count[^{]*\{[^}]*clip-path/);
+    });
+
     it('a text count takes the badge\'s place while filtering (DS-COPY-5)', () => {
         const { container } = renderHeader({ count: '1 of 12' });
         expect(container.querySelector('.nuiget-section-count-text')).toHaveTextContent('1 of 12');

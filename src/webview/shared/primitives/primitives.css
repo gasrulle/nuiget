@@ -551,6 +551,22 @@
     .nuiget-row-badges:not(:has(.nuiget-badge--severity-error, .nuiget-badge--severity-warning, .nuiget-badge--severity-info)) {
         display: none;
     }
+
+    /*
+     * A main-list group header at the pane floor: its label badges leave the pixels by priority and stay in the row's name, as a row's
+     * badges do; the count keeps the end inset (§8 Main-list group header, DS-OVERFLOW-3 `headers`, UX-P5.fix-30). Comfortable group
+     * rows only: the side bar's compact tree, the pane headers and the details groups keep theirs.
+     */
+    .nuiget-row-group--comfortable .nuiget-badge--label {
+        position: absolute;
+        inline-size: var(--nuiget-line-width);
+        block-size: var(--nuiget-line-width);
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        padding: 0;
+        border-width: 0;
+    }
 }
 
 /*
