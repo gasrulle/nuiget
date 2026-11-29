@@ -327,9 +327,15 @@ body {
     /* "Not Changed" at the section's caption step: 8 to its list, 16 below the Projects list (UX-P5.3c, judge D2). */
     --nuiget-details-block-gap: var(--nuiget-space-4);
     --nuiget-details-block-start: var(--nuiget-space-4);
-    /* Its lists share one value column (UX-P5.fix-19, DS-ALIGN-1 section). */
-    --nuiget-property-list-columns: subgrid;
-    padding: var(--nuiget-inset-details) var(--nuiget-inset-details) 0;
+    /*
+     * The two tracks' root, or a subgrid of the info box's when it leads the loaded facts (UX-P5.fix-32, DS-ALIGN-1 pane): the info box
+     * then sets the carriers, its own padding standing in for the lead's and the lead's end space the next block's 20.
+     */
+    display: grid;
+    grid-template-columns: var(--nuiget-details-lead-columns, max-content minmax(0, 1fr));
+    column-gap: var(--nuiget-space-5);
+    padding: var(--nuiget-details-lead-inset, var(--nuiget-inset-details)) var(--nuiget-details-lead-inset, var(--nuiget-inset-details)) 0;
+    margin-block-end: var(--nuiget-details-lead-end, 0);
     overflow-wrap: anywhere;
 }
 
@@ -344,7 +350,7 @@ body {
  */
 .nuiget-details-lead .nuiget-details-section {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: subgrid;
     column-gap: var(--nuiget-space-5);
 }
 
@@ -354,9 +360,33 @@ body {
     column-gap: var(--nuiget-space-5);
 }
 
+.nuiget-details-lead > *,
 .nuiget-details-lead .nuiget-details-section > *,
 .nuiget-details-lead .nuiget-details-block > * {
     grid-column: 1 / -1;
+}
+
+/*
+ * The loaded facts led by a Consolidate lead: one two-track grid for the whole Details tab panel, the lead and the facts list taking its
+ * tracks as subgrids, every other child spanning both; the children's own margins keep their steps (UX-P5.fix-32, DS-ALIGN-1 pane).
+ */
+.nuiget-details-info--led {
+    --nuiget-details-lead-columns: subgrid;
+    --nuiget-details-lead-inset: 0;
+    --nuiget-details-lead-end: var(--nuiget-inset-details);
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--nuiget-space-5);
+}
+
+.nuiget-details-info--led > * {
+    grid-column: 1 / -1;
+}
+
+/* The lists of a lead, alone or leading the facts, and the facts it leads take the shared tracks (UX-P5.fix-19, UX-P5.fix-32, DS-ALIGN-1). */
+.nuiget-details-lead,
+.nuiget-details-info--led {
+    --nuiget-property-list-columns: subgrid;
 }
 
 /* The dependency groups stack at the compact row height. */

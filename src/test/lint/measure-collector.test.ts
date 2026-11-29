@@ -794,6 +794,21 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(collect().endOfP0.stateCells.detailsLead).toEqual({ caption: 20, below: 20 });
     });
 
+    it('reads a loaded Consolidate lead inside the info box: its caption from the tab panel, the next block an unpadded child below it (DS-INSET-4 lead, UX-P5.fix-32)', () => {
+        // The loaded form: the info box pads 20, the lead is its first child with no padding and a 20 end margin, the description follows.
+        document.querySelector('[data-testid="package-details-panel"] [role="tablist"]')?.insertAdjacentHTML('afterend', [
+            '<div role="tabpanel" data-rect="600,101,900,700">',
+            '<div class="nuiget-details-info nuiget-details-info--led" style="padding-top: 20px" data-rect="600,101,900,600">',
+            '<div class="nuiget-details-lead" data-rect="620,121,880,220">',
+            '<section data-testid="consolidate-projects" data-rect="620,121,880,220"><h3 data-rect="620,121,880,139">Projects</h3></section>',
+            '</div>',
+            '<p class="nuiget-details-description" data-rect="620,240,880,258">Json.NET</p>',
+            '</div>',
+            '</div>',
+        ].join(''));
+        expect(collect().endOfP0.stateCells.detailsLead).toEqual({ caption: 20, below: 20 });
+    });
+
     it('reads every list of the Details tab panel, a lead\'s and the facts\', each value\'s left and its term\'s (DS-ALIGN-1 pane, UX-P5.fix-32)', () => {
         // Today's form: the lead's lists put their values at 569, the facts' at 551.
         document.querySelector('[data-testid="package-details-panel"] [role="tablist"]')?.insertAdjacentHTML('afterend', [

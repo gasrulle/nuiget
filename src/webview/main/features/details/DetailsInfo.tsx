@@ -169,10 +169,11 @@ export function DetailsInfo({ announce, shownKey, find, lead }: { announce: (mes
     const from = value.sourceUrl ?? selection?.sourceUrl;
     const onNuGetOrg = from !== undefined ? isNuGetOrg(from) : allSources && (sources ?? []).some(source => source.enabled && isNuGetOrg(source.url));
     const reportAbuse = onNuGetOrg ? `https://www.nuget.org/packages/${encodeURIComponent(value.id)}/${encodeURIComponent(value.version)}/ReportAbuse` : undefined;
+    // A lead (the Consolidate pane's Projects section) is the info box's first child, so its lists and the facts share one value column
+    // (DS-ALIGN-1 pane, UX-P5.fix-32); the box keeps its place whether a lead is given or not.
     return (
-        <>
-        {lead}
-        <div className="nuiget-details-info">
+        <div className={lead ? 'nuiget-details-info nuiget-details-info--led' : 'nuiget-details-info'}>
+            {lead}
             {value.offline ? (
                 <div className="nuiget-details-notice">
                     <Banner severity="warning">
@@ -222,6 +223,5 @@ export function DetailsInfo({ announce, shownKey, find, lead }: { announce: (mes
                 )}
             </section>
         </div>
-        </>
     );
 }

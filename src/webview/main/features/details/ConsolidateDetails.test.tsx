@@ -353,3 +353,77 @@ describe('the Consolidate pane (UX-P5.3c, F3)', () => {
         expect(await axe(document.body)).toHaveNoViolations();
     });
 });
+
+describe('the Consolidate lead and the facts share one value column (DS-ALIGN-1 pane, UX-P5.fix-32)', () => {
+    let removeLayout: () => void;
+
+    beforeEach(() => {
+        removeLayout = installFakeLayout({ viewport: 600, row: 72 });
+    });
+
+    afterEach(() => {
+        removeLayout();
+    });
+
+    const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
+
+    it('leads the loaded facts inside the info box: one grid for the lead and the facts, the lead before the description', async () => {
+        const { host } = await shown();
+        await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: { id: ID, version: '13.0.3', description: 'Json.NET', authors: 'James Newton-King', dependencies: [] } }));
+        const section = screen.getByTestId('consolidate-projects');
+        const info = section.closest('.nuiget-details-info') as HTMLElement;
+        expect(info).not.toBeNull();
+        expect(info).toHaveClass('nuiget-details-info--led');
+        expect(info.firstElementChild).toHaveClass('nuiget-details-lead');
+        const description = info.querySelector('.nuiget-details-description') as HTMLElement;
+        expect(description).toHaveTextContent('Json.NET');
+        expect(section.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('keeps the lead outside the info box in the loading and error states, a child of the tab panel', async () => {
+        const { host } = await shown();
+        const lead = (): HTMLElement => screen.getByTestId('consolidate-projects').closest('.nuiget-details-lead') as HTMLElement;
+        expect(screen.getByTestId('details-progress')).toBeInTheDocument();
+        expect(lead().closest('.nuiget-details-info')).toBeNull();
+        expect(lead().parentElement).toHaveAttribute('role', 'tabpanel');
+        await hostSays(() => host.fail(host.requests('package/metadata')[0], 'failed', 'The feed did not answer'));
+        expect(screen.getByTestId('details-error')).toBeInTheDocument();
+        expect(lead().closest('.nuiget-details-info')).toBeNull();
+        expect(lead().parentElement).toHaveAttribute('role', 'tabpanel');
+    });
+
+    it('keeps the lead outside the info box in the empty state', async () => {
+        const { host } = await shown();
+        await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: null }));
+        const lead = screen.getByTestId('consolidate-projects').closest('.nuiget-details-lead') as HTMLElement;
+        expect(lead.closest('.nuiget-details-info')).toBeNull();
+        expect(lead.parentElement).toHaveAttribute('role', 'tabpanel');
+    });
+
+    it('keeps the loaded info box and a focused dependency toggle when the lead leaves (the package stops drifting)', async () => {
+        const { host } = await shown();
+        await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: { id: ID, version: '13.0.3', description: 'Json.NET', authors: 'James Newton-King', dependencies: [{ targetFramework: 'net8.0', dependencies: [{ id: 'System.Diagnostics.DiagnosticSource', versionRange: '>= 8.0.0' }] }] } }));
+        const info = document.querySelector('.nuiget-details-info') as HTMLElement;
+        expect(info).toHaveClass('nuiget-details-info--led');
+        const toggle = info.querySelector('.nuiget-details-groups button') as HTMLButtonElement;
+        expect(toggle).not.toBeNull();
+        act(() => toggle.focus());
+        expect(toggle).toHaveFocus();
+        // Every project now at 13.0.3 but the third: the entry no longer drifts and the pane gives no lead.
+        await hostSays(() => host.invalidate([['projects', 2]]));
+        await stream(host, [listed(PROJECTS[0], [pkg('13.0.3')]), listed(PROJECTS[1], [pkg('13.0.3')]), DRIFT[2]], true, 1);
+        expect(screen.queryByTestId('consolidate-projects')).toBeNull();
+        expect(document.querySelector('.nuiget-details-info')).toBe(info);
+        expect(info).not.toHaveClass('nuiget-details-info--led');
+        expect(toggle.isConnected).toBe(true);
+        expect(toggle).toHaveFocus();
+    });
+
+    it('holds nothing focusable in the lead, so its move from the tab panel into the info box drops no focus (architecture-advisor ruling DO 4)', async () => {
+        const { host } = await shown();
+        const lead = (): HTMLElement => screen.getByTestId('consolidate-projects').closest('.nuiget-details-lead') as HTMLElement;
+        expect(lead().querySelectorAll(FOCUSABLE)).toHaveLength(0);
+        await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: { id: ID, version: '13.0.3', description: 'Json.NET', authors: 'James Newton-King', dependencies: [] } }));
+        expect(lead().querySelectorAll(FOCUSABLE)).toHaveLength(0);
+    });
+});
