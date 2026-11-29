@@ -457,9 +457,9 @@
   },
   "main-sources-add-invalid.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "200f784533989c838623787b5ec3ba82c43149d73769120ad110b06956ec7396",
-    "sidecarSha256": "dd98cffb82a94793e7ad5c55c86cbce5127279125fd87b514034e424be9e1294"
+    "run": "46227190013",
+    "sha256": "ca67dd1f0c8773b784c70677573f925faec543f78bc5d4bf63c78f1e8db991ce",
+    "sidecarSha256": "f75c6fc499c2c4749ae1ae10290ddca6bc552b0364d93f04f36a5b8bd2786a4b"
   },
   "main-sources-add.dark-modern.1200.png": {
     "status": "approved",
@@ -475,9 +475,9 @@
   },
   "main-sources-error.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "fbfe2a8728ce111b0e2b6446faf373ae0869a744d36bd32db3c3a684cbfd17df",
-    "sidecarSha256": "33e21cdfcccaef153d46fa26170491d7474f7c2a07abf042fb605d0869b96dbc"
+    "run": "46227190013",
+    "sha256": "ee6e53ba06f1a7830baddbbab529665e0a98ab9832902581e607ad157c21047f",
+    "sidecarSha256": "d280859a040e466bc01e36c13dd7878e2c9f6829046e1f8ba3a90cd9dd32ad35"
   },
   "main-sources-remove-dialog.dark-modern.1200.png": {
     "status": "approved",
@@ -487,15 +487,15 @@
   },
   "main-sources-revalidating.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "65240dcc915de8d65f560659f56e6dd3588642393a9cfd2f0a0b5bec18a75faf",
-    "sidecarSha256": "53b80ec20420857ac83a3761fc32890e87d6a27ec01787e0407f0544594104dc"
+    "run": "46227190013",
+    "sha256": "e9af405e32b818019cf66192571e5ba1fd2b4e8866a5cb1ba19aab8659241dec",
+    "sidecarSha256": "fe4c41dc5a00227f67843fe421ef13e9e3fb88f515ea8127d42ce3ca0dc835ba"
   },
   "main-sources.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "e212a2258582aac4b6c781f495ea20cf988c67a196ba13768e9ac32b32192d49",
-    "sidecarSha256": "a0deba5ec87dd9cf65de56d8d729ee6e6b4f3ca73d4250a11e681fb6ec483641"
+    "run": "46227190013",
+    "sha256": "3777ae660accbe03e9466d6c8f325710c556c39d0c8ff180292d0fefd94d7bd0",
+    "sidecarSha256": "df34b858200ee2568c9d2897bd5a1bcd29892ea76834bcaaf1c89cd886f6d608"
   },
   "main-transitive-details.dark-modern.1200.png": {
     "status": "approved",
