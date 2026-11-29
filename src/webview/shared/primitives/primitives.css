@@ -610,19 +610,26 @@
     overflow: visible;
 }
 
-/* The facts line is the slot the name leaves (DS-ROW-5, UX-P5.fix-17): it grows into the room after the name, up to its version's width. */
+/*
+ * The facts line is the slot the name leaves (DS-ROW-5, UX-P5.fix-17): it grows into the room after the name, up to its version's width.
+ * It cancels the body gap before it, and its version carries that gap, so a row that draws no version pays one gap before its badges
+ * (UX-P5.fix-22).
+ */
 .nuiget-row--compact .nuiget-row-facts {
     display: flex;
     flex: 1 1 0;
     max-width: max-content;
+    margin-inline-start: calc(var(--nuiget-space-3) * -1);
 }
 
 /*
- * A step on the slot: below the floor the result is negative and the version is zero-wide; one layout unit above it the box is
- * wider than any slot, so the version fills the slot and ellipsizes. The factor is the step's constant, not a length.
+ * A step on the slot: below the floor and the gap the version carries the result is negative and the version is zero-wide; one
+ * layout unit above it the box is wider than any slot, so the version fills the slot and ellipsizes. The factor is the step's
+ * constant, not a length. The gap is a margin, outside the box, so a zero-wide version takes no room (UX-P5.fix-22).
  */
 .nuiget-row--compact .nuiget-row-version {
-    max-width: calc((100% - var(--nuiget-row-version-floor)) * 1000000);
+    margin-inline-start: var(--nuiget-space-3);
+    max-width: calc((100% - var(--nuiget-row-version-floor) - var(--nuiget-space-3)) * 1000000);
 }
 
 .nuiget-row--compact .nuiget-row-badges {

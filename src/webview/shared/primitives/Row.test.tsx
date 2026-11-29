@@ -394,10 +394,14 @@ describe('Row layout (P9.2, D46)', () => {
         expect(getComputedStyle(slot).flexGrow).toBe('1');
         expect(getComputedStyle(slot).flexBasis).toBe('0px');
         expect(getComputedStyle(slot).maxWidth).toBe('max-content');
+        // UX-P5.fix-22: the slot cancels the body gap before it and the version carries it as a margin, so a zero-wide version pays
+        // no gap of its own.
+        expect(getComputedStyle(slot).marginInlineStart).toBe('calc(var(--nuiget-space-3) * -1)');
+        expect(getComputedStyle(shown).marginInlineStart).toBe('var(--nuiget-space-3)');
         // UX-P5.fix-17: in the slot the version is whole, cut with its first character and ellipsis, or zero-wide, by a step on the
-        // floor token (jsdom resolves no calc(): the declared value is read).
+        // floor token and the gap the version carries (jsdom resolves no calc(): the declared value is read).
         expect(getComputedStyle(shown).minWidth).toBe('0px');
-        expect(getComputedStyle(shown).maxWidth).toBe('calc((100% - var(--nuiget-row-version-floor)) * 1000000)');
+        expect(getComputedStyle(shown).maxWidth).toBe('calc((100% - var(--nuiget-row-version-floor) - var(--nuiget-space-3)) * 1000000)');
         // Authors and description are read out, not shown (D14): the visually hidden span (UX-P3.7a).
         for (const hidden of option.querySelectorAll('.nuiget-row-authors, .nuiget-row-description')) {
             expect(hidden).toHaveClass('nuiget-visually-hidden');
