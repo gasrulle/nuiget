@@ -1034,6 +1034,12 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         }
     });
 
+    it('reads a source row: its check box centre less the centre of its name line (DS-ALIGN-2 lead-mark, UX-P5.fix-14)', () => {
+        document.body.insertAdjacentHTML('beforeend', '<div class="nuiget-dialog" data-rect="200,100,700,600"><ul><li class="nuiget-source-row" data-rect="220,380,680,440"><span class="nuiget-checkbox"><input type="checkbox" class="nuiget-checkbox-input" data-rect="220,402,238,420"></span><span class="nuiget-source-text" data-rect="246,382,640,438"><label class="nuiget-source-name" data-rect="246,382,310,400">nuget.org</label></span></li></ul></div>');
+        // The box centre (411) sits 20 below the name line's centre (391): today's centring on the whole block.
+        expect(collect().endOfP0.stateCells.sourceRows).toEqual([{ name: 'nuget.org', delta: 20 }]);
+    });
+
     it('reads a compact row that draws no version beside its badge slot: the slot start less the name box end, and the facts width (DS-ROW-5, UX-P5.fix-22)', () => {
         const rowHtml = (top: number, name: string, facts: string, badges: string) => `<div class="nuiget-row nuiget-row--compact" data-rect="0,${top},300,${top + 22}"><div class="nuiget-row-option nuiget-row-option--compact" role="option" data-rect="4,${top},296,${top + 22}"><span class="nuiget-row-name" data-rect="28,${top + 3},96,${top + 19}" data-text="28,${top + 3},96,${top + 19}">${name}</span>${facts}${badges}</div></div>`;
         const slot = (top: number) => `<span class="nuiget-row-badges" data-rect="108,${top + 2},160,${top + 20}"><span class="nuiget-badge nuiget-badge--severity-high" data-rect="108,${top + 2},160,${top + 20}">High</span></span>`;
@@ -1195,7 +1201,8 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
             (document.querySelector('[data-testid="package-details-panel"] [data-testid="uninstall-button"]') as HTMLButtonElement).focus();
             const facts = collect().endOfP0;
             expect(facts.focus).toMatchObject({ kind: 'button', label: '[uninstall-button]', outline: { width: 1, style: 'solid', colour: 'rgb(0, 120, 212)', offset: 2 }, band: undefined, inLayer: false });
-            expect(facts.focusColours).toEqual({ focusBorder: '#0078d4', listFocusOutline: '', contrastActiveBorder: '#f38518' });
+            // UX-P5.fix-14: the error colour resolves through a probe span (jsdom reads the declared value).
+            expect(facts.focusColours).toEqual({ focusBorder: '#0078d4', listFocusOutline: '', contrastActiveBorder: '#f38518', inputErrorBorder: 'var(--nuiget-color-input-error-border, transparent)' });
             expect(facts.disabled).toEqual([{ label: '[select-all-button]', reason: '' }, { label: '[uninstall-selected-button]', reason: 'Select packages first.' }]);
             expect(facts.rows[0]).toMatchObject({ outline: { width: 1, style: 'dotted', colour: 'rgb(243, 133, 24)', offset: -1 }, focused: false });
             // A focused option is the focus, inside its row band.

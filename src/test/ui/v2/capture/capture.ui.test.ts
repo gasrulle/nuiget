@@ -3284,6 +3284,11 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
             for (const [width, parts] of Object.entries(exemplar.sideBarWidths)) {
                 console.warn(`[exemplar] side bar ${width}: viewlet "${parts.viewlet?.classes ?? ''}", row ${parts.row?.rect.h ?? 'absent'}, icon ${parts.icon === null ? 'hidden' : `${parts.icon.rect.w}x${parts.icon.rect.h}`}`);
             }
+            // UX-P5.fix-14 (design-advisor opening ruling DO 1): the focused invalid Search box.
+            const invalid = exemplar.invalidInput;
+            console.warn(invalid === undefined || invalid === null
+                ? `[exemplar] invalid input: ${invalid === null ? 'the Search box never carried error' : 'not read'}`
+                : `[exemplar] invalid input: classes "${invalid.classes}", focused ${invalid.focused}, border ${invalid.border.width} ${invalid.border.style} ${invalid.border.colour}, box outline ${invalid.boxOutline.width} ${invalid.boxOutline.style} ${invalid.boxOutline.colour} ${invalid.boxOutline.offset}, field outline ${invalid.fieldOutline.width} ${invalid.fieldOutline.style} ${invalid.fieldOutline.colour} ${invalid.fieldOutline.offset}`);
             // UX-P5.fix-23 (design-advisor opening ruling DO 1): the Extensions box's placeholder at each side bar width.
             for (const [width, reading] of Object.entries(exemplar.placeholders)) {
                 console.warn(reading.found
