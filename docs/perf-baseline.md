@@ -278,6 +278,30 @@ that class's medians in the UX-P4.9 table above (tolerance 1.5 ×). Times in ms.
 
 `project chosen → first row` fell from the class median 240 to 58: the first row no longer waits for the walk.
 
+### UX-P5.9a: Browse rows first (architecture-advisor ruling of 2026-11-30, DO 10)
+
+A search's rows now reach the Browse list as a `found` chunk before their enrichment (plan D56; the P7.2d rule above, opened by
+the owner ahead of its trigger). Before set: the green `ui`-lane push runs on `labs/ux` before the item's first commit, widened
+back in time until each class had 10 (47 runs, 46471669171 back to 46232346321), classed by the capture pass's Mocha total (fast
+≤ 14 min, slow ≥ 15 min); the per-run table is in `docs/plans/handoff/P5.9a.md`. Class medians, in ms:
+
+| Class | Runs | search → first result | search again | select → details | select → dependencies | recorder started |
+|---|---:|---:|---:|---:|---:|---:|
+| fast | 10 | 681 | 148.5 | 7 | 181.5 | 156 |
+| slow | 37 | 904 | 191 | 9 | 214 | 206 |
+
+After-runs: the green runs of the item's pushes 2, 3 and 4, each divided by its own class's before-median (the gate: the
+median ratio of `search → first result` below 1.0; the others at most 1.5).
+
+| Run | Class | search → first result | search again | select → details | select → dependencies | recorder started |
+|---|---|---:|---:|---:|---:|---:|
+| 46489345111 (714ade06) | slow (19m) | 210 (0.23 ×) | 244 (1.28 ×) | 9 (1.00 ×) | 197 (0.92 ×) | 212 (1.03 ×) |
+| 46495815615 (f5ab22a4) | slow (17m) | 160 (0.18 ×) | 198 (1.04 ×) | 7 (0.78 ×) | 245 (1.14 ×) | 159 (0.77 ×) |
+| 46501124142 (fdc94075) | slow (20m) | 155 (0.17 ×) | 176 (0.92 ×) | 11 (1.22 ×) | 190 (0.89 ×) | 209 (1.01 ×) |
+
+Verdict: pass. Median ratios: `search → first result` 0.18 (below 1.0); `search again` 1.04, `select → details` 1.00,
+`select → dependencies` 0.92, `recorder started` 1.01 (each at most 1.5). The first row no longer waits for the icons and lookups.
+
 ## Definitions
 
 - **Cold restore**: the first `dotnet restore` into empty folders for `NUGET_PACKAGES` and `NUGET_HTTP_CACHE_PATH`.
