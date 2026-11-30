@@ -13,7 +13,7 @@ import { measureExemplar, measureWorkbench, setReduceMotion, setZoomLevel } from
 import { artboardOf } from '../artboards';
 import { type Capture, captureFile, floorCaptures, isReady, type Lane, type Look, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
-import { CAPTURE_FACTS, type CropRect, type Sidecar, sidecarFile } from '../golden';
+import { CAPTURE_FACTS, type CropRect, type OccludedBy, type Sidecar, sidecarFile } from '../golden';
 import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, PANE_RING_STATUS, PANE_RING_TESTID, paneRingLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
 
 /**
@@ -3021,7 +3021,21 @@ interface CaptureFacts {
     font: string;
     referenceWidth: number;
     dpr: number;
-    masks: Array<{ selector: string; rects: CropRect[] }>;
+    masks: Array<{ selector: string; rects: CropRect[]; occludedBy?: OccludedBy & { matched: number; opaque: boolean } }>;
+}
+
+/** One line per mask cut by a layer (UX-P5.fix-33): the layer's box and radius, or why the rectangles stayed whole. */
+function printMaskCuts(file: string, facts: CaptureFacts): void {
+    for (const mask of facts.masks) {
+        const layer = mask.occludedBy;
+        if (layer === undefined) {
+            continue;
+        }
+        const [box] = layer.rects;
+        console.warn(layer.cut && box
+            ? `[mask] ${file}: ${mask.selector} cut by ${layer.selector} ${box.x},${box.y},${box.w},${box.h} radius ${layer.radius}`
+            : `[mask] ${file}: ${mask.selector} not cut (matched ${layer.matched}, opaque ${layer.opaque})`);
+    }
 }
 
 /**
@@ -3032,7 +3046,15 @@ function writeSidecar(state: NamedState, capture: Capture, facts: CaptureFacts):
     const file = captureFile(state.name, capture);
     const sidecar: Sidecar = {
         state: state.name, theme: capture.theme, look: capture.look, width: capture.width, tolerance: state.diffTolerance,
-        masks: state.masks.map((mask, index) => ({ selector: mask.selector, reason: mask.reason, rects: facts.masks[index]?.rects ?? [] })),
+        masks: state.masks.map((mask, index) => {
+            const fact = facts.masks[index];
+            const entry: Sidecar['masks'][number] = { selector: mask.selector, reason: mask.reason, rects: fact?.rects ?? [] };
+            if (fact?.occludedBy !== undefined) {
+                const { selector, radius, rects, cut } = fact.occludedBy;
+                entry.occludedBy = { selector, radius, rects, cut };
+            }
+            return entry;
+        }),
         fingerprint: {
             fontFamily: facts.fontFamily, font: facts.font, referenceWidth: facts.referenceWidth, dpr: facts.dpr,
             vscode: VSBrowser.instance.version, chromium: host.chromium, image: host.image,
@@ -3340,7 +3362,8 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
                 }
                 const { red, layout, overflowHard } = await measure(state, capture);
                 // In the webview still (measure entered it): the masks are read before the shot moves the pointer.
-                const facts = await script<CaptureFacts>(CAPTURE_FACTS, state.surface === 'main' ? 'nuiget-app' : 'nuiget-sidebar', state.masks.map(mask => ({ selector: mask.selector })), capture.width);
+                const facts = await script<CaptureFacts>(CAPTURE_FACTS, state.surface === 'main' ? 'nuiget-app' : 'nuiget-sidebar', state.masks.map(mask => ({ selector: mask.selector, occludedBy: mask.occludedBy })), capture.width);
+                printMaskCuts(captureFile(state.name, capture), facts);
                 // UX-P2.1a: the document as it stands immediately before the shot; a state whose DS-OVERFLOW-6 is hard fails as the rule does.
                 const page = await script<{ width: number; height: number; scrollWidth: number; scrollHeight: number }>(READ_DOCUMENT);
                 console.warn(`[overflow] ${captureFile(state.name, capture)}: document ${page.width}×${page.height}, scroll ${page.scrollWidth}×${page.scrollHeight}`);
@@ -3962,7 +3985,8 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                 }
                 await parkMainPointer();
                 const { red, overflowHard } = await measure(state, capture);
-                const facts = await script<CaptureFacts>(CAPTURE_FACTS, 'nuiget-app', state.masks.map(mask => ({ selector: mask.selector })), capture.width);
+                const facts = await script<CaptureFacts>(CAPTURE_FACTS, 'nuiget-app', state.masks.map(mask => ({ selector: mask.selector, occludedBy: mask.occludedBy })), capture.width);
+                printMaskCuts(captureFile(state.name, capture), facts);
                 // The document as it stands immediately before the shot, as the per-cell loop reads it (UX-P2.1a).
                 const page = await script<{ width: number; height: number; scrollWidth: number; scrollHeight: number }>(READ_DOCUMENT);
                 console.warn(`[overflow] ${captureFile(state.name, capture)}: document ${page.width}×${page.height}, scroll ${page.scrollWidth}×${page.scrollHeight}`);

@@ -214,4 +214,37 @@ describe('scripts/compare-goldens.mjs (UX-P0.15)', () => {
             expect(golden.sidecar.run, `${file}'s sidecar names the same run`).toBe(index[file].run);
         }
     }, 30_000);
+
+    it('a mask cut by a layer leaves the layer\'s box out, but for its corner squares (UX-P5.fix-33)', () => {
+        type Rect = { x: number; y: number; w: number; h: number };
+        type Mask = { selector: string; rects: Rect[]; occludedBy?: { selector: string; radius: number; rects: Rect[]; cut: boolean } };
+        /** Every way a sidecar's masks break the cut: an uncut layer, no single box, or a rect inside the box outside a corner square. */
+        const problems = (masks: Mask[]): string[] => masks.flatMap(mask => {
+            const layer = mask.occludedBy;
+            if (layer === undefined) {
+                return [];
+            }
+            if (!layer.cut || layer.rects.length !== 1) {
+                return [`${mask.selector}: not cut by ${layer.selector}`];
+            }
+            const [box] = layer.rects;
+            const r = layer.radius;
+            const corners = [[box.x, box.y], [box.x + box.w - r, box.y], [box.x, box.y + box.h - r], [box.x + box.w - r, box.y + box.h - r]];
+            return mask.rects.filter(rect => {
+                const crosses = rect.x < box.x + box.w && rect.x + rect.w > box.x && rect.y < box.y + box.h && rect.y + rect.h > box.y;
+                const inCorner = corners.some(([x, y]) => rect.x >= x && rect.y >= y && rect.x + rect.w <= x + r && rect.y + rect.h <= y + r);
+                return crosses && !inCorner;
+            }).map(rect => `${mask.selector}: ${rect.x},${rect.y},${rect.w},${rect.h} crosses ${layer.selector}`);
+        });
+        const layer = { selector: '.layer', radius: 12, rects: [{ x: 100, y: 100, w: 100, h: 100 }], cut: true };
+        expect(problems([{ selector: 'ok', rects: [{ x: 200, y: 150, w: 50, h: 50 }, { x: 188, y: 188, w: 12, h: 12 }], occludedBy: layer }])).toEqual([]);
+        expect(problems([{ selector: 'crossing', rects: [{ x: 150, y: 150, w: 100, h: 100 }], occludedBy: layer }])).toEqual(['crossing: 150,150,100,100 crosses .layer']);
+        expect(problems([{ selector: 'uncut', rects: [], occludedBy: { ...layer, cut: false } }])).toEqual(['uncut: not cut by .layer']);
+
+        const dir = path.join(root, 'src/test/ui/v2/golden');
+        for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.json') && name !== 'index.json')) {
+            const sidecar = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as { masks: Mask[] };
+            expect(problems(sidecar.masks), file).toEqual([]);
+        }
+    });
 });

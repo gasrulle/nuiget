@@ -56,7 +56,17 @@ export interface Mask {
      * into `option × # (live)` lines (UX-P3.fix-8, design-advisor rulings of 2026-11-14). Never written into a sidecar.
      */
     liveList?: true;
+    /**
+     * The selector of one opaque layer painted above the mask: the capture cuts that layer's box out of the mask's rectangles
+     * and keeps its rounded corners masked, so the layer's own pixels are compared (UX-P5.fix-33, `CAPTURE_FACTS`).
+     */
+    occludedBy?: string;
 }
+
+/** The dialog layer a mask under it is cut by (UX-P5.fix-33). */
+const DIALOG_LAYER = '.nuiget-dialog';
+/** A mask under the dialog: its rectangles leave out the dialog's box (UX-P5.fix-33). */
+const under = (mask: Mask): Mask => ({ ...mask, occludedBy: DIALOG_LAYER });
 
 export interface NamedState {
     name: string;
@@ -216,7 +226,7 @@ export const STATES: readonly NamedState[] = [
     { ...ready('main-consolidate-details', 'main', [primary('main')],
         'All Projects, the Consolidate tab, the Newtonsoft.Json row pressed and selected: the pane shows Consolidate... enabled, the version selector at the default target marked "(in use)", the Projects section leading the Details tab and the facts of that version (UX-P5.3c).', [LIVE_DETAILS_HEADER, LIVE_LED_FACTS, LIVE_ICONS]), diffTolerance: 0 },
     { ...ready('main-consolidate-dialog', 'main', [primary('main')],
-        'The Consolidate pane of Newtonsoft.Json, Consolidate... pressed: the confirmation "Consolidate Newtonsoft.Json to <version>?" lists each project it changes as "Newtonsoft.Json <old> → <new>", the focus on Cancel; cancelled after the capture, never confirmed (UX-P5.3c).', [LIVE_DETAILS_HEADER, LIVE_LED_FACTS, LIVE_ICONS]), diffTolerance: 0 },
+        'The Consolidate pane of Newtonsoft.Json, Consolidate... pressed: the confirmation "Consolidate Newtonsoft.Json to <version>?" lists each project it changes as "Newtonsoft.Json <old> → <new>", the focus on Cancel; cancelled after the capture, never confirmed (UX-P5.3c).', [under(LIVE_DETAILS_HEADER), under(LIVE_LED_FACTS), under(LIVE_ICONS)]), diffTolerance: 0 },
     { ...ready('main-browse-results', 'main', [primary('main')],
         '"Newtonsoft.Json" searched with Enter; the Browse list shows package-row-newtonsoft.json.', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: 0 },
     { ...ready('main-browse-hover', 'main', [primary('main')],
@@ -241,7 +251,7 @@ export const STATES: readonly NamedState[] = [
     { ...ready('main-sources-error', 'main', [primary('main')],
         'sources/list held, Refresh pressed and the answer released as a failure, one fixed sentence, then the gear: the inline error with Retry above the kept list (marker source-settings-error); ended after the capture (UX-P3.6).', [LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-browse-multi-install-dialog', 'main', [primary('main')],
-        '"Newtonsoft.Json" searched with Enter, the Newtonsoft.Json.Bson row made current (installed in no project), Install in projects… pressed; the Multi Install dialog is open with its previews answered and is cancelled after the capture, never confirmed (UX-P3.5).', [LIVE_RESULTS, LIVE_DETAILS, LIVE_DIALOG_TITLE]), diffTolerance: 0 },
+        '"Newtonsoft.Json" searched with Enter, the Newtonsoft.Json.Bson row made current (installed in no project), Install in projects… pressed; the Multi Install dialog is open with its previews answered and is cancelled after the capture, never confirmed (UX-P3.5).', [under(LIVE_RESULTS), under(LIVE_DETAILS), LIVE_DIALOG_TITLE]), diffTolerance: 0 },
     { ...ready('main-quicksearch-open', 'main', [primary('main')],
         '"Serilog" typed in the search box; the suggestions have an enabled option.', [LIVE_SUGGESTIONS, LIVE_CARET]), diffTolerance: 0 },
     { ...ready('main-quicksearch-versions', 'main', [primary('main')],
