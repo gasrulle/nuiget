@@ -15,6 +15,7 @@ import type {
     CpmImpactPreview,
     ExtensionConfig,
     FailedSource,
+    PackageSourceMapping,
     InstalledResult,
     InvalidationReason,
     InvalidationScope,
@@ -132,6 +133,8 @@ export interface RequestMap {
     /** Lazily fetches one README image host-side with the icon fetch's auth, size cap and policy (ADR-006). `dataUri` is `null` when the fetch failed or policy blocked it; the webview then renders a link. */
     'readme/image': { payload: { url: string; sourceUrl?: string }; result: { url: string; dataUri: string | null } }; // main
     'package/prewarm': { payload: { sourceUrl?: string }; result: Record<string, never> };
+    /** Which sources a package id may come from under package source mapping: for the chain of `projectPath`, or without it for the directory `package/versions` reads. Configuration only, no source is contacted. No generation: ask again after a `resources/invalidated` whose scope is `sources` or that lists a `sources:` key (ADR-009 d.5). */
+    'package/sourceMapping': { payload: { packageId: string; projectPath?: string }; result: { mapping: PackageSourceMapping } };
 
     // Sources
     'sources/list': { payload: Record<string, never>; result: { sources: NuGetSource[]; failed: FailedSource[] }; chunk: { kind: 'health'; failed: FailedSource[] } };

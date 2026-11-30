@@ -75,6 +75,7 @@ function makeServices(options: { selectedProject?: string; workspaceFolder?: str
         readme: vi.fn(async () => undefined),
         readmeImage: vi.fn(async (): Promise<string | null> => 'data:image/png;base64,AAAA'),
         prewarm: vi.fn(async () => undefined),
+        sourceMapping: vi.fn(async () => ({ mapped: false, sources: [] as Array<{ name: string; url: string }> })),
         sourceHealth: vi.fn(() => []),
     };
     const workflows = {
@@ -142,6 +143,7 @@ const payloads: { [T in RequestType]: RequestPayload<T> } = {
     'package/readme': { packageId: 'X', version: '1.0.0' },
     'readme/image': { url: 'https://example.test/a.png' },
     'package/prewarm': {},
+    'package/sourceMapping': { packageId: 'X' },
     'sources/list': {},
     'sources/refresh': {},
     'sources/configFiles': {},
@@ -256,8 +258,8 @@ describe('shared handlers: every request of the protocol', () => {
         expect(services.contextFor).toHaveBeenCalledTimes(2);
     });
 
-    it('covers the 45 requests of the protocol', () => {
-        expect(REQUEST_TYPES).toHaveLength(45);
+    it('covers the 46 requests of the protocol', () => {
+        expect(REQUEST_TYPES).toHaveLength(46);
         expect(Object.keys(payloads).sort()).toEqual([...REQUEST_TYPES].sort());
     });
 
@@ -294,6 +296,31 @@ describe('shared handlers: every request of the protocol', () => {
         expect(reads).toHaveBeenLastCalledWith('nuiget');
         expect(update).toHaveBeenCalledExactlyOnceWith('confirmUninstall', false, vscode.ConfigurationTarget.Global);
         expect(resultOf(host, 'c')).toEqual({});
+    });
+
+    it('package/sourceMapping reads the session\'s source directory without a project and the project\'s directory with one (UX-P5.10a)', async () => {
+        const { services, catalog } = makeServices();
+        const host = new TestHost(services);
+        const mapping = { mapped: true, pattern: 'Contoso.*', sources: [{ name: feed.name, url: feed.url }] };
+        catalog.sourceMapping.mockResolvedValue(mapping);
+        const other = path.join(workspace, 'Lib', 'Lib.csproj');
+
+        await host.receiveRaw(makeRequest('package/sourceMapping', { packageId: 'Contoso.Lib' }, 'a'));
+        await host.receiveRaw(makeRequest('package/sourceMapping', { packageId: 'Contoso.Lib', projectPath: other }, 'b'));
+
+        expect(catalog.sourceMapping).toHaveBeenNthCalledWith(1, path.dirname(appPath), 'Contoso.Lib');
+        expect(catalog.sourceMapping).toHaveBeenNthCalledWith(2, path.dirname(other), 'Contoso.Lib');
+        expect(resultOf(host, 'a')).toEqual({ mapping });
+    });
+
+    it('package/sourceMapping refuses the All Projects sentinel (UX-P5.10a)', async () => {
+        const { services, catalog } = makeServices();
+        const host = new TestHost(services);
+
+        await host.receiveRaw(makeRequest('package/sourceMapping', { packageId: 'Contoso.Lib', projectPath: ALL_PROJECTS }, 'c'));
+
+        expect(errorOf(host, 'c')).toMatchObject({ code: 'invalid-request' });
+        expect(catalog.sourceMapping).not.toHaveBeenCalled();
     });
 
     it('package/versions: no versions and sourcesUnavailable is a failed response, otherwise the list', async () => {

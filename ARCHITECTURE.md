@@ -38,7 +38,7 @@ describe the tree, and the module map names the item that brought each part.
 | File | Content |
 | --- | --- |
 | `domain.ts` | Data types both sides share: projects, packages, sources, session, resource keys, operation outcomes |
-| `messages.ts` | `RequestMap` (45 requests, each with `payload`, `result` and an optional stream `chunk`) and `EventMap` (11 events) |
+| `messages.ts` | `RequestMap` (46 requests, each with `payload`, `result` and an optional stream `chunk`) and `EventMap` (11 events) |
 | `envelope.ts` | The shapes on the wire (`request`, `cancel`, `stream`, `response`, `event`), their factories and `ProtocolRequestError` |
 | `guards.ts` | Runtime validation in both directions: `parseInbound` for the host, `parseOutbound` for a webview |
 
@@ -212,12 +212,19 @@ UX-P5.2a core fills them: a search row carries what the search service reports f
 under the request's prerelease flag), the details metadata the catalog entry's, lite metadata the installed version's
 (never the search lookup's, which describes the latest version); the reason words are kept as sent and a deprecation
 without a usable one reads `Other`. `vulnerableVersions` is composed by `Catalog.versions` after the merge from the
-allowed sources' vulnerability data already loaded (`vulnerableAmong`, synchronous): absent while that data is not
+vulnerability data, already loaded, of the sources that resolved (`vulnerableAmong`, synchronous; the data set is downloaded
+whole and no id is sent for it, so the mapping does not narrow it, as for the details and the lite metadata, UX-P5.10a): absent while that data is not
 loaded or not fresh, never waited for and never downloaded by this read; the per-source `versions` resources keep
-the plain lists. The Catalog remembers an id whose answer lacked it while an allowed source offers the data (at most 256)
+the plain lists. The Catalog remembers an id whose answer lacked it while a resolved source offers the data (at most 256)
 and, one macrotask after the vulnerability client's `onDidLoad` (a source's complete data set stored), invalidates
 `{ kind: 'metadata', packageIds }` with the reason `source-changed`, so a view asks again and gets the covered versions;
 a `sources` or `workspace` invalidation forgets the ids (UX-P5.fix-13).
+`package/sourceMapping` (UX-P5.10a, ADR-009 d.5) answers which sources a package id may come from under package source
+mapping, for the chain of `projectPath` or, without it, of the session's source directory: `Catalog.sourceMapping` reads the
+feed context's merged mapping and `OutboundPolicy.allowedSourcesFor` over the context's sources (the policy every feed read
+is filtered by, so what a surface shows is what is enforced), with the winning pattern from `winningPattern`
+(`src/core/sources/mapping.ts`, the one matcher `matchMapping` uses too). It contacts no source and opens no query; `mapped`
+with no source means the id is sent nowhere, and a chain that cannot be read rejects, never "not mapped".
 
 **Caching.** Results the coordinator caches are only complete ones: a compute that ends with `sourcesUnavailable`,
 offline metadata or no metadata throws `IncompleteResultError(value)`, and `queryWithRetry` hands the value back with

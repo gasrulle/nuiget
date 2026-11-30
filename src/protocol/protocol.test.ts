@@ -188,3 +188,20 @@ describe('shapes changed by plan item UX-P5.0', () => {
         expect('deprecation' in row).toBe(false);
     });
 });
+
+describe('shapes changed by plan item UX-P5.10a', () => {
+    it('package/sourceMapping answers not mapped, mapped and sent nowhere', () => {
+        const feed = { name: 'nuget.org', url: 'https://api.nuget.org/v3/index.json' };
+        const notMapped: RequestResult<'package/sourceMapping'> = { mapping: { mapped: false, sources: [feed] } };
+        const mapped: RequestResult<'package/sourceMapping'> = { mapping: { mapped: true, pattern: 'Contoso.*', sources: [feed] } };
+        const nowhere: RequestResult<'package/sourceMapping'> = { mapping: { mapped: true, sources: [] } };
+        expect('pattern' in notMapped.mapping).toBe(false);
+        expect(mapped.mapping.pattern).toBe('Contoso.*');
+        // A configured mapping that leaves no source is its own state, never "not mapped".
+        expect(nowhere.mapping.mapped).toBe(true);
+        expect(nowhere.mapping.sources).toEqual([]);
+        expect(isRequestType('package/sourceMapping')).toBe(true);
+        expect(isRequestEnvelope(makeRequest('package/sourceMapping', { packageId: 'Contoso.Lib' }))).toBe(true);
+        expect(isRequestEnvelope(makeRequest('package/sourceMapping', { packageId: 'Contoso.Lib', projectPath: '/w/A/A.csproj' }))).toBe(true);
+    });
+});

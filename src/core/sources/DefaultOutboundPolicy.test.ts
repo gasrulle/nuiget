@@ -3,6 +3,7 @@ import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import type { NuGetSource } from '../../protocol/domain';
 import { DefaultOutboundPolicy, matchMapping, mergeConfigChain, NuGetConfigReader, parseListSourceOutput } from './index';
+import { winningPattern } from './mapping';
 
 const publicFeed: NuGetSource = { name: 'nuget.org', url: 'https://api.nuget.org/v3/index.json', enabled: true };
 const privateFeed: NuGetSource = { name: 'Private Feed', url: 'https://feed.example/v3/index.json', enabled: true };
@@ -67,6 +68,19 @@ describe('DefaultOutboundPolicy', () => {
     it('mapping: a pattern with * not at the end is ignored', () => {
         expect(allowed({ 'Private Feed': ['*.Core', 'Con*oso', '*Contoso*', ''], 'nuget.org': ['*'] }, 'Contoso.Core')).toEqual(['nuget.org']);
         expect(Array.from(matchMapping(mappingOf({ a: ['*.Core'] }), 'Contoso.Core'))).toEqual([]);
+    });
+
+    it('winningPattern names the pattern as written and the sources that declare it (UX-P5.10a)', () => {
+        const mapping = mappingOf({ 'Private Feed': ['Contoso.*', '*'], Mirror: ['contoso.*'], 'nuget.org': ['*'] });
+        // The first writer's spelling wins a case-only tie; the sources come lower-cased, as `matchMapping` gives them.
+        expect(winningPattern(mapping, 'contoso.core')).toEqual({ pattern: 'Contoso.*', sources: new Set(['private feed', 'mirror']) });
+        expect(winningPattern(mapping, 'Serilog')).toEqual({ pattern: '*', sources: new Set(['private feed', 'nuget.org']) });
+        expect(Array.from(matchMapping(mapping, 'contoso.core'))).toEqual(['private feed', 'mirror']);
+    });
+
+    it('winningPattern is undefined when no pattern matches (UX-P5.10a)', () => {
+        expect(winningPattern(mappingOf({ a: ['Contoso.*'] }), 'Serilog')).toBeUndefined();
+        expect(winningPattern(mappingOf({ a: ['*.Core'] }), 'Contoso.Core')).toBeUndefined();
     });
 
     it('mapping: without a mapping every enabled candidate is allowed', () => {

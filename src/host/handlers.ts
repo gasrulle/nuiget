@@ -336,6 +336,8 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
         await catalog.prewarm(sourceDirectory(services), sourceUrl);
         return {};
     });
+    // UX-P5.10a: the mapping of the session's source directory, or of a named project's chain (the install picker asks per target).
+    host.on('package/sourceMapping', async ({ packageId, projectPath }) => ({ mapping: await catalog.sourceMapping(projectPath === undefined ? sourceDirectory(services) : path.dirname(requireProject(projectPath)), packageId) }));
 
     // ── sources ──
     const listSources = async (signal?: AbortSignal) => {

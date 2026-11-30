@@ -20,6 +20,7 @@ import type {
     PackageMetadata,
     PackageMetadataLite,
     PackageSearchResult,
+    PackageSourceMapping,
     PackageUpdate,
     Project,
     QuickSearchSourceResult,
@@ -30,6 +31,7 @@ import type {
 import { resourceKeys } from '../../protocol/domain';
 import { filterAllowedSources, type ResolvedSource } from '../feeds';
 import { withConfigFiles } from '../sources';
+import { winningPattern } from '../sources/mapping';
 import type { RequestChunk } from '../../protocol/messages';
 import { redact } from '../logging';
 import { getProjectDependencyMap, type AssetsReader, type ProjectContextProvider } from '../project';
@@ -560,12 +562,13 @@ export class Catalog {
     /**
      * Every version of a package (unlisted included) on the allowed sources of the directory, or on the one named. One
      * resource per source (`resourceKeys.versions(id, source.url, …)`); the `'all'` key is never written (N70). The answer
-     * names the versions an advisory covers (`vulnerableVersions`) from the allowed sources' vulnerability data already loaded,
-     * composed after the merge and outside the per-source resources; absent while that data is unknown, never waited for
-     * (UX-P5.2a, ADR-009 d.1, D38).
+     * names the versions an advisory covers (`vulnerableVersions`) from the vulnerability data, already loaded, of the sources
+     * that resolved: the data set is downloaded whole and no id is sent for it, so the mapping does not narrow it, as for the
+     * details and the lite metadata (UX-P5.10a). Composed after the merge and outside the per-source resources; absent while
+     * that data is unknown, never waited for (UX-P5.2a, ADR-009 d.1, D38).
      */
     async versions(directory: string, packageId: string, sourceUrl: string | undefined, includePrerelease: boolean, signal: AbortSignal): Promise<{ versions: string[]; sourcesUnavailable: boolean; vulnerableVersions?: string[] }> {
-        const { context, allowed, excluded } = await this.allowedSources(directory, packageId, sourceUrl, signal);
+        const { context, resolved, allowed, excluded } = await this.allowedSources(directory, packageId, sourceUrl, signal);
         const answers = await Promise.all(allowed.map(source => queryWithRetry(() => this.deps.coordinator.query<{ versions: string[]; sourcesUnavailable: boolean }>(
             resourceKeys.versions(packageId, source.source.url, includePrerelease),
             async ctx => {
@@ -587,10 +590,10 @@ export class Catalog {
         }
         const sorted = sortDescending(versions);
         const answer: { versions: string[]; sourcesUnavailable: boolean; vulnerableVersions?: string[] } = { versions: sorted, sourcesUnavailable: answers.some(answer => answer.value.sourcesUnavailable) || excluded.length > 0 };
-        const vulnerableVersions = this.deps.feeds.vulnerabilities.vulnerableAmong(allowed, packageId, sorted);
+        const vulnerableVersions = this.deps.feeds.vulnerabilities.vulnerableAmong(resolved, packageId, sorted);
         if (vulnerableVersions !== undefined) {
             answer.vulnerableVersions = vulnerableVersions;
-        } else if (allowed.some(source => source.endpoints.vulnerabilityInfoUrl)) {
+        } else if (resolved.some(source => source.endpoints.vulnerabilityInfoUrl)) {
             this.rememberWaiting(packageId);
         }
         return answer;
@@ -655,6 +658,22 @@ export class Catalog {
     /** Sources currently considered unreachable. */
     sourceHealth(): FailedSource[] {
         return this.deps.feeds.serviceIndex.health.failed();
+    }
+
+    /**
+     * Which sources a package id may come from under the directory's package source mapping (`package/sourceMapping`,
+     * UX-P5.10a, ADR-009 d.5): the policy every feed read is filtered by, over the context's sources, from configuration
+     * alone. No source is resolved or contacted and no query opens; a context that cannot be built rejects.
+     */
+    async sourceMapping(directory: string, packageId: string): Promise<PackageSourceMapping> {
+        const context = await this.deps.feedContexts.forDirectory(directory);
+        const sources = context.policy.allowedSourcesFor(packageId, context.sources).map(source => ({ name: source.name, url: source.url }));
+        const mapping = context.merged.mapping;
+        if (mapping === undefined) {
+            return { mapped: false, sources };
+        }
+        const pattern = winningPattern(mapping, packageId)?.pattern;
+        return pattern === undefined ? { mapped: true, sources } : { mapped: true, pattern, sources };
     }
 
     private async allowedSources(directory: string, packageId: string, sourceUrl: string | undefined, signal: AbortSignal): Promise<{ context: FeedContext; resolved: ResolvedSource[]; allowed: ResolvedSource[]; excluded: NuGetSource[] }> {

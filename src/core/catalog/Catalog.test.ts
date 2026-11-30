@@ -899,6 +899,94 @@ describe('Catalog feed reads', () => {
         expect(rig.clients.resolver.versions).toHaveBeenCalledWith([rig.resolvedOf(s1)], 'Contoso.Lib', { includePrerelease: false, listedOnly: false, signal: expect.any(AbortSignal) });
     });
 
+    it('versions reads vulnerableVersions from the resolved sources under a mapping (UX-P5.10a)', async () => {
+        const rig = feedRig({
+            listings: { [appDir]: [s1, s2] },
+            chains: { [appDir]: ['/w/nuget.config'] },
+            documents: { '/w/nuget.config': mappingDocument('/w/nuget.config', { s1: ['Contoso.*'] }) },
+        });
+        rig.clients.resolver.versions.mockResolvedValue({ versions: ['1.0.0'], sourcesUnavailable: false });
+        rig.feeds.vulnerabilities.vulnerableAmong.mockReturnValue([]);
+
+        await catalogWith(rig).catalog.versions(appDir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+
+        // The id is sent to s1 alone, the data set of both sources is read.
+        expect(rig.clients.resolver.versions.mock.calls.map(call => call[0])).toEqual([[rig.resolvedOf(s1)]]);
+        expect(rig.feeds.vulnerabilities.vulnerableAmong).toHaveBeenCalledWith([rig.resolvedOf(s1), rig.resolvedOf(s2)], 'Contoso.Lib', ['1.0.0']);
+    });
+
+    it('versions under a mapping waits for the data of a resolved source the id is not sent to, and asks again once it loads (UX-P5.10a)', async () => {
+        vi.useFakeTimers();
+        try {
+            const rig = feedRig({
+                listings: { [appDir]: [s1, s2] },
+                chains: { [appDir]: ['/w/nuget.config'] },
+                documents: { '/w/nuget.config': mappingDocument('/w/nuget.config', { s1: ['Contoso.*'] }) },
+                endpoints: { [s2.url]: { searchQueryService: 'https://s2.example/query', vulnerabilityInfoUrl: 'https://s2.example/vulnerability/index.json' } },
+            });
+            rig.clients.resolver.versions.mockResolvedValue({ versions: ['1.0.0'], sourcesUnavailable: false });
+            const coordinator = new DefaultQueryCoordinator();
+            const invalidate = vi.spyOn(coordinator, 'invalidate');
+
+            const answer = await catalogWith(rig, coordinator).catalog.versions(appDir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+            expect(answer).not.toHaveProperty('vulnerableVersions');
+            rig.vulnerabilityLoads.fire();
+            await vi.runAllTimersAsync();
+
+            // s1 has no VulnerabilityInfo; s2 has it and resolved, though the id is never sent there.
+            expect(invalidate).toHaveBeenCalledWith({ kind: 'metadata', packageIds: ['contoso.lib'] }, 'source-changed');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    describe('sourceMapping (UX-P5.10a)', () => {
+        const mapped = (mapping: Record<string, string[]>, sources: NuGetSource[] = [s1, s2]) => feedRig({
+            listings: { [appDir]: sources },
+            chains: { [appDir]: ['/w/nuget.config'] },
+            documents: { '/w/nuget.config': mappingDocument('/w/nuget.config', mapping) },
+        });
+        const named = (source: NuGetSource) => ({ name: source.name, url: source.url });
+
+        it('sourceMapping: no mapping lists every enabled source', async () => {
+            const rig = feedRig({ listings: { [appDir]: [s1, remote('off', false), s2] } });
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Contoso.Lib')).resolves.toEqual({ mapped: false, sources: [named(s1), named(s2)] });
+        });
+
+        it('sourceMapping: a mapping lists the winning pattern and its enabled sources', async () => {
+            const rig = mapped({ s1: ['Contoso.*'], s2: ['*'] });
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'contoso.lib')).resolves.toEqual({ mapped: true, pattern: 'Contoso.*', sources: [named(s1)] });
+        });
+
+        it('sourceMapping: a winning pattern whose sources are disabled is mapped with no source', async () => {
+            const off = remote('off', false);
+            const rig = mapped({ off: ['Contoso.*'], s2: ['*'] }, [off, s2]);
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Contoso.Lib')).resolves.toEqual({ mapped: true, pattern: 'Contoso.*', sources: [] });
+        });
+
+        it('sourceMapping: no matching pattern is mapped without a pattern', async () => {
+            const rig = mapped({ s1: ['Contoso.*'] });
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Other.Lib')).resolves.toEqual({ mapped: true, sources: [] });
+        });
+
+        it('sourceMapping contacts no source and opens no query', async () => {
+            const rig = mapped({ s1: ['Contoso.*'] });
+            const coordinator = new DefaultQueryCoordinator();
+            const query = vi.spyOn(coordinator, 'query');
+
+            await catalogWith(rig, coordinator).catalog.sourceMapping(appDir, 'Contoso.Lib');
+
+            expect(rig.serviceIndex.resolve).not.toHaveBeenCalled();
+            expect(query).not.toHaveBeenCalled();
+        });
+
+        it('sourceMapping rejects when the chain cannot be read', async () => {
+            const rig = mapped({ s1: ['Contoso.*'] });
+            rig.contexts.configFilesFor.mockRejectedValueOnce(new Error('nuget config paths failed'));
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Contoso.Lib')).rejects.toThrow('nuget config paths failed');
+        });
+    });
+
     it('versions: a source the policy refuses is neither asked nor read', async () => {
         const rig = feedRig({
             listings: { [appDir]: [s1, s2] },
@@ -940,7 +1028,7 @@ describe('Catalog feed reads', () => {
 
         await expect(catalog.versions(appDir, 'Lib', undefined, false, signal)).resolves.toEqual({ versions: ['3.0.0', '2.0.0', '1.0.0'], sourcesUnavailable: false, vulnerableVersions: ['1.0.0'] });
         await expect(catalog.versions(appDir, 'Safe', undefined, false, signal)).resolves.toEqual({ versions: ['3.0.0', '2.0.0', '1.0.0'], sourcesUnavailable: false, vulnerableVersions: [] });
-        // The data of the allowed sources (ADR-009 d.1), over the merged answer.
+        // The data of the resolved sources (ADR-009 d.1, UX-P5.10a), over the merged answer.
         expect(rig.feeds.vulnerabilities.vulnerableAmong).toHaveBeenCalledWith([rig.resolvedOf(s1), rig.resolvedOf(s2)], 'Lib', ['3.0.0', '2.0.0', '1.0.0']);
     });
 
