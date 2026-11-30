@@ -615,7 +615,10 @@ either is what makes a surface ask `session/get` and `projects/list` when it sta
   a new text cancels the request before it. The `metadata` chunk precedes the answer and is merged onto its results
   by `id@version` (`withMetadata`); a `found` chunk (the answer's bare rows before enrichment) shows its rows as first
   rows (`provisional`) for a text with none shown, until the answer, and goes with its request (a newer one, a failure or an
-  abort drops it); both Browse renderers keep the "Searching" bar over them and say the count once, at the answer (UX-P5.9a). A committed source or prerelease change asks the shown text again without
+  abort drops it); both Browse renderers keep the "Searching" bar over them and say the count once, at the answer (UX-P5.9a). A new text keeps the
+  last answered rows (`resultsQuery` names the text they answer) until its own first rows or answer; an emptied box, a clear or a
+  failure drops them, and both renderers say "Searching" through `useSearchingAnnouncement` when a search starts with no answer shown
+  (UX-P5.9b). A committed source or prerelease change asks the shown text again without
   blanking the list; `sourcesUnavailable` is a flag over the results. The slice also owns quick-search:
   `suggest(text)` sends `search/autocomplete` with the enabled sources (every one under `all`, else the selected
   one) and sends nothing while the list is unknown or names none; the latest suggestion wins. A new `suggest` keeps
