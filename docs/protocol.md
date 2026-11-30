@@ -11,7 +11,7 @@ per id, optionally preceded by stream chunks of the listed chunk type. Events fl
 without correlation. Both webviews share the same maps; surface-specific requests are rejected with
 `unsupported` elsewhere. The Surface column names the webview a request belongs to (`both` for the shared ones).
 
-## Requests (45)
+## Requests (46)
 
 | Group | Request | Surface | Payload | Result | Chunk | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ without correlation. Both webviews share the same maps; surface-specific request
 | Package details | `package/readme` | both | `{ packageId: string; version: string; sourceUrl?: string; }` | `{ readme: string \| null; }` | — |  |
 | Package details | `readme/image` | main | `{ url: string; sourceUrl?: string; }` | `{ url: string; dataUri: string \| null; }` | — | Lazily fetches one README image host-side with the icon fetch's auth, size cap and policy (ADR-006). `dataUri` is `null` when the fetch failed or policy blocked it; the webview then renders a link. |
 | Package details | `package/prewarm` | both | `{ sourceUrl?: string; }` | `Record<string, never>` | — |  |
+| Package details | `package/sourceMapping` | both | `{ packageId: string; projectPath?: string; }` | `{ mapping: PackageSourceMapping; }` | — | Which sources a package id may come from under package source mapping: for the chain of `projectPath`, or without it for the directory `package/versions` reads. Configuration only, no source is contacted. No generation: ask again after a `resources/invalidated` whose scope is `sources` or that lists a `sources:` key (ADR-009 d.5). |
 | Sources | `sources/list` | both | `Record<string, never>` | `{ sources: NuGetSource[]; failed: FailedSource[]; }` | `{ kind: "health"; failed: FailedSource[]; }` |  |
 | Sources | `sources/refresh` | both | `Record<string, never>` | `{ sources: NuGetSource[]; failed: FailedSource[]; }` | `{ kind: "health"; failed: FailedSource[]; }` |  |
 | Sources | `sources/configFiles` | both | `Record<string, never>` | `{ configFiles: Array<{ path: string; label: string; }>; }` | — |  |

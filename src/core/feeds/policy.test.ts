@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DotnetRunner, OutboundPolicy, TransportResult } from '../contracts';
 import type { NuGetSource } from '../../protocol/domain';
 import { DefaultOutboundPolicy } from '../sources/DefaultOutboundPolicy';
+import { winningPattern } from '../sources/mapping';
 import { DefaultMetadataEnricher } from './enricher';
 import { DefaultFlatContainerClient } from './flatContainer';
 import { DefaultIconResolver, MemoryIconCache } from './icons';
@@ -142,5 +143,19 @@ describe('outbound policy across the feed clients', () => {
         expect(transport.urls().filter(url => new URL(url).hostname === 'feed.example' && carriesId(url)).length).toBeGreaterThan(5);
         const exactRuns = runner.argv.filter(args => args.includes('--exact-match'));
         expect(exactRuns.flat().filter(arg => arg.toLowerCase().includes('nuget.org'))).toEqual([]);
+    });
+
+    it('the mapping answer names exactly the feed the id was sent to (UX-P5.10a)', async () => {
+        const mapping = new Map([['private feed', ['*']]]);
+        const policy = new DefaultOutboundPolicy(mapping);
+
+        const { transport } = await exercise(policy, [NUGET_ORG, PRIVATE], [NUGET_ORG_CLI, LOCAL]);
+
+        // What `package/sourceMapping` answers: the policy over the candidates and the winning pattern of the same mapping.
+        expect(policy.allowedSourcesFor('Contoso.Lib', [NUGET_ORG.source, PRIVATE.source]).map(source => source.name)).toEqual(['private feed']);
+        expect(winningPattern(mapping, 'Contoso.Lib')?.pattern).toBe('*');
+        // And the sweep sent ids to that feed only.
+        const idHosts = new Set(transport.urls().filter(carriesId).map(url => new URL(url).hostname));
+        expect([...idHosts]).toEqual(['feed.example']);
     });
 });

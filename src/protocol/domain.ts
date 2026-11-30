@@ -167,6 +167,19 @@ export interface FailedSource {
     error: string;
 }
 
+/**
+ * Which sources of one nuget.config chain a package id may come from under package source mapping (ADR-005,
+ * ADR-009 d.5). Read from the configuration alone: it does not say that a source is reachable or has the package.
+ */
+export interface PackageSourceMapping {
+    /** False: the chain configures no package source mapping, and `sources` is every enabled source. True: a mapping is configured, and `sources` is what it leaves. */
+    mapped: boolean;
+    /** The winning pattern as the configuration writes it (an exact id, a prefix ending in `*`, or `*`). Absent when `mapped` is false, and when no pattern matches the id. */
+    pattern?: string;
+    /** The enabled sources the id may be sent to and installed from, in configuration order. Empty with `mapped`: the id is sent nowhere (no pattern matches, or the winning pattern's sources are disabled or not in the chain); there is no fallback. */
+    sources: Array<{ name: string; url: string }>;
+}
+
 export interface TransitivePackage {
     id: string;
     version: string;
