@@ -1,0 +1,55 @@
+{
+    "item": "P5.9a",
+    "runs": [
+        {
+            "runId": "46489345111",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "714ade06 (push 2)",
+            "look": "modern",
+            "workflow": "wf_cc93fe3e-fb6",
+            "mode": "screen",
+            "note": "No rows-first artboard and no F3a page is in the tree (design-advisor ruling on UX-P5.9a's webview half, DO 8): main-browse-provisional against main-installed-details.dark-modern.1200 (the P3.2 pairing); sidebar-browse-provisional against main-installed-all.dark-modern.1200 (the P3.8 pairing).",
+            "captures": {
+                "main-browse-provisional": {
+                    "png": "captures/46489345111/ui-screenshots/main-browse-provisional.dark-modern.1200.png",
+                    "sha256": "b7da5b64108da4a76125b58146a5c481d4d2efd5a1c15f057e88df7452661ab1",
+                    "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+                    "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+                },
+                "sidebar-browse-provisional": {
+                    "png": "captures/46489345111/ui-screenshots/sidebar-browse-provisional.dark-modern.300.png",
+                    "sha256": "db1e95cf0ad7bebe834a77a36ff4c579658960e578685f7a39a07880b1ffbcbb",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+                }
+            },
+            "panel": {
+                "candidates": 1,
+                "standing": 0,
+                "refuted": 1,
+                "singleJudge": 0,
+                "incomplete": 0,
+                "blocking": 0
+            },
+            "findings": [],
+            "refuted": [
+                {
+                    "id": "native-1",
+                    "state": "main-browse-provisional",
+                    "finding": "Line 3 of the first Browse rows cuts the downloads text mid-word and then the author as well ('10009.9M downl... · James Newt...', and '1497.5M downloa... · James Newto...' in row 2), two ellipses on one metadata line, where the Extensions-row footer DS-ROW-1 models gives one line of version · downloads · authors that ends in at most one truncation (the publisher's), as rows 3 to 10 of the same list do with whole 'NNN downloads'.",
+                    "severity": "major",
+                    "box": [
+                        98,
+                        126,
+                        278,
+                        86
+                    ],
+                    "rule": "judge-only",
+                    "lens": "native",
+                    "verdict": "refuted",
+                    "reason": "The crop does show '10009.9M downl...' and 'James Newt...' cut on rows 1 and 2, but DS-ROW-5 declares that in a comfortable row's facts line 'the meta, the authors and the status share what is left and ellipsize' while the version stays whole. The hard measurement confirms the version is whole ('DS-ROW-5@main-browse-provisional: ... version whole ×16; line children inside ×64, sliced 0 (hard)'). The cut only appears because the live download counts are long, which rubric §6 excludes as live content while the layout holds."
+                }
+            ]
+        }
+    ]
+}

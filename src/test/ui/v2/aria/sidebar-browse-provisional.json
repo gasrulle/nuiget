@@ -1,0 +1,15 @@
+{
+  "state": "sidebar-browse-provisional",
+  "lines": [
+    "main \"\" {nuiget-sidebar}",
+    "  search \"\"",
+    "    combobox \"Search packages, or filter with @installed or @updates\" [collapsed, focused] {sidebar-search-input}",
+    "    button \"Clear Search\"",
+    "    button \"Filters\"",
+    "  progressbar \"Searching\" {sidebar-browse-progress}",
+    "  listbox \"Search results for Dapper\" [busy] {sidebar-browse-list}",
+    "    option \"Dapper #\"",
+    "    option × # (live)",
+    "  status \"\" {status-live}"
+  ]
+}
