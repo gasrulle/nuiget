@@ -451,6 +451,9 @@ async function typeInSearch(text: string, what = 'main search'): Promise<void> {
     await typeHeld(search, text, what);
 }
 
+/** The details header's version select holds its live list and no versions error: a held details cell shoots the header too (UX-P5.fix-38). */
+const VERSIONS_LISTED = '(() => { const select = document.querySelector(\'[data-testid="version-selector"]\'); return select !== null && !select.disabled && select.options.length > 1 && document.querySelector(\'[data-testid="details-header"] [role="alert"]\') === null; })()';
+
 /** Makes a row current and waits for its selection in the details panel only: a held cell withholds what `currentDetails` waits for (UX-P3.10). */
 async function selectRow(rowTestId: string): Promise<void> {
     await (await optionOf(rowTestId)).click();
@@ -1344,6 +1347,7 @@ const REACH: Record<string, Reach> = {
             await selectRow('package-row-serilog');
             await until('window.__nuigetHold.held.length > 0', 'the held metadata', 60_000);
             await until('document.querySelector(\'[data-testid="details-progress"]\') !== null && document.querySelectorAll(\'[data-testid="package-details-panel"] .nuiget-skeleton-row\').length > 0', 'the bar over the skeleton facts');
+            await until(VERSIONS_LISTED, 'the version list in the details header', 60_000);
         },
         leave: () => releaseHeld('main-details-loading'),
     },
@@ -1440,6 +1444,7 @@ const REACH: Record<string, Reach> = {
             await clickVisible('details-tab-readme');
             await until('window.__nuigetHold.held.length > 0', 'the held README', 60_000);
             await until('document.querySelector(\'[data-testid="readme-progress"]\') !== null', 'the bar over the README skeleton');
+            await until(VERSIONS_LISTED, 'the version list in the details header', 60_000);
         },
         leave: () => releaseHeld('main-readme-loading'),
     },

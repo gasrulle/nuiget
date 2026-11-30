@@ -368,7 +368,7 @@ export const STATES: readonly NamedState[] = [
     { ...ready('main-details-empty', 'main', [primary('main')],
         "Gateway listed, no row current: the details pane's welcome-style \"Select a package to see its details.\" (marker details-empty; follow-up 1, B).", [LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-details-loading', 'main', [primary('main')],
-        "Gateway listed, Serilog made current with its metadata held: the 2 px bar over the skeleton facts (marker details-progress); released after the capture.", [LIVE_DETAILS_HEADER, LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
+        "Gateway listed, Serilog made current with its metadata held and its versions listed: the 2 px bar over the skeleton facts (marker details-progress); released after the capture.", [LIVE_DETAILS_HEADER, LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-details-error', 'main', [primary('main')],
         "Serilog made current with its metadata released as a failure, one fixed sentence: the inline error with Retry (marker details-error).", [LIVE_DETAILS_HEADER, LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-details-offline', 'main', [primary('main')],
@@ -382,7 +382,7 @@ export const STATES: readonly NamedState[] = [
     { ...ready('main-details-unsupported', 'main', [primary('main')],
         "Unsupported.csproj chosen, Polly made current: Update/Install disabled and described by the note \"Unsupported project: <reason>.\" (marker details-readonly; follow-up 3).", [LIVE_DETAILS, LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-readme-loading', 'main', [primary('main')],
-        "Serilog current, its README held and the README tab chosen: the 2 px bar over the README skeleton (marker readme-progress); released after the capture.", [LIVE_DETAILS_HEADER, LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
+        "Serilog current with its versions listed, its README held and the README tab chosen: the 2 px bar over the README skeleton (marker readme-progress); released after the capture.", [LIVE_DETAILS_HEADER, LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-readme-error', 'main', [primary('main')],
         "Serilog current, its README released as a failure, one fixed sentence: the inline error with Retry (marker readme-error).", [LIVE_DETAILS_HEADER, LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     // UX-P4.10 (design-advisor ruling of 2026-11-20, DO 5): the one cell at a fractional device pixel ratio, Tier B only, in the

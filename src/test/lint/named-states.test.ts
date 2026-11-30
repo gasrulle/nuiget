@@ -94,6 +94,11 @@ describe('the named states (UX-P0.8)', () => {
         expect(suite.split(", 'answer')").length - 1).toBe(2);
     });
 
+    it('the two held details cells wait for the version list (UX-P5.fix-38)', () => {
+        const suite = read('src/test/ui/v2/capture/capture.ui.test.ts');
+        expect(suite.split("await until(VERSIONS_LISTED, 'the version list in the details header', 60_000)").length - 1).toBe(2);
+    });
+
     it('captures the Tier A defaults, the theme subset, the classic pass and the widths of the plan', () => {
         const files = new Set(expectedFiles());
         for (const file of [
