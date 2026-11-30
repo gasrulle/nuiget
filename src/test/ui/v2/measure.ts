@@ -120,6 +120,11 @@ export const COMPACT_BADGES_STATUS: RuleStatus = 'hard';
  * 2026-11-29, proving run 46208026685: every counted row `6/0`, `wide 0` in every side bar line of both looks).
  */
 export const NAME_TO_BADGE_STATUS: RuleStatus = 'hard';
+/**
+ * DS-ROW-5's name overflow reading (UX-P5.fix-37, design-advisor opening ruling of 2026-11-30): a name's text width against its
+ * content box, fractional, beside the integer `nameCut`; pending until step 2 rules the threshold from the reading.
+ */
+export const NAME_OVERFLOW_STATUS: RuleStatus = { pending: 'P5.fix-37' };
 
 /** The collapse breakpoint of §8 (`@container (max-width: 250px)` in primitives.css). */
 const COLLAPSE_PANE = 250;
@@ -396,6 +401,29 @@ export function compactVersionClause(rows: readonly RowFacts[], listAll: boolean
 
 /** The states where DS-ROW-5's name-to-badge clause must count at least one row (UX-P5.fix-22, step-2 ruling DO 5). */
 export const NAME_TO_BADGE_WITNESS_STATES: readonly string[] = ['sidebar-narrow-200px', 'sidebar-all-projects'];
+
+/**
+ * DS-ROW-5's name overflow clause (UX-P5.fix-37): over the rows that read `nameOverflow`, `names over` counts those whose text is wider
+ * than the name's content box, `subpixel` those of them the integer `nameCut` misses, `whole` the rest with their range, and
+ * `integer only` the integer cuts that read no overflow (the calibration: a Range that saw the truncated text). `listAll` lists every
+ * subpixel row, largest first, then every integer-only row; otherwise the first three integer-only rows. It passes when no row is
+ * integer only and every row was read.
+ */
+export function nameOverflowClause(rows: readonly RowFacts[], listAll: boolean): { text: string; pass: boolean } {
+    const read = rows.filter(row => row.nameOverflow !== undefined);
+    const unread = rows.filter(row => row.nameOverflow === undefined);
+    const over = read.filter(row => (row.nameOverflow ?? 0) > 0);
+    const subpixel = over.filter(row => !row.nameCut).sort((a, b) => (b.nameOverflow ?? 0) - (a.nameOverflow ?? 0));
+    const integerOnly = read.filter(row => row.nameCut && (row.nameOverflow ?? 0) <= 0);
+    const whole = read.filter(row => !row.nameCut && (row.nameOverflow ?? 0) <= 0).map(row => row.nameOverflow ?? 0);
+    const range = whole.length > 0 ? ` (${Math.min(...whole)}..${Math.max(...whole)})` : '';
+    const entry = (row: RowFacts) => `${row.name.slice(0, 24)} ${row.nameOverflow}${row.compact && row.versionShown && !row.versionCut ? ' early' : ''}${row.nameToBadge !== undefined ? ` badge ${row.nameToBadge.gap}` : ''}`;
+    const listed = listAll ? [...subpixel, ...integerOnly] : integerOnly.slice(0, 3);
+    return {
+        text: `names over ${over.length}, subpixel ${subpixel.length}, whole ${whole.length}${range}${integerOnly.length > 0 ? `, integer only ${integerOnly.length}` : ''}${unread.length > 0 ? `, not measurable ${unread.length}` : ''}${listed.length > 0 ? ` (${listed.map(entry).join(', ')})` : ''}`,
+        pass: integerOnly.length === 0 && unread.length === 0,
+    };
+}
 
 /** DS-ROW-5's name-to-badge target: one line gap, `--nuiget-space-3` (UX-P5.fix-22). */
 const NAME_TO_BADGE_GAP = 6;
@@ -1204,6 +1232,11 @@ export interface RowFacts {
     name: string;
     nameCut: boolean;
     nameEllipsis: boolean;
+    /**
+     * UX-P5.fix-37: the name's text width (a Range rect) less its content box, 3 decimals; undefined when the name is not visible or
+     * the Range has no rect.
+     */
+    nameOverflow?: number;
     /** Undefined when the row shows no authors. */
     /** Undefined when the row shows no authors: the span's width, the width its text needs, and the room its line leaves it (the line's content width less its other children and the gaps). */
     authors: { width: number; need: number; room: number } | undefined;
@@ -2137,6 +2170,18 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
         name: name ? name.textContent : '',
         nameCut: visible(name) && name.scrollWidth > name.clientWidth,
         nameEllipsis: Boolean(name) && getComputedStyle(name).textOverflow === 'ellipsis',
+        // UX-P5.fix-37: the text's width against the content box, fractional; integer scrollWidth misses an overflow under a pixel.
+        nameOverflow: (() => {
+            if (!visible(name)) return undefined;
+            const range = document.createRange();
+            range.selectNodeContents(name);
+            if (typeof range.getBoundingClientRect !== 'function') return undefined;
+            const text = range.getBoundingClientRect().width;
+            if (!(text > 0)) return undefined;
+            const style = getComputedStyle(name);
+            const content = rectOf(name).width - px(style.paddingLeft) - px(style.paddingRight) - px(style.borderLeftWidth) - px(style.borderRightWidth);
+            return Math.round((text - content) * 1000) / 1000;
+        })(),
         authors: authorsFacts,
         versionShown: visible(version),
         // 0.5 is the rounding between a rect and the integer scrollWidth (as PF-3a): a fractional box one integer short is not cut (UX-P3.fix-14).
@@ -3759,12 +3804,16 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             // UX-P5.fix-22: a side bar compact row that draws no version keeps one line gap before its badge slot.
             const nameToBadge = scope === 'sidebar' ? nameToBadgeClause(rows, NAME_TO_BADGE_STATUS !== 'hard', TOLERANCES.gapMembership, NAME_TO_BADGE_WITNESS_STATES.includes(state)) : undefined;
             const nameToBadgeText = nameToBadge === undefined ? '' : `; ${nameToBadge.text}${NAME_TO_BADGE_STATUS === 'hard' ? '' : ` (pending ${NAME_TO_BADGE_STATUS.pending})`}`;
+            // UX-P5.fix-37: the names' fractional overflow beside the integer cut, both scopes; a fixture without the field prints none.
+            const names = rows.some(row => row.nameOverflow !== undefined) ? nameOverflowClause(rows, NAME_OVERFLOW_STATUS !== 'hard') : undefined;
+            const namesText = names === undefined ? '' : `; ${names.text}${NAME_OVERFLOW_STATUS === 'hard' ? '' : ` (pending ${NAME_OVERFLOW_STATUS.pending})`}`;
             return {
-                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}`,
+                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}${namesText}`,
                 pass: early.length === 0 && plain === 0 && clipped === 0 && versionCut === 0 && (line === undefined || ROW_LINE_STATUS !== 'hard' || line.pass)
                     && (versions === undefined || COMPACT_VERSION_STATUS !== 'hard' || versions.pass)
                     && (compactBadges === undefined || COMPACT_BADGES_STATUS !== 'hard' || compactBadges.pass)
-                    && (nameToBadge === undefined || NAME_TO_BADGE_STATUS !== 'hard' || nameToBadge.pass),
+                    && (nameToBadge === undefined || NAME_TO_BADGE_STATUS !== 'hard' || nameToBadge.pass)
+                    && (names === undefined || NAME_OVERFLOW_STATUS !== 'hard' || names.pass),
             };
         }
         default:
