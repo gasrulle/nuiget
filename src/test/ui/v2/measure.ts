@@ -231,9 +231,9 @@ export const BANNER_MARK_STATUS: RuleStatus = 'hard';
 /**
  * DS-GRID-2a `dialog-body` (UX-P5.fix-40, design-advisor opening ruling of 2026-11-30, DO 1): a banner that is a block of the
  * sources dialog's body adds no block padding of its own, so the space between content boxes above and below it is the body's gap.
- * Pending for the reading push (expected: block padding 4/4, above 12, below 12), hard with the CSS.
+ * Hard since its push 2 (the CSS); the reading push read block padding 4/4, above 12, below 12, as ruled.
  */
-export const DIALOG_BODY_STATUS: RuleStatus = { pending: 'P5.fix-40' };
+export const DIALOG_BODY_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-ALIGN-1 `pane` (UX-P5.fix-32, design-advisor opening ruling of 2026-11-29, DO 4): the lists of one Details tab panel (a lead and the

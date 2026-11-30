@@ -680,9 +680,11 @@ a:focus {
 /* ── NuGet sources dialog ── */
 
 /* The list mode's cells (UX-P3.6): the bar overlays the top and moves nothing; a banner or an empty sentence sits on the
-   dialog's own inset. The dialog is the scroller. */
+   dialog's own inset. The dialog is the scroller. A banner is a block of the body: no block padding of its own, the body's
+   gap above and below it (DS-GRID-2a `dialog-body`, UX-P5.fix-40). */
 .nuiget-sources {
     --nuiget-message-inset: 0;
+    --nuiget-message-inset-block: 0;
     --nuiget-empty-inset-inline: 0;
     position: relative;
     display: flex;
