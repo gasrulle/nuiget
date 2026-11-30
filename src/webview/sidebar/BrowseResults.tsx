@@ -9,6 +9,7 @@ import { useAllProjects } from '../shared/store/allProjects';
 import { useInstalled } from '../shared/store/installed';
 import { useOps, useOpsActions } from '../shared/store/ops';
 import { useSearch } from '../shared/store/search';
+import { SEARCHING, useSearchingAnnouncement } from '../shared/firstLoad';
 import { failure } from '../shared/updates/sentence';
 import { projectFileName, usePackageRows, type AskUninstall } from './packageRows';
 import { useRowRequests } from './rowRequests';
@@ -67,14 +68,18 @@ export function BrowseResults({ announce, ask, focusSearch }: BrowseResultsProps
     );
 
     const { status, query, results, provisional } = search;
+    // The last text's rows kept under the bar while this one is asked (UX-P5.9b).
+    const kept = search.resultsQuery !== query;
+    const busy = provisional || kept || search.revalidating;
+    useSearchingAnnouncement(announce, query, status === 'loading' || kept);
     useEffect(() => {
-        // First rows are not the answer: the count is said once, at the answer (UX-P5.9a).
-        if (status === 'ready' && !provisional) {
+        // First rows and kept rows are not the answer: the count is said once, at the answer (UX-P5.9a, UX-P5.9b).
+        if (status === 'ready' && !provisional && !kept) {
             announce(results.length === 0 ? `No results for "${query}"` : `${results.length} ${results.length === 1 ? 'package' : 'packages'} found for "${query}"`);
         }
         // One announcement per answer: `results` changes with each, the rest belongs to it.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [results, status, provisional]);
+    }, [results, status, provisional, kept]);
 
     /** Where a package is installed in All Projects: every listed project whose list has it, with its version. */
     const listedCount = all.chunks.size;
@@ -158,7 +163,7 @@ export function BrowseResults({ announce, ask, focusSearch }: BrowseResultsProps
         return <EmptyState message="Press Enter to search." />;
     }
     if (status === 'loading') {
-        return <div className="nuiget-sidebar-browse">{bar('Searching')}</div>;
+        return <div className="nuiget-sidebar-browse">{bar(SEARCHING)}</div>;
     }
     if (status === 'error') {
         return (
@@ -169,14 +174,14 @@ export function BrowseResults({ announce, ask, focusSearch }: BrowseResultsProps
     }
     return (
         <div className="nuiget-sidebar-browse">
-            {provisional || search.revalidating ? bar(provisional ? 'Searching' : 'Searching again') : null}
+            {busy ? bar(search.revalidating ? 'Searching again' : SEARCHING) : null}
             {search.sourcesUnavailable
                 ? <Banner severity="warning" data-testid="sidebar-browse-unavailable" action={{ label: 'Retry', onClick: search.retry }}>Some package sources could not be searched.</Banner>
                 : null}
             {search.error ? <Banner severity="error" data-testid="sidebar-browse-error" action={{ label: 'Retry', onClick: search.retry }}>{failure('The packages', 'searched', search.error.message)}</Banner> : null}
             <Listbox
                 items={items}
-                label={`Search results for ${query}`}
+                label={`Search results for ${search.resultsQuery}`}
                 hint={all.active
                     ? 'Enter opens the package in the main panel. Ctrl+Enter (Cmd+Enter) and Shift+F10 open the actions menu, which installs into or uninstalls from the projects you choose. Ctrl+Up (Cmd+Up) returns to the search box.'
                     : 'Enter opens the package in the main panel. Ctrl+Enter (Cmd+Enter) installs it into the selected project; on a package with a central entry in a CPM project it opens the actions menu. Delete (Cmd+Backspace) uninstalls an installed package from the selected project. Shift+F10 opens the actions menu. Ctrl+Up (Cmd+Up) returns to the search box.'}
@@ -184,7 +189,7 @@ export function BrowseResults({ announce, ask, focusSearch }: BrowseResultsProps
                 onExitUp={focusSearch}
                 typeaheadLabel={item => item.result.id}
                 density="compact"
-                busy={provisional || search.revalidating}
+                busy={busy}
                 selectedId={selectedId}
                 onSelect={item => setSelectedId(item.id)}
                 onActivate={({ result }) => viewDetails(result.id, result.version)}

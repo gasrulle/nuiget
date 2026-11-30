@@ -136,6 +136,61 @@ describe('details slice', () => {
         expect(versionsAsked(host).map(request => request.payload.includePrerelease)).toEqual([false, true]);
     });
 
+    it('a prerelease change moves a selection that was on the newest version to the new newest and leaves a chosen older version alone (UX-P5.9b, MB16)', async () => {
+        const host = mount();
+        await ready(host);
+        await act(async () => actions.select(browseRow('Polly', '8.4.2')));
+        await hostSays(() => host.respond(versionsAsked(host)[0], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
+
+        await hostSays(() => host.event('session/changed', snapshot(2, A, true)));
+        await hostSays(() => host.respond(versionsAsked(host)[1], { packageId: 'Polly', versions: ['9.0.0-beta.1', '8.4.2', '8.4.1'] }));
+        expect(text('selection')).toBe('Polly@9.0.0-beta.1');
+
+        // An older version the user chose stays where it is.
+        await act(async () => actions.chooseVersion('8.4.1'));
+        await hostSays(() => host.event('session/changed', snapshot(3, A, false)));
+        await hostSays(() => host.respond(versionsAsked(host)[2], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
+        expect(text('selection')).toBe('Polly@8.4.1');
+    });
+
+    it('a list of another package under the other prerelease flag moves nothing (UX-P5.9b, MB16)', async () => {
+        const host = mount();
+        await ready(host);
+        await act(async () => actions.select(browseRow('Polly', '8.4.2')));
+        await hostSays(() => host.respond(versionsAsked(host)[0], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
+
+        // Another package shown at the version that was Polly's newest, then its list under the other flag.
+        await act(async () => actions.select(browseRow('Polly.Core', '8.4.2')));
+        await hostSays(() => host.event('session/changed', snapshot(2, A, true)));
+        await hostSays(() => host.respond(versionsAsked(host).at(-1)!, { packageId: 'Polly.Core', versions: ['9.0.0-beta.1', '8.4.2'] }));
+
+        expect(text('selection')).toBe('Polly.Core@8.4.2');
+    });
+
+    it('an answer under the same prerelease flag moves no version (UX-P5.9b, MB16)', async () => {
+        const host = mount();
+        await ready(host);
+        await act(async () => actions.select(browseRow('Polly', '8.4.2')));
+        await hostSays(() => host.respond(versionsAsked(host)[0], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
+
+        await hostSays(() => host.invalidate([[resourceKeys.versions('Polly', FEED, false), 2]]));
+        await hostSays(() => host.respond(versionsAsked(host)[1], { packageId: 'Polly', versions: ['8.4.3', '8.4.2', '8.4.1'] }));
+
+        expect(text('selection')).toBe('Polly@8.4.2');
+    });
+
+    it('an Installed selection keeps its version across a prerelease change (UX-P5.9b, MB16)', async () => {
+        const host = mount();
+        await ready(host);
+        await act(async () => actions.select(installedRow('Serilog', '3.0.0')));
+        await hostSays(() => host.respond(versionsAsked(host)[0], { packageId: 'Serilog', versions: ['3.0.0', '2.12.0'] }));
+
+        await hostSays(() => host.event('session/changed', snapshot(2, A, true)));
+        await hostSays(() => host.respond(versionsAsked(host).at(-1)!, { packageId: 'Serilog', versions: ['4.0.0-dev', '3.0.0'] }));
+
+        expect(text('selection')).toBe('Serilog@3.0.0');
+    });
+
     it('an error ends loading and retry asks again', async () => {
         const host = mount();
         await ready(host);

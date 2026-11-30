@@ -190,7 +190,7 @@ async function installedListAtTop(): Promise<void> {
 }
 
 /** The states whose answers are held while they are read: their list is busy by design, so the audit does not wait for it to settle. */
-const HELD_STATES = ['main-installed-busy', 'sidebar-installed-busy', 'main-installed-loading', 'main-installed-revalidating', 'main-installed-provisional', 'sidebar-installed-provisional', 'main-updates-loading', 'main-updates-revalidating', 'main-browse-loading', 'main-browse-revalidating', 'main-browse-provisional', 'sidebar-browse-provisional', 'main-quicksearch-loading', 'main-sources-revalidating', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-installed-loading', 'sidebar-installed-revalidating', 'sidebar-updates-loading', 'sidebar-updates-revalidating', 'main-details-loading', 'main-details-readonly', 'main-readme-loading'];
+const HELD_STATES = ['main-browse-loading-kept', 'sidebar-browse-loading-kept', 'main-installed-busy', 'sidebar-installed-busy', 'main-installed-loading', 'main-installed-revalidating', 'main-installed-provisional', 'sidebar-installed-provisional', 'main-updates-loading', 'main-updates-revalidating', 'main-browse-loading', 'main-browse-revalidating', 'main-browse-provisional', 'sidebar-browse-provisional', 'main-quicksearch-loading', 'main-sources-revalidating', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-installed-loading', 'sidebar-installed-revalidating', 'sidebar-updates-loading', 'sidebar-updates-revalidating', 'main-details-loading', 'main-details-readonly', 'main-readme-loading'];
 /** The cells whose tabs have no count by design (no list, or none in it): only the busy clause of the settle predicate can clear there. */
 const NO_COUNT_STATES = ['main-installed-empty', 'main-installed-error', 'main-updates-empty', 'main-updates-empty-uptodate', 'main-updates-error', 'main-updates-unavailable', 'sidebar-updates-unavailable', 'sidebar-updates-empty', 'sidebar-updates-nomatch', 'sidebar-updates-error', 'main-details-error', 'main-readme-error'];
 
@@ -560,6 +560,28 @@ async function sidebarSearchWithEnter(text: string, state: string): Promise<void
     await search.sendKeys(Key.ENTER);
 }
 
+/**
+ * Types `text` over the box's selected text, never emptying it, and reads it back as `typeHeld` does: an emptied box drops the
+ * rows a new text keeps (UX-P5.9b, X74), so the kept cells cannot go through `typeHeld`.
+ */
+async function typeOver(box: Awaited<ReturnType<typeof findByTestId>>, text: string, what: string): Promise<void> {
+    const modifier = process.platform === 'darwin' ? Key.COMMAND : Key.CONTROL;
+    const type = async (): Promise<void> => {
+        await box.click();
+        await box.sendKeys(Key.chord(modifier, 'a'), text);
+    };
+    await type();
+    await poll(async () => {
+        const value = await box.getAttribute('value');
+        if (value === text) {
+            return true;
+        }
+        console.warn(`[typed] ${what}: the box read "${value}", retyped`);
+        await type();
+        throw new Error(`the box read "${value}" instead of "${text}"`);
+    }, `the box to read "${text}" (${what})`, 10_000);
+}
+
 /** Chooses a project in the main panel and returns to the side bar, which follows the session. */
 async function sidebarChooses(file: string): Promise<void> {
     await leaveWebview();
@@ -690,6 +712,29 @@ const browseProvisionalClauses = (prefix: '' | 'sidebar-'): ReadonlyArray<readon
     ['found passed, answer held', FOUND_PASSED],
 ];
 const MAIN_BROWSE_PROVISIONAL_CLAUSES = browseProvisionalClauses('');
+/**
+ * A new text over the last answered rows (UX-P5.9b, design-advisor opening ruling DO 7): "Serilog" answered, then "Newtonsoft.Json"
+ * asked with its answer held: the bar named "Searching", the list busy and still labelled for Serilog, the box holding the new text,
+ * no skeleton or banner.
+ */
+const MAIN_BROWSE_KEPT_CLAUSES: ReadonlyArray<readonly [string, string]> = [
+    ['bar', `document.querySelector('[data-testid="browse-progress"]')?.getAttribute("aria-label") === "Searching"`],
+    ['list busy', `document.querySelector('[data-testid="browse-list"]')?.getAttribute("aria-busy") === "true"`],
+    ['list label names the kept text', `document.querySelector('[data-testid="browse-list"]')?.getAttribute("aria-label") === "Search results for Serilog"`],
+    ['box holds the new text', `document.querySelector('[data-testid="search-input"]')?.value === "Newtonsoft.Json"`],
+    ['no skeleton', 'document.querySelectorAll(".nuiget-skeleton-row").length === 0'],
+    ['no banner', 'document.querySelector(\'[data-testid="browse-unavailable-banner"]\') === null && document.querySelector(\'[data-testid="browse-error"]\') === null'],
+    ['answer held', 'window.__nuigetHold !== undefined && window.__nuigetHold.held.some(d => d.kind === "response")'],
+];
+const SIDEBAR_BROWSE_KEPT_CLAUSES: ReadonlyArray<readonly [string, string]> = [
+    ['bar', `document.querySelector('[data-testid="sidebar-browse-progress"]')?.getAttribute("aria-label") === "Searching"`],
+    ['list busy', `document.querySelector('[data-testid="sidebar-browse-list"]')?.getAttribute("aria-busy") === "true"`],
+    ['list label names the kept text', `document.querySelector('[data-testid="sidebar-browse-list"]')?.getAttribute("aria-label") === "Search results for Serilog"`],
+    ['box holds the new text', `document.querySelector('[data-testid="sidebar-search-input"]')?.value === "Newtonsoft.Json"`],
+    ['no skeleton', 'document.querySelectorAll(".nuiget-skeleton-row").length === 0'],
+    ['no banner', 'document.querySelector(\'[data-testid="sidebar-browse-unavailable"]\') === null && document.querySelector(\'[data-testid="sidebar-browse-error"]\') === null'],
+    ['answer held', 'window.__nuigetHold !== undefined && window.__nuigetHold.held.some(d => d.kind === "response")'],
+];
 const SIDEBAR_BROWSE_PROVISIONAL_CLAUSES = browseProvisionalClauses('sidebar-');
 /** A Browse list answered: its bar gone and the list no longer busy, so first rows are never read as the answer (UX-P5.9a, architecture DO 6). */
 const BROWSE_ANSWERED = 'document.querySelector(\'[data-testid="browse-progress"]\') === null && document.querySelector(\'[data-testid="browse-list"]\')?.getAttribute("aria-busy") !== "true"';
@@ -703,6 +748,8 @@ const MAIN_PROVISIONAL = allOf(MAIN_PROVISIONAL_CLAUSES);
 const SIDEBAR_PROVISIONAL = allOf(SIDEBAR_PROVISIONAL_CLAUSES);
 const MAIN_BROWSE_PROVISIONAL = allOf(MAIN_BROWSE_PROVISIONAL_CLAUSES);
 const SIDEBAR_BROWSE_PROVISIONAL = allOf(SIDEBAR_BROWSE_PROVISIONAL_CLAUSES);
+const MAIN_BROWSE_KEPT = allOf(MAIN_BROWSE_KEPT_CLAUSES);
+const SIDEBAR_BROWSE_KEPT = allOf(SIDEBAR_BROWSE_KEPT_CLAUSES);
 
 /** The states whose subject is the pointer: the shot leaves it where it is. */
 const HOVER_STATES = ['main-installed-hover', 'main-installed-hover-current', 'main-installed-toolbar-hover', 'main-installed-refresh-hover', 'main-updates-hover', 'main-browse-hover', 'sidebar-hover', 'sidebar-browse-hover'];
@@ -1264,6 +1311,22 @@ const REACH: Record<string, Reach> = {
         settledFacts: () => failingOf(MAIN_BROWSE_PROVISIONAL_CLAUSES),
         leave: () => releaseHeld('main-browse-provisional'),
     },
+    // UX-P5.9b (design-advisor opening ruling DO 7): a new text over the last answered rows, its answer held in full.
+    'main-browse-loading-kept': {
+        reach: async () => {
+            await chooseFixtureProject('Gateway.csproj');
+            await searchWithEnter('Serilog');
+            await until(`document.querySelector('[data-testid="browse-list"] [data-testid="package-row-serilog"]') !== null && ${BROWSE_ANSWERED}`, 'the Serilog Browse rows, answered', 120_000);
+            await holdRequest('search/query');
+            const box = await findByTestId('search-input', 30_000);
+            await typeOver(box, 'Newtonsoft.Json', 'main-browse-loading-kept');
+            await box.sendKeys(Key.ENTER);
+            await settleOrReport('main-browse-loading-kept', `return ${MAIN_BROWSE_KEPT};`, failingOf(MAIN_BROWSE_KEPT_CLAUSES));
+        },
+        settled: () => `return ${MAIN_BROWSE_KEPT};`,
+        settledFacts: () => failingOf(MAIN_BROWSE_KEPT_CLAUSES),
+        leave: () => releaseHeld('main-browse-loading-kept'),
+    },
     'main-browse-revalidating': {
         reach: async () => {
             await REACH['main-browse-results'].reach();
@@ -1691,6 +1754,26 @@ const REACH: Record<string, Reach> = {
         leave: async () => {
             await enterSidebarWebview();
             await releaseHeld('sidebar-browse-provisional');
+            await leaveSidebarSearch();
+        },
+    },
+    // UX-P5.9b (design-advisor opening ruling DO 7): the side bar's new text over the last answered rows, its answer held in full.
+    'sidebar-browse-loading-kept': {
+        reach: async () => {
+            await sidebarSearchWithEnter('Serilog', 'sidebar-browse-loading-kept');
+            await until(`document.querySelector('[data-testid="sidebar-browse-list"] [data-testid="package-row-serilog"]') !== null && ${SIDEBAR_BROWSE_ANSWERED}`, 'the Serilog results, answered', 120_000);
+            await holdRequest('search/query');
+            const box = await findByTestId('sidebar-search-input', 30_000);
+            await typeOver(box, 'Newtonsoft.Json', 'sidebar-browse-loading-kept');
+            await box.sendKeys(Key.ENTER);
+            await settleOrReport('sidebar-browse-loading-kept', `return ${SIDEBAR_BROWSE_KEPT};`, failingOf(SIDEBAR_BROWSE_KEPT_CLAUSES));
+            await parkSidebarPointer();
+        },
+        settled: () => `return ${SIDEBAR_BROWSE_KEPT};`,
+        settledFacts: () => failingOf(SIDEBAR_BROWSE_KEPT_CLAUSES),
+        leave: async () => {
+            await enterSidebarWebview();
+            await releaseHeld('sidebar-browse-loading-kept');
             await leaveSidebarSearch();
         },
     },

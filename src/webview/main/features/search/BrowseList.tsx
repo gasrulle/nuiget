@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { ALL_PROJECTS, type InstalledPackage, type PackageSearchResult } from '../../../../protocol';
 import { packageIconSrc } from '../../../shared/packageIcon';
+import { SEARCHING, useSearchingAnnouncement } from '../../../shared/firstLoad';
 import { allProjectsBrowseContext, browseRowContext, installedProjectsOf, whyNotRemovable } from '../../../shared/installed/rules';
 import { Badge, Banner, EmptyState, Listbox, ProgressBar, Row } from '../../../shared/primitives';
 import { useAllProjects } from '../../../shared/store/allProjects';
@@ -69,9 +70,13 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
     // A new text starts without a current row, except the package a navigation asked for; the same text asked again
     // (another source or prerelease flag, Retry) keeps the current row while the package is still found.
     const { status, query, exactMatch, version, results, sourcesUnavailable, provisional } = search;
+    // The last text's rows kept under the bar while this one is asked (UX-P5.9b): no answer for it yet, so no bookkeeping.
+    const kept = search.resultsQuery !== query;
+    const busy = provisional || kept || search.revalidating;
+    useSearchingAnnouncement(announce, query, status === 'loading' || kept);
     const answeredQuery = useRef<string | null>(null);
     useEffect(() => {
-        if (status !== 'ready') {
+        if (status !== 'ready' || kept) {
             return;
         }
         const sameText = answeredQuery.current === query;
@@ -96,34 +101,34 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
         }
         // One announcement per answer: `results` changes with each, the rest belongs to it.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [results, status, provisional]);
+    }, [results, status, provisional, kept]);
 
     if (status === 'idle') {
         return <EmptyState message={`Press Enter to search for "${text.trim()}".`} />;
     }
     if (status === 'loading') {
-        return <div className="nuiget-browse">{bar('Searching')}</div>;
+        return <div className="nuiget-browse">{bar(SEARCHING)}</div>;
     }
     if (status === 'error') {
         return <div className="nuiget-browse"><Banner severity="error" data-testid="browse-error" action={{ label: 'Retry', onClick: search.retry }}>{failure('The packages', 'searched', search.error?.message)}</Banner></div>;
     }
     return (
         <div className="nuiget-browse">
-            {provisional || search.revalidating ? bar(provisional ? 'Searching' : 'Searching again') : null}
+            {busy ? bar(search.revalidating ? 'Searching again' : SEARCHING) : null}
             {sourcesUnavailable
                 ? <Banner severity="warning" data-testid="browse-unavailable-banner" action={{ label: 'Retry', onClick: search.retry }}>Some package sources could not be searched.</Banner>
                 : null}
             {search.error ? <Banner severity="error" data-testid="browse-error" action={{ label: 'Retry', onClick: search.retry }}>{failure('The packages', 'searched', search.error.message)}</Banner> : null}
             <Listbox
                 items={items}
-                label={`Search results for ${query}`}
+                label={`Search results for ${search.resultsQuery}`}
                 hint={HINT}
                 onExitUp={focusSearch}
                 typeaheadLabel={item => item.result.id}
                 testId="browse-list"
                 density="comfortable"
                 checkColumn="reserved"
-                busy={provisional || search.revalidating}
+                busy={busy}
                 selectedId={currentId}
                 onSelect={item => makeCurrent(item.result)}
                 onActivate={item => makeCurrent(item.result)}

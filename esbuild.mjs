@@ -21,7 +21,9 @@ const ENTRIES = {
 // 297018 (extension), 557964 (webview), 340483 (sidebar). Checked in CI by the build steps of the E2E and Build &
 // Package jobs; a crossing is a stop-and-ask with the metafile's top inputs, never a raise without a new
 // measurement. CSS output is not measured.
-const BUNDLE_CEILINGS = { 'dist/extension.js': 326_720, 'dist/webview.js': 627_073, 'dist/sidebar.js': 376_580 };
+// UX-P5.9b (architecture-advisor ruling of 2026-11-30): webview.js raised by its measured overrun rounded up to 1,024 B (627,510
+// against 627,073); the P5 raises total 16,384 of 32,768 B.
+const BUNDLE_CEILINGS = { 'dist/extension.js': 326_720, 'dist/webview.js': 628_097, 'dist/sidebar.js': 376_580 };
 
 const ANALYSIS_DIR = 'out/esbuild';
 
