@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Restore Packages in the Main Panel Header** — A button next to Refresh restores the selected project, or every project under All Projects.
 
 ### Changed
+- **Search results appear sooner, before their icons have loaded**
 - **Vulnerable packages show their highest severity**
 - **Installed packages appear sooner when a project is opened or refreshed**
 - **Screen readers announce when the main panel's package lists, details or README start loading**

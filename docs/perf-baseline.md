@@ -49,6 +49,8 @@ Rules for the tolerances:
 - A search target is `Math.ceil(measured × 1.5 / 100) × 100` ms: 1700 ms cold and 900 ms warm.
 - When a cold search goes over its target on two consecutive runs, open a ⚑ row P7.2d for a lite `found` chunk on
   `search/query`. That is a contract change (decision D6) with its own ruling. Do not open the row before then.
+  The owner opened this rule ahead of its trigger (plan D56, round 2): the contract change landed in UX-P5.0 and UX-P5.9a
+  implements the chunk (rows first, enrichment after); its before and after runs are in "Browse rows first (UX-P5.9a)" below.
 
 ## Acceptance measurement (P7.6)
 
