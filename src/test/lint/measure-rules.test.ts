@@ -1301,7 +1301,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
     it('leaves the group header unread in the cells with no list (UX-P2.8b; the Updates cells without a row, UX-P3.1b)', () => {
         const updatesNoList = ['main-updates-loading', 'main-updates-error', 'main-updates-empty', 'main-updates-empty-uptodate', 'main-updates-unavailable', 'main-browse-loading', 'main-browse-empty', 'main-browse-error'];
         // UX-P3.8 (design-advisor follow-up 2 of 2026-11-13): the sidebar's Browse cells have no pane header, three of them and the Installed pane's first load no row.
-        const sidebarBrowse = ['sidebar-browse-results', 'sidebar-browse-hover', 'sidebar-browse-revalidating', 'sidebar-browse-empty', 'sidebar-browse-loading', 'sidebar-browse-error', 'sidebar-browse-unavailable'];
+        const sidebarBrowse = ['sidebar-browse-results', 'sidebar-browse-hover', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-empty', 'sidebar-browse-loading', 'sidebar-browse-error', 'sidebar-browse-unavailable'];
         const sidebarNoRow = ['sidebar-browse-loading', 'sidebar-browse-empty', 'sidebar-browse-error', 'sidebar-installed-loading', 'sidebar-updates-nomatch', 'sidebar-updates-loading'];
         for (const id of ['DS-HEIGHT-10', 'DS-TYPE-8', 'DS-HC-1']) {
             const definition = RULES.find(rule => rule.id === id)!;
@@ -1330,7 +1330,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(except('DS-DENSITY-1')?.slice(-6)).toEqual(sidebarNoRow);
         expect(except('DS-ROW-5')?.slice(-6)).toEqual(sidebarNoRow);
         expect(RULES.find(rule => rule.id === 'DS-HEIGHT-2')?.scopeExceptStates).toEqual({ sidebar: sidebarNoRow });
-        expect(inset.scopeExceptStates).toEqual({ sidebar: ['sidebar-browse-results', 'sidebar-browse-revalidating', 'sidebar-browse-unavailable', 'sidebar-browse-loading', 'sidebar-browse-empty', 'sidebar-browse-error', 'sidebar-installed-loading', 'sidebar-updates-loading'] });
+        expect(inset.scopeExceptStates).toEqual({ sidebar: ['sidebar-browse-results', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-unavailable', 'sidebar-browse-loading', 'sidebar-browse-empty', 'sidebar-browse-error', 'sidebar-installed-loading', 'sidebar-updates-loading'] });
         // A list with no row and only its empty sentence has no group header either (the Updates tab of one project, UX-P3.1b).
         const empties = [{ textAlign: 'start', paddingLeft: 20, paddingRight: 20, gap: 8, buttons: 0, buttonWidth: undefined, width: 400 }];
         expect(lineOf('main-updates-empty', cells({ empties }), 'DS-INSET-3@main-updates-empty/headers')).toMatchObject({ pass: true, value: 'no group header (no list)' });
@@ -1442,12 +1442,12 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(line('main-installed-loading', { testIds: ['installed-progress'], skeletonRows: 3 }, 'DS-STATE-1@main-installed-loading')).toMatchObject({ pass: true });
         expect(line('main-installed-loading', { testIds: ['installed-progress'], rows: 2 }, 'DS-STATE-1@main-installed-loading')).toMatchObject({ pass: false });
         expect(line('main-installed-unresolved', { disabledVersions: ['unresolved'] }, 'DS-STATE-1@main-installed-unresolved')).toMatchObject({ pass: true });
-        // UX-P3.2: a first Browse search is the bar alone, no skeleton (rows first under it are P5.9a, D56).
+        // UX-P3.2: a first Browse search is the bar alone, no skeleton, until its found chunk (its first rows are main-browse-provisional, UX-P5.9a).
         expect(line('main-browse-loading', { testIds: ['browse-progress'] }, 'DS-STATE-1@main-browse-loading')).toMatchObject({ pass: true, value: 'present: browse-progress; missing: none' });
         // A popup error is a row of its own: no banner is asked of it (UX-P3.2).
         expect(line('main-quicksearch-error', { testIds: ['search-suggestions-error'] }, 'DS-STATE-1@main-quicksearch-error')).toMatchObject({ pass: true, value: 'present: search-suggestions-error; missing: none' });
         expect(line('main-browse-loading', { testIds: ['browse-progress'], rows: 2 }, 'DS-STATE-1@main-browse-loading')).toMatchObject({ pass: false });
-        expect(line('main-browse-loading', { progressTop: 150, contentTop: undefined }, 'DS-STATE-2@main-browse-loading')).toMatchObject({ pass: true, value: 'bar at list top; skeleton rows 0, rows 0; rows-first pending P5.9a' });
+        expect(line('main-browse-loading', { progressTop: 150, contentTop: undefined }, 'DS-STATE-2@main-browse-loading')).toMatchObject({ pass: true, value: 'bar at list top; skeleton rows 0, rows 0; rows 0 before the found chunk' });
         expect(line('main-browse-loading', { progressTop: 150, skeletonRows: 3 }, 'DS-STATE-2@main-browse-loading')).toMatchObject({ pass: false });
         expect(line('main-browse-loading', { progressTop: 150, rows: 1, contentTop: 150 }, 'DS-STATE-2@main-browse-loading')).toMatchObject({ pass: false });
         expect(line('main-installed-unresolved', { disabledVersions: [''] }, 'DS-STATE-1@main-installed-unresolved')).toMatchObject({ pass: false });
@@ -2508,6 +2508,16 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
             .toMatchObject({ pass: false, value: expect.stringContaining('header spinner not measurable') });
         // The main panel prints no such clause.
         expect(lineOf('main-installed-revalidating', page({ progressTop: 60, contentTop: 60, rows: 3, listBusy: true, headerSpinners: 1 }), 'DS-STATE-2@main-installed-revalidating')).toMatchObject({ pass: true, value: 'bar at list top; rows 3; aria-busy' });
+        // UX-P5.9a (design-advisor ruling DO 6): a provisional pane with a header keeps its first load's spinner (1); the side bar's Browse
+        // results have no pane header, so a first search's rows read 0.
+        const provisional = (headerSpinners: number) => page({ ...track, progressTop: 60, contentTop: 60, rows: 4, listBusy: true, skeletonRows: 0, headerSpinners });
+        expect(lineOf('sidebar-installed-provisional', provisional(1), 'DS-STATE-2@sidebar-installed-provisional')).toMatchObject({ pass: true, value: expect.stringContaining('header spinner 1') });
+        expect(lineOf('sidebar-installed-provisional', provisional(0), 'DS-STATE-2@sidebar-installed-provisional')?.pass).toBe(false);
+        expect(lineOf('sidebar-browse-provisional', provisional(0), 'DS-STATE-2@sidebar-browse-provisional'))
+            .toMatchObject({ pass: true, status: 'hard', value: 'bar at list top; rows 4; aria-busy; skeleton 0; header spinner 0; track Δleft 0 Δwidth 0 (target 0 0)' });
+        expect(lineOf('sidebar-browse-provisional', provisional(1), 'DS-STATE-2@sidebar-browse-provisional')?.pass).toBe(false);
+        expect(lineOf('main-browse-provisional', page({ progressTop: 60, contentTop: 60, rows: 4, listBusy: true, skeletonRows: 0 }), 'DS-STATE-2@main-browse-provisional'))
+            .toMatchObject({ pass: true, status: 'hard', value: 'bar at list top; rows 4; aria-busy; skeleton 0' });
     });
 
     it('adds the side bar\'s track to DS-HEIGHT-11 and DS-STATE-2, and leaves the main panel\'s lines as they are', () => {

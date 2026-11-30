@@ -190,7 +190,7 @@ async function installedListAtTop(): Promise<void> {
 }
 
 /** The states whose answers are held while they are read: their list is busy by design, so the audit does not wait for it to settle. */
-const HELD_STATES = ['main-installed-busy', 'sidebar-installed-busy', 'main-installed-loading', 'main-installed-revalidating', 'main-installed-provisional', 'sidebar-installed-provisional', 'main-updates-loading', 'main-updates-revalidating', 'main-browse-loading', 'main-browse-revalidating', 'main-quicksearch-loading', 'main-sources-revalidating', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-installed-loading', 'sidebar-installed-revalidating', 'sidebar-updates-loading', 'sidebar-updates-revalidating', 'main-details-loading', 'main-details-readonly', 'main-readme-loading'];
+const HELD_STATES = ['main-installed-busy', 'sidebar-installed-busy', 'main-installed-loading', 'main-installed-revalidating', 'main-installed-provisional', 'sidebar-installed-provisional', 'main-updates-loading', 'main-updates-revalidating', 'main-browse-loading', 'main-browse-revalidating', 'main-browse-provisional', 'sidebar-browse-provisional', 'main-quicksearch-loading', 'main-sources-revalidating', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-installed-loading', 'sidebar-installed-revalidating', 'sidebar-updates-loading', 'sidebar-updates-revalidating', 'main-details-loading', 'main-details-readonly', 'main-readme-loading'];
 /** The cells whose tabs have no count by design (no list, or none in it): only the busy clause of the settle predicate can clear there. */
 const NO_COUNT_STATES = ['main-installed-empty', 'main-installed-error', 'main-updates-empty', 'main-updates-empty-uptodate', 'main-updates-error', 'main-updates-unavailable', 'sidebar-updates-unavailable', 'sidebar-updates-empty', 'sidebar-updates-nomatch', 'sidebar-updates-error', 'main-details-error', 'main-readme-error'];
 
@@ -199,14 +199,15 @@ const NO_COUNT_STATES = ['main-installed-empty', 'main-installed-error', 'main-u
  * before it is dispatched: the outer frame hands the host's messages to the content frame through its `postMessage`, so a
  * wrapper there sees them first. A `message` listener cannot: on `window` listeners run in registration order whatever their
  * capture flag, so the bus's comes first (run on 2e5c48c; UX-P2.8b architecture follow-up). The stream is held too, or the
- * provisional chunk paints rows, unless the hold is the answer-only form of the two Provisional cells (`'answer'`, `installed/get`
- * only, UX-P4.fix-23): its chunks reach the bus and their request ids are kept in `passed`, its answers are held. A failure (`failHeld`) or a rewrite (`rewriteHeld`) then applies to every later answer of
+ * provisional chunk paints rows, unless the hold is the answer-only form of the Provisional cells (`'answer'`, `installed/get`
+ * since UX-P4.fix-23 and `search/query` since UX-P5.9a): its chunks reach the bus and their request ids are kept in `passed`, a
+ * `found` chunk's also in `found`, its answers are held. A failure (`failHeld`) or a rewrite (`rewriteHeld`) then applies to every later answer of
  * the type until the state's `leave`.
  */
 const HOLD_SOURCE = `
 const real = window.postMessage;
-const hold = { real, type: arguments[0], held: [], failure: null, failed: 0, rewrite: null, rewritten: 0, pass: arguments[1] === 'answer', passed: [] };
-if (hold.pass && hold.type !== 'installed/get') throw new Error('[hold] the answer-only form is bound to installed/get, not ' + hold.type);
+const hold = { real, type: arguments[0], held: [], failure: null, failed: 0, rewrite: null, rewritten: 0, pass: arguments[1] === 'answer', passed: [], found: [] };
+if (hold.pass && hold.type !== 'installed/get' && hold.type !== 'search/query') throw new Error('[hold] the answer-only form is bound to installed/get and search/query, not ' + hold.type);
 window.__nuigetHold = hold;
 // Each rewrite is an answer the host itself gives for its type, bound to that type (UX-P3.1b, UX-P3.2 architecture rulings):
 // an update check with no source answered or no update (Catalog.updates); a search one source could not answer, the rows of
@@ -266,7 +267,7 @@ hold.apply = data => {
 };
 window.postMessage = function (data, ...rest) {
     if (!data || data.type !== hold.type || (data.kind !== 'stream' && data.kind !== 'response')) return real.call(window, data, ...rest);
-    if (hold.pass && data.kind === 'stream') { hold.passed.push(data.id); return real.call(window, data, ...rest); }
+    if (hold.pass && data.kind === 'stream') { hold.passed.push(data.id); if (data.chunk && data.chunk.kind === 'found') hold.found.push(data.id); return real.call(window, data, ...rest); }
     if (hold.failure === null && hold.rewrite === null) { hold.held.push(data); return undefined; }
     hold.apply(data);
     return undefined;
@@ -672,12 +673,36 @@ const SIDEBAR_PROVISIONAL_CLAUSES: ReadonlyArray<readonly [string, string]> = [
     ['chunk passed, answer held', CHUNK_PASSED],
 ];
 
+/** The answer-only hold of `search/query` passed a `found` chunk of the request whose answer it holds; a `metadata` chunk does not count (UX-P5.9a). */
+const FOUND_PASSED = 'window.__nuigetHold !== undefined && window.__nuigetHold.held.some(d => d.kind === "response" && window.__nuigetHold.found.includes(d.id))';
+/**
+ * A first search's rows under its bar (UX-P5.9a, design-advisor ruling DO 5): the bar named "Searching" (the clause that tells first
+ * rows from a revalidation), the list busy, a row, no skeleton, banner or error, no current row in the main panel, and the `found`
+ * chunk passed while the answer is held.
+ */
+const browseProvisionalClauses = (prefix: '' | 'sidebar-'): ReadonlyArray<readonly [string, string]> => [
+    ['bar', `document.querySelector('[data-testid="${prefix}browse-progress"]')?.getAttribute("aria-label") === "Searching"`],
+    ['list busy', `document.querySelector('[data-testid="${prefix}browse-list"]')?.getAttribute("aria-busy") === "true"`],
+    ['rows', `document.querySelector('[data-testid="${prefix}browse-list"] .nuiget-row-option') !== null`],
+    ['no skeleton', 'document.querySelectorAll(".nuiget-skeleton-row").length === 0'],
+    ['no banner or error', prefix === '' ? 'document.querySelector(\'[data-testid="browse-unavailable-banner"]\') === null && document.querySelector(\'[data-testid="browse-error"]\') === null' : 'document.querySelector(\'[data-testid="sidebar-browse-unavailable"]\') === null && document.querySelector(\'[data-testid="sidebar-browse-error"]\') === null'],
+    ...(prefix === '' ? [['no current row', 'document.querySelector(\'[data-testid="browse-list"] [aria-current="true"]\') === null'] as const] : []),
+    ['found passed, answer held', FOUND_PASSED],
+];
+const MAIN_BROWSE_PROVISIONAL_CLAUSES = browseProvisionalClauses('');
+const SIDEBAR_BROWSE_PROVISIONAL_CLAUSES = browseProvisionalClauses('sidebar-');
+/** A Browse list answered: its bar gone and the list no longer busy, so first rows are never read as the answer (UX-P5.9a, architecture DO 6). */
+const BROWSE_ANSWERED = 'document.querySelector(\'[data-testid="browse-progress"]\') === null && document.querySelector(\'[data-testid="browse-list"]\')?.getAttribute("aria-busy") !== "true"';
+const SIDEBAR_BROWSE_ANSWERED = 'document.querySelector(\'[data-testid="sidebar-browse-progress"]\') === null && document.querySelector(\'[data-testid="sidebar-browse-list"]\')?.getAttribute("aria-busy") !== "true"';
+
 /** All clauses at once, as one predicate. */
 const allOf = (clauses: ReadonlyArray<readonly [string, string]>): string => clauses.map(([, clause]) => `(${clause})`).join(' && ');
 /** A page script naming the clauses that do not hold, for the `[reach]` line of a timed-out wait. */
 const failingOf = (clauses: ReadonlyArray<readonly [string, string]>): string => `return [${clauses.map(([name, clause]) => `(${clause}) ? null : ${JSON.stringify(name)}`).join(', ')}].filter(name => name !== null).join(', ') || 'none';`;
 const MAIN_PROVISIONAL = allOf(MAIN_PROVISIONAL_CLAUSES);
 const SIDEBAR_PROVISIONAL = allOf(SIDEBAR_PROVISIONAL_CLAUSES);
+const MAIN_BROWSE_PROVISIONAL = allOf(MAIN_BROWSE_PROVISIONAL_CLAUSES);
+const SIDEBAR_BROWSE_PROVISIONAL = allOf(SIDEBAR_BROWSE_PROVISIONAL_CLAUSES);
 
 /** The states whose subject is the pointer: the shot leaves it where it is. */
 const HOVER_STATES = ['main-installed-hover', 'main-installed-hover-current', 'main-installed-toolbar-hover', 'main-installed-refresh-hover', 'main-updates-hover', 'main-browse-hover', 'sidebar-hover', 'sidebar-browse-hover'];
@@ -1197,7 +1222,7 @@ const REACH: Record<string, Reach> = {
             await typeInSearch('Newtonsoft.Json', 'main-browse-results');
             await (await findByTestId('search-input')).sendKeys(Key.ENTER);
             await findByTestId('browse-list', 120_000);
-            await until('document.querySelector(\'[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json"]\') !== null', 'the Newtonsoft.Json Browse row');
+            await until(`document.querySelector('[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json"]') !== null && ${BROWSE_ANSWERED}`, 'the Newtonsoft.Json Browse row, answered');
         },
     },
     'main-browse-hover': {
@@ -1205,7 +1230,7 @@ const REACH: Record<string, Reach> = {
             await REACH['main-browse-results'].reach();
             const option = await optionOf('package-row-newtonsoft.json');
             await driverOf().actions().move({ origin: option }).perform();
-            await until('document.querySelector(\'[data-testid="browse-list"] .nuiget-row-option:hover\') !== null', 'a Browse row under the pointer', 10_000);
+            await until(`document.querySelector('[data-testid="browse-list"] .nuiget-row-option:hover') !== null && ${BROWSE_ANSWERED}`, 'a Browse row under the pointer', 10_000);
         },
     },
     'main-browse-empty': {
@@ -1226,6 +1251,18 @@ const REACH: Record<string, Reach> = {
             await until('document.querySelector(\'[data-testid="browse-progress"]\') !== null && document.querySelector(\'[data-testid="browse-list"]\') === null && document.querySelectorAll(".nuiget-skeleton-row").length === 0', 'the bar alone');
         },
         leave: () => releaseHeld('main-browse-loading'),
+    },
+    // UX-P5.9a (design-advisor ruling DO 5): a first search's rows under its bar, the answer held by the answer-only form.
+    'main-browse-provisional': {
+        reach: async () => {
+            await chooseFixtureProject('Gateway.csproj');
+            await holdRequest('search/query', 'answer');
+            await searchWithEnter('Newtonsoft.Json');
+            await settleOrReport('main-browse-provisional', `return ${MAIN_BROWSE_PROVISIONAL};`, failingOf(MAIN_BROWSE_PROVISIONAL_CLAUSES));
+        },
+        settled: () => `return ${MAIN_BROWSE_PROVISIONAL};`,
+        settledFacts: () => failingOf(MAIN_BROWSE_PROVISIONAL_CLAUSES),
+        leave: () => releaseHeld('main-browse-provisional'),
     },
     'main-browse-revalidating': {
         reach: async () => {
@@ -1254,7 +1291,7 @@ const REACH: Record<string, Reach> = {
             await searchWithEnter('Newtonsoft.Json');
             await until('window.__nuigetHold.held.some(d => d.kind === "response")', 'the held answer');
             await rewriteHeld('main-browse-unavailable', 'browse-unavailable');
-            await until('document.querySelector(\'[data-testid="browse-unavailable-banner"] button\') !== null && document.querySelector(\'[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json"]\') !== null', 'the banner over the rows');
+            await until(`document.querySelector('[data-testid="browse-unavailable-banner"] button') !== null && document.querySelector('[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json"]') !== null && ${BROWSE_ANSWERED}`, 'the banner over the rows');
         },
         leave: endHold,
     },
@@ -1616,7 +1653,7 @@ const REACH: Record<string, Reach> = {
             await REACH['sidebar-browse-results'].reach();
             const option = await optionOf('package-row-serilog');
             await driverOf().actions().move({ origin: option }).perform();
-            await until('document.querySelector(\'[data-testid="sidebar-browse-list"] [data-testid="package-row-serilog"] .nuiget-row-option\').matches(":hover")', 'the Serilog Browse row under the pointer', 10_000);
+            await until(`document.querySelector('[data-testid="sidebar-browse-list"] [data-testid="package-row-serilog"] .nuiget-row-option').matches(":hover") && ${SIDEBAR_BROWSE_ANSWERED}`, 'the Serilog Browse row under the pointer', 10_000);
         },
         leave: leaveSidebarSearch,
     },
@@ -1638,10 +1675,29 @@ const REACH: Record<string, Reach> = {
             await leaveSidebarSearch();
         },
     },
+    // UX-P5.9a (design-advisor ruling DO 5): a text no other side bar cell or walk asks, so its rows are a first search's.
+    'sidebar-browse-provisional': {
+        reach: async () => {
+            await sidebarSections();
+            await holdRequest('search/query', 'answer');
+            const search = await findByTestId('sidebar-search-input', 30_000);
+            await typeHeld(search, 'Dapper', 'sidebar-browse-provisional');
+            await search.sendKeys(Key.ENTER);
+            await settleOrReport('sidebar-browse-provisional', `return ${SIDEBAR_BROWSE_PROVISIONAL};`, failingOf(SIDEBAR_BROWSE_PROVISIONAL_CLAUSES));
+            await parkSidebarPointer();
+        },
+        settled: () => `return ${SIDEBAR_BROWSE_PROVISIONAL};`,
+        settledFacts: () => failingOf(SIDEBAR_BROWSE_PROVISIONAL_CLAUSES),
+        leave: async () => {
+            await enterSidebarWebview();
+            await releaseHeld('sidebar-browse-provisional');
+            await leaveSidebarSearch();
+        },
+    },
     'sidebar-browse-revalidating': {
         reach: async () => {
             await sidebarSearchWithEnter('Newtonsoft.Json', 'sidebar-browse-revalidating');
-            await until('document.querySelector(\'[data-testid="sidebar-browse-list"] .nuiget-row-option\') !== null && document.querySelector(\'[data-testid="sidebar-browse-progress"]\') === null', 'the Newtonsoft.Json results', 120_000);
+            await until(`document.querySelector('[data-testid="sidebar-browse-list"] .nuiget-row-option') !== null && ${SIDEBAR_BROWSE_ANSWERED}`, 'the Newtonsoft.Json results', 120_000);
             await holdRequest('search/query');
             await (await findByTestId('sidebar-search-input', 30_000)).sendKeys(Key.ENTER);
             await until('document.querySelector(\'[data-testid="sidebar-browse-progress"]\') !== null && document.querySelector(\'[data-testid="sidebar-browse-list"]\')?.getAttribute("aria-busy") === "true" && document.querySelector(\'[data-testid="sidebar-browse-list"] .nuiget-row-option\') !== null', 'the rows under the bar, the list busy');
@@ -1750,7 +1806,7 @@ const REACH: Record<string, Reach> = {
             await search.sendKeys(Key.ENTER);
             await until('window.__nuigetHold.held.some(d => d.kind === "response")', 'the held answer');
             await rewriteHeld('sidebar-browse-unavailable', 'browse-unavailable');
-            await until('document.querySelector(\'[data-testid="sidebar-browse-unavailable"] button\') !== null && document.querySelector(\'[data-testid="sidebar-browse-list"] [data-testid="package-row-newtonsoft.json"]\') !== null', 'the banner over the rows');
+            await until(`document.querySelector('[data-testid="sidebar-browse-unavailable"] button') !== null && document.querySelector('[data-testid="sidebar-browse-list"] [data-testid="package-row-newtonsoft.json"]') !== null && ${SIDEBAR_BROWSE_ANSWERED}`, 'the banner over the rows');
             await parkSidebarPointer();
         },
         leave: async () => {
@@ -3547,6 +3603,9 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
                     await waitForTestIdGone('tab-bar', 10_000);
                     const box = await findByTestId('search-input', 10_000);
                     await timeChain(chain, () => box.sendKeys(Key.ENTER), 120_000);
+                    // Outside the timed chain: the first row may be a found chunk's (UX-P5.9a), so the loop waits for the answer before the
+                    // next step clears the box, and `search again` re-asks a text whose answer completed, as the before set measured.
+                    await until(BROWSE_ANSWERED, 'the Browse answer', 120_000);
                 });
             }
             // Back to the panel the captures left: no search, Gateway.

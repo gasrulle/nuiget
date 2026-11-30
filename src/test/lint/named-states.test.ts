@@ -88,10 +88,11 @@ describe('the named states (UX-P0.8)', () => {
         expect(suite.includes('acquireVsCodeApi')).toBe(false);
     });
 
-    it('lets a stream through only in the two Provisional cells: the answer-only hold of installed/get is called twice and nowhere else (UX-P4.fix-23)', () => {
+    it('lets a stream through only in the four Provisional cells: the answer-only hold of installed/get is called twice, that of search/query twice, and nowhere else (UX-P4.fix-23, UX-P5.9a)', () => {
         const suite = read('src/test/ui/v2/capture/capture.ui.test.ts');
         expect(suite.split("holdRequest('installed/get', 'answer')").length - 1).toBe(2);
-        expect(suite.split(", 'answer')").length - 1).toBe(2);
+        expect(suite.split("holdRequest('search/query', 'answer')").length - 1).toBe(2);
+        expect(suite.split(", 'answer')").length - 1).toBe(4);
     });
 
     it('the two held details cells wait for the version list (UX-P5.fix-38)', () => {
@@ -162,7 +163,8 @@ describe('the named states (UX-P0.8)', () => {
             // UX-P5.fix-7: main-details-offline, three widths. UX-P5.2b: main-details-deprecated, main-installed-deprecated.
             // UX-P5.3b: main-consolidate, three widths. UX-P5.3c: main-consolidate-details and main-consolidate-dialog, three widths each.
             // UX-P5.fix-5: main-updates-vulnerable and sidebar-installed-busy, three widths each. UX-P5.4: sidebar-installed-deprecated, three widths.
-            const expected = theme === 'dark-high-contrast' ? 296 : theme.includes('high-contrast') ? 295 : 304;
+            // UX-P5.9a: main-browse-provisional and sidebar-browse-provisional, three widths each.
+            const expected = theme === 'dark-high-contrast' ? 302 : theme.includes('high-contrast') ? 301 : 310;
             expect(files, theme).toHaveLength(expected);
             const zoomed = files.filter(file => file.startsWith('main-installed-zoom2-'));
             expect(zoomed, theme).toEqual(theme === 'dark-high-contrast' ? ['main-installed-zoom2-800px.dark-high-contrast.800.png'] : []);
@@ -188,10 +190,11 @@ describe('the named states (UX-P0.8)', () => {
         // UX-P5.3b: main-consolidate at its primary width and at 400. UX-P5.3c: main-consolidate-details and main-consolidate-dialog.
         // UX-P5.fix-5: main-updates-vulnerable and sidebar-installed-busy, one classic file each. UX-P5.4: sidebar-installed-deprecated at 300 and 250.
         // UX-P5.8: main-installed-all and main-updates-all at 800. UX-P5.fix-30: main-installed-all at 400.
-        expect(files).toHaveLength(126);
+        // UX-P5.9a: main-browse-provisional and sidebar-browse-provisional, one classic file each.
+        expect(files).toHaveLength(128);
         // The zoomed cell is in no lane but its matrix shard (UX-P4.10).
         expect([...expectedFiles(), ...files, ...laneFiles('macos')].filter(file => file.startsWith('main-installed-zoom2-'))).toEqual([]);
-        expect(new Set(files).size).toBe(126);
+        expect(new Set(files).size).toBe(128);
         expect(files.every(file => file.includes('-classic.'))).toBe(true);
         expect(floorCaptures().every(({ capture }) => capture.look === 'classic')).toBe(true);
         expect(laneFiles('macos')).toEqual(expectedFiles());
@@ -202,10 +205,11 @@ describe('the named states (UX-P0.8)', () => {
         // Architecture-advisor ruling of 2026-11-21: part 1 the main panel below its widest width, part 2 the main panel at its widest width and the side bar.
         // UX-P5.1a: the two @vulnerable states add 800 and 1200 to part 1 and 1600 to part 2. UX-P5.3b: main-consolidate the same; UX-P5.3c: its two pane states the same.
         // UX-P5.fix-5: main-updates-vulnerable adds 800 and 1200 to part 1 and 1600 to part 2; sidebar-installed-busy adds its three widths to part 2.
-        const counts: Record<string, [number, number]> = { 'dark-high-contrast': [143, 153], 'light-high-contrast': [142, 153] };
+        // UX-P5.9a: main-browse-provisional adds 800 and 1200 to part 1 and 1600 to part 2; sidebar-browse-provisional its three widths to part 2.
+        const counts: Record<string, [number, number]> = { 'dark-high-contrast': [145, 157], 'light-high-contrast': [144, 157] };
         for (const theme of MATRIX_THEMES) {
             const [one, two] = MATRIX_PARTS.map(part => laneFiles('matrix', theme, part));
-            expect([one.length, two.length], theme).toEqual(counts[theme] ?? [148, 156]);
+            expect([one.length, two.length], theme).toEqual(counts[theme] ?? [150, 160]);
             expect(one.filter(file => two.includes(file)), theme).toEqual([]);
             expect(new Set([...one, ...two]), theme).toEqual(new Set(laneFiles('matrix', theme)));
             const keys = (part: '1' | '2') => new Set(matrixCaptures(theme, part).map(({ state, capture }) => `${state.surface}:${capture.width}`));

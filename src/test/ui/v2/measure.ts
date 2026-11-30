@@ -772,7 +772,7 @@ const NO_ROW_STATES: readonly string[] = ['main-installed-filter-nomatch', 'main
 // UX-P3.8 (design-advisor follow-up 2 of 2026-11-13): what a sidebar Browse or loading cell does not show, by fact.
 /** Browse results replace the sections: no pane header in any sidebar Browse cell (interaction model §2). */
 // UX-P3.10 push A (red run 43603128771): sidebar-browse-unavailable is a Browse cell too, by the same fact.
-const SIDEBAR_BROWSE_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-hover', 'sidebar-browse-revalidating', 'sidebar-browse-empty', 'sidebar-browse-loading', 'sidebar-browse-error', 'sidebar-browse-unavailable'];
+const SIDEBAR_BROWSE_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-hover', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-empty', 'sidebar-browse-loading', 'sidebar-browse-error', 'sidebar-browse-unavailable'];
 /** The sidebar Browse cells without a list: the bar alone, the empty state, the inline error. */
 const SIDEBAR_BROWSE_NO_LIST_STATES: readonly string[] = ['sidebar-browse-loading', 'sidebar-browse-empty', 'sidebar-browse-error'];
 /**
@@ -781,7 +781,7 @@ const SIDEBAR_BROWSE_NO_LIST_STATES: readonly string[] = ['sidebar-browse-loadin
  */
 const SIDEBAR_NO_ROW_STATES: readonly string[] = [...SIDEBAR_BROWSE_NO_LIST_STATES, 'sidebar-installed-loading', 'sidebar-updates-nomatch', 'sidebar-updates-loading'];
 /** The sidebar cells with nothing trailing visible at rest: no header end, no hovered row action, no group count. */
-const SIDEBAR_NO_TRAILER_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-revalidating', 'sidebar-browse-unavailable', ...SIDEBAR_BROWSE_NO_LIST_STATES, 'sidebar-installed-loading', 'sidebar-updates-loading'];
+const SIDEBAR_NO_TRAILER_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-unavailable', ...SIDEBAR_BROWSE_NO_LIST_STATES, 'sidebar-installed-loading', 'sidebar-updates-loading'];
 /**
  * UX-P3.10 push C, by fact: the details cells with no facts block (the README tab, the empty pane, the facts loading or failed)
  * and with no details header (the empty pane); never a cell whose pane shows them.
@@ -821,12 +821,15 @@ const STATE_MARKERS: Readonly<Record<string, readonly string[]>> = {
     'sidebar-all-projects-updates': ['sidebar-updates-unsupported-unsupported.csproj', 'sidebar-updates-empty-empty.csproj'],
     'main-browse-loading': ['browse-progress'],
     'main-browse-revalidating': ['browse-progress'],
+    // UX-P5.9a (design-advisor ruling DO 6): a first search's rows under its bar, no marker of their own.
+    'main-browse-provisional': ['browse-progress'],
     'main-browse-empty': ['browse-empty'],
     'main-browse-error': ['browse-error'],
     'main-browse-unavailable': ['browse-unavailable-banner'],
     // UX-P3.8: the sidebar's Browse cells and the Installed pane's first load (design-advisor ruling of 2026-11-13, DO 10).
     'sidebar-browse-loading': ['sidebar-browse-progress'],
     'sidebar-browse-revalidating': ['sidebar-browse-progress'],
+    'sidebar-browse-provisional': ['sidebar-browse-progress'],
     'sidebar-browse-empty': ['sidebar-browse-empty'],
     'sidebar-browse-error': ['sidebar-browse-error'],
     'sidebar-installed-loading': ['sidebar-installed-progress'],
@@ -4934,7 +4937,8 @@ function evaluateStateCell(definition: RuleDefinition, state: string, facts: End
         return notMeasurable('no page');
     }
     const loading = state.includes('loading');
-    // A first Browse search shows the bar alone: rows first under it, the enrichment after, are P5.9a's (D56, UX-P3.2).
+    // A first Browse search shows the bar alone until its found chunk; its first rows under the bar are the `-provisional` cells
+    // (D56, UX-P3.2, UX-P5.9a).
     const barAlone = stateGroup(state) === 'browse' || state.startsWith('sidebar-browse-');
     switch (definition.id) {
         case 'DS-STATE-1': {
@@ -4964,7 +4968,7 @@ function evaluateStateCell(definition: RuleDefinition, state: string, facts: End
             // An overlay: the bar's top meets the first row's or skeleton row's, within a pixel on either side.
             const above = cells.contentTop === undefined || Math.abs(cells.progressTop - cells.contentTop) <= definition.tolerance + 1;
             if (loading && barAlone) {
-                return { value: `bar ${above ? 'at list top' : 'below the list top'}; skeleton rows ${cells.skeletonRows}, rows ${cells.rows}; rows-first pending P5.9a`, pass: above && cells.skeletonRows === 0 && cells.rows === 0 };
+                return { value: `bar ${above ? 'at list top' : 'below the list top'}; skeleton rows ${cells.skeletonRows}, rows ${cells.rows}; rows 0 before the found chunk`, pass: above && cells.skeletonRows === 0 && cells.rows === 0 };
             }
             // A first provisional list (UX-P4.fix-23): its rows under the first load's bar, busy, and never the skeleton.
             const provisional = state.endsWith('-provisional');
@@ -5527,7 +5531,8 @@ function dialogTextClause(parts: StateCells['dialogText'], tolerance: number): {
 /**
  * UX-P3.10 push E (design-advisor follow-up 1): a pane header's spinner is a first load's cue; in a revalidating side bar cell the
  * pane's 2 px bar stands alone. Printed in every side bar cell, asserted 0 where the state revalidates; a first provisional list is
- * still the first load, so its cell asserts 1 (UX-P4.fix-23, design-advisor ruling DO 6d).
+ * still the first load, so its cell asserts 1 (UX-P4.fix-23, design-advisor ruling DO 6d). Only a pane that has a header: the side
+ * bar's Browse results have none, so a first search's rows assert 0 (UX-P5.9a, design-advisor ruling DO 6).
  */
 function headerSpinner(layout: Layout, state: string): { text: string; pass: boolean } {
     const count = layout.endOfP0.stateCells.headerSpinners;
@@ -5536,7 +5541,8 @@ function headerSpinner(layout: Layout, state: string): { text: string; pass: boo
     if (count === undefined) {
         return { text: 'header spinner not measurable', pass: !revalidating && !provisional };
     }
-    return { text: `header spinner ${count}`, pass: provisional ? count === 1 : !revalidating || count === 0 };
+    const paneFirstLoad = provisional && state.startsWith('sidebar-installed-');
+    return { text: `header spinner ${count}`, pass: paneFirstLoad ? count === 1 : provisional ? count === 0 : !revalidating || count === 0 };
 }
 
 /**

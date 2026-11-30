@@ -29,6 +29,8 @@ export interface SearchState {
     error: ProtocolRequestError | undefined;
     /** The same text is asked again (another source or prerelease flag, or Retry) while its earlier results stay shown. */
     revalidating: boolean;
+    /** The rows shown are a first search's, found before their enrichment; the answer replaces them (D56, UX-P5.9a). */
+    provisional: boolean;
     search: (query: string, options?: SearchOptions) => void;
     clear: () => void;
     retry: () => void;
@@ -58,6 +60,8 @@ interface Answered {
     query: string;
     results: readonly PackageSearchResult[];
     sourcesUnavailable: boolean;
+    /** The `found` chunk's rows of this attempt, before its answer (UX-P5.9a). */
+    attempt?: number;
 }
 
 const SearchContext = createContext<SearchState | null>(null);
@@ -103,13 +107,16 @@ export function withMetadata(results: readonly PackageSearchResult[], lite: read
  * The search slice: one browse search per surface over the sources and prerelease flag the host has committed. A
  * search is keyed by what the user typed, so it is not a resource of the host's coordinator: no generation, and the
  * latest text wins (the request before it is cancelled). The `metadata` chunk precedes the answer and is merged onto
- * its results. A committed change of source or prerelease flag asks the shown text again without blanking the list.
+ * its results. A committed change of source or prerelease flag asks the shown text again without blanking the list. A
+ * first search shows the `found` chunk's rows until its answer (D56, UX-P5.9a): never over rows of the same text, and never
+ * after its request failed or went.
  */
 export function SearchProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
     const bus = useMessageBus();
     const committed = useSession().committed;
     const [asked, setAsked] = useState<Asked>();
     const [answered, setAnswered] = useState<Answered>();
+    const [found, setFound] = useState<Answered>();
     const [failure, setFailure] = useState<{ attempt: number; error: ProtocolRequestError }>();
     const [requesting, setRequesting] = useState(false);
     const { sources } = useSources();
@@ -129,6 +136,8 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
         let lite: PackageMetadataLite[] = [];
         setRequesting(true);
         setFailure(undefined);
+        // First rows belong to their request: a new one, the same text included, starts without them.
+        setFound(undefined);
         bus.request('search/query', {
             query: asked.query,
             sourceUrls: source === 'all' ? undefined : [source],
@@ -137,8 +146,9 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
         }, {
             signal: controller.signal,
             onChunk: chunk => {
-                // A `found` chunk (bare rows before enrichment, UX-P5.0) is ignored until UX-P5.9a renders it.
-                if (chunk.kind === 'metadata') {
+                if (chunk.kind === 'found') {
+                    setFound({ query: asked.query, results: chunk.results, sourcesUnavailable: false, attempt: asked.attempt });
+                } else {
                     lite = [...lite, ...chunk.packages];
                 }
             },
@@ -210,10 +220,11 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
     const state = useMemo<SearchState>(() => {
         const quick = { suggestions: suggested.groups, suggesting: suggested.pending, suggestError: suggested.error, suggest, clearSuggestions };
         if (asked === undefined) {
-            return { query: '', exactMatch: false, version: undefined, status: 'idle', results: NO_RESULTS, sourcesUnavailable: false, error: undefined, revalidating: false, search, clear, retry, ...quick };
+            return { query: '', exactMatch: false, version: undefined, status: 'idle', results: NO_RESULTS, sourcesUnavailable: false, error: undefined, revalidating: false, provisional: false, search, clear, retry, ...quick };
         }
-        const shown = answered !== undefined && answered.query === asked.query ? answered : undefined;
         const error = failure?.attempt === asked.attempt ? failure.error : undefined;
+        const first = answered?.query !== asked.query && requesting && found?.query === asked.query && found.attempt === asked.attempt ? found : undefined;
+        const shown = answered !== undefined && answered.query === asked.query ? answered : first;
         let status: SearchState['status'] = 'loading';
         if (shown !== undefined) {
             status = 'ready';
@@ -228,13 +239,14 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
             results: shown?.results ?? NO_RESULTS,
             sourcesUnavailable: shown?.sourcesUnavailable ?? false,
             error,
-            revalidating: shown !== undefined && requesting,
+            revalidating: shown !== undefined && first === undefined && requesting,
+            provisional: first !== undefined,
             search,
             clear,
             retry,
             ...quick,
         };
-    }, [asked, answered, failure, requesting, search, clear, retry, suggested, suggest, clearSuggestions]);
+    }, [asked, answered, found, failure, requesting, search, clear, retry, suggested, suggest, clearSuggestions]);
 
     return <SearchContext.Provider value={state}>{children}</SearchContext.Provider>;
 }
