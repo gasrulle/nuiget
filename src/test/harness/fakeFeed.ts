@@ -6,7 +6,9 @@
  * deprecate a published version, and with `holdLeaves` the registration leaves wait until `leaves.release()` while the feed
  * counts them in flight (UX-P5.fix-13); without the option every leaf answers at once, as before. With `vulnerabilities` the
  * service index also lists a `VulnerabilityInfo` resource (an index of one page) whose page answers, fails or holds as
- * `vulnerabilityPage` says; without it the index is unchanged (UX-P5.fix-13).
+ * `vulnerabilityPage` says; without it the index is unchanged (UX-P5.fix-13). With `textQuery` the search service also answers a
+ * text query with the published ids that contain the text, and with `holdIcons` the icons wait until `icons.release()`
+ * (UX-P5.9a); without them a text query answers no row and every icon answers at once, as before.
  */
 
 import type { TransportRequest, TransportResult } from '../../core/contracts';
@@ -34,6 +36,8 @@ export interface FakeFeed {
     vulnerabilityPage: 'answer' | 'fail' | 'hold';
     /** Answer the held vulnerability pages with the advisories. */
     releaseVulnerabilityPage(): void;
+    /** The icon requests held by `holdIcons`; `release()` answers them and stops holding (UX-P5.9a). */
+    readonly icons: { held: number; release(): void };
 }
 
 export interface FakeFeedOptions {
@@ -41,6 +45,10 @@ export interface FakeFeedOptions {
     holdLeaves?: boolean;
     /** Advisories per package id for a `VulnerabilityInfo` resource on every feed (UX-P5.fix-13); absent, the feeds offer none. */
     vulnerabilities?: Record<string, Array<{ severity: number; url: string; versions: string }>>;
+    /** Answer a text search query with the published ids that contain the text, Verified with authors and a description (UX-P5.9a). */
+    textQuery?: boolean;
+    /** Hold every icon request until `icons.release()` (UX-P5.9a). */
+    holdIcons?: boolean;
 }
 
 export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
@@ -59,7 +67,19 @@ export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
         },
     };
     const heldPages: Array<() => void> = [];
+    let holdingIcons = options.holdIcons === true;
+    const heldIcons: Array<() => void> = [];
+    const icons = {
+        held: 0,
+        release(): void {
+            holdingIcons = false;
+            for (const answer of heldIcons.splice(0)) {
+                answer();
+            }
+        },
+    };
     const feed: FakeFeed = {
+        icons,
         down: false,
         requests: [],
         leaves,
@@ -87,6 +107,10 @@ export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
                 return feed.vulnerabilityPage === 'fail'
                     ? fail('http-error', 500)
                     : new Promise<TransportResult>(resolve => heldPages.push(() => resolve(answer(url, request.url))));
+            }
+            if (holdingIcons && segments[0] === 'flat' && segments.length === 4 && segments[3] === 'icon') {
+                icons.held++;
+                return new Promise<TransportResult>(resolve => heldIcons.push(() => resolve(answer(url, request.url))));
             }
             if (!isLeaf || !holding) {
                 return answer(url, request.url);
@@ -123,12 +147,18 @@ export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
         const segments = url.pathname.split('/').filter(Boolean);
         if (url.pathname === '/query') {
             const q = url.searchParams.get('q') ?? '';
+            const row = (entry: { id: string; versions: string[] }) => {
+                const versions = sortDescending(entry.versions);
+                return { id: entry.id, version: versions[0], versions: versions.map(version => ({ version })), description: `${entry.id} package`, authors: ['Harness'], verified: true };
+            };
+            if (options.textQuery && q.length > 0 && !q.toLowerCase().startsWith('packageid:')) {
+                return json({ data: [...published.values()].filter(entry => entry.id.toLowerCase().includes(q.toLowerCase())).map(row) });
+            }
             const known = q.toLowerCase().startsWith('packageid:') ? published.get(normalizeId(q.slice('packageid:'.length))) : undefined;
             if (!known) {
                 return json({ data: [] });
             }
-            const versions = sortDescending(known.versions);
-            return json({ data: [{ id: known.id, version: versions[0], versions: versions.map(version => ({ version })), description: `${known.id} package`, authors: ['Harness'], verified: true }] });
+            return json({ data: [row(known)] });
         }
         if (segments[0] === 'flat' && segments.length === 4 && segments[3] === 'icon') {
             return published.get(normalizeId(segments[1])) ? ok(FAKE_ICON, { 'content-type': 'image/png' }) : fail('http-error', 404);

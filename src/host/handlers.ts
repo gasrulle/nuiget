@@ -314,7 +314,7 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
         const found = await catalog.search(
             sourceDirectory(services),
             { query: payload.query, sourceUrls: payload.sourceUrls, includePrerelease: payload.includePrerelease, take: payload.take ?? services.config().searchResultLimit, exactMatch: payload.exactMatch },
-            packages => ctx.emit({ kind: 'metadata', packages }),
+            chunk => ctx.emit(chunk),
             ctx.signal,
         );
         return { query: payload.query, results: found.results, sourcesUnavailable: found.sourcesUnavailable };

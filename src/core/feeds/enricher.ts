@@ -92,7 +92,7 @@ export class DefaultMetadataEnricher implements MetadataEnricher {
         this.deprecations = options.deprecations;
     }
 
-    enrich(sources: ResolvedSource[], packages: Array<{ id: string; version: string }>, signal?: AbortSignal): Promise<PackageMetadataLite[]> {
+    enrich(sources: ResolvedSource[], packages: Array<{ id: string; version: string; lookup?: false }>, signal?: AbortSignal): Promise<PackageMetadataLite[]> {
         // One deadline for the whole call: a timer per package would add up to rounds × the bound under the concurrency limit.
         let timer: ReturnType<typeof setTimeout> | undefined;
         const deadline = new Promise<typeof EXPIRED>(resolve => {
@@ -103,7 +103,7 @@ export class DefaultMetadataEnricher implements MetadataEnricher {
         const expired = (): Promise<typeof EXPIRED> => deadline.then(() => new Promise<typeof EXPIRED>(resolve => setTimeout(() => resolve(EXPIRED), 0)));
         // Past the deadline a worker moves on while its deprecation read keeps running: the call's slots bound those reads.
         const slots = new Slots(this.concurrency);
-        return mapWithConcurrency(packages, this.concurrency, async ({ id, version }): Promise<PackageMetadataLite> => {
+        return mapWithConcurrency(packages, this.concurrency, async ({ id, version, lookup }): Promise<PackageMetadataLite> => {
             const lite: PackageMetadataLite = { id, version };
             // A cancelled request asks no feed for the packages it has not reached; they stay bare.
             if (signal?.aborted) {
@@ -116,7 +116,7 @@ export class DefaultMetadataEnricher implements MetadataEnricher {
                 // A deprecation read that throws leaves only `deprecation` absent, never the icon and authors beside it.
                 const deprecating = this.deprecation(sources, id, version, slots, signal).catch(() => undefined);
                 const [found, iconUrl, known, deprecation] = await Promise.all([
-                    this.lookup(sources, id, signal),
+                    lookup === false ? undefined : this.lookup(sources, id, signal),
                     this.icons.icon(sources, id, version, signal),
                     Promise.race([reading, expired()]),
                     Promise.race([deprecating, expired()]),

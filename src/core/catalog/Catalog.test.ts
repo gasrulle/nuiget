@@ -1035,14 +1035,81 @@ describe('Catalog feed reads', () => {
         rig.clients.searchEnricher.enrich.mockImplementation(async (_sources, packages): Promise<PackageMetadataLite[]> => packages.map(({ id, version }) => ({ id, version, authors: 'Ada' })));
         const signal = new AbortController().signal;
 
-        const result = await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: true, take: 10 }, packages => events.push(`metadata ${packages.length}`), signal).then(value => {
+        const result = await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: true, take: 10 }, chunk => events.push(chunk.kind === 'metadata' ? `metadata ${chunk.packages.length}` : `found ${chunk.results.length}`), signal).then(value => {
             events.push('resolved');
             return value;
         });
 
         expect(rig.clients.search.search).toHaveBeenCalledWith([rig.resolvedOf(s1)], [plain, localFeed], { query: 'lib', includePrerelease: true, take: 10, exactMatch: undefined, signal }, appDir);
         expect(result).toEqual({ results: [expect.objectContaining({ id: 'Lib' })], sourcesUnavailable: true });
-        expect(events).toEqual(['metadata 1', 'resolved']);
+        expect(events).toEqual(['found 1', 'metadata 1', 'resolved']);
+    });
+
+    it('search emits one found chunk with the answer\'s rows before enrichment starts (UX-P5.9a)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        const rows = [{ id: 'Lib', version: '1.0.0', versions: [], description: '', authors: '' }, { id: 'Lib.Extra', version: '2.0.0', versions: [], description: '', authors: '' }];
+        rig.clients.search.search.mockResolvedValue({ results: rows, sourcesUnavailable: false });
+        const events: string[] = [];
+        rig.clients.searchEnricher.enrich.mockImplementation(async (_sources, packages): Promise<PackageMetadataLite[]> => {
+            events.push('enrich');
+            return packages.map(({ id, version }) => ({ id, version, authors: 'Ada' }));
+        });
+        const chunks: unknown[] = [];
+
+        const result = await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: false, take: 10 }, chunk => {
+            events.push(chunk.kind);
+            chunks.push(chunk);
+        }, new AbortController().signal);
+
+        expect(events).toEqual(['found', 'enrich', 'metadata']);
+        expect(chunks[0]).toEqual({ kind: 'found', results: rows });
+        expect(result.results.map(row => [row.id, row.version])).toEqual([['Lib', '1.0.0'], ['Lib.Extra', '2.0.0']]);
+    });
+
+    it('a search without a row emits no found chunk (UX-P5.9a)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        rig.clients.search.search.mockResolvedValue({ results: [], sourcesUnavailable: false });
+        const emit = vi.fn();
+
+        await catalogWith(rig).catalog.search(appDir, { query: 'none', includePrerelease: false, take: 10 }, emit, new AbortController().signal);
+
+        expect(emit).not.toHaveBeenCalled();
+    });
+
+    it('an aborted search emits no found chunk (UX-P5.9a)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        const controller = new AbortController();
+        rig.clients.search.search.mockImplementation(async () => {
+            controller.abort();
+            return { results: [{ id: 'Lib', version: '1.0.0', versions: [], description: '', authors: '' }], sourcesUnavailable: false };
+        });
+        const emit = vi.fn();
+
+        await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: false, take: 10 }, emit, controller.signal).catch(() => undefined);
+
+        expect(emit.mock.calls.filter(([chunk]) => (chunk as { kind: string }).kind === 'found')).toEqual([]);
+    });
+
+    it('a row that carries verified, authors and description is enriched without a lookup; a row that lacks one keeps it (UX-P5.9a, X23)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        const full = { id: 'Full', version: '1.0.0', versions: [], description: 'Does things.', authors: 'Ada', verified: true, sourceUrl: s1.url };
+        rig.clients.search.search.mockResolvedValue({ results: [
+            full,
+            { ...full, id: 'NoVerified', verified: undefined },
+            { ...full, id: 'NoAuthors', authors: '' },
+            { ...full, id: 'NoDescription', description: '' },
+            { ...full, id: 'FromCli', sourceUrl: undefined },
+        ], sourcesUnavailable: false });
+
+        await catalogWith(rig).catalog.search(appDir, { query: 'x', includePrerelease: false, take: 10 }, () => undefined, new AbortController().signal);
+
+        expect(rig.clients.searchEnricher.enrich).toHaveBeenCalledWith(expect.anything(), [
+            { id: 'Full', version: '1.0.0', lookup: false },
+            { id: 'NoVerified', version: '1.0.0' },
+            { id: 'NoAuthors', version: '1.0.0' },
+            { id: 'NoDescription', version: '1.0.0' },
+            { id: 'FromCli', version: '1.0.0' },
+        ], expect.anything());
     });
 
     it('search: a selected source that is not enabled in the directory is ignored', async () => {

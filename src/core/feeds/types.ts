@@ -170,8 +170,11 @@ export interface UpdateChecker {
 }
 
 export interface MetadataEnricher {
-    /** Lite metadata (icon, verified, authors, vulnerabilities) for many packages, honouring `OutboundPolicy`. */
-    enrich(sources: ResolvedSource[], packages: Array<{ id: string; version: string }>, signal?: AbortSignal): Promise<PackageMetadataLite[]>;
+    /**
+     * Lite metadata (icon, verified, authors, vulnerabilities) for many packages, honouring `OutboundPolicy`. A package marked
+     * `lookup: false` asks no search service; its caller already holds what the lookup fills (UX-P5.9a, X23).
+     */
+    enrich(sources: ResolvedSource[], packages: Array<{ id: string; version: string; lookup?: false }>, signal?: AbortSignal): Promise<PackageMetadataLite[]>;
 }
 
 export interface VersionsOutcome {
