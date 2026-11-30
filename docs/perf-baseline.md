@@ -264,6 +264,18 @@ The before set, run by run:
 | 44721186954 | fast (12m) | 153 | 166 | 171 | 602 | 5 | 74 | 125 |
 | 44725528260 | fast (11m) | 158 | 216 | 222 | 310 | 6 | 138 | 134 |
 
+### UX-P5.0a: the provisional list before the config walk (architecture-advisor ruling of 2026-11-30)
+
+The provisional chunk of `installed/get` now goes out once the inspection and the cached SDK answer exist, before
+`dotnet nuget config paths` ends (ADR-009 d.3). The item's run, classed by the capture pass's Mocha total and compared with
+that class's medians in the UX-P4.9 table above (tolerance 1.5 ×). Times in ms.
+
+| Run | Class | refresh → list settled | first row | authoritative list | icons |
+|---|---|---|---|---|---|
+| 46336097677 (8bccf057) | fast (14m) | 154 (0.84 ×) | 58 (0.24 ×) | 171 (0.70 ×) | 265 (0.61 ×) |
+
+`project chosen → first row` fell from the class median 240 to 58: the first row no longer waits for the walk.
+
 ## Definitions
 
 - **Cold restore**: the first `dotnet restore` into empty folders for `NUGET_PACKAGES` and `NUGET_HTTP_CACHE_PATH`.
