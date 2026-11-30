@@ -1575,9 +1575,9 @@ the gate: the gate is collected on the P0.fix-1 SHA.
   wrapped main-list leaf at 40.2 (UX-P5.fix-30's note: the `min()` arithmetic and the collector case).
 - 2026-11-30 (the 14th report, verified by the planning session: HEAD = origin = 30c1de8f; the frozen paths changed once,
   `docs/adr/011-look-and-tokens.md` in 039f719e under the `.claude/.contract-change` sentinel with the architecture-advisor's ruling
-  pasted in UX-P5.fix-35's note, numstat 7/3 against the ruling's expected 5/3 with the ruling's text; the 31 runs from 46259071495
-  (321733d9) to 46408670043 (30c1de8f) green on every job, 46285142924 being a `workflow_dispatch` negative control beside the push
-  run 46282783462 on a28488f4; no tag added): UX-P5.fix-16, P5.fix-26, P5.fix-27, P5.fix-29, P5.fix-30, P5.fix-31, P5.fix-32,
+  pasted in UX-P5.fix-35's note, numstat 7/3 against the ruling's expected 5/3 with the ruling's text; the 38 runs from 46259071495
+  (321733d9) to 46408670043 (30c1de8f) green on every job, 37 push runs and the `workflow_dispatch` negative control 46285142924
+  beside the push run 46282783462 on a28488f4; no tag added): UX-P5.fix-16, P5.fix-26, P5.fix-27, P5.fix-29, P5.fix-30, P5.fix-31, P5.fix-32,
   P5.fix-6, P5.0a, P5.fix-13, P5.fix-28, P5.fix-33, P5.fix-34, P5.fix-35, P5.fix-36, P5.fix-37 and P5.fix-38 closed; UX-P5.9a next.
   Bundles at 30c1de8f (`node esbuild.mjs --production --analyze` on the planning session's checkout; the worker's figures equal):
   extension 308,360 / 326,720; webview 626,326 / 627,073 (747 B); sidebar 373,520 / 376,580. The P5 raise total: UX-P5.fix-29's
@@ -1600,16 +1600,16 @@ the gate: the gate is collected on the P0.fix-1 SHA.
 
 | Ask (source) | Disposition |
 |---|---|
-| The report: the Design System artifact at version 42 (308fccf8) | refreshed to version 43 from 30c1de8f (the eight `design-system.md` commits 1cdf9a0e, 15c6fb54, 2f4a05de, e1965643, ed102cee, 4a3b5ff2, 12131bb6, c8bfa0f0; `tokens.json` unchanged) |
+| The report: the Design System artifact at version 42 (308fccf8) | refreshed to version 44 from 30c1de8f (version 43 carried three clauses only the DECISIONS rows hold and one word §8 does not, replaced in 44; the SectionHeader page's preview still draws the count beside the title where the product puts it at the header's end, for the next refresh that touches that page) (the eight `design-system.md` commits 1cdf9a0e, 15c6fb54, 2f4a05de, e1965643, ed102cee, 4a3b5ff2, 12131bb6, c8bfa0f0; `tokens.json` unchanged) |
 | The report and the UX-P5.fix-6 note, item 1: `spec.mjs` lacks tokens of `tokens.json` | row P5.fix-39 (eight tokens, not six: `row-indent` and `font-size-xl` have no entry either; one `TOKENS` entry in neither file; `counts` stale since 6acc0754) |
 | The report and the UX-P5.fix-13 note, items 1 to 3: ADR-009 d.6 | P5.10a widened (UX-P7.3 if F10 is cut) |
 | The report: the P5 raise total | 15,360 B used, 17,408 B left, on P5.2a's row and in the two budget sentences above |
 | The UX-P5.fix-29 note: the sources dialog's error banner (`main-sources-error#D1`); the banner-collector check | rows P5.fix-40 and P5.fix-41 |
-| The UX-P5.fix-30 note: the artifact; the bare ellipses at 172; the `k of N` arithmetic | version 43; the P5 design review (the bullet above), both |
-| The UX-P5.fix-31 note: the artifact; the 100-plus selection | version 43; the P5 design review (the bullet above), accepted |
+| The UX-P5.fix-30 note: the artifact; the bare ellipses at 172; the `k of N` arithmetic | version 44; the P5 design review (the bullet above), both |
+| The UX-P5.fix-31 note: the artifact; the 100-plus selection | version 44; the P5 design review (the bullet above), accepted |
 | The UX-P5.fix-32 note: the lead's stand-alone form; the label column at a narrow pane | the P5 design review (the bullet above) |
 | The UX-P5.fix-6 note, item 2: no artboard for seven forms | the P5 design review (the bullet above) |
-| The UX-P5.fix-34 note: the artifact; the two files | version 43; ratified |
+| The UX-P5.fix-34 note: the artifact; the two files | version 44; ratified |
 | The UX-P5.fix-16 note, DO 9: Finishing on a real page | no row |
 | The UX-P5.fix-27 note: the static reading | ratified |
 | The UX-P5.fix-38 ruling: the hold after a failed reach | read in the suite, nothing placed |
