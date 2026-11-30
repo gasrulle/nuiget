@@ -287,6 +287,51 @@ describe('main panel: details', () => {
         expect(primary()).not.toHaveAttribute('aria-describedby');
     });
 
+    /** A successful Uninstall from the details pane: the press, the outcome, the listing and the list's answer without the package. */
+    async function uninstallFromPane(host: FakeHost, remaining: InstalledPackage[], beforeAnswer?: () => Promise<void>): Promise<void> {
+        const user = userEvent.setup();
+        await user.click(screen.getByTestId('uninstall-button'));
+        expectFocusKept(screen.getByTestId('uninstall-button'), 'details Uninstall pressed');
+        await beforeAnswer?.();
+        await hostSays(() => host.respond(host.requests('ops/remove')[0], { opId: 'op-1', kind: 'remove', status: 'completed', projectPath: A, packageId: 'Serilog', edit: { ok: true } }));
+        await hostSays(() => host.event('ops/completed', { opId: 'op-1', kind: 'remove', status: 'completed', projectPath: A, packageId: 'Serilog', edit: { ok: true } }));
+        await hostSays(() => host.invalidate([[resourceKeys.installed(A), 2]]));
+        await hostSays(() => host.respond(host.requests('installed/get')[1], { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: remaining }, 2));
+    }
+
+    it('after a successful Uninstall from the details pane the focus goes to the list\'s active row, the row after it (UX-P5.fix-34, A6)', async () => {
+        const host = await mountReady([pkg('Newtonsoft.Json', '13.0.1'), pkg('Serilog', '3.0.0')]);
+        await selectInstalled(host);
+        await uninstallFromPane(host, [pkg('Newtonsoft.Json', '13.0.1')]);
+        expect(screen.queryByTestId('uninstall-button')).toBeNull();
+        expectFocusOnListTabStop('installed-list');
+        // The list made the row after the removed one its active row: the Transitive group row.
+        expect(document.activeElement).toBe(screen.getByTestId('section-box-transitive').closest('[role="treeitem"]'));
+        expect(primary()).toHaveTextContent('Install');
+        expect(within(pane()).getByRole('heading', { name: 'Serilog' })).toBeInTheDocument();
+        expect(within(screen.getByTestId('installed-list')).queryAllByRole('treeitem').filter(item => item.hasAttribute('aria-current'))).toEqual([]);
+    });
+
+    it('after a successful Uninstall of the last package the focus goes to the list\'s Transitive group row, never the page or the pane (UX-P5.fix-34, A6)', async () => {
+        const host = await mountReady();
+        await selectInstalled(host);
+        await uninstallFromPane(host, []);
+        expect(screen.queryByTestId('uninstall-button')).toBeNull();
+        expect(document.activeElement).not.toBe(document.body);
+        expect(pane().contains(document.activeElement)).toBe(false);
+        expectFocusOnListTabStop('installed-list');
+        expect(document.activeElement).toBe(screen.getByTestId('section-box-transitive').closest('[role="treeitem"]'));
+    });
+
+    it('a focus moved elsewhere before the list answers stays where it is (UX-P5.fix-34)', async () => {
+        const host = await mountReady([pkg('Newtonsoft.Json', '13.0.1'), pkg('Serilog', '3.0.0')]);
+        await selectInstalled(host);
+        await uninstallFromPane(host, [pkg('Newtonsoft.Json', '13.0.1')], async () => {
+            await act(async () => { screen.getByTestId('search-input').focus(); });
+        });
+        expect(document.activeElement).toBe(screen.getByTestId('search-input'));
+    });
+
     it('the button that ran reads Finishing; both stay disabled (X31, UX-P4.8c)', async () => {
         const host = await mountReady();
         await selectInstalled(host);
@@ -436,6 +481,27 @@ describe('main panel: details', () => {
             dependencies: [{ targetFramework: 'net8.0', dependencies: [{ id: 'System.Diagnostics.DiagnosticSource', versionRange: '>= 8.0.0' }] }, { targetFramework: 'net6.0', dependencies: [] }],
         }) }));
         expect(toggle('net8.0 1')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('the multi-install button says why it is disabled while the central version is asked or an operation runs (UX-P5.fix-34, DS-STATE-7)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady([pkg('Serilog', '3.0.0', { declaration: 'central' })], true);
+        await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
+        await hostSays(() => host.respond(host.requests('search/query')[0], { query: 'polly', results: [{ id: 'Polly', version: '8.4.2', description: '', authors: '', versions: ['8.4.2'], sourceUrl: FEED }] }));
+        await user.click(option('browse-list', 'Polly'));
+        await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
+        const multi = (): HTMLElement => screen.getByTestId('multi-install-button');
+        expect(multi()).toHaveAttribute('title', 'Install this version into several projects.');
+        // A CPM project: the install asks cpm/preview first; while it is unanswered the button says so.
+        await user.click(primary());
+        expect(host.requests('cpm/preview')).toHaveLength(1);
+        expect(multi()).toBeDisabled();
+        expect(multi()).toHaveAttribute('title', 'The central version is being checked.');
+        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: null }));
+        // The install runs: busy.
+        expect(host.requests('ops/install')).toHaveLength(1);
+        expect(multi()).toBeDisabled();
+        expect(multi()).toHaveAttribute('title', 'An operation on this package is running.');
     });
 
     it('multi install offered in single project mode', async () => {

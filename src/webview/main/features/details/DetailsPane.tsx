@@ -16,6 +16,7 @@ import { MultiInstallDialog } from './MultiInstallDialog';
 import { ReadmeView } from './ReadmeView';
 import type { DetailsView } from '../../MainShell';
 import { TransitiveDetails } from './TransitiveDetails';
+import { useUninstallFocus } from './useUninstallFocus';
 import { failure } from '../../../shared/updates/sentence';
 
 type DetailsTab = 'details' | 'readme';
@@ -99,6 +100,8 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
             showReadme();
         }
     }, [tab, readmeIdle, showReadme]);
+    // An Uninstall that leaves the document with the focus on it hands the focus on (UX-P5.fix-34, A6).
+    useUninstallFocus();
 
     const { selection, version, versions, vulnerableVersions, stale } = details;
     if (selection === null) {
@@ -234,7 +237,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
                             variant="secondary"
                             data-testid="multi-install-button"
                             disabled={busy || asking}
-                            title="Install this version into several projects."
+                            title={asking ? 'The central version is being checked.' : busyWhy ?? 'Install this version into several projects.'}
                             onClick={() => setPicking(true)}
                         >
                             Install in Projects...

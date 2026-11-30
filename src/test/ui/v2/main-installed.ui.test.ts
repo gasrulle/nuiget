@@ -266,4 +266,41 @@ describe('2.0 main panel: Installed tab', () => {
         await poll(async () => (fs.readFileSync(csprojPath, 'utf-8').includes('Serilog') ? undefined : true), 'Serilog out of TestProject.csproj', 30_000);
         await findByTestId('package-row-newtonsoft.json');
     });
+
+    it('Uninstall from the details pane hands the focus to the list (UX-P5.fix-34, A6)', async function () {
+        this.timeout(420_000);
+        // The case before removed Serilog: the project as it was found brings it back.
+        fs.writeFileSync(csprojPath, originalCsproj, 'utf-8');
+        const option = await serilogOption();
+        await option.click();
+        const uninstall = await findByTestId('uninstall-button', 60_000);
+        await poll(async () => ((await uninstall.isEnabled()) && (await uninstall.getAttribute('aria-disabled')) !== 'true' ? true : undefined), 'the details Uninstall enabled', 60_000);
+        await uninstall.click();
+        const focusOf = (): Promise<string> => driverOf().executeScript<string>("const el = document.activeElement; if (!el || el === document.body || el === document.documentElement) return 'body'; const id = el.getAttribute('data-testid'); return id ? (el.getAttribute('role') || el.tagName.toLowerCase()) + ' {' + id + '}' : 'role ' + (el.getAttribute('role') || el.tagName.toLowerCase());");
+        let pressed = '';
+        try {
+            await poll(async () => {
+                pressed = await focusOf();
+                return pressed.endsWith('{uninstall-button}') ? true : undefined;
+            }, 'the focus on the pressed Uninstall (UX-P5.fix-20)', 10_000);
+        } finally {
+            console.warn(`[probe] focus after Uninstall main-installed: ${pressed}`);
+        }
+        // The row leaves with the host's next list, after `dotnet package remove` and the restore; the focus goes to the list.
+        await waitForTestIdGone('package-row-serilog', 240_000);
+        let reading = { role: null as string | null, inList: false, text: '', hasFocus: false, body: true };
+        try {
+            await poll(async () => {
+                reading = await driverOf().executeScript<typeof reading>(`
+                    const active = document.activeElement;
+                    return { role: active ? active.getAttribute('role') : null, inList: Boolean(active && active.closest('[data-testid="installed-list"]')), text: active ? (active.textContent || '').trim().slice(0, 40) : '', hasFocus: document.hasFocus(), body: !active || active === document.body || active === document.documentElement };`);
+                return reading.role === 'treeitem' && reading.inList ? true : undefined;
+            }, 'the focus on a treeitem of installed-list after the Uninstall', 10_000);
+        } finally {
+            const where = reading.body ? 'body' : reading.role === 'treeitem' && reading.inList ? `treeitem of installed-list "${reading.text}"` : `${reading.role ?? 'element'} outside installed-list "${reading.text}"`;
+            console.warn(`[probe] focus after Uninstall main-installed, row gone: ${where}, hasFocus ${reading.hasFocus}`);
+        }
+        expect(await driverOf().findElements(By.css('[data-testid="uninstall-button"]'))).to.have.length(0);
+        await poll(async () => (fs.readFileSync(csprojPath, 'utf-8').includes('Serilog') ? undefined : true), 'Serilog out of TestProject.csproj', 30_000);
+    });
 });
