@@ -79,6 +79,7 @@ export interface FeedClientsOptions {
 export const NO_VULNERABILITY_DATA: VulnerabilityClient = {
     forPackage: async () => ({ vulnerabilities: [], sourcesUnavailable: true }),
     vulnerableAmong: () => undefined,
+    onDidLoad: () => ({ dispose: () => undefined }),
     clear() {
         // Holds nothing.
     },
