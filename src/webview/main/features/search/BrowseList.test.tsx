@@ -162,6 +162,45 @@ describe('main panel: browse', () => {
         expect(host.requests('package/metadata')).toHaveLength(1);
     });
 
+    it('a new text keeps the answered rows under the bar named Searching, busy and labelled for their own text, the current row kept until the new rows (UX-P5.9b, X74)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'moq{Enter}');
+        await hostSays(() => host.respond(queries(host)[0], { query: 'moq', results: [result('Moq'), result('Moq.AutoMock')] }));
+        await user.click(option('Moq.AutoMock'));
+        await waitFor(() => expect(said()).toBe('2 packages found for "moq"'));
+
+        // The text is typed over the selected one: an emptied box would drop the rows (UX-P5.9b).
+        await user.type(box(), 'serilog{Enter}', { initialSelectionStart: 0, initialSelectionEnd: box().value.length });
+        expect(screen.getByTestId('browse-progress')).toHaveAccessibleName('Searching');
+        expect(list()).toHaveAccessibleName('Search results for moq');
+        expect(list()).toHaveAttribute('aria-busy', 'true');
+        expect(option('Moq.AutoMock')).toHaveAttribute('aria-selected', 'true');
+        await waitFor(() => expect(said()).toBe('Searching'));
+
+        await hostSays(() => host.respond(queries(host)[1], { query: 'serilog', results: [result('Serilog')] }));
+        expect(list()).toHaveAccessibleName('Search results for serilog');
+        expect(within(list()).queryAllByRole('option', { selected: true })).toHaveLength(0);
+        await waitFor(() => expect(said()).toBe('1 package found for "serilog"'));
+    });
+
+    it('says Searching at a first search and again for the same text after a clear, and nothing on a same-text re-ask (UX-P5.9b, MB19)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'moq{Enter}');
+        await waitFor(() => expect(said()).toBe('Searching'));
+        await hostSays(() => host.respond(queries(host)[0], { query: 'moq', results: [result('Moq')] }));
+        await waitFor(() => expect(said()).toBe('1 package found for "moq"'));
+
+        await hostSays(() => host.event('session/changed', snapshot(2, { includePrerelease: true })));
+        await act(async () => new Promise(resolve => requestAnimationFrame(() => resolve(undefined))));
+        expect(said()).toBe('1 package found for "moq"');
+
+        await user.clear(box());
+        await user.type(box(), 'moq{Enter}');
+        await waitFor(() => expect(said()).toBe('Searching'));
+    });
+
     it('lists the results with the metadata that came first: icon, authors, downloads, Verified and Installed', async () => {
         const user = userEvent.setup();
         const host = await mountReady();

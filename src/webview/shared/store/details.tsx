@@ -274,6 +274,23 @@ export function DetailsProvider({ children }: { children: React.ReactNode }): Re
         value => sameId(value.packageId, packageId as string),
     );
     const versions = useMemo<Loadable<readonly string[]>>(() => ({ ...listed, value: listed.value?.versions }), [listed]);
+    // MB16 (UX-P5.9b): a Browse selection that showed the newest version follows the newest of a list asked under the other
+    // prerelease flag; an older chosen version, an answer under the same flag and the other origins never move. Read on a new
+    // answer only, so the render that changes the key, still holding the earlier list, records nothing.
+    const newest = useRef<{ key: string | null; first: string | undefined }>({ key: null, first: undefined });
+    useEffect(() => {
+        if (listed.value === undefined) {
+            return;
+        }
+        const before = newest.current;
+        const first = listed.value.versions[0];
+        newest.current = { key: versionsKey, first };
+        const otherFlag = before.key !== null && versionsKey !== null && before.key !== versionsKey && before.key.slice(0, before.key.lastIndexOf('|')) === versionsKey.slice(0, versionsKey.lastIndexOf('|'));
+        if (otherFlag && selection?.origin === 'browse' && first !== undefined && shownVersion === before.first) {
+            setVersion(first);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [listed.value]);
     const vulnerableVersions = listed.value?.vulnerableVersions;
 
     // The shown version (UX-P5.3c): chosen, else a Consolidate pane's offer for this very selection, else, for a Consolidate

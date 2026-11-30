@@ -638,7 +638,7 @@ export function keysLines(screen: KeyScreen, stops: readonly FocusFacts[], outco
  */
 export const MOTION_STATES: readonly string[] = [
     'main-sources-revalidating', 'main-installed-loading', 'main-installed-revalidating', 'main-updates-loading', 'main-updates-revalidating',
-    'main-browse-loading', 'main-browse-revalidating', 'main-browse-provisional', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-installed-loading',
+    'main-browse-loading', 'main-browse-revalidating', 'main-browse-provisional', 'main-browse-loading-kept', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-loading-kept', 'sidebar-installed-loading',
     'sidebar-installed-revalidating', 'sidebar-updates-loading', 'sidebar-updates-revalidating', 'main-details-loading', 'main-readme-loading',
     'main-installed-busy', 'main-installed-provisional', 'sidebar-installed-provisional', 'sidebar-installed-busy',
 ];
@@ -872,6 +872,12 @@ export const LIVE_EXPECTED: Readonly<Record<string, { text: string; status: Rule
     'sidebar-installed-loading': { text: 'Loading installed packages', status: 'hard' },
     'sidebar-updates-loading': { text: 'Loading updates', status: 'hard' },
     'sidebar-browse-loading': { text: 'Searching', status: 'printed' },
+    // UX-P5.9b (design-advisor opening ruling DO 9): "Searching" said at every search start with no answer shown, read on the proving
+    // push, asserted at the closing commit.
+    'main-browse-provisional': { text: 'Searching', status: { pending: 'P5.9b' } },
+    'sidebar-browse-provisional': { text: 'Searching', status: { pending: 'P5.9b' } },
+    'main-browse-loading-kept': { text: 'Searching', status: { pending: 'P5.9b' } },
+    'sidebar-browse-loading-kept': { text: 'Searching', status: { pending: 'P5.9b' } },
     // UX-P4.fix-23 (design-advisor ruling DO 8): a first provisional list says the first load once, at its start; read on the
     // proving push (run 44721186954) and asserted since its closing commit.
     'main-installed-provisional': { text: 'Loading installed packages', status: 'hard' },

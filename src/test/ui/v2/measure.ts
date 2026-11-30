@@ -772,7 +772,7 @@ const NO_ROW_STATES: readonly string[] = ['main-installed-filter-nomatch', 'main
 // UX-P3.8 (design-advisor follow-up 2 of 2026-11-13): what a sidebar Browse or loading cell does not show, by fact.
 /** Browse results replace the sections: no pane header in any sidebar Browse cell (interaction model §2). */
 // UX-P3.10 push A (red run 43603128771): sidebar-browse-unavailable is a Browse cell too, by the same fact.
-const SIDEBAR_BROWSE_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-hover', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-empty', 'sidebar-browse-loading', 'sidebar-browse-error', 'sidebar-browse-unavailable'];
+const SIDEBAR_BROWSE_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-hover', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-loading-kept', 'sidebar-browse-empty', 'sidebar-browse-loading', 'sidebar-browse-error', 'sidebar-browse-unavailable'];
 /** The sidebar Browse cells without a list: the bar alone, the empty state, the inline error. */
 const SIDEBAR_BROWSE_NO_LIST_STATES: readonly string[] = ['sidebar-browse-loading', 'sidebar-browse-empty', 'sidebar-browse-error'];
 /**
@@ -781,7 +781,7 @@ const SIDEBAR_BROWSE_NO_LIST_STATES: readonly string[] = ['sidebar-browse-loadin
  */
 const SIDEBAR_NO_ROW_STATES: readonly string[] = [...SIDEBAR_BROWSE_NO_LIST_STATES, 'sidebar-installed-loading', 'sidebar-updates-nomatch', 'sidebar-updates-loading'];
 /** The sidebar cells with nothing trailing visible at rest: no header end, no hovered row action, no group count. */
-const SIDEBAR_NO_TRAILER_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-unavailable', ...SIDEBAR_BROWSE_NO_LIST_STATES, 'sidebar-installed-loading', 'sidebar-updates-loading'];
+const SIDEBAR_NO_TRAILER_STATES: readonly string[] = ['sidebar-browse-results', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-browse-loading-kept', 'sidebar-browse-unavailable', ...SIDEBAR_BROWSE_NO_LIST_STATES, 'sidebar-installed-loading', 'sidebar-updates-loading'];
 /**
  * UX-P3.10 push C, by fact: the details cells with no facts block (the README tab, the empty pane, the facts loading or failed)
  * and with no details header (the empty pane); never a cell whose pane shows them.
@@ -823,6 +823,8 @@ const STATE_MARKERS: Readonly<Record<string, readonly string[]>> = {
     'main-browse-revalidating': ['browse-progress'],
     // UX-P5.9a (design-advisor ruling DO 6): a first search's rows under its bar, no marker of their own.
     'main-browse-provisional': ['browse-progress'],
+    // UX-P5.9b (design-advisor ruling DO 7): a new text's bar over the last answered rows.
+    'main-browse-loading-kept': ['browse-progress'],
     'main-browse-empty': ['browse-empty'],
     'main-browse-error': ['browse-error'],
     'main-browse-unavailable': ['browse-unavailable-banner'],
@@ -830,6 +832,7 @@ const STATE_MARKERS: Readonly<Record<string, readonly string[]>> = {
     'sidebar-browse-loading': ['sidebar-browse-progress'],
     'sidebar-browse-revalidating': ['sidebar-browse-progress'],
     'sidebar-browse-provisional': ['sidebar-browse-progress'],
+    'sidebar-browse-loading-kept': ['sidebar-browse-progress'],
     'sidebar-browse-empty': ['sidebar-browse-empty'],
     'sidebar-browse-error': ['sidebar-browse-error'],
     'sidebar-installed-loading': ['sidebar-installed-progress'],
@@ -4936,7 +4939,9 @@ function evaluateStateCell(definition: RuleDefinition, state: string, facts: End
     if (facts.fonts.root === '') {
         return notMeasurable('no page');
     }
-    const loading = state.includes('loading');
+    // A `-kept` cell is a new text over the last answered rows (UX-P5.9b): read as a first provisional list, never as the bar alone.
+    const kept = state.endsWith('-kept');
+    const loading = state.includes('loading') && !kept;
     // A first Browse search shows the bar alone until its found chunk; its first rows under the bar are the `-provisional` cells
     // (D56, UX-P3.2, UX-P5.9a).
     const barAlone = stateGroup(state) === 'browse' || state.startsWith('sidebar-browse-');
@@ -4971,7 +4976,7 @@ function evaluateStateCell(definition: RuleDefinition, state: string, facts: End
                 return { value: `bar ${above ? 'at list top' : 'below the list top'}; skeleton rows ${cells.skeletonRows}, rows ${cells.rows}; rows 0 before the found chunk`, pass: above && cells.skeletonRows === 0 && cells.rows === 0 };
             }
             // A first provisional list (UX-P4.fix-23): its rows under the first load's bar, busy, and never the skeleton.
-            const provisional = state.endsWith('-provisional');
+            const provisional = state.endsWith('-provisional') || kept;
             const content = loading ? cells.skeletonRows === 3 && cells.rows === 0 : cells.rows >= 1 && cells.listBusy && (!provisional || cells.skeletonRows === 0);
             return { value: `bar ${above ? 'at list top' : 'below the list top'}; ${loading ? `skeleton ${cells.skeletonRows}, rows ${cells.rows}` : `rows ${cells.rows}${cells.listBusy ? '; aria-busy' : ''}${provisional ? `; skeleton ${cells.skeletonRows}` : ''}`}`, pass: above && content };
         }
@@ -5537,7 +5542,7 @@ function dialogTextClause(parts: StateCells['dialogText'], tolerance: number): {
 function headerSpinner(layout: Layout, state: string): { text: string; pass: boolean } {
     const count = layout.endOfP0.stateCells.headerSpinners;
     const revalidating = /revalidating/.test(state);
-    const provisional = state.endsWith('-provisional');
+    const provisional = state.endsWith('-provisional') || state.endsWith('-kept');
     if (count === undefined) {
         return { text: 'header spinner not measurable', pass: !revalidating && !provisional };
     }

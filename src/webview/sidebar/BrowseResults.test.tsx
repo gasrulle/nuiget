@@ -353,6 +353,25 @@ describe('sidebar: search modes and browse', () => {
         await waitFor(() => expect(said()).toBe('2 packages found for "polly"'));
     });
 
+    it('a new text keeps the answered rows under the bar named Searching, busy and labelled for their own text; Searching is said, the count only at the answer (UX-P5.9b)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await searchFor(host, 'polly', [result('Polly', '8.4.2')]);
+        await waitFor(() => expect(said()).toBe('1 package found for "polly"'));
+
+        // The text is typed over the selected one: an emptied box would drop the rows (UX-P5.9b).
+        await user.type(box(), 'serilog{Enter}', { initialSelectionStart: 0, initialSelectionEnd: box().value.length });
+        expect(screen.getByTestId('sidebar-browse-progress')).toHaveAccessibleName('Searching');
+        expect(list()).toHaveAccessibleName('Search results for polly');
+        expect(list()).toHaveAttribute('aria-busy', 'true');
+        expect(row('Polly')).toBeInTheDocument();
+        await waitFor(() => expect(said()).toBe('Searching'));
+
+        await hostSays(() => host.respond(queries(host).at(-1)!, { query: 'serilog', results: [result('Serilog', '4.0.0')] }));
+        expect(list()).toHaveAccessibleName('Search results for serilog');
+        await waitFor(() => expect(said()).toBe('1 package found for "serilog"'));
+    });
+
     it('a re-ask of answered rows reads Searching again (UX-P5.9a)', async () => {
         const user = userEvent.setup();
         const host = await mountReady();

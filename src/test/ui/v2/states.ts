@@ -321,6 +321,9 @@ export const STATES: readonly NamedState[] = [
     // UX-P5.9a (design-advisor ruling DO 4): a first search's rows under its bar, the answer held by the answer-only form.
     { ...ready('main-browse-provisional', 'main', [primary('main')],
         'Gateway chosen in a fresh panel, "Newtonsoft.Json" searched with Enter, its answer held and its found chunk let through: the first rows under the 2 px "Searching" bar, aria-busy, no current row; released after the capture (UX-P5.9a, D56).', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: DIFF_TOLERANCE_START },
+    // UX-P5.9b (design-advisor opening ruling DO 7): a new text over the last answered rows.
+    { ...ready('main-browse-loading-kept', 'main', [primary('main')],
+        '"Serilog" answered, then "Newtonsoft.Json" typed over it with Enter and its answer held: the Serilog rows stay under the 2 px "Searching" bar, aria-busy, the list still labelled for Serilog; released after the capture (UX-P5.9b, X74).', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-browse-revalidating', 'main', [primary('main')],
         '"Newtonsoft.Json" listed, its next answer held and Enter pressed again: the rows stay under the 2 px bar and the list is aria-busy; released after the capture (UX-P3.2).', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-browse-error', 'main', [primary('main')],
@@ -336,6 +339,8 @@ export const STATES: readonly NamedState[] = [
         '"Newtonsoft.Json" searched with Enter in the sidebar box, its answer held in the sidebar document: the 2 px bar alone (marker sidebar-browse-progress; its first rows under it are sidebar-browse-provisional, D56); released after the capture.', [LIVE_SIDEBAR_CARET]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('sidebar-browse-provisional', 'sidebar', [primary('sidebar')],
         '"Dapper" (a text no other side bar cell or walk asks) searched with Enter in the sidebar box, its answer held and its found chunk let through: the first rows under the 2 px "Searching" bar, aria-busy; released after the capture (UX-P5.9a, D56).', [LIVE_SIDEBAR_RESULTS, LIVE_SIDEBAR_CARET]), diffTolerance: DIFF_TOLERANCE_START },
+    { ...ready('sidebar-browse-loading-kept', 'sidebar', [primary('sidebar')],
+        '"Serilog" answered in the sidebar box, then "Newtonsoft.Json" typed over it with Enter and its answer held: the Serilog rows stay under the 2 px "Searching" bar, aria-busy, the list still labelled for Serilog; released after the capture (UX-P5.9b, X74).', [LIVE_SIDEBAR_RESULTS, LIVE_SIDEBAR_CARET]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('sidebar-browse-revalidating', 'sidebar', [primary('sidebar')],
         '"Newtonsoft.Json" listed in the sidebar, its next answer held and Enter pressed again: the rows stay under the 2 px bar and the list is aria-busy; released after the capture.', [LIVE_SIDEBAR_RESULTS, LIVE_SIDEBAR_CARET]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('sidebar-browse-empty', 'sidebar', [primary('sidebar')],

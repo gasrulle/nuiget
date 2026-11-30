@@ -31,6 +31,11 @@ export interface SearchState {
     revalidating: boolean;
     /** The rows shown are a first search's, found before their enrichment; the answer replaces them (D56, UX-P5.9a). */
     provisional: boolean;
+    /**
+     * The text the shown rows answer: `query`, except while a new text is asked and the last answered text's rows stay on screen
+     * until its own rows (X74, UX-P5.9b).
+     */
+    resultsQuery: string;
     search: (query: string, options?: SearchOptions) => void;
     clear: () => void;
     retry: () => void;
@@ -109,7 +114,8 @@ export function withMetadata(results: readonly PackageSearchResult[], lite: read
  * latest text wins (the request before it is cancelled). The `metadata` chunk precedes the answer and is merged onto
  * its results. A committed change of source or prerelease flag asks the shown text again without blanking the list. A
  * first search shows the `found` chunk's rows until its answer (D56, UX-P5.9a): never over rows of the same text, and never
- * after its request failed or went.
+ * after its request failed or went. A new text keeps the rows on screen until its own first rows or answer, never under its
+ * failure, and an emptied box or a clear drops them for good (X74, UX-P5.9b).
  */
 export function SearchProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
     const bus = useMessageBus();
@@ -117,6 +123,9 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
     const [asked, setAsked] = useState<Asked>();
     const [answered, setAnswered] = useState<Answered>();
     const [found, setFound] = useState<Answered>();
+    const [kept, setKept] = useState<Answered>();
+    // The rows on screen, when there are any: what a new text keeps (UX-P5.9b).
+    const onScreen = useRef<Answered | undefined>(undefined);
     const [failure, setFailure] = useState<{ attempt: number; error: ProtocolRequestError }>();
     const [requesting, setRequesting] = useState(false);
     const { sources } = useSources();
@@ -162,6 +171,8 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
                     return;
                 }
                 setFailure({ attempt: asked.attempt, error: error instanceof ProtocolRequestError ? error : new ProtocolRequestError('failed', String(error)) });
+                // A failure drops the kept rows for good: a Retry shows the bar alone (UX-P5.9b, architecture-advisor ruling DO 1).
+                setKept(undefined);
                 setRequesting(false);
             },
         );
@@ -171,13 +182,18 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
     const search = useCallback((query: string, options: SearchOptions = {}): void => {
         const text = query.trim();
         if (text.length === 0) {
+            onScreen.current = undefined;
+            setKept(undefined);
             setAsked(undefined);
             return;
         }
+        setKept(onScreen.current?.query === text ? undefined : onScreen.current);
         const exactMatch = options.exactMatch === true;
         setAsked(previous => ({ query: text, exactMatch, version: exactMatch ? options.version : undefined, attempt: (previous?.attempt ?? 0) + 1 }));
     }, []);
     const clear = useCallback((): void => {
+        onScreen.current = undefined;
+        setKept(undefined);
         setAsked(undefined);
         setAnswered(undefined);
         setFailure(undefined);
@@ -220,13 +236,14 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
     const state = useMemo<SearchState>(() => {
         const quick = { suggestions: suggested.groups, suggesting: suggested.pending, suggestError: suggested.error, suggest, clearSuggestions };
         if (asked === undefined) {
-            return { query: '', exactMatch: false, version: undefined, status: 'idle', results: NO_RESULTS, sourcesUnavailable: false, error: undefined, revalidating: false, provisional: false, search, clear, retry, ...quick };
+            return { query: '', exactMatch: false, version: undefined, status: 'idle', results: NO_RESULTS, sourcesUnavailable: false, error: undefined, revalidating: false, provisional: false, resultsQuery: '', search, clear, retry, ...quick };
         }
         const error = failure?.attempt === asked.attempt ? failure.error : undefined;
         const first = answered?.query !== asked.query && requesting && found?.query === asked.query && found.attempt === asked.attempt ? found : undefined;
         const shown = answered !== undefined && answered.query === asked.query ? answered : first;
+        const rows = shown ?? (error === undefined && kept?.query !== asked.query ? kept : undefined);
         let status: SearchState['status'] = 'loading';
-        if (shown !== undefined) {
+        if (rows !== undefined) {
             status = 'ready';
         } else if (error !== undefined) {
             status = 'error';
@@ -236,17 +253,21 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
             exactMatch: asked.exactMatch,
             version: asked.version,
             status,
-            results: shown?.results ?? NO_RESULTS,
+            results: rows?.results ?? NO_RESULTS,
             sourcesUnavailable: shown?.sourcesUnavailable ?? false,
             error,
             revalidating: shown !== undefined && first === undefined && requesting,
             provisional: first !== undefined,
+            resultsQuery: rows?.query ?? asked.query,
             search,
             clear,
             retry,
             ...quick,
         };
-    }, [asked, answered, found, failure, requesting, search, clear, retry, suggested, suggest, clearSuggestions]);
+    }, [asked, answered, found, kept, failure, requesting, search, clear, retry, suggested, suggest, clearSuggestions]);
+    useEffect(() => {
+        onScreen.current = state.results.length > 0 ? { query: state.resultsQuery, results: state.results, sourcesUnavailable: false } : undefined;
+    }, [state]);
 
     return <SearchContext.Provider value={state}>{children}</SearchContext.Provider>;
 }
