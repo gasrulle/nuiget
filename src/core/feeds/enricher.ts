@@ -7,7 +7,8 @@
  * its icon and authors with `vulnerabilities` absent, and the shared data set keeps loading for the next ask. With a
  * deprecation lookup, each entry also carries the deprecation of its own version, read from the registration of the first
  * allowed source that knows it, under the same deadline (UX-P5.2a, ADR-009 d.1); a read that fails, or ends past the
- * deadline, leaves it absent.
+ * deadline, leaves it absent. A read the deadline left behind keeps running and fills the cache for the next ask, at most the
+ * call's concurrency of them at once; a version the cache already knows is answered without a slot (UX-P5.fix-13).
  */
 
 import type { Logger } from '../contracts';
@@ -19,6 +20,7 @@ import {
     type IconResolver,
     type MetadataEnricher,
     type RegistrationClient,
+    type DeprecationFetch,
     type ResolvedSource,
     type SearchClient,
     type VulnerabilityClient,
@@ -38,7 +40,35 @@ export interface MetadataEnricherOptions {
     /** The one deadline of a call for the vulnerability and deprecation legs; icons and authors are never bounded by it. */
     vulnerabilityWaitMs?: number;
     /** The installed version's deprecation (UX-P5.2a); without it no registration is read and `deprecation` stays absent. */
-    deprecations?: Pick<RegistrationClient, 'deprecation'>;
+    deprecations?: DeprecationLeg;
+}
+
+/** The deprecation reads, with an optional peek at what is cached that needs no slot (UX-P5.fix-13). */
+type DeprecationLeg = Pick<RegistrationClient, 'deprecation'> & { cached?(source: ResolvedSource, packageId: string, version: string): DeprecationFetch | undefined };
+
+/** One call's bound on the deprecation reads in flight, those the deadline left behind included: a counter and a FIFO, no timer. */
+class Slots {
+    private used = 0;
+    private readonly waiting: Array<() => void> = [];
+
+    constructor(private readonly capacity: number) {}
+
+    acquire(): Promise<void> {
+        if (this.used < this.capacity) {
+            this.used++;
+            return Promise.resolve();
+        }
+        return new Promise<void>(resolve => this.waiting.push(resolve));
+    }
+
+    release(): void {
+        const next = this.waiting.shift();
+        if (next) {
+            next();
+        } else {
+            this.used--;
+        }
+    }
 }
 
 export class DefaultMetadataEnricher implements MetadataEnricher {
@@ -46,7 +76,7 @@ export class DefaultMetadataEnricher implements MetadataEnricher {
     private readonly logger: Logger;
     private readonly concurrency: number;
     private readonly vulnerabilityWaitMs: number;
-    private readonly deprecations: Pick<RegistrationClient, 'deprecation'> | undefined;
+    private readonly deprecations: DeprecationLeg | undefined;
 
     constructor(
         deps: Pick<FeedsDeps, 'policy' | 'logger'>,
@@ -71,6 +101,8 @@ export class DefaultMetadataEnricher implements MetadataEnricher {
         // The bound is for a read still downloading: past the deadline each read gets one macrotask, so a read the loaded data
         // set answers (within microtasks) still wins, and a package reached after the deadline keeps its vulnerabilities.
         const expired = (): Promise<typeof EXPIRED> => deadline.then(() => new Promise<typeof EXPIRED>(resolve => setTimeout(() => resolve(EXPIRED), 0)));
+        // Past the deadline a worker moves on while its deprecation read keeps running: the call's slots bound those reads.
+        const slots = new Slots(this.concurrency);
         return mapWithConcurrency(packages, this.concurrency, async ({ id, version }): Promise<PackageMetadataLite> => {
             const lite: PackageMetadataLite = { id, version };
             // A cancelled request asks no feed for the packages it has not reached; they stay bare.
@@ -82,7 +114,7 @@ export class DefaultMetadataEnricher implements MetadataEnricher {
                 // A read the deadline left behind may still reject: it is no longer anyone's to report.
                 reading.catch(() => undefined);
                 // A deprecation read that throws leaves only `deprecation` absent, never the icon and authors beside it.
-                const deprecating = this.deprecation(sources, id, version, signal).catch(() => undefined);
+                const deprecating = this.deprecation(sources, id, version, slots, signal).catch(() => undefined);
                 const [found, iconUrl, known, deprecation] = await Promise.all([
                     this.lookup(sources, id, signal),
                     this.icons.icon(sources, id, version, signal),
@@ -123,20 +155,37 @@ export class DefaultMetadataEnricher implements MetadataEnricher {
      * The deprecation of this version from the first allowed source, in source order, whose registration answers `found`;
      * a source that does not know the version or could not answer passes to the next. `undefined` when none says.
      */
-    private async deprecation(sources: ResolvedSource[], id: string, version: string, signal?: AbortSignal): Promise<PackageDeprecation | undefined> {
-        if (this.deprecations === undefined) {
+    private async deprecation(sources: ResolvedSource[], id: string, version: string, slots: Slots, signal?: AbortSignal): Promise<PackageDeprecation | undefined> {
+        const leg = this.deprecations;
+        if (leg === undefined) {
             return undefined;
         }
         for (const source of filterAllowedSources(this.deps.policy, id, sources)) {
             if (signal?.aborted) {
                 return undefined;
             }
-            const fetched = await this.deprecations.deprecation(source, id, version, signal);
+            const fetched = leg.cached?.(source, id, version) ?? await this.read(leg, slots, source, id, version, signal);
+            if (fetched === undefined) {
+                return undefined;
+            }
             if (fetched.kind === 'found') {
                 return fetched.deprecation;
             }
         }
         return undefined;
+    }
+
+    /** One registration read under a slot of the call; `undefined` when the call was cancelled while it waited. */
+    private async read(leg: DeprecationLeg, slots: Slots, source: ResolvedSource, id: string, version: string, signal?: AbortSignal): Promise<DeprecationFetch | undefined> {
+        await slots.acquire();
+        try {
+            if (signal?.aborted) {
+                return undefined;
+            }
+            return await leg.deprecation(source, id, version, signal);
+        } finally {
+            slots.release();
+        }
     }
 
     /** The first allowed source, in source order, whose search service knows the id. */

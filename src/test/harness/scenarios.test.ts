@@ -984,6 +984,49 @@ describe('two-surface harness', () => {
         [main, sidebar].forEach(expectOneResponsePerRequest);
     });
 
+    it('past the deadline at most eight registration leaves are in flight, and the reads it left behind answer the next ask (UX-P5.fix-13 a)', async () => {
+        const feed = createFakeFeed({ holdLeaves: true });
+        const packages = Array.from({ length: 24 }, (_, index) => ({ id: `Lib${index}`, version: '1.0.0' }));
+        for (const pkg of packages) {
+            feed.publish(pkg.id, [pkg.version]);
+            feed.deprecate(pkg.id, pkg.version, ['Legacy']);
+        }
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', feed });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        const leafRequests = (): string[] => feed.requests.filter(url => /\/registration\/[^/]+\/1\.0\.0\.json$/.test(url));
+
+        const asked = h.request('main', 'transitive/metadata', { packages });
+        let answered = false;
+        void asked.response.then(() => { answered = true; });
+        await h.settle(() => expect(feed.leaves.inFlight).toBe(8));
+        await h.advance(5_001);
+        for (let step = 0; step < 50 && !answered; step++) {
+            await h.advance(1);
+        }
+        const first = resultOf(await asked.response).metadata;
+        expect(first).toHaveLength(24);
+        for (const lite of first) {
+            expect(lite, lite.id).toEqual(expect.objectContaining({ authors: 'Harness', iconUrl: FAKE_ICON_DATA_URI }));
+            expect(lite, lite.id).not.toHaveProperty('deprecation');
+        }
+        expect(feed.leaves.peak, 'leaves in flight at once').toBeLessThanOrEqual(8);
+
+        // The reads left behind run on as slots free and fill the cache.
+        feed.leaves.release();
+        await h.settle(() => expect(leafRequests()).toHaveLength(24));
+        await h.settle(() => expect(feed.leaves.inFlight).toBe(0));
+        const second = resultOf(await h.request('main', 'transitive/metadata', { packages }).response).metadata;
+        for (const lite of second) {
+            expect(lite.deprecation, lite.id).toEqual({ reasons: ['Legacy'] });
+        }
+        expect(leafRequests(), 'no new leaf request for an id already answered').toHaveLength(24);
+        expect(feed.leaves.peak).toBeLessThanOrEqual(8);
+        await h.settle();
+        expectOneResponsePerRequest(main);
+    });
+
     it('enrichment reaches both surfaces: updates/get and transitive/metadata carry authors, Verified and the icon the feed serves (TF7)', async () => {
         const feed = createFakeFeed();
         feed.publish('Serilog', ['3.0.0', '3.1.0']);

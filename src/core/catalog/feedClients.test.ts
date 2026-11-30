@@ -65,6 +65,25 @@ describe('liteLookup', () => {
 describe('deprecationLookup (UX-P5.2a)', () => {
     const LEGACY = { reasons: ['Legacy'] };
 
+    it('the deprecation lookup\'s cached answers found and missing and never starts a request', async () => {
+        const cache = new TieredCache();
+        const answers: Record<string, DeprecationFetch> = { 'a/Lib@1.0.0': { kind: 'found', deprecation: LEGACY }, 'b/Lib@1.0.0': { kind: 'missing' }, 'c/Lib@1.0.0': { kind: 'failed' } };
+        const deprecation = vi.fn(async (src: ResolvedSource, id: string, version: string): Promise<DeprecationFetch> => answers[`${src.source.name}/${id}@${version}`] ?? { kind: 'missing' });
+        const lookup = deprecationLookup({ deprecation }, cache);
+
+        expect(lookup.cached(source('a'), 'Lib', '1.0.0')).toBeUndefined();
+        await lookup.deprecation(source('a'), 'Lib', '1.0.0');
+        await lookup.deprecation(source('b'), 'Lib', '1.0.0');
+        await lookup.deprecation(source('c'), 'Lib', '1.0.0');
+        expect(deprecation).toHaveBeenCalledTimes(3);
+
+        expect(lookup.cached(source('a'), 'Lib', '1.0.0')).toEqual({ kind: 'found', deprecation: LEGACY });
+        expect(lookup.cached(source('b'), 'Lib', '1.0.0')).toEqual({ kind: 'missing' });
+        expect(lookup.cached(source('c'), 'Lib', '1.0.0')).toBeUndefined();
+        expect(lookup.cached(source('a'), 'Lib', '2.0.0')).toBeUndefined();
+        expect(deprecation).toHaveBeenCalledTimes(3);
+    });
+
     it('the deprecation lookup keeps found and missing answers and never a failure', async () => {
         let now = 1_000;
         const cache = new TieredCache({ now: () => now });

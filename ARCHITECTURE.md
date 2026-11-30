@@ -197,7 +197,9 @@ Everything the 2.0 core asks of a package feed goes through four layers ([ADR-00
   The installed views' enricher (not the Browse one) also reads the deprecation of each row's own version, from the
   registration leaf and the catalog entry it names on the first allowed source that knows the version, never the
   registration index, under the same deadline (UX-P5.2a); a read that fails or ends past the deadline leaves
-  `deprecation` absent.
+  `deprecation` absent. A read the deadline left behind keeps running and fills the cache for the next ask: one call holds at
+  most its own concurrency of registration reads at once, and a version the cache already knows (`deprecationLookup`'s
+  `cached`) is answered without a slot (UX-P5.fix-13).
 
 **Empty is not unknown.** A source that could not answer is reported, never read as "no result": `search` and
 `updates` carry `sourcesUnavailable` (also when a selected source is excluded as unhealthy; a project whose authoritative installed
