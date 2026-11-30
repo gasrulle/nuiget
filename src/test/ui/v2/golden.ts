@@ -39,9 +39,18 @@ export interface Sidecar {
     width: number;
     /** The share of the crop's pixels that may differ, in percent (`NamedState.diffTolerance`). */
     tolerance: number;
-    masks: Array<{ selector: string; reason: string; rects: CropRect[] }>;
+    /** `occludedBy`: the opaque layer cut out of the mask's rectangles, its box and corner radius, and whether it was cut (UX-P5.fix-33). */
+    masks: Array<{ selector: string; reason: string; rects: CropRect[]; occludedBy?: OccludedBy }>;
     fingerprint: Fingerprint;
     run: string;
+}
+
+/** The layer a mask is cut by in the page (UX-P5.fix-33): its box in the crop, its largest corner radius, and whether the cut ran. */
+export interface OccludedBy {
+    selector: string;
+    radius: number;
+    rects: CropRect[];
+    cut: boolean;
 }
 
 export const REFERENCE_TEXT = 'The quick brown fox jumps over the lazy dog 0123456789';
@@ -50,8 +59,10 @@ export const REFERENCE_TEXT = 'The quick brown fox jumps over the lazy dog 01234
 export const sidecarFile = (crop: string): string => crop.replace(/\.png$/, '.json');
 
 /**
- * Runs in the webview: `arguments[0]` is the root's test id, `arguments[1]` the state's masks (`{ selector }`),
- * `arguments[2]` the crop's width. Returns the root's font facts and each mask's rectangles clipped to the crop.
+ * Runs in the webview: `arguments[0]` is the root's test id, `arguments[1]` the state's masks (`{ selector, occludedBy? }`),
+ * `arguments[2]` the crop's width. Returns the root's font facts and each mask's rectangles clipped to the crop. A mask with
+ * `occludedBy` loses the box of that one opaque layer (rounded inwards), keeping a radius-square at each of its corners; when the
+ * selector does not match exactly one element, or the layer is not opaque, the rectangles stay whole (UX-P5.fix-33).
  */
 export const CAPTURE_FACTS = `
 const [rootTestId, masks, width] = arguments;
@@ -61,18 +72,73 @@ const context = document.createElement('canvas').getContext('2d');
 if (context) context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
 const round = n => Math.round(n * 100) / 100;
 const height = window.innerHeight;
+// A colour's alpha: the part after a slash, else the fourth part of rgb()/rgba(); a syntax it does not read counts as not opaque.
+const alphaOf = colour => {
+    const open = colour ? colour.indexOf('(') : -1;
+    const close = colour ? colour.lastIndexOf(')') : -1;
+    if (open < 0 || close < open) return 0;
+    const name = colour.slice(0, open).trim();
+    const body = colour.slice(open + 1, close);
+    const slash = body.indexOf('/');
+    if (slash >= 0) return Number(body.slice(slash + 1).trim());
+    if (name !== 'rgb' && name !== 'rgba') return 0;
+    const parts = body.split(',');
+    return parts.length === 4 ? Number(parts[3]) : parts.length === 3 ? 1 : 0;
+};
+const inner = el => {
+    const r = el.getBoundingClientRect();
+    const left = Math.max(0, Math.ceil(r.left)), top = Math.max(0, Math.ceil(r.top));
+    const right = Math.min(width, Math.floor(r.right)), bottom = Math.min(height, Math.floor(r.bottom));
+    return { x: left, y: top, w: right - left, h: bottom - top };
+};
+const cutOut = (rects, b, radius) => {
+    const out = [];
+    const bl = b.x, bt = b.y, br = b.x + b.w, bb = b.y + b.h;
+    for (const rect of rects) {
+        const rl = rect.x, rt = rect.y, rr = rect.x + rect.w, rb = rect.y + rect.h;
+        if (rr <= bl || rl >= br || rb <= bt || rt >= bb) {
+            out.push(rect);
+            continue;
+        }
+        const pieces = [
+            [rl, rt, rr, Math.min(rb, bt)],
+            [rl, Math.max(rt, bt), Math.min(rr, bl), Math.min(rb, bb)],
+            [Math.max(rl, br), Math.max(rt, bt), rr, Math.min(rb, bb)],
+            [rl, Math.max(rt, bb), rr, rb],
+        ];
+        for (const [cl, ct, cr, cb] of [[bl, bt, bl + radius, bt + radius], [br - radius, bt, br, bt + radius], [bl, bb - radius, bl + radius, bb], [br - radius, bb - radius, br, bb]]) {
+            pieces.push([Math.max(rl, cl), Math.max(rt, ct), Math.min(rr, cr), Math.min(rb, cb)]);
+        }
+        for (const [l, t, r, bottom] of pieces) {
+            if (r > l && bottom > t) out.push({ x: l, y: t, w: r - l, h: bottom - t });
+        }
+    }
+    return out;
+};
 return {
     fontFamily: style.fontFamily,
     font: context ? context.font : '',
     referenceWidth: context ? round(context.measureText(${JSON.stringify(REFERENCE_TEXT)}).width) : 0,
     dpr: window.devicePixelRatio,
-    masks: masks.map(mask => ({
-        selector: mask.selector,
-        rects: [...document.querySelectorAll(mask.selector)].map(el => el.getBoundingClientRect()).map(r => {
+    masks: masks.map(mask => {
+        const rects = [...document.querySelectorAll(mask.selector)].map(el => el.getBoundingClientRect()).map(r => {
             const left = Math.max(0, Math.floor(r.left)), top = Math.max(0, Math.floor(r.top));
             const right = Math.min(width, Math.ceil(r.right)), bottom = Math.min(height, Math.ceil(r.bottom));
             return { x: left, y: top, w: right - left, h: bottom - top };
-        }).filter(r => r.w > 0 && r.h > 0),
-    })),
+        }).filter(r => r.w > 0 && r.h > 0);
+        if (!mask.occludedBy) return { selector: mask.selector, rects };
+        const layers = [...document.querySelectorAll(mask.occludedBy)];
+        const layer = layers[0];
+        const style = layer ? getComputedStyle(layer) : null;
+        const radius = style ? Math.ceil(Math.max(...[style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius].map(value => parseFloat(value) || 0))) : 0;
+        const box = layer ? inner(layer) : null;
+        const opaque = !!style && Number(style.opacity) === 1 && alphaOf(style.backgroundColor) === 1;
+        const cut = layers.length === 1 && opaque && !!box && box.w > 0 && box.h > 0;
+        return {
+            selector: mask.selector,
+            rects: cut ? cutOut(rects, box, radius) : rects,
+            occludedBy: { selector: mask.occludedBy, radius, rects: box && box.w > 0 && box.h > 0 ? [box] : [], cut, matched: layers.length, opaque },
+        };
+    }),
 };
 `;
