@@ -15,7 +15,20 @@
           "x": 421,
           "y": 77
         }
-      ]
+      ],
+      "occludedBy": {
+        "selector": ".nuiget-dialog",
+        "radius": 8,
+        "rects": [
+          {
+            "h": 181,
+            "w": 450,
+            "x": 375,
+            "y": 311
+          }
+        ],
+        "cut": true
+      }
     },
     {
       "selector": "[data-testid=\"package-details-panel\"] .nuiget-details-info > :not(.nuiget-details-notice, .nuiget-details-lead)",
@@ -23,15 +36,27 @@
       "rects": [
         {
           "h": 19,
-          "w": 731,
-          "x": 441,
+          "w": 347,
+          "x": 825,
           "y": 423
         },
         {
-          "h": 164,
+          "h": 39,
+          "w": 347,
+          "x": 825,
+          "y": 453
+        },
+        {
+          "h": 125,
           "w": 731,
           "x": 441,
-          "y": 453
+          "y": 492
+        },
+        {
+          "h": 8,
+          "w": 8,
+          "x": 817,
+          "y": 484
         },
         {
           "h": 170,
@@ -39,7 +64,20 @@
           "x": 441,
           "y": 633
         }
-      ]
+      ],
+      "occludedBy": {
+        "selector": ".nuiget-dialog",
+        "radius": 8,
+        "rects": [
+          {
+            "h": 181,
+            "w": 450,
+            "x": 375,
+            "y": 311
+          }
+        ],
+        "cut": true
+      }
     },
     {
       "selector": ".nuiget-row-icon",
@@ -57,7 +95,20 @@
           "x": 46,
           "y": 229
         }
-      ]
+      ],
+      "occludedBy": {
+        "selector": ".nuiget-dialog",
+        "radius": 8,
+        "rects": [
+          {
+            "h": 181,
+            "w": 450,
+            "x": 375,
+            "y": 311
+          }
+        ],
+        "cut": true
+      }
     }
   ],
   "fingerprint": {
@@ -69,5 +120,5 @@
     "chromium": "150",
     "image": "ubuntu26 20261122.9.1"
   },
-  "run": "46313160510"
+  "run": "46356655747"
 }
