@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -925,6 +925,28 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const pending = NAME_OVERFLOW_STATUS === 'hard' ? '' : ' (pending ' + NAME_OVERFLOW_STATUS.pending + ')';
         expect(lineOf('main-installed-single', layout({ rows: [row('Moq', -10, { compact: false, list: 'installed-list' })] }), 'DS-ROW-5@main-installed-single')?.value).toMatch(new RegExp('; names over 0, subpixel 0, whole 1 \\(-10\\.\\.-10\\)' + pending.replace(/[()]/g, '\\$&') + '$'));
         expect(lineOf('main-installed-single', layout({ rows: [row('Moq', undefined, { compact: false, list: 'installed-list' })] }), 'DS-ROW-5@main-installed-single')?.value).not.toContain('names over');
+    });
+
+    it('DS-ROW-5 reads a cut name fractionally: overflow above 0, else the integer cut (UX-P5.fix-37 step 2)', () => {
+        const row = (name: string, overrides: Partial<RowFacts> = {}) => ({ list: 'sidebar-installed-list', compact: true, name, nameCut: false, nameEllipsis: true, authors: undefined, versionShown: false, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, ...overrides }) as RowFacts;
+        const line = (rows: RowFacts[]) => lineOf('sidebar-installed-deprecated', layout({ rows }), 'DS-ROW-5@sidebar-installed-deprecated');
+        // A subpixel overflow the integer cut misses is cut, and counts in names cut.
+        expect(nameIsCut(row('Newtonsoft.Json', { nameOverflow: 0.031 }))).toBe(true);
+        expect(line([row('Newtonsoft.Json', { nameOverflow: 0.031 })])?.value).toMatch(/^1 rows, 1 names cut;/);
+        // The same row before its version is cut before the version, and fails.
+        const early = line([row('Newtonsoft.Json', { nameOverflow: 0.031, versionShown: true })]);
+        expect(early?.value).toContain('cut before the version: Newtonsoft.Json');
+        expect(early?.pass).toBe(false);
+        // The name-to-badge clause counts it.
+        expect(nameToBadgeClause([row('Newtonsoft.Json', { nameOverflow: 0.031, nameToBadge: { gap: 6, facts: 0 } })], false, 0.5)).toEqual({ text: 'name-to-badge 1 rows, wide 0', pass: true });
+        // An integer cut that reads no overflow is not cut by the helper, and the line fails through integer only.
+        expect(nameIsCut(row('Serilog', { nameCut: true, nameOverflow: 0 }))).toBe(false);
+        const integerOnly = line([row('Serilog', { nameCut: true, nameOverflow: 0 })]);
+        expect(integerOnly?.value).toContain('integer only 1');
+        expect(integerOnly?.pass).toBe(false);
+        // A row without the reading falls back to the integer cut.
+        expect(nameIsCut(row('Polly', { nameCut: true }))).toBe(true);
+        expect(nameIsCut(row('Polly'))).toBe(false);
     });
 
     it('PF-3a: separated authors that fill their room are ellipsized, 4 px short of it are cut (UX-P3.fix-14)', () => {
