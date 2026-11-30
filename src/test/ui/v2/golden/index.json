@@ -31,9 +31,9 @@
   },
   "main-browse-multi-install-dialog.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46149229906",
-    "sha256": "24e2952990b4f4ef018aacb5533a43e8647ca032348e1ff9fbe8b51df50079dd",
-    "sidecarSha256": "3731d35b04146a51074baa7e7ae95376493afc9abe3238f45ff107f1b3b5b85e"
+    "run": "46356655747",
+    "sha256": "2c4277f5713b5ab56f8e9432f411616b0076482e7adc576e540f6cf3c165d5d0",
+    "sidecarSha256": "175942552044ccb9dc91ae3d3053c836ae554b72d2cd6421f1d81eea63825ab3"
   },
   "main-browse-results.dark-modern.1200.png": {
     "status": "approved",
@@ -61,9 +61,9 @@
   },
   "main-consolidate-dialog.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46313160510",
+    "run": "46356655747",
     "sha256": "17f31ae3b542eb7d679ee8276bd9d115888e88ad87955df00a2bdb744fe09051",
-    "sidecarSha256": "701414de2f3244fceaddc05004619de9fe1fb9a59b79557b17e10b050aebf7c9"
+    "sidecarSha256": "ca135f744050c905d19afcb4c5f328f34cb64391699146056f830997556a7a39"
   },
   "main-consolidate.dark-modern.1200.png": {
     "status": "approved",

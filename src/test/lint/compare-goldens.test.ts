@@ -6,7 +6,7 @@ import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adopt, compare, compareAll, formatDiff, MATCH, maskOf, parseCapture, readCapture, refusal, textSha256 } from '../../../scripts/compare-goldens.mjs';
 import { encodePng } from '../../../scripts/crop-png.mjs';
-import { expectedFiles } from '../ui/v2/states';
+import { captureFile, expectedFiles, isReady, STATES } from '../ui/v2/states';
 
 /**
  * UX-P0.15: `scripts/compare-goldens.mjs`, the pixel diff of the capture suite's crops against their goldens. The UI job
@@ -245,6 +245,30 @@ describe('scripts/compare-goldens.mjs (UX-P0.15)', () => {
         for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.json') && name !== 'index.json')) {
             const sidecar = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as { masks: Mask[] };
             expect(problems(sidecar.masks), file).toEqual([]);
+        }
+    });
+
+    it('every golden of a state whose mask is cut by a layer records that cut on the same mask (UX-P5.fix-33)', () => {
+        const dir = path.join(root, 'src/test/ui/v2/golden');
+        const cutStates = STATES.filter(isReady).filter(state => state.masks.some(mask => mask.occludedBy !== undefined));
+        expect(cutStates.map(state => state.name).sort()).toEqual(['main-browse-multi-install-dialog', 'main-consolidate-dialog']);
+        for (const state of cutStates) {
+            for (const capture of state.captures) {
+                const file = captureFile(state.name, capture).replace(/\.png$/, '.json');
+                if (!fs.existsSync(path.join(dir, file))) {
+                    continue;
+                }
+                const sidecar = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as { masks: Array<{ selector: string; occludedBy?: { selector: string; cut: boolean } }> };
+                state.masks.forEach((mask, index) => {
+                    const recorded = sidecar.masks[index];
+                    expect(recorded?.selector, `${file} mask ${index}`).toBe(mask.selector);
+                    if (mask.occludedBy === undefined) {
+                        expect(recorded?.occludedBy, `${file} ${mask.selector}`).toBeUndefined();
+                    } else {
+                        expect(recorded?.occludedBy, `${file} ${mask.selector}`).toMatchObject({ selector: mask.occludedBy, cut: true });
+                    }
+                });
+            }
         }
     });
 });
