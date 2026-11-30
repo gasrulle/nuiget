@@ -6,8 +6,8 @@
   "vscode": "1.140.0",
   "chromium": "150",
   "platform": "linux",
-  "run": "46217087367",
-  "composition": "The window is the product's at scrollTop 580: Microsoft.Extensions.Configuration 8.0.0 under net8.0 is the last full row and current (its band is the render's colour sample), and its read-only details fill the pane (interaction model §7): the id with the Transitive badge, Version and Authors, Required by per target framework; no tabs, no actions, no README.",
+  "run": "46323931762",
+  "composition": "The window is the product's at scrollTop 580: Microsoft.Extensions.Configuration 8.0.0 under net8.0 is the last full row and current (its band is the render's colour sample), and its read-only details fill the pane (interaction model §7): the id with the Transitive badge, Version and Authors, the Install action (UX-P5.6), Required by per target framework; no tabs, no README.",
   "looks": {
     "modern": {
       "project-selector": {
@@ -486,6 +486,28 @@
         "padding": "0px 0px 0px 0px",
         "gap": "normal normal",
         "tokens": []
+      },
+      "install-update-button": {
+        "rect": {
+          "x": 441,
+          "y": 180.6,
+          "w": 54.1,
+          "h": 26
+        },
+        "inset": 450,
+        "padding": "4px 8px 4px 8px",
+        "gap": "normal normal",
+        "tokens": [
+          "--nuiget-control-height",
+          "--nuiget-space-2",
+          "--nuiget-space-4",
+          "--nuiget-color-button-border",
+          "--nuiget-radius-control",
+          "--nuiget-color-button-bg",
+          "--nuiget-color-button-fg",
+          "--nuiget-font-size-label",
+          "--nuiget-control-line-height"
+        ]
       }
     }
   }

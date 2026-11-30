@@ -92,9 +92,9 @@
             "geometry"
           ],
           "panel": "standing",
-          "disposition": "accepted-as-design",
-          "evidence": "DS-ALIGN-2 hard: [measure] DS-ALIGN-2@main-installed-details: gap 6 ×6; pitch 24.2 ×6 (run 45020316676); the artboard lags; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form)",
-          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1"
+          "disposition": "fixed",
+          "evidence": "DS-ALIGN-2 hard: [measure] DS-ALIGN-2@main-installed-details: gap 6 ×6; pitch 24.2 ×6 (run 45020316676); the artboard lags; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-details.dark-modern.1200.png copied from run 46323931762, sha256 5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb",
+          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-installed-all#D1",
@@ -112,9 +112,9 @@
             "native"
           ],
           "panel": "singleJudge",
-          "disposition": "accepted-as-design",
-          "evidence": "[measure] DS-COLOR-1@main-installed-all: secondary text = --vscode-descriptionForeground (hard), captures/45020316676/ui-output.txt:571; the message leaf declares color: var(--nuiget-row-fg-secondary, var(--nuiget-color-fg-muted)) at src/webview/shared/primitives/primitives.css:249 (fg-muted = descriptionForeground); the artboard draws foreground; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form)",
-          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1"
+          "disposition": "fixed",
+          "evidence": "[measure] DS-COLOR-1@main-installed-all: secondary text = --vscode-descriptionForeground (hard), captures/45020316676/ui-output.txt:571; the message leaf declares color: var(--nuiget-row-fg-secondary, var(--nuiget-color-fg-muted)) at src/webview/shared/primitives/primitives.css:249 (fg-muted = descriptionForeground); the artboard draws foreground; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-all.dark-modern.1200.png copied from run 46323931762, sha256 eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3",
+          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-installed-details#D2",
@@ -132,9 +132,9 @@
             "native"
           ],
           "panel": "singleJudge",
-          "disposition": "accepted-as-design",
-          "evidence": "DS-ROW-1 hard: pill gap 4 (run 45020316676); the artboard draws 8; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form)",
-          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1"
+          "disposition": "fixed",
+          "evidence": "DS-ROW-1 hard: pill gap 4 (run 45020316676); the artboard draws 8; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-details.dark-modern.1200.png copied from run 46323931762, sha256 5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb",
+          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-installed-details#D3",
@@ -152,9 +152,9 @@
             "native"
           ],
           "panel": "singleJudge",
-          "disposition": "accepted-as-design",
-          "evidence": "the badge error tone is --nuiget-color-error = errorForeground (primitives.css .nuiget-badge--error, src/webview/shared/tokens.css:146); the page draws inputValidation.errorBorder on the tab count; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form)",
-          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1"
+          "disposition": "fixed",
+          "evidence": "the badge error tone is --nuiget-color-error = errorForeground (primitives.css .nuiget-badge--error, src/webview/shared/tokens.css:146); the page draws inputValidation.errorBorder on the tab count; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-details.dark-modern.1200.png copied from run 46323931762, sha256 5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb",
+          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-installed-details#D4",
@@ -172,9 +172,9 @@
             "native"
           ],
           "panel": "singleJudge",
-          "disposition": "accepted-as-design",
-          "evidence": ".nuiget-text-field::placeholder reads --nuiget-color-input-placeholder = input.placeholderForeground (primitives.css:1065-1066, tokens.css:224); the page draws #757575; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form)",
-          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1"
+          "disposition": "fixed",
+          "evidence": ".nuiget-text-field::placeholder reads --nuiget-color-input-placeholder = input.placeholderForeground (primitives.css:1065-1066, tokens.css:224); the page draws #757575; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-details.dark-modern.1200.png copied from run 46323931762, sha256 5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb",
+          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-installed-details#D5",
@@ -192,9 +192,9 @@
             "native"
           ],
           "panel": "singleJudge",
-          "disposition": "accepted-as-design",
-          "evidence": "[measure] DS-ICON-2@main-installed-details: glyph 16×16 ×4 (target 16×16) (hard), captures/45020316676/ui-output.txt:764; the artboard draws about 12 px; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form)",
-          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1"
+          "disposition": "fixed",
+          "evidence": "[measure] DS-ICON-2@main-installed-details: glyph 16×16 ×4 (target 16×16) (hard), captures/45020316676/ui-output.txt:764; the artboard draws about 12 px; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-details.dark-modern.1200.png copied from run 46323931762, sha256 5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb",
+          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-transitive-expanded#D1",
@@ -212,9 +212,9 @@
             "geometry"
           ],
           "panel": "singleJudge",
-          "disposition": "accepted-as-design",
-          "evidence": "DS-ROW-1 hard: pill gap 4 (run 45020316676); the artboard draws 8; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form)",
-          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1"
+          "disposition": "fixed",
+          "evidence": "DS-ROW-1 hard: pill gap 4 (run 45020316676); the artboard draws 8; routed to the planning row of docs/plans/handoff/P5.fix-1.md (For the planning session, row b: the artboards drawn in the product's ruled form); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-transitive-expanded.dark-modern.1200.png copied from run 46323931762, sha256 f8f16c38e7aa5b4aa02c99119accc4320a65acc1e36db4f12cc4d1fad61db26c",
+          "ruling": "docs/plans/handoff/P5.fix-1.md, Advisor decisions, 2026-11-22 UX-P5.fix-1 design-advisor follow-up 1; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         }
       ]
     }

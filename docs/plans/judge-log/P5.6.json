@@ -44,9 +44,9 @@
             "geometry",
             "states"
           ],
-          "disposition": "accepted-as-design",
-          "evidence": "the header gains the Install row by design; every other element sits where the artboard has it (the finding's own text); SPEC 5/5, 17/17, 2/2 (hard) in run 46094929692",
-          "ruling": "DECISIONS.md 2026-11-28 \"Promote a transitive package (UX-P5.6, G6)\"; docs/plans/handoff/P5.6.md, Advisor decisions, design-advisor GOLDEN ruling of 2026-11-28"
+          "disposition": "fixed",
+          "evidence": "the header gains the Install row by design; every other element sits where the artboard has it (the finding's own text); SPEC 5/5, 17/17, 2/2 (hard) in run 46094929692; UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-transitive-details.dark-modern.1200.png copied from run 46323931762, sha256 4918ce8e3710f47a38c24d9a17302ad34146e01ae21e928ee213e3f5d2fe384d",
+          "ruling": "DECISIONS.md 2026-11-28 \"Promote a transitive package (UX-P5.6, G6)\"; docs/plans/handoff/P5.6.md, Advisor decisions, design-advisor GOLDEN ruling of 2026-11-28; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         }
       ],
       "refuted": []

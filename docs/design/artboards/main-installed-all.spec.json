@@ -6,7 +6,7 @@
   "vscode": "1.140.0",
   "chromium": "150",
   "platform": "linux",
-  "run": "46217087367",
+  "run": "46323931762",
   "composition": "The window is the product's at the Tools folder row (scrollTop 2100, classic 2082); the rows above it are a spacer of their height. Unresolved.csproj's Newtonsoft.Json row is drawn current (list.activeSelectionBackground band, focus outline, its action shown) as the render's colour sample: the state itself has no current row and its details pane shows the empty sentence. Elements marked composed are compared in main-installed-details only. The Installed tab keeps the focus the state's setup leaves on it.",
   "looks": {
     "modern": {
@@ -172,6 +172,24 @@
           "--nuiget-tab-transform"
         ]
       },
+      "consolidate-tab": {
+        "rect": {
+          "x": 247.7,
+          "y": 77,
+          "w": 124.6,
+          "h": 35
+        },
+        "inset": 257.7,
+        "padding": "0px 10px 0px 10px",
+        "gap": "6px 6px",
+        "tokens": [
+          "--nuiget-space-3",
+          "--nuiget-tab-padding",
+          "--nuiget-color-tab-fg",
+          "--nuiget-tab-font-size",
+          "--nuiget-tab-transform"
+        ]
+      },
       "select-all-button": {
         "rect": {
           "x": 16,
@@ -196,12 +214,12 @@
       },
       "expand-collapse-button": {
         "rect": {
-          "x": 97.7,
+          "x": 93.7,
           "y": 119,
           "w": 22,
           "h": 22
         },
-        "inset": 97.7,
+        "inset": 93.7,
         "padding": "0px 0px 0px 0px",
         "gap": "normal normal",
         "tokens": [
@@ -289,7 +307,9 @@
         "inset": 36,
         "padding": "0px 0px 0px 0px",
         "gap": "normal normal",
-        "tokens": []
+        "tokens": [
+          "--nuiget-color-fg-muted"
+        ]
       },
       "section-header-project-unresolved.csproj": {
         "rect": {
@@ -393,7 +413,9 @@
         "inset": 36,
         "padding": "0px 0px 0px 0px",
         "gap": "normal normal",
-        "tokens": []
+        "tokens": [
+          "--nuiget-color-fg-muted"
+        ]
       },
       "package-row-newtonsoft.json#2": {
         "rect": {
@@ -704,6 +726,24 @@
           "--nuiget-tab-transform"
         ]
       },
+      "consolidate-tab": {
+        "rect": {
+          "x": 244.8,
+          "y": 77,
+          "w": 123.2,
+          "h": 35
+        },
+        "inset": 254.8,
+        "padding": "0px 10px 0px 10px",
+        "gap": "6px 6px",
+        "tokens": [
+          "--nuiget-space-3",
+          "--nuiget-tab-padding",
+          "--nuiget-color-tab-fg",
+          "--nuiget-tab-font-size",
+          "--nuiget-tab-transform"
+        ]
+      },
       "select-all-button": {
         "rect": {
           "x": 16,
@@ -728,12 +768,12 @@
       },
       "expand-collapse-button": {
         "rect": {
-          "x": 97.7,
+          "x": 93.7,
           "y": 119,
           "w": 22,
           "h": 22
         },
-        "inset": 97.7,
+        "inset": 93.7,
         "padding": "0px 0px 0px 0px",
         "gap": "normal normal",
         "tokens": [
@@ -821,7 +861,9 @@
         "inset": 36,
         "padding": "0px 0px 0px 0px",
         "gap": "normal normal",
-        "tokens": []
+        "tokens": [
+          "--nuiget-color-fg-muted"
+        ]
       },
       "section-header-project-unresolved.csproj": {
         "rect": {
@@ -925,7 +967,9 @@
         "inset": 36,
         "padding": "0px 0px 0px 0px",
         "gap": "normal normal",
-        "tokens": []
+        "tokens": [
+          "--nuiget-color-fg-muted"
+        ]
       },
       "package-row-newtonsoft.json#2": {
         "rect": {

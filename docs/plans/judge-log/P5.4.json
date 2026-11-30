@@ -211,7 +211,10 @@
             228,
             138
           ],
-          "rule": "judge-only"
+          "rule": "judge-only",
+          "disposition": "accepted-as-design",
+          "ruling": "design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 c (docs/plans/handoff/P5.fix-6.md); DECISIONS row of 2026-11-18 \"A hovered row's text (UX-P4.6, A14)\": the group row's muted count text and the message leaf read the same carrier",
+          "evidence": "DS-COLOR-1 hard: `[measure] DS-COLOR-1@main-installed-all: secondary text = --vscode-descriptionForeground (hard)` (run 46323931762; the state sidebar-all-projects-tools prints no DS-COLOR-1 line); the re-rendered artboard docs/design/artboards/main-installed-all.dark-modern.1200.png (run 46323931762, sha256 eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3) draws the message leaves in descriptionForeground"
         }
       ],
       "findings": [

@@ -158,9 +158,9 @@
               "refuterSeverity": "major"
             }
           ],
-          "disposition": "accepted-as-design",
-          "evidence": "src/webview/shared/primitives/primitives.css:1617 (.nuiget-toolbar gap: var(--nuiget-space-2), UX-P2.5); ui-output.txt: [measure] DS-GRID-2a@main-installed-all: gaps 4, 8 (hard); the round-3 page draws its toolbar with --nuiget-gap-between (8, round1/tokens-A.css:22)",
-          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28"
+          "disposition": "fixed",
+          "evidence": "src/webview/shared/primitives/primitives.css:1617 (.nuiget-toolbar gap: var(--nuiget-space-2), UX-P2.5); ui-output.txt: [measure] DS-GRID-2a@main-installed-all: gaps 4, 8 (hard); the round-3 page draws its toolbar with --nuiget-gap-between (8, round1/tokens-A.css:22); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-all.dark-modern.1200.png copied from run 46323931762, sha256 eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3",
+          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-installed-all@800#D2",
@@ -233,9 +233,9 @@
               "refuterSeverity": "major"
             }
           ],
-          "disposition": "accepted-as-design",
-          "evidence": "src/webview/shared/primitives/primitives.css:1617 (.nuiget-toolbar gap: var(--nuiget-space-2), UX-P2.5); ui-output.txt: [measure] DS-GRID-2a@main-installed-all: gaps 4, 8 (hard); the round-3 page draws its toolbar with --nuiget-gap-between (8, round1/tokens-A.css:22)",
-          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28"
+          "disposition": "fixed",
+          "evidence": "src/webview/shared/primitives/primitives.css:1617 (.nuiget-toolbar gap: var(--nuiget-space-2), UX-P2.5); ui-output.txt: [measure] DS-GRID-2a@main-installed-all: gaps 4, 8 (hard); the round-3 page draws its toolbar with --nuiget-gap-between (8, round1/tokens-A.css:22); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-all.dark-modern.1200.png copied from run 46323931762, sha256 eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3",
+          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-updates-all@800#D4",
@@ -308,9 +308,9 @@
               "refuterSeverity": "major"
             }
           ],
-          "disposition": "accepted-as-design",
-          "evidence": "src/webview/shared/primitives/primitives.css:1617 (.nuiget-toolbar gap: var(--nuiget-space-2), UX-P2.5); ui-output.txt: [measure] DS-GRID-2a@main-installed-all: gaps 4, 8 (hard); the round-3 page draws its toolbar with --nuiget-gap-between (8, round1/tokens-A.css:22)",
-          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28"
+          "disposition": "fixed",
+          "evidence": "src/webview/shared/primitives/primitives.css:1617 (.nuiget-toolbar gap: var(--nuiget-space-2), UX-P2.5); ui-output.txt: [measure] DS-GRID-2a@main-installed-all: gaps 4, 8 (hard); the round-3 page draws its toolbar with --nuiget-gap-between (8, round1/tokens-A.css:22); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-all.dark-modern.1200.png copied from run 46323931762, sha256 eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3",
+          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-updates-all@800#D3",
@@ -367,9 +367,9 @@
             "geometry",
             "states"
           ],
-          "disposition": "accepted-as-design",
-          "evidence": "docs/design/design-system.md §8 Tab strip row (\"Installed/Updates, and Consolidate under All Projects\") and the DECISIONS row of 2026-11-27 \"Consolidate tab (UX-P5.3b, G5)\", as docs/plans/judge-log/P5.3b.json cites them; [tab-bar] 3/3 reachable (hard)",
-          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28"
+          "disposition": "fixed",
+          "evidence": "docs/design/design-system.md §8 Tab strip row (\"Installed/Updates, and Consolidate under All Projects\") and the DECISIONS row of 2026-11-27 \"Consolidate tab (UX-P5.3b, G5)\", as docs/plans/judge-log/P5.3b.json cites them; [tab-bar] 3/3 reachable (hard); UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-all.dark-modern.1200.png copied from run 46323931762, sha256 eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3",
+          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-installed-all@800#D1",
@@ -407,9 +407,9 @@
             "geometry",
             "states"
           ],
-          "disposition": "accepted-as-design",
-          "evidence": "docs/design/design-system.md §8 Tab strip row and the DECISIONS row of 2026-11-27 \"Consolidate tab (UX-P5.3b, G5)\", as docs/plans/judge-log/P5.3b.json cites them",
-          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28"
+          "disposition": "fixed",
+          "evidence": "docs/design/design-system.md §8 Tab strip row and the DECISIONS row of 2026-11-27 \"Consolidate tab (UX-P5.3b, G5)\", as docs/plans/judge-log/P5.3b.json cites them; UX-P5.fix-6 redrew the artboard in the product's form: docs/design/artboards/main-installed-all.dark-modern.1200.png copied from run 46323931762, sha256 eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3",
+          "ruling": "docs/plans/handoff/P5.8.md, Advisor decisions, design-advisor follow-up 4 of 2026-11-28; re-disposed fixed by design-advisor opening ruling of 2026-11-29 for UX-P5.fix-6, DO 7 b (docs/plans/handoff/P5.fix-6.md)"
         },
         {
           "id": "main-updates-all@800#D1",
