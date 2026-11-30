@@ -325,6 +325,27 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(clipped.overflow.outside.some(line => line.includes('provisional') || line.includes('Unsupported'))).toBe(false);
     });
 
+    it('reads a name\'s fractional overflow from a Range rect against its content box, which the integer cut misses (DS-ROW-5, UX-P5.fix-37)', () => {
+        const bounds = Range.prototype.getBoundingClientRect;
+        // Without a Range rect (jsdom has none) the reading is absent.
+        document.body.innerHTML = '<main data-testid="nuiget-sidebar" data-rect="0,0,300,700"><div class="nuiget-listbox" data-testid="sidebar-installed-list" data-rect="0,90,300,160">'
+            + '<div class="nuiget-row nuiget-row--compact" data-rect="0,100,300,118"><div class="nuiget-row-option" role="option" data-rect="0,100,300,118"><span class="nuiget-row-name" data-rect="28,100,128.4,118">Newtonsoft.Json</span></div></div>'
+            + '<div class="nuiget-row nuiget-row--compact" data-rect="0,130,300,148"><div class="nuiget-row-option" role="option" data-rect="0,130,300,148"><span class="nuiget-row-name" data-rect="28,130,128,148">Moq</span></div></div></div></main>';
+        expect(collect('nuiget-sidebar').rows.map(row => row.nameOverflow)).toEqual([undefined, undefined]);
+        const widths: Record<string, number> = { 'Newtonsoft.Json': 100.8, Moq: 30 };
+        Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
+            const width = widths[this.node?.textContent ?? ''] ?? 0;
+            return rect(`0,0,${width},10`) as DOMRect;
+        };
+        try {
+            const rows = collect('nuiget-sidebar').rows;
+            // A fractional box 100.4 wide holds a 100.8 text: over by 0.4, while scrollWidth equals clientWidth.
+            expect(rows.map(row => [row.name, row.nameCut, row.nameOverflow])).toEqual([['Newtonsoft.Json', false, 0.4], ['Moq', false, -70]]);
+        } finally {
+            Range.prototype.getBoundingClientRect = bounds;
+        }
+    });
+
     it('reads a comfortable message leaf\'s lines, height and block space from its text rects and its row (DS-TYPE-4 message-leaf-main, UX-P5.fix-30)', () => {
         const main = document.querySelector('main') as HTMLElement;
         // Two text lines (tops 461 and 479) in a 36.4 px row: no block space above the first or below the last.
@@ -337,7 +358,7 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
             return isLeaf(this) ? [rect('36,461,270,479.2'), rect('36,479.2,200,497.4')] as unknown as DOMRectList : rects.call(this);
         };
         Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
-            return isLeaf(this) ? rect('36,461,270,497.4') as DOMRect : bounds.call(this);
+            return isLeaf(this) ? rect('36,461,270,497.4') as DOMRect : (bounds ? bounds.call(this) : rect('0,0,0,0') as DOMRect);
         };
         try {
             expect(collect().endOfP0.stateCells.mainLeaves).toEqual([{ lines: 2, height: 36.4, lineHeight: 18.2, minHeight: 28, above: 0, below: 0 }]);
@@ -358,7 +379,7 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
             return isLeaf(this) ? [rect('36,465.9,200,484.1'), rect('36,466.5,200,483.5')] as unknown as DOMRectList : rects.call(this);
         };
         Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
-            return isLeaf(this) ? rect('36,465.9,200,484.1') as DOMRect : bounds.call(this);
+            return isLeaf(this) ? rect('36,465.9,200,484.1') as DOMRect : (bounds ? bounds.call(this) : rect('0,0,0,0') as DOMRect);
         };
         try {
             expect(collect().endOfP0.stateCells.mainLeaves).toEqual([{ lines: 1, height: 28, lineHeight: 18.2, minHeight: 28, above: 4.9, below: 4.9 }]);
