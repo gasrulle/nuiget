@@ -214,7 +214,9 @@ first control of the page, never to the page itself; the move happens only while
 otherwise on its next focus gain (UX-P4.fix-6). When the transitive Restore banner leaves (its projects restored) with the
 focus on its button, focus moves to the Transitive group row, or, when that row is not rendered, to the list's active row,
 then by the dialogs' order, never to the page itself; only for focus that was in the banner, only while the document has the
-focus, otherwise on its next focus gain, and not when the focus has moved elsewhere first (UX-P4.fix-16).
+focus, otherwise on its next focus gain, and not when the focus has moved elsewhere first (UX-P4.fix-16). When the details pane's Uninstall leaves with the focus on it (the list answered without
+the package), focus moves by the dialogs' order from the details pane, the active row of the nearest list first, never to the
+page itself, on the same two conditions (UX-P5.fix-34).
 
 Main panel Ctrl+Enter (D16). In the Browse list Ctrl+Enter (Cmd+Enter on macOS) installs the row's version, the
 newest the search found under the prerelease setting, into the selected project with the row's source, and makes the

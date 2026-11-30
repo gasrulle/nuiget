@@ -3768,7 +3768,7 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                 const sidebarExpanded = await script<string>(`return document.querySelector('${SIDEBAR_TOGGLE}')?.getAttribute("aria-expanded") ?? "";`);
                 toggled.push({ webview: 'sidebar', selector: SIDEBAR_TOGGLE, expanded: sidebarExpanded });
                 await (await driverOf().findElement(By.css(SIDEBAR_TOGGLE))).click();
-                await read('sidebar toggle', colours => ({ colour: colours.focus, offset: -1, present: sidebarRings }), 'section-header-installed');
+                await read('sidebar toggle', colours => ({ colour: colours.focus, offset: sidebarRings ? -1 : -2, present: sidebarRings }), 'section-header-installed');
                 await (await driverOf().findElement(By.css(SIDEBAR_TOGGLE))).click();
                 await until(`document.querySelector('${SIDEBAR_TOGGLE}')?.getAttribute("aria-expanded") === "true"`, 'the Installed pane open again', 10_000);
                 console.warn(`[probe] DS-FOCUS-3 restore panes: ${panesBefore} → ${await script<string>(PANES)}`);

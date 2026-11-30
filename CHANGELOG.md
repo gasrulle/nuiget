@@ -104,6 +104,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Menus show Manage NuGet Packages without the nUIget prefix; the Command Palette still groups the commands under nUIget**
 
 ### Fixed
+- **Keyboard Focus Lost After Uninstalling From the Details Pane**
 - **Keyboard focus stays on Refresh while it runs, and clicked section headers show the focus ring**
 - **Packages whose vulnerability data could not be read are no longer shown as having none**
 - **A dialog opened with the mouse in the main panel shows which control has the keyboard focus**
