@@ -229,6 +229,13 @@ export const ALIGN_2_STATUS: RuleStatus = 'hard';
 export const BANNER_MARK_STATUS: RuleStatus = 'hard';
 
 /**
+ * DS-GRID-2a `dialog-body` (UX-P5.fix-40, design-advisor opening ruling of 2026-11-30, DO 1): a banner that is a block of the
+ * sources dialog's body adds no block padding of its own, so the space between content boxes above and below it is the body's gap.
+ * Pending for the reading push (expected: block padding 4/4, above 12, below 12), hard with the CSS.
+ */
+export const DIALOG_BODY_STATUS: RuleStatus = { pending: 'P5.fix-40' };
+
+/**
  * DS-ALIGN-1 `pane` (UX-P5.fix-32, design-advisor opening ruling of 2026-11-29, DO 4): the lists of one Details tab panel (a lead and the
  * facts) share one value column. Hard since that item's closing (run 46310155744 read 17.6 on the product before the change; run
  * 46313160510: 0 (3 lists, 11 values)).
@@ -501,7 +508,7 @@ export function collapsedGlyphClause(buttons: readonly CollapsibleButton[]): { t
 export type StateGroup = 'main-installed' | 'main-updates' | 'browse' | 'details' | 'dialogs' | 'sources' | 'sidebar';
 
 /** The element groups Appendix B names for DS-INSET-2 (the sidebar is a state group there). */
-export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark' | 'message-leaf-main' | 'pane';
+export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark' | 'message-leaf-main' | 'pane' | 'dialog-body';
 
 export type Scope = StateGroup | ElementGroup;
 
@@ -686,6 +693,8 @@ export const PANEL_TOP_STATES: readonly string[] = ['main-consolidate-details', 
  * the details facts (the offline warning).
  */
 export const FACTS_BANNER_STATES: readonly string[] = ['main-details-offline', 'main-details-deprecated'];
+/** DS-GRID-2a `dialog-body` (UX-P5.fix-40, design-advisor opening ruling of 2026-11-30, DO 1): the states that show a banner in the sources dialog's body. */
+export const DIALOG_BODY_STATES: readonly string[] = ['main-sources-error'];
 /** DS-INSET-4 `lead` (UX-P5.3c, design-advisor opening ruling DO 10): a Consolidate pane, whose Projects section leads the Details tab panel. */
 export const LEAD_STATES: readonly string[] = ['main-consolidate-details'];
 /**
@@ -865,7 +874,9 @@ const DISABLED_ICON_BUTTON_STATES: readonly string[] = ['sidebar-updates-nomatch
 export const RULES: readonly RuleDefinition[] = [
     rule('PF-6', { helper: 2, scopes: { 'main-installed': 'hard' }, tolerance: TOLERANCES.coincide, states: ['main-installed-single'] }),
     rule('DS-GRID-1', { helper: 1, scopes: { 'main-installed': 'hard', ...asGrid1 }, tolerance: TOLERANCES.gapMembership }),
-    rule('DS-GRID-2a', { helper: 1, scopes: { 'main-installed': 'hard', ...asGrid1 }, tolerance: TOLERANCES.gapMembership }),
+    // UX-P5.fix-40 (design-advisor opening ruling of 2026-11-30, DO 2): clause `dialog-body`, a banner of the sources dialog's body on
+    // content boxes, its own block padding 0 and the body's gap 8 above and below it; never in asGrid1 (DS-GRID-1 and DS-GRID-2b spread it).
+    rule('DS-GRID-2a', { helper: 1, scopes: { 'main-installed': 'hard', ...asGrid1, 'dialog-body': DIALOG_BODY_STATUS }, tolerance: TOLERANCES.gapMembership, scopeStates: { 'dialog-body': DIALOG_BODY_STATES } }),
     // UX-P3.2 (design-advisor ruling): a flat Browse list or the popup has no group header, so DS-GRID-2b is registered apart
     // from asGrid1 with no browse scope (an excepted scope with no state is a silent one), never a `not measurable` pass.
     rule('DS-GRID-2b', { helper: 1, scopes: { 'main-installed': 'hard', ...grid2b }, tolerance: TOLERANCES.proximity, exceptStates: [...NO_LIST_STATES, 'main-browse-details', 'main-consolidate-details', ...SIDEBAR_BROWSE_STATES, ...FLAT_LIST_STATES] }),
@@ -1139,7 +1150,7 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
         case 'sources':
             // UX-P5.fix-9 (design-advisor opening ruling of 2026-11-27, DO 1): a dialog's check box labels and the add form's messages.
             // UX-P5.fix-14 (design-advisor opening ruling DO 2): the focused invalid field and a source row's leading check box.
-            return ['chrome', 'controls', 'text-buttons', 'icon-buttons', 'dialog-text', 'dialog-focus', 'check-labels', 'form-message', 'invalid-field', 'lead-mark', 'banner-mark'];
+            return ['chrome', 'controls', 'text-buttons', 'icon-buttons', 'dialog-text', 'dialog-focus', 'check-labels', 'form-message', 'invalid-field', 'lead-mark', 'banner-mark', 'dialog-body'];
         // UX-P3.10 push A (design-advisor opening ruling of 2026-11-14, DO 4): the side bar's icon buttons, disabled labels, compact
         // skeleton bars and compact message leaves.
         case 'sidebar':
@@ -1658,6 +1669,8 @@ export interface StateCells {
     bannerMarks?: Array<{ delta: number; lines: number; action: number | null }>;
     detailsAdvisories?: { lines: Array<{ word: string; codicon: string | null; colour: string }>; colours: { error: string; warning: string; info: string } };
     detailsFactsBanner?: Array<{ start: number; padStart: number; padEnd: number; top: number; padTop: number; padBottom: number; below?: number | null; inner?: number[] }>;
+    /** UX-P5.fix-40: each banner that is a child of `.nuiget-sources` in the topmost dialog, its block padding and the content-box gaps around it. */
+    dialogBodyBanner?: Array<{ padTop: number; padBottom: number; above: number | null; below: number | null }>;
     /** Each compact message leaf: its computed line height, its row's height and its rendered lines. */
     messageLeaves?: Array<{ lineHeight: number; height: number; lines: number }>;
     /** UX-P5.fix-30: each comfortable message leaf: its lines, row height, line height, the row's minimum height, and the block space above its first line and below its last. */
@@ -2859,6 +2872,22 @@ const stateCells = {
                         };
                     });
                 })(),
+                // UX-P5.fix-40 (design-advisor opening ruling of 2026-11-30, DO 4): each banner that is a block of the sources dialog's body, on
+                // content boxes: above from the previous in-flow block of the body (else the dialog's block before the body), below to the next.
+                dialogBodyBanner: dialog ? [...dialog.querySelectorAll('.nuiget-sources > .nuiget-banner')].filter(el => el.closest('.nuiget-dialog') === dialog && visible(el)).map(banner => {
+                    const inFlow = el => visible(el) && getComputedStyle(el).position !== 'absolute' && getComputedStyle(el).position !== 'fixed';
+                    const contentTop = el => rectOf(el).top + px(getComputedStyle(el).borderTopWidth) + px(getComputedStyle(el).paddingTop);
+                    const contentBottom = el => rectOf(el).bottom - px(getComputedStyle(el).borderBottomWidth) - px(getComputedStyle(el).paddingBottom);
+                    const before = el => { let sibling = el ? el.previousElementSibling : null; while (sibling && !inFlow(sibling)) sibling = sibling.previousElementSibling; return sibling; };
+                    let next = banner.nextElementSibling;
+                    while (next && !inFlow(next)) next = next.nextElementSibling;
+                    const previous = before(banner) ?? before(banner.closest('.nuiget-dialog-body'));
+                    const style = getComputedStyle(banner);
+                    return {
+                        padTop: px(style.paddingTop), padBottom: px(style.paddingBottom),
+                        above: previous ? round(contentTop(banner) - contentBottom(previous)) : null, below: next ? round(contentTop(next) - contentBottom(banner)) : null,
+                    };
+                }) : undefined,
                 // UX-P4.fix-3 (DO 2a): the topmost dialog's title and text containers, the raw computed line height (px() reads normal as 0).
                 dialogText: dialog ? [['title', '.nuiget-dialog-title'], ['description', '.nuiget-dialog-description'], ['body', '.nuiget-dialog-body'], ['option', '.nuiget-dialog-option']].flatMap(([part, selector]) => [...dialog.querySelectorAll(selector)].filter(el => el.closest('.nuiget-dialog') === dialog && visible(el)).map(el => ({ part, lineHeight: getComputedStyle(el).lineHeight }))) : undefined,
                 // UX-P4.fix-5 (DO 1e): the topmost dialog's list items, never a lead or a covered dialog's.
@@ -5203,13 +5232,15 @@ const ADVISORY_LEVELS: Record<string, 'error' | 'warning' | 'info'> = { Critical
 const FACTS_BANNER_BELOW = 12;
 /** DS-INSET-4 `facts-banner` (UX-P5.2b, design-advisor follow-up 1): text attached under the banner in its notice, 4 below it. */
 const FACTS_NOTICE_INNER = 4;
+/** DS-GRID-2a `dialog-body` (UX-P5.fix-40, DO 5): the space above and below a banner of the sources dialog's body, the body's gap. */
+const DIALOG_BODY_GAP = 8;
 
 /** The verdict of a clause UX-P3.10 adds in its own scope (`labels`, `skeleton`, `details-skeleton`, `message-leaf`; `dialog-text` since UX-P4.fix-3), or undefined for another. */
 function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: Layout, look: 'modern' | 'classic'): { value: string; pass: boolean } | undefined {
     const cells = layout.endOfP0.stateCells;
     const tolerance = definition.tolerance;
     const notMeasurable = (why: string) => ({ value: `${NOT_MEASURABLE} (${why})`, pass: false });
-    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text' || scope === 'message-leaf-main')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-ALIGN-1' && (scope === 'section' || scope === 'pane')) || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message');
+    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text' || scope === 'message-leaf-main')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-ALIGN-1' && (scope === 'section' || scope === 'pane')) || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message') || (definition.id === 'DS-GRID-2a' && scope === 'dialog-body');
     if (!own) {
         return undefined;
     }
@@ -5302,6 +5333,21 @@ function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: 
             pass: banners.every(banner => near(banner.start, DETAILS_CONTENT_X, tolerance) && near(banner.padStart, 0, tolerance) && near(banner.padEnd, 0, tolerance)
                 && near(banner.top, 0, tolerance) && near(banner.padTop, 0, tolerance) && near(banner.padBottom, 0, tolerance) && (banner.below === null || banner.below === undefined || near(banner.below, FACTS_BANNER_BELOW, tolerance))
                 && (banner.inner ?? []).every(gap => near(gap, FACTS_NOTICE_INNER, tolerance))),
+        };
+    }
+    if (definition.id === 'DS-GRID-2a' && scope === 'dialog-body') {
+        // UX-P5.fix-40 (design-advisor opening ruling of 2026-11-30, DO 5): a gap of none (the banner ends the body) is printed, not
+        // asserted; a null cell field arrives as undefined, as the facts banner's does.
+        const banners = cells.dialogBodyBanner ?? [];
+        if (banners.length === 0) {
+            return notMeasurable('no banner in the dialog body');
+        }
+        const gap = (value: number | null | undefined) => value ?? 'none';
+        return {
+            value: `dialog body banner ${banners.length}: block padding ${tally(banners.map(banner => banner.padTop))}/${tally(banners.map(banner => banner.padBottom))} (target 0); above ${tally(banners.map(banner => gap(banner.above)))}, below ${tally(banners.map(banner => gap(banner.below)))} (target ${DIALOG_BODY_GAP}, the body's gap)`,
+            pass: banners.every(banner => near(banner.padTop, 0, tolerance) && near(banner.padBottom, 0, tolerance)
+                && (banner.above === null || banner.above === undefined || near(banner.above, DIALOG_BODY_GAP, tolerance))
+                && (banner.below === null || banner.below === undefined || near(banner.below, DIALOG_BODY_GAP, tolerance))),
         };
     }
     if (definition.id === 'DS-ALIGN-1' && scope === 'pane') {

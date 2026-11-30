@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -93,7 +93,9 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(definition('DS-FOCUS-3')?.scopeStates).toEqual({ rows: ['main-installed-details'], tabs: ['main-updates'], 'dialog-focus': ['main-consolidate-dialog', 'main-installed-bulk-dialog', 'main-installed-uninstall-dialog', 'main-updates-update-all-dialog', 'main-sources-remove-dialog', 'main-browse-multi-install-dialog', 'main-sources'] });
         expect(definition('DS-FOCUS-4')?.states).toEqual(['main-installed-details', 'main-installed-focus']);
         expect(scopes('DS-GRID-1')).toEqual({ 'main-installed': 'hard', ...asGrid1 });
-        expect(scopes('DS-GRID-2a')).toEqual({ 'main-installed': 'hard', ...asGrid1 });
+        // UX-P5.fix-40 (design-advisor opening ruling of 2026-11-30, DO 2, DO 6): the clause `dialog-body` on DS-GRID-2a alone, never in asGrid1.
+        expect(scopes('DS-GRID-2a')).toEqual({ 'main-installed': 'hard', ...asGrid1, 'dialog-body': DIALOG_BODY_STATUS });
+        expect(definition('DS-GRID-2a')?.scopeStates).toEqual({ 'dialog-body': ['main-sources-error'] });
         // UX-P3.2: no browse scope for DS-GRID-2b (a flat list and a popup have no group header; design-advisor ruling); UX-P3.5: nor dialogs.
         const grid2b = Object.fromEntries(Object.entries(asGrid1).filter(([scope]) => scope !== 'browse' && scope !== 'dialogs' && scope !== 'sources'));
         expect(scopes('DS-GRID-2b')).toEqual({ 'main-installed': 'hard', ...grid2b });
@@ -2237,6 +2239,25 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         // Only the offline cell reads the clause; it also reads panel-top.
         expect(lineOf('main-details-error', withCells({ detailsFactsBanner: [{ start: 20, padStart: 0, padEnd: 0, top: 0, padTop: 0, padBottom: 0, below: 12 }] }), 'DS-INSET-4@main-details-error/facts-banner')).toBeUndefined();
         expect(lineOf('main-details-offline', withCells({ detailsPanelTop: { first: 20, underStrip: 0 } }), 'DS-INSET-4@main-details-offline/panel-top')?.pass).toBe(true);
+    });
+
+    it('reads a banner of the sources dialog\'s body on content boxes: no block padding, the body\'s gap 8 above and below (DS-GRID-2a dialog-body, UX-P5.fix-40)', () => {
+        const name = 'DS-GRID-2a@main-sources-error/dialog-body';
+        expect(DIALOG_BODY_STATES).toEqual(['main-sources-error']);
+        // The tree before the CSS (the ruling's arithmetic): the banner's own 4/4 on the body's 8 gives 12 and 12 between content boxes.
+        expect(lineOf('main-sources-error', withCells({ dialogBodyBanner: [{ padTop: 4, padBottom: 4, above: 12, below: 12 }] }), name))
+            .toMatchObject({ pass: false, status: DIALOG_BODY_STATUS, value: 'dialog body banner 1: block padding 4/4 (target 0); above 12, below 12 (target 8, the body\'s gap)' });
+        expect(lineOf('main-sources-error', withCells({ dialogBodyBanner: [{ padTop: 0, padBottom: 0, above: 8, below: 8 }] }), name))
+            .toMatchObject({ pass: true, value: 'dialog body banner 1: block padding 0/0 (target 0); above 8, below 8 (target 8, the body\'s gap)' });
+        // A banner that ends the body (an error with no kept list) has no gap below: printed, not asserted.
+        expect(lineOf('main-sources-error', withCells({ dialogBodyBanner: [{ padTop: 0, padBottom: 0, above: 8, below: null }] }), name))
+            .toMatchObject({ pass: true, value: 'dialog body banner 1: block padding 0/0 (target 0); above 8, below none (target 8, the body\'s gap)' });
+        expect(lineOf('main-sources-error', withCells({ dialogBodyBanner: [{ padTop: 0, padBottom: 0, above: 12, below: 8 }] }), name)?.pass).toBe(false);
+        expect(lineOf('main-sources-error', withCells({ dialogBodyBanner: [] }), name))
+            .toMatchObject({ pass: false, value: 'not measurable (no banner in the dialog body)' });
+        // The scope is the clause's own, never DS-GRID-2a's `gaps …` reading, and only its state reads it.
+        expect(lineOf('main-sources-error', withCells({ dialogBodyBanner: [{ padTop: 0, padBottom: 0, above: 8, below: 8 }] }), name)?.value).not.toMatch(/^gaps /);
+        expect(lineOf('main-sources', withCells({ dialogBodyBanner: [{ padTop: 0, padBottom: 0, above: 8, below: 8 }] }), 'DS-GRID-2a@main-sources/dialog-body')).toBeUndefined();
     });
 
     it('reads a dialog check box\'s label and description, a disabled one\'s colour, and the add form\'s message inset (UX-P5.fix-9)', () => {
