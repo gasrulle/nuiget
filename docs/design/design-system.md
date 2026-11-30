@@ -9,7 +9,7 @@ differ, the Modern UI value comes first (it is the compiled default from 1.139) 
 |---|---|
 | Status | Proposed by the UX initiative, 2026-10-23. The plan's items implement it; this file is the reference they cite. |
 | Rules | 88: the 72 `DS-*` rules of the research (ids kept) and 16 added (`DS-TYPE-8`, `DS-TYPE-9`, `DS-RADIUS-1`, `DS-RADIUS-2`, `DS-DIVIDER-5`, `DS-DIVIDER-6`, `DS-SCROLL-1`, `DS-SCROLL-2`, `DS-LOOK-1`, `DS-HC-1`, `DS-ALIGN-1`, `DS-OVERFLOW-6` (2026-10-24, V72), `DS-TYPE-10` (2026-11-13, H27), `DS-ROW-7` (2026-11-13, judge P3.8 `sidebar-browse-hover#D1`), `DS-ALIGN-2` (2026-11-16, UX-P3.12), `DS-OVERFLOW-7` (2026-11-19, judge P4.fix-5 `sidebar-update-all-dialog#D1`)) |
-| Tokens | 179 `--nuiget-*` custom properties (`tokens.json`, `src/webview/shared/tokens.css`), 30 of them switched by the look |
+| Tokens | 182 `--nuiget-*` custom properties (`tokens.json`, `src/webview/shared/tokens.css`), 30 of them switched by the look |
 | Exemplar | The workbench: Extensions view (rows, pane headers, search), Explorer (tree rows, pane-header actions), Settings editor (controls, scope tabs), quick input (popup), Extensions editor (details header, navbar) |
 | Floor | VS Code `^1.90.0` (Chromium 122, Node 20.9; owner round 2, D54); every rule renders correctly there through token fallbacks (1.90 exports none of the size tokens) |
 | Owner rounds | Round 1: composition A, the Extensions view. Round 2: D51 disabled text buttons, D52 row check mark, D54 floor, D56 Browse loading. Applied throughout; §14 lists what each changed |
