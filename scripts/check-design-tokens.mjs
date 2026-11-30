@@ -2,7 +2,10 @@
 // `docs/design/tokens.json` is not in `src/webview/shared/tokens.css` with the same alias and fallback, in each of its
 // blocks, or when a rule id of `docs/design/design-system.md` is repeated or has no measurement line. A token its owning
 // item re-values later is an allowance below: the entry fails once the tokens agree or its item is `done`, so the
-// item removes it (design-advisor ruling of UX-P1.1). Rule ids cited elsewhere are `npm run docs:check`'s.
+// item removes it (design-advisor ruling of UX-P1.1). It also fails when the token spec `docs/design/tools/spec.mjs`, the
+// generator's input, differs from `tokens.json` in a name (either way), a field or the order of the names both have, and when
+// `tokens.json`'s `counts` disagree with its tokens (UX-P5.fix-39): `spec.mjs` follows `tokens.json`. Rule ids cited elsewhere
+// are `npm run docs:check`'s.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +89,76 @@ export function tokenDefects(reference, css, statuses, allowance = ALLOWANCE) {
     return defects;
 }
 
+const PREFIX = '--nuiget-';
+
+/** A field of either file, written as the defect line shows it. */
+const shown = value => (value === undefined ? 'has none' : typeof value === 'string' ? value : JSON.stringify(value));
+
+/**
+ * One defect per line: the token spec (`docs/design/tools/spec.mjs`, names without the prefix) against `tokens.json`,
+ * both ways, field by field, and the order of the names both have (UX-P5.fix-39).
+ */
+export function specDefects(reference, tokens) {
+    const spec = new Map(tokens.map(entry => [`${PREFIX}${entry.name}`, entry]));
+    const names = new Set(reference.tokens.map(token => token.name));
+    const defects = [];
+    for (const token of reference.tokens) {
+        const entry = spec.get(token.name);
+        if (entry === undefined) {
+            defects.push(`${token.name} spec.mjs: not in TOKENS`);
+            continue;
+        }
+        const fields = [
+            ['kind', entry.kind, token.kind],
+            ['group', entry.group, token.group],
+            ['value', entry.value, token.value],
+            ['modern', entry.modern, token.modernValue],
+            ['forced', entry.forced, token.forcedColors],
+            ['rules', entry.rules, token.rules],
+            ['usage', entry.usage, token.usage],
+        ];
+        for (const [field, ours, theirs] of fields) {
+            if (JSON.stringify(ours) !== JSON.stringify(theirs)) {
+                defects.push(`${token.name} spec.mjs ${field}: TOKENS ${shown(ours)}, tokens.json ${shown(theirs)}`);
+            }
+        }
+    }
+    for (const name of spec.keys()) {
+        if (!names.has(name)) {
+            defects.push(`${name} spec.mjs: not in tokens.json`);
+        }
+    }
+    const inReference = reference.tokens.map(token => token.name).filter(name => spec.has(name));
+    const inSpec = [...spec.keys()].filter(name => names.has(name));
+    inReference.forEach((name, index) => {
+        if (inSpec[index] !== name) {
+            defects.push(`spec.mjs order: place ${index + 1} of the shared names is ${inSpec[index]} in TOKENS, ${name} in tokens.json`);
+        }
+    });
+    return defects;
+}
+
+/** One defect per line: `tokens.json`'s `counts` against its own tokens (UX-P5.fix-39). */
+export function countDefects(reference) {
+    const counts = reference.counts ?? {};
+    const byKind = {};
+    for (const token of reference.tokens) {
+        byKind[token.kind] = (byKind[token.kind] ?? 0) + 1;
+    }
+    const defects = [];
+    const compare = (label, stated, actual) => {
+        if (stated !== actual) {
+            defects.push(`counts.${label}: tokens.json ${stated ?? 'has none'}, its tokens ${actual ?? 'none'}`);
+        }
+    };
+    compare('total', counts.total, reference.tokens.length);
+    for (const kind of new Set([...Object.keys(counts.byKind ?? {}), ...Object.keys(byKind)])) {
+        compare(`byKind.${kind}`, counts.byKind?.[kind], byKind[kind]);
+    }
+    compare('lookSwitched', counts.lookSwitched, reference.tokens.filter(token => token.modernValue !== undefined).length);
+    return defects;
+}
+
 /**
  * The rule rows of the Design System's §1.
  * @returns {Array<{ id: string; measurement: string }>}
@@ -120,10 +193,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const read = file => readFileSync(path.join(ROOT, file), 'utf8');
     const reference = JSON.parse(read('docs/design/tokens.json'));
     const rows = ruleRows(read('docs/design/design-system.md'));
-    const defects = [...tokenDefects(reference, read('src/webview/shared/tokens.css'), trackerStatuses(read('docs/plans/STATUS-ux.md'))), ...ruleDefects(rows)];
+    const { TOKENS } = await import('../docs/design/tools/spec.mjs');
+    const defects = [
+        ...tokenDefects(reference, read('src/webview/shared/tokens.css'), trackerStatuses(read('docs/plans/STATUS-ux.md'))),
+        ...specDefects(reference, TOKENS),
+        ...countDefects(reference),
+        ...ruleDefects(rows),
+    ];
     for (const defect of defects) {
         console.error(`check-design-tokens: ${defect}`);
     }
-    console.log(`check-design-tokens — ${reference.tokens.length} tokens (${Object.keys(ALLOWANCE).length} allowed to differ), ${rows.length} rules; ${defects.length} finding(s).`);
+    console.log(`check-design-tokens — ${reference.tokens.length} tokens (${Object.keys(ALLOWANCE).length} allowed to differ), ${TOKENS.length} spec.mjs entries, ${rows.length} rules; ${defects.length} finding(s).`);
     process.exit(defects.length > 0 ? 1 : 0);
 }

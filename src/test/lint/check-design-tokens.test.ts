@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ALLOWANCE, blockOf, ruleDefects, ruleRows, tokenDefects, trackerStatuses } from '../../../scripts/check-design-tokens.mjs';
+import { TOKENS } from '../../../docs/design/tools/spec.mjs';
+import { ALLOWANCE, blockOf, countDefects, ruleDefects, ruleRows, specDefects, tokenDefects, trackerStatuses } from '../../../scripts/check-design-tokens.mjs';
 
 /** UX-P1.5: the design reference check on the tree and on planted defects. */
 const CSS = `
@@ -35,6 +36,9 @@ describe('check-design-tokens', () => {
         expect(ruleDefects(rows)).toEqual([]);
         // Every allowance names an item the tracker knows.
         expect(Object.values(ALLOWANCE).filter(item => !trackerStatuses(tracker).has(item))).toEqual([]);
+        // The generator's spec follows the reference, and the reference's counts follow its tokens (UX-P5.fix-39).
+        expect(specDefects(reference, TOKENS)).toEqual([]);
+        expect(countDefects(reference)).toEqual([]);
     });
 
     it('reads a block, comments left out, the media block through its nested root', () => {
@@ -72,6 +76,48 @@ describe('check-design-tokens', () => {
         expect(tokenDefects(REFERENCE, CSS.replace('--nuiget-held: 24px', '--nuiget-held: 22px'), open, OWNER)).toEqual(['--nuiget-held: tokens.css agrees with tokens.json, remove its allowance (P9.9)']);
         expect(tokenDefects(REFERENCE, CSS, new Map([['P9.9', 'done']]), OWNER)).toEqual(['--nuiget-held: its allowance names P9.9, which is done']);
         expect(tokenDefects(REFERENCE, CSS, open, { ...OWNER, '--nuiget-gone': 'P9.9' })).toEqual(['--nuiget-gone: an allowance for a token tokens.json does not have']);
+    });
+
+    describe('the token spec against tokens.json (UX-P5.fix-39)', () => {
+        const json = (name: string, more: Record<string, unknown> = {}) => ({ name: `--nuiget-${name}`, kind: 'space', group: 'inset', value: '0px', usage: 'Use.', rules: ['DS-A-1'], ...more });
+        const spec = (name: string, more: Record<string, unknown> = {}) => ({ name, kind: 'space', group: 'inset', value: '0px', usage: 'Use.', rules: ['DS-A-1'], ...more });
+        const reference = { tokens: [json('a'), json('b', { modernValue: '4px' }), json('color-c', { kind: 'color', group: 'color-line', forcedColors: 'Canvas' })] };
+        const tokens = [spec('a'), spec('b', { modern: '4px' }), spec('color-c', { kind: 'color', group: 'color-line', forced: 'Canvas' })];
+        const changed = (name: string, more: Record<string, unknown>) => tokens.map(entry => (entry.name === name ? { ...entry, ...more } : entry));
+
+        it('accepts a spec that agrees in every name, field and place', () => {
+            expect(specDefects(reference, tokens)).toEqual([]);
+        });
+
+        it('finds a name in one file only, either way', () => {
+            expect(specDefects(reference, tokens.filter(entry => entry.name !== 'b'))).toEqual(['--nuiget-b spec.mjs: not in TOKENS']);
+            expect(specDefects(reference, [...tokens, spec('retired')])).toEqual(['--nuiget-retired spec.mjs: not in tokens.json']);
+        });
+
+        it('finds a field that differs: value, modern, forced, rules and usage', () => {
+            expect(specDefects(reference, changed('a', { value: '1px' }))).toEqual(['--nuiget-a spec.mjs value: TOKENS 1px, tokens.json 0px']);
+            expect(specDefects(reference, changed('b', { modern: undefined }))).toEqual(['--nuiget-b spec.mjs modern: TOKENS has none, tokens.json 4px']);
+            expect(specDefects(reference, changed('color-c', { forced: 'Field' }))).toEqual(['--nuiget-color-c spec.mjs forced: TOKENS Field, tokens.json Canvas']);
+            expect(specDefects(reference, changed('a', { rules: ['DS-A-1', 'DS-A-2'] }))).toEqual(['--nuiget-a spec.mjs rules: TOKENS ["DS-A-1","DS-A-2"], tokens.json ["DS-A-1"]']);
+            expect(specDefects(reference, changed('a', { usage: 'Old use.' }))).toEqual(['--nuiget-a spec.mjs usage: TOKENS Old use., tokens.json Use.']);
+        });
+
+        it('finds two entries swapped', () => {
+            expect(specDefects(reference, [tokens[1], tokens[0], tokens[2]])).toEqual([
+                'spec.mjs order: place 1 of the shared names is --nuiget-b in TOKENS, --nuiget-a in tokens.json',
+                'spec.mjs order: place 2 of the shared names is --nuiget-a in TOKENS, --nuiget-b in tokens.json',
+            ]);
+        });
+
+        it('reads the counts against the tokens: total, each kind either way, the look-switched ones', () => {
+            const counts = { total: 3, byKind: { space: 2, color: 1 }, lookSwitched: 1 };
+            expect(countDefects({ ...reference, counts })).toEqual([]);
+            expect(countDefects({ ...reference, counts: { ...counts, total: 2 } })).toEqual(['counts.total: tokens.json 2, its tokens 3']);
+            expect(countDefects({ ...reference, counts: { ...counts, byKind: { space: 1, color: 1 } } })).toEqual(['counts.byKind.space: tokens.json 1, its tokens 2']);
+            expect(countDefects({ ...reference, counts: { ...counts, byKind: { space: 2, color: 1, size: 1 } } })).toEqual(['counts.byKind.size: tokens.json 1, its tokens none']);
+            expect(countDefects({ ...reference, counts: { ...counts, byKind: { space: 2 } } })).toEqual(['counts.byKind.color: tokens.json has none, its tokens 1']);
+            expect(countDefects({ ...reference, counts: { ...counts, lookSwitched: 0 } })).toEqual(['counts.lookSwitched: tokens.json 0, its tokens 1']);
+        });
     });
 
     it('reads the tracker row whatever its notes hold', () => {
