@@ -3,7 +3,9 @@
 Status: accepted · Date: 2026-10-23 · Amends: ADR-008 (its typography bullet: type moves from `em` to px) and ADR-000
 (its floor sentence: `engines.vscode` is raised from `^1.85.0` to `^1.90.0` by the owner's round-2 pick of
 2026-10-23; ADR-000 edited by UX-P0.5b on 2026-10-23 under the D6 sentinel). · Amended: 2026-11-17 (UX plan item
-UX-P4.1: Decision 2's fourth attribute; the live change through `config/changed`)
+UX-P4.1: Decision 2's fourth attribute; the live change through `config/changed`) · Amended: 2026-11-30 (UX plan item
+UX-P5.fix-35: Decision 3's switched set names the side bar pane header's keyboard ring offset, a look token since
+UX-P5.fix-20)
 
 ## Context
 
@@ -65,8 +67,10 @@ workbench is the exemplar for every rule. The research of 2026-10-23 (`docs/rese
    pane header's hover tint; the row corner radius (0 → 4 px) and row inset (0 → 4 px, 2 px under compact density);
    the tab strip, which plays the part title's role (35 → 32 px); the scrollbar thickness (10 → 8 px); the count
    badge type (11 → 10 px); and the focus ring after a pointer press (classic draws the list outline after a click,
-   Modern UI only for keyboard focus). The numbers live in the Design System (`docs/design/design-system.md`), bound
-   to the probe.
+   Modern UI only for keyboard focus). One metric joined the set later, read from the workbench's `paneHeaders.css`
+   and not measured by the probe: the side bar pane header's keyboard ring offset (−1 → −2 px, the look token
+   `--nuiget-pane-header-focus-offset`, UX-P5.fix-20; the Design System's look table marks it CSS-read). The numbers
+   live in the Design System (`docs/design/design-system.md`), bound to the probe.
 4. **Size tokens alias VS Code's exported tokens, with literal fallbacks.** A size token with a VS Code counterpart
    takes the form `var(--vscode-<id>, <value>)`, the fallback being the exported value (which is also the classic
    value): spacing `var(--vscode-spacing-size160, 16px)`, radius `var(--vscode-cornerRadius-small, 4px)`, type
