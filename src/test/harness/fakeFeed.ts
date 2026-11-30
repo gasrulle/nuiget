@@ -2,7 +2,9 @@
  * A scripted NuGet V3 feed for the harness: the service index, the search service (`packageid:` lookups), the registration
  * and the flat container of `SHARED_FEED` and `PRIVATE_FEED`, answered from what a scenario `publish`es. Search rows are
  * Verified, and the flat container serves one PNG icon (`FAKE_ICON`) for every published package. While `down` is true
- * every request fails with a network error. Requests are recorded by URL. Nothing here reaches the network.
+ * every request fails with a network error. Requests are recorded by URL. Nothing here reaches the network. A scenario may
+ * deprecate a published version, and with `holdLeaves` the registration leaves wait until `leaves.release()` while the feed
+ * counts them in flight (UX-P5.fix-13); without the option every leaf answers at once, as before.
  */
 
 import type { TransportRequest, TransportResult } from '../../core/contracts';
@@ -22,22 +24,59 @@ export interface FakeFeed {
     /** While true, every request fails with a network error. */
     down: boolean;
     readonly requests: string[];
+    /** Give `version` of `id` a deprecation in its registration leaf's catalog entry. */
+    deprecate(id: string, version: string, reasons: string[]): void;
+    /** The registration leaves in flight and their peak; `release()` answers the held ones and stops holding. */
+    readonly leaves: { inFlight: number; peak: number; release(): void };
 }
 
-export function createFakeFeed(): FakeFeed {
+export interface FakeFeedOptions {
+    /** Hold every registration leaf until `leaves.release()` (UX-P5.fix-13). */
+    holdLeaves?: boolean;
+}
+
+export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
     const published = new Map<string, { id: string; versions: string[] }>();
+    const deprecated = new Map<string, string[]>();
+    let holding = options.holdLeaves === true;
+    const held: Array<() => void> = [];
+    const leaves = {
+        inFlight: 0,
+        peak: 0,
+        release(): void {
+            holding = false;
+            for (const answer of held.splice(0)) {
+                answer();
+            }
+        },
+    };
     const feed: FakeFeed = {
         down: false,
         requests: [],
+        leaves,
         publish(id, versions) {
             published.set(normalizeId(id), { id, versions: [...versions] });
         },
-        handler: (request: TransportRequest): TransportResult => {
+        deprecate(id, version, reasons) {
+            deprecated.set(`${normalizeId(id)}@${version.toLowerCase()}`, [...reasons]);
+        },
+        handler: (request: TransportRequest): TransportResult | Promise<TransportResult> => {
             feed.requests.push(request.url);
             if (feed.down) {
                 return fail('network');
             }
-            return answer(new URL(request.url), request.url);
+            const url = new URL(request.url);
+            const segments = url.pathname.split('/').filter(Boolean);
+            const isLeaf = segments[0] === 'registration' && segments.length === 3 && segments[2] !== 'index.json';
+            if (!isLeaf || !holding) {
+                return answer(url, request.url);
+            }
+            leaves.inFlight++;
+            leaves.peak = Math.max(leaves.peak, leaves.inFlight);
+            return new Promise<TransportResult>(resolve => held.push(() => {
+                leaves.inFlight--;
+                resolve(answer(url, request.url));
+            }));
         },
     };
 
@@ -76,7 +115,10 @@ export function createFakeFeed(): FakeFeed {
             if (!known) {
                 return fail('http-error', 404);
             }
-            const entries = known.versions.map(version => ({ catalogEntry: { id: known.id, version, description: `${known.id} package`, authors: 'Harness' } }));
+            const entries = known.versions.map(version => {
+                const reasons = deprecated.get(`${normalizeId(known.id)}@${version.toLowerCase()}`);
+                return { catalogEntry: { id: known.id, version, description: `${known.id} package`, authors: 'Harness', ...(reasons ? { deprecation: { reasons } } : {}) } };
+            });
             if (segments[2] === 'index.json') {
                 return json({ items: [{ items: entries }] });
             }

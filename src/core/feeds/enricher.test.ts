@@ -303,6 +303,87 @@ describe('DefaultMetadataEnricher: the installed version\'s deprecation (UX-P5.2
         expect(next[0].deprecation).toEqual(LEGACY);
     });
 
+    /** A deprecation leg whose reads hold until released, counting the reads in flight and their peak. */
+    function heldLeg(cachedAnswers: Record<string, DeprecationFetch> = {}) {
+        const held: Array<() => void> = [];
+        const state = { inFlight: 0, peak: 0 };
+        const leg = {
+            deprecation: vi.fn((_src: ResolvedSource, _id: string, _version: string): Promise<DeprecationFetch> => {
+                state.inFlight++;
+                state.peak = Math.max(state.peak, state.inFlight);
+                return new Promise<DeprecationFetch>(resolve => held.push(() => { state.inFlight--; resolve({ kind: 'missing' }); }));
+            }),
+            cached: vi.fn((_src: ResolvedSource, id: string, version: string): DeprecationFetch | undefined => cachedAnswers[`${id}@${version}`]),
+        };
+        return { leg, held, state, release: () => { for (const release of held.splice(0)) { release(); } } };
+    }
+    const packagesOf = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `Lib${index}`, version: '1.0.0' }));
+
+    it('past the deadline at most the call\'s concurrency of deprecation reads are in flight', async () => {
+        vi.useFakeTimers();
+        try {
+            const { leg, state, release } = heldLeg();
+            const subject = new DefaultMetadataEnricher({ policy: allowAll, logger: silentLogger }, search({}), icons(), vulnerabilities(), { vulnerabilityWaitMs: 5_000, deprecations: leg });
+            const done = subject.enrich([source('a')], packagesOf(24));
+            await vi.advanceTimersByTimeAsync(5_001);
+            for (let step = 0; step < 10; step++) {
+                await vi.advanceTimersByTimeAsync(1);
+            }
+            const entries = await done;
+            expect(entries).toHaveLength(24);
+            expect(entries.every(entry => !('deprecation' in entry))).toBe(true);
+            // The cap is reached and never passed.
+            expect(state.peak).toBe(8);
+            release();
+            await vi.advanceTimersByTimeAsync(1);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('a cached deprecation reached after the deadline is answered while every slot is held', async () => {
+        vi.useFakeTimers();
+        try {
+            const { leg, release } = heldLeg({ 'Lib8@1.0.0': { kind: 'found', deprecation: LEGACY } });
+            // Only the ninth package has a cached answer; the first eight hold every slot past the deadline.
+            const subject = new DefaultMetadataEnricher({ policy: allowAll, logger: silentLogger }, search({}), icons(), vulnerabilities(), { vulnerabilityWaitMs: 5_000, deprecations: leg });
+            const done = subject.enrich([source('a')], packagesOf(9));
+            await vi.advanceTimersByTimeAsync(5_001);
+            for (let step = 0; step < 5; step++) {
+                await vi.advanceTimersByTimeAsync(1);
+            }
+            const entries = await done;
+            expect(entries[8].deprecation).toEqual(LEGACY);
+            expect(entries.slice(0, 8).every(entry => !('deprecation' in entry))).toBe(true);
+            release();
+            await vi.advanceTimersByTimeAsync(1);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('a cancelled call starts no queued deprecation read', async () => {
+        vi.useFakeTimers();
+        try {
+            const { leg, release } = heldLeg();
+            const controller = new AbortController();
+            const subject = new DefaultMetadataEnricher({ policy: allowAll, logger: silentLogger }, search({}), icons(), vulnerabilities(), { vulnerabilityWaitMs: 5_000, deprecations: leg });
+            const done = subject.enrich([source('a')], packagesOf(10), controller.signal);
+            await vi.advanceTimersByTimeAsync(5_001);
+            for (let step = 0; step < 5; step++) {
+                await vi.advanceTimersByTimeAsync(1);
+            }
+            await done;
+            // Lib8 and Lib9 were reached after the deadline; their reads wait for a slot.
+            controller.abort();
+            release();
+            await vi.advanceTimersByTimeAsync(1);
+            expect(leg.deprecation).toHaveBeenCalledTimes(8);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('an enricher without a deprecation lookup reads no registration', async () => {
         const leg = deprecations({ 'a/Lib@1.0.0': { kind: 'found', deprecation: LEGACY } });
         const entries = await enricher().enrich([source('a')], [{ id: 'Lib', version: '1.0.0' }]);

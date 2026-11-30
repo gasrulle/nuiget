@@ -117,8 +117,12 @@ export function liteLookup(search: Pick<SearchClient, 'searchById'>, cache: Pick
  * and is answered without a request for the kind's lifetime (memory only). A `failed` read, and anything read after the
  * caller cancelled, is never stored, so a failure is asked again next time and never remembered as "not deprecated".
  */
-export function deprecationLookup(registration: Pick<RegistrationClient, 'deprecation'>, cache: Pick<TieredCache, 'get' | 'set'>): Pick<RegistrationClient, 'deprecation'> {
+export function deprecationLookup(registration: Pick<RegistrationClient, 'deprecation'>, cache: Pick<TieredCache, 'get' | 'set'>): Pick<RegistrationClient, 'deprecation'> & { cached(source: ResolvedSource, packageId: string, version: string): DeprecationFetch | undefined } {
     return {
+        /** What the cache already knows of this version on this source (`found` or `missing`); never starts a request (UX-P5.fix-13). */
+        cached(source: ResolvedSource, packageId: string, version: string): DeprecationFetch | undefined {
+            return cache.get<DeprecationFetch>(cacheKeys.metadata(packageId, version, source.source.url));
+        },
         async deprecation(source: ResolvedSource, packageId: string, version: string, signal?: AbortSignal): Promise<DeprecationFetch> {
             const key = cacheKeys.metadata(packageId, version, source.source.url);
             const cached = cache.get<DeprecationFetch>(key);
