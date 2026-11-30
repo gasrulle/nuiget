@@ -66,14 +66,15 @@ export function BrowseResults({ announce, ask, focusSearch }: BrowseResultsProps
         [installedEntries],
     );
 
-    const { status, query, results } = search;
+    const { status, query, results, provisional } = search;
     useEffect(() => {
-        if (status === 'ready') {
+        // First rows are not the answer: the count is said once, at the answer (UX-P5.9a).
+        if (status === 'ready' && !provisional) {
             announce(results.length === 0 ? `No results for "${query}"` : `${results.length} ${results.length === 1 ? 'package' : 'packages'} found for "${query}"`);
         }
         // One announcement per answer: `results` changes with each, the rest belongs to it.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [results, status]);
+    }, [results, status, provisional]);
 
     /** Where a package is installed in All Projects: every listed project whose list has it, with its version. */
     const listedCount = all.chunks.size;
@@ -168,7 +169,7 @@ export function BrowseResults({ announce, ask, focusSearch }: BrowseResultsProps
     }
     return (
         <div className="nuiget-sidebar-browse">
-            {search.revalidating ? bar('Searching again') : null}
+            {provisional || search.revalidating ? bar(provisional ? 'Searching' : 'Searching again') : null}
             {search.sourcesUnavailable
                 ? <Banner severity="warning" data-testid="sidebar-browse-unavailable" action={{ label: 'Retry', onClick: search.retry }}>Some package sources could not be searched.</Banner>
                 : null}
@@ -183,7 +184,7 @@ export function BrowseResults({ announce, ask, focusSearch }: BrowseResultsProps
                 onExitUp={focusSearch}
                 typeaheadLabel={item => item.result.id}
                 density="compact"
-                busy={search.revalidating}
+                busy={provisional || search.revalidating}
                 selectedId={selectedId}
                 onSelect={item => setSelectedId(item.id)}
                 onActivate={({ result }) => viewDetails(result.id, result.version)}

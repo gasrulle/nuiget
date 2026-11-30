@@ -452,7 +452,8 @@ describe('the accessibility harness (UX-P0.23)', () => {
             lines: ['[motion] DS-MOTION-1@:root: not measurable (prefers-reduced-motion matches) (hard)'],
             failures: ['DS-MOTION-1 not measurable: prefers-reduced-motion matches'],
         });
-        expect(MOTION_STATES).toHaveLength(19);
+        // UX-P5.9a: main-browse-provisional and sidebar-browse-provisional beside their revalidating siblings.
+        expect(MOTION_STATES).toHaveLength(21);
     });
 
     it('reads DS-MOTION-1 on five elements with motion on, each loop running, never as 0 when absent (UX-P4.fix-8)', () => {

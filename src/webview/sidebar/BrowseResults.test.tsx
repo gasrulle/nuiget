@@ -333,6 +333,36 @@ describe('sidebar: search modes and browse', () => {
         expect(screen.getByTestId('sidebar-browse-empty')).toHaveTextContent('No results for "polly".');
     });
 
+    it('the bar reads Searching over first rows and is the same element as before them; the count is announced once, at the answer (UX-P5.9a)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'polly{Enter}');
+        const bar = screen.getByTestId('sidebar-browse-progress');
+        expect(bar).toHaveAccessibleName('Searching');
+
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Polly', '8.4.2'), result('Polly.Core', '8.4.2')] }));
+        expect(screen.getByTestId('sidebar-browse-progress')).toBe(bar);
+        expect(bar).toHaveAccessibleName('Searching');
+        expect(list()).toHaveAttribute('aria-busy', 'true');
+        expect(row('Polly')).toBeInTheDocument();
+        await act(async () => new Promise(resolve => requestAnimationFrame(() => resolve(undefined))));
+        expect(said()).not.toMatch(/found for/);
+
+        await hostSays(() => host.respond(queries(host)[0], { query: 'polly', results: [result('Polly', '8.4.2'), result('Polly.Core', '8.4.2')] }));
+        expect(screen.queryByTestId('sidebar-browse-progress')).toBeNull();
+        await waitFor(() => expect(said()).toBe('2 packages found for "polly"'));
+    });
+
+    it('a re-ask of answered rows reads Searching again (UX-P5.9a)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await searchFor(host, 'polly', [result('Polly', '8.4.2')]);
+        await user.type(box(), '{Enter}');
+        await hostSays(() => host.chunk(queries(host)[1], { kind: 'found', results: [result('Polly', '8.4.3')] }));
+
+        expect(screen.getByTestId('sidebar-browse-progress')).toHaveAccessibleName('Searching again');
+    });
+
     it('a search that runs again keeps its rows under the bar, the list busy (UX-P3.8, DS-STATE-2)', async () => {
         const user = userEvent.setup();
         const host = await mountReady();

@@ -239,7 +239,10 @@ describe('2.0 sidebar', () => {
         await poll(async () => (await present('sidebar-updates-list')) && !(await present('sidebar-installed-list')) ? true : undefined, 'the Updates section alone', 60_000);
         await replaceText('Serilog');
         await search.sendKeys(Key.ENTER);
-        await findByTestId('sidebar-browse-list', 120_000);
+        const browseList = await findByTestId('sidebar-browse-list', 120_000);
+        // First rows show before the answer (UX-P5.9a): wait for the answer before the box is emptied.
+        await waitForTestIdGone('sidebar-browse-progress', 120_000);
+        await poll(async () => ((await browseList.getAttribute('aria-busy')) !== 'true' ? true : undefined), 'the side bar Browse list answered', 30_000);
 
         await replaceText('');
         await poll(async () => (await present('sidebar-installed-list')) && (await present('sidebar-updates-list')) ? true : undefined, 'both sections again', 30_000);

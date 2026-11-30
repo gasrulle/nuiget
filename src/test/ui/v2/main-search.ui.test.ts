@@ -33,12 +33,21 @@ describe('2.0 main panel: browse', () => {
     let originalCsproj = '';
     const selectAllKey = process.platform === 'darwin' ? Key.COMMAND : Key.CONTROL;
 
-    /** Types `query` into the cleared search box and submits it with Enter; answers the row of `rowId`. */
+    /** Types `query` into the cleared search box and submits it with Enter; answers the row of `rowId` once the search answered. */
     async function browse(query: string, rowId: string) {
         const search = await findByTestId('search-input', 60_000);
         await search.click();
         await search.sendKeys(Key.chord(selectAllKey, 'a'), Key.BACK_SPACE, query, Key.ENTER);
-        return { search, row: await findByTestId(rowId, 120_000) };
+        const row = await findByTestId(rowId, 120_000);
+        await answered();
+        return { search, row };
+    }
+
+    /** First rows show before the answer (UX-P5.9a): the Browse list's bar is gone and the list no longer busy. */
+    async function answered() {
+        await waitForTestIdGone('browse-progress', 120_000);
+        const list = await findByTestId('browse-list', 30_000);
+        await poll(async () => ((await list.getAttribute('aria-busy')) !== 'true' ? true : undefined), 'the Browse list answered', 30_000);
     }
 
     before(() => {
@@ -86,6 +95,7 @@ describe('2.0 main panel: browse', () => {
 
         const row = await findByTestId('package-row-newtonsoft.json', 120_000);
         console.warn(`[P5.6] cold search: ${Date.now() - started} ms from Enter to the first row`);
+        await answered();
         const list = await findByTestId('browse-list');
         expect(await list.getAttribute('role')).to.equal('listbox');
         expect(await row.getAttribute('textContent')).to.contain('Newtonsoft.Json');
@@ -103,6 +113,7 @@ describe('2.0 main panel: browse', () => {
         await search.sendKeys(Key.ENTER);
         await findByTestId('package-row-newtonsoft.json', 120_000);
         console.warn(`[P7.2] warm search: ${Date.now() - warmStarted} ms from Enter to the first row (feeds connected, metadata cached)`);
+        await answered();
 
         await search.click();
         await search.sendKeys(Key.ESCAPE);

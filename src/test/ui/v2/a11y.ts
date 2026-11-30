@@ -638,7 +638,7 @@ export function keysLines(screen: KeyScreen, stops: readonly FocusFacts[], outco
  */
 export const MOTION_STATES: readonly string[] = [
     'main-sources-revalidating', 'main-installed-loading', 'main-installed-revalidating', 'main-updates-loading', 'main-updates-revalidating',
-    'main-browse-loading', 'main-browse-revalidating', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-installed-loading',
+    'main-browse-loading', 'main-browse-revalidating', 'main-browse-provisional', 'sidebar-browse-loading', 'sidebar-browse-revalidating', 'sidebar-browse-provisional', 'sidebar-installed-loading',
     'sidebar-installed-revalidating', 'sidebar-updates-loading', 'sidebar-updates-revalidating', 'main-details-loading', 'main-readme-loading',
     'main-installed-busy', 'main-installed-provisional', 'sidebar-installed-provisional', 'sidebar-installed-busy',
 ];

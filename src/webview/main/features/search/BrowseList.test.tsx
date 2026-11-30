@@ -89,9 +89,77 @@ describe('main panel: browse', () => {
 
         await user.keyboard('{Enter}');
         expect(queries(host).map(request => request.payload)).toEqual([{ query: 'json', sourceUrls: undefined, includePrerelease: false, exactMatch: undefined }]);
-        // A first search shows the bar alone, rows first under it later (D56, P5.9a; UX-P3.2).
+        // A first search shows the bar alone, then its first rows under the same bar until the answer (D56, UX-P5.9a; UX-P3.2).
         expect(screen.getByTestId('browse-progress')).toHaveAccessibleName('Searching');
         expect(document.querySelectorAll('.nuiget-skeleton-row')).toHaveLength(0);
+    });
+
+    it('first rows render under the bar and the list is busy; the bar reads Searching over first rows and is the same element as before them (UX-P5.9a)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'moq{Enter}');
+        const bar = screen.getByTestId('browse-progress');
+        expect(bar).toHaveAccessibleName('Searching');
+
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Moq'), result('Moq.AutoMock')] }));
+
+        expect(screen.getByTestId('browse-progress')).toBe(bar);
+        expect(bar).toHaveAccessibleName('Searching');
+        expect(list()).toHaveAttribute('aria-busy', 'true');
+        expect(within(list()).getAllByRole('option')).toHaveLength(2);
+        await hostSays(() => host.respond(queries(host)[0], { query: 'moq', results: [result('Moq'), result('Moq.AutoMock')] }));
+        expect(screen.queryByTestId('browse-progress')).toBeNull();
+        expect(list()).not.toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('a re-ask of answered rows reads Searching again (UX-P5.9a)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'moq{Enter}');
+        await hostSays(() => host.respond(queries(host)[0], { query: 'moq', results: [result('Moq')] }));
+
+        await hostSays(() => host.event('session/changed', snapshot(2, { includePrerelease: true })));
+        await hostSays(() => host.chunk(queries(host)[1], { kind: 'found', results: [result('Moq', '5.0.0-beta')] }));
+
+        expect(screen.getByTestId('browse-progress')).toHaveAccessibleName('Searching again');
+    });
+
+    it('the result count is announced once, at the answer (UX-P5.9a)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'moq{Enter}');
+
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Moq'), result('Moq.AutoMock')] }));
+        await act(async () => new Promise(resolve => requestAnimationFrame(() => resolve(undefined))));
+        expect(said()).not.toMatch(/found for/);
+        await hostSays(() => host.respond(queries(host)[0], { query: 'moq', results: [result('Moq'), result('Moq.AutoMock')] }));
+
+        await waitFor(() => expect(said()).toBe('2 packages found for "moq"'));
+    });
+
+    it('a row chosen on first rows stays current at the answer (UX-P5.9a)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'moq{Enter}');
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Moq'), result('Moq.AutoMock')] }));
+        await user.click(option('Moq.AutoMock'));
+
+        await hostSays(() => host.respond(queries(host)[0], { query: 'moq', results: [result('Moq'), result('Moq.AutoMock', '1.0.0', { authors: 'Ada' })] }));
+
+        expect(option('Moq.AutoMock')).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('a navigation\'s package is made current once, at the answer (UX-P5.9a)', async () => {
+        const host = await mountReady();
+        await hostSays(() => host.event('ui/navigateToPackage', { packageId: 'Newtonsoft.Json', version: '13.0.3' }));
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Newtonsoft.Json', '13.0.3')] }));
+
+        expect(within(list()).queryAllByRole('option', { selected: true })).toHaveLength(0);
+        expect(host.requests('package/metadata')).toHaveLength(0);
+        await hostSays(() => host.respond(queries(host)[0], { query: 'Newtonsoft.Json', results: [result('Newtonsoft.Json', '13.0.3')] }));
+
+        expect(option('Newtonsoft.Json')).toHaveAttribute('aria-selected', 'true');
+        expect(host.requests('package/metadata')).toHaveLength(1);
     });
 
     it('lists the results with the metadata that came first: icon, authors, downloads, Verified and Installed', async () => {

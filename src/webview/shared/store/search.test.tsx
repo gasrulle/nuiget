@@ -19,7 +19,7 @@ function Search() {
     enableSources = useSources().enable;
     return (
         <div>
-            <output data-testid="status">{slice.status}{slice.revalidating ? ' revalidating' : ''}</output>
+            <output data-testid="status">{slice.status}{slice.revalidating ? ' revalidating' : ''}{slice.provisional ? ' provisional' : ''}</output>
             <output data-testid="results">{slice.results.map(entry => `${entry.id}${entry.authors ? `:${entry.authors}` : ''}${entry.verified ? ':verified' : ''}`).join(',') || 'none'}</output>
             <output data-testid="unavailable">{String(slice.sourcesUnavailable)}</output>
             <output data-testid="error">{slice.error?.message ?? 'none'}</output>
@@ -83,19 +83,70 @@ describe('search slice', () => {
         expect(text('unavailable')).toBe('false');
     });
 
-    it('a found chunk changes nothing before the answer (UX-P5.0; UX-P5.9a rewrites this case)', async () => {
+    it('a found chunk shows its rows before the answer, and the answer replaces them with the metadata merged (UX-P5.9a)', async () => {
         const host = mount();
         await withSession(host);
         await act(async () => slice.search('json'));
         const [request] = queries(host);
 
-        await hostSays(() => host.chunk(request, { kind: 'found', results: [result('Newtonsoft.Json')] }));
-        expect(text('status')).not.toBe('ready');
-        expect(text('results')).toBe('none');
-        await hostSays(() => host.respond(request, { query: 'json', results: [result('Newtonsoft.Json')] }));
+        await hostSays(() => host.chunk(request, { kind: 'found', results: [result('Newtonsoft.Json'), result('Json.More')] }));
+        expect(text('status')).toBe('ready provisional');
+        expect(text('results')).toBe('Newtonsoft.Json,Json.More');
+        expect(text('unavailable')).toBe('false');
+        await hostSays(() => host.chunk(request, { kind: 'metadata', packages: [{ id: 'Newtonsoft.Json', version: '1.0.0', authors: 'James', verified: true }] }));
+        // The metadata waits for the answer: the first rows stay as found.
+        expect(text('results')).toBe('Newtonsoft.Json,Json.More');
+        await hostSays(() => host.respond(request, { query: 'json', results: [result('Newtonsoft.Json'), result('Json.More')], sourcesUnavailable: true }));
 
         expect(text('status')).toBe('ready');
+        expect(text('results')).toBe('Newtonsoft.Json:James:verified,Json.More');
+        expect(text('unavailable')).toBe('true');
+    });
+
+    it('a found chunk for a text whose rows are shown changes nothing (UX-P5.9a)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.respond(queries(host)[0], { query: 'json', results: [result('Newtonsoft.Json', { authors: 'James' })] }));
+        await act(async () => slice.retry());
+        const again = queries(host)[1];
+
+        await hostSays(() => host.chunk(again, { kind: 'found', results: [result('Other.Json')] }));
+
+        expect(text('status')).toBe('ready revalidating');
+        expect(text('results')).toBe('Newtonsoft.Json:James');
+    });
+
+    it('first rows go with their request: a newer request for the same text starts without them (UX-P5.9a)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Newtonsoft.Json')] }));
         expect(text('results')).toBe('Newtonsoft.Json');
+
+        // A committed prerelease change asks the same text again before the first answer came.
+        await hostSays(() => host.event('session/changed', snapshot(2, { includePrerelease: true })));
+
+        expect(queries(host)).toHaveLength(2);
+        expect(text('status')).toBe('loading');
+        expect(text('results')).toBe('none');
+        await hostSays(() => host.chunk(queries(host)[1], { kind: 'found', results: [result('Newtonsoft.Json', { version: '14.0.0-beta' })] }));
+        expect(text('status')).toBe('ready provisional');
+    });
+
+    it('a failure after a found chunk leaves the error, not the first rows (UX-P5.9a)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        const [request] = queries(host);
+        await hostSays(() => host.chunk(request, { kind: 'found', results: [result('Newtonsoft.Json')] }));
+        expect(text('results')).toBe('Newtonsoft.Json');
+
+        await hostSays(() => host.fail(request, 'failed', 'No source answered'));
+
+        expect(text('status')).toBe('error');
+        expect(text('results')).toBe('none');
+        expect(text('error')).toBe('No source answered');
     });
 
     it('the latest text wins: the earlier request is cancelled and its answer never shows', async () => {

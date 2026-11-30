@@ -42,7 +42,8 @@ const formatDownloads = (count: number | undefined): string | undefined => {
  * stale). Ctrl+Enter installs the row's version into the selected project through the panel's one install action
  * (`install`, the shell's `useInstallAction`). A source that could not be searched is a banner over the list, never "no results".
  * The list keeps the check column's space, so its icons and names line up with the Installed and Updates rows (DS-ROW-2,
- * V58); a first search shows the bar alone, rows first under it later (D56, P5.9a) (UX-P3.2).
+ * V58); a first search shows the bar alone, then its rows under the same "Searching" bar until the answer, which is announced
+ * once and makes a navigation's package current (D56, UX-P5.9a) (UX-P3.2).
  */
 export function BrowseList({ text, announce, install, focusSearch }: BrowseView): React.JSX.Element {
     const search = useSearch();
@@ -67,7 +68,7 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
 
     // A new text starts without a current row, except the package a navigation asked for; the same text asked again
     // (another source or prerelease flag, Retry) keeps the current row while the package is still found.
-    const { status, query, exactMatch, version, results, sourcesUnavailable } = search;
+    const { status, query, exactMatch, version, results, sourcesUnavailable, provisional } = search;
     const answeredQuery = useRef<string | null>(null);
     useEffect(() => {
         if (status !== 'ready') {
@@ -75,7 +76,8 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
         }
         const sameText = answeredQuery.current === query;
         answeredQuery.current = query;
-        const wanted = exactMatch ? results.find(result => result.id.toLowerCase() === query.toLowerCase()) : undefined;
+        // First rows keep the text's bookkeeping; the navigation's package and the count wait for the answer (UX-P5.9a).
+        const wanted = exactMatch && !provisional ? results.find(result => result.id.toLowerCase() === query.toLowerCase()) : undefined;
         if (wanted !== undefined) {
             // A navigation that names a version (View details of a sidebar row) shows that version.
             makeCurrent(wanted, version ?? wanted.version);
@@ -89,10 +91,12 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
                 setCurrentId(null);
             }
         }
-        announce(results.length === 0 ? `No results for "${query}"` : `${results.length} ${results.length === 1 ? 'package' : 'packages'} found for "${query}"`);
+        if (!provisional) {
+            announce(results.length === 0 ? `No results for "${query}"` : `${results.length} ${results.length === 1 ? 'package' : 'packages'} found for "${query}"`);
+        }
         // One announcement per answer: `results` changes with each, the rest belongs to it.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [results, status]);
+    }, [results, status, provisional]);
 
     if (status === 'idle') {
         return <EmptyState message={`Press Enter to search for "${text.trim()}".`} />;
@@ -105,7 +109,7 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
     }
     return (
         <div className="nuiget-browse">
-            {search.revalidating ? bar('Searching again') : null}
+            {provisional || search.revalidating ? bar(provisional ? 'Searching' : 'Searching again') : null}
             {sourcesUnavailable
                 ? <Banner severity="warning" data-testid="browse-unavailable-banner" action={{ label: 'Retry', onClick: search.retry }}>Some package sources could not be searched.</Banner>
                 : null}
@@ -119,7 +123,7 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
                 testId="browse-list"
                 density="comfortable"
                 checkColumn="reserved"
-                busy={search.revalidating}
+                busy={provisional || search.revalidating}
                 selectedId={currentId}
                 onSelect={item => makeCurrent(item.result)}
                 onActivate={item => makeCurrent(item.result)}
