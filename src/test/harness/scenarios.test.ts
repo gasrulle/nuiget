@@ -114,7 +114,7 @@ describe('two-surface harness', () => {
             }
         };
 
-        // Every recomputation of A's packages stalls here until the scenario lets it go.
+        // Every recomputation of A's packages stalls at the walk until the scenario lets it go; its provisional chunk is already out (ADR-009 d.3).
         const recomputation = harness.dotnet.hold(dotnetCalls.configPaths(path.dirname(A)));
         await trigger(first);
         await harness.settle(() => expect(recomputation.seen).toBe(1));
@@ -682,7 +682,7 @@ describe('two-surface harness', () => {
         h.files.writeProject(A, projectXml(['Serilog', '3.1.0']));
         await h.advance(WATCHER_DEBOUNCE_MS);
         await h.settle(() => expect(evaluation.seen).toBe(1));
-        // Both surfaces asked on the same invalidation, before the provisional existed: each request carries it once.
+        // Both surfaces asked on the same invalidation: each request carries the provisional chunk once, live or replayed (ADR-009 d.3).
         await h.settle(() => {
             for (const webview of [sidebar, main]) {
                 expect(webview.chunksFor<'installed/get'>(webview.latestId('installed') as string), `${webview.surface}: chunks of its latest request`).toHaveLength(1);
@@ -711,6 +711,38 @@ describe('two-surface harness', () => {
             expect(applied.generation, `${webview.surface}: generation of the list that is shown`).toBe(listed);
             expectOneResponsePerRequest(webview);
         }
+    });
+
+    it('a surface that joins a running computation gets its provisional rows (UX-P5.0a, ADR-009 d.3)', async () => {
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', evaluate: true });
+        const A = h.path('A/A.csproj');
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, h.path('B/B.csproj')], installed: ['Serilog@3.0.0'] });
+
+        // The recomputation stalls at the walk of A's config chain; its provisional chunk goes out before it.
+        const walk = h.dotnet.hold(dotnetCalls.configPaths(path.dirname(A)));
+        const refreshing = h.request('main', 'refresh/all', {});
+        await h.settle(() => expect(walk.seen).toBe(1));
+        await h.settle(() => expect(main.chunksFor<'installed/get'>(main.latestId('installed') as string), 'main: the chunk of its request').toHaveLength(1));
+
+        // A surface that arrives now joins the running computation and gets the chunk it already streamed.
+        const sidebar = await h.resolve('sidebar');
+        await h.settle(() => {
+            const id = sidebar.latestId('installed') as string;
+            const chunks = sidebar.chunksFor<'installed/get'>(id);
+            expect(chunks, 'sidebar: its chunk').toEqual([{ kind: 'provisional', result: expect.objectContaining({ projectPath: A, fidelity: 'provisional' }) }]);
+            expect(packagesOf(chunks[0].result), 'sidebar: the provisional rows').toEqual(['Serilog@3.0.0']);
+            expect(sidebar.pending(), 'sidebar: its request is unanswered').toContain(id);
+        });
+
+        walk.release();
+        expect((await refreshing.response).ok, 'refresh/all from main').toBe(true);
+        await h.expectState({ selectedProject: A, projects: [A, h.path('B/B.csproj')], installed: ['Serilog@3.0.0'] });
+        for (const webview of [main, sidebar]) {
+            expect(webview.installed?.fidelity, `${webview.surface}: after the answer`).toBe('authoritative');
+            expectOneResponsePerRequest(webview);
+        }
+        expect(walk.seen).toBe(1);
     });
 
     it('N73: an installed computation that read the project file before a write-back is not shown as current', async () => {

@@ -41,7 +41,7 @@ export class ProjectContextProvider {
     async get(projectPath: string, workspaceFolder?: string, options: { configChain?: boolean } = {}): Promise<ProjectContextResult> {
         const projectDir = path.dirname(projectPath);
         const [sdk, configFiles, sources] = await Promise.all([
-            this.sdk(projectDir),
+            this.sdkFor(projectPath),
             options.configChain === false ? Promise.resolve([]) : this.configFilesFor(projectDir),
             this.deps.sources.listSources(projectDir),
         ]);
@@ -63,7 +63,9 @@ export class ProjectContextProvider {
             : { context };
     }
 
-    private async sdk(projectDir: string): Promise<SdkInfo | undefined> {
+    /** The SDK answer of a project's directory; `undefined` when it could not be had. Never rejects. */
+    async sdkFor(projectPath: string): Promise<SdkInfo | undefined> {
+        const projectDir = path.dirname(projectPath);
         try {
             return await this.deps.runner.sdkVersion(projectDir);
         } catch (error) {

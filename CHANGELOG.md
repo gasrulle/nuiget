@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Vulnerable packages show their highest severity**
+- **Installed packages appear sooner when a project is opened or refreshed**
 - **Screen readers announce when the main panel's package lists, details or README start loading**
 - **Screen readers hear when the side bar's update check starts**
 - **Screen readers hear how an install, update, uninstall or restore ended once, in the view that started it**
