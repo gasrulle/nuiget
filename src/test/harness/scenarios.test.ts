@@ -1101,6 +1101,33 @@ describe('two-surface harness', () => {
         [main, sidebar].forEach(expectOneResponsePerRequest);
     });
 
+    it('browse rows render before enrichment: one found chunk while the icons are held, then one metadata chunk and the same rows (UX-P5.9a)', async () => {
+        const feed = createFakeFeed({ textQuery: true, holdIcons: true });
+        feed.publish('Contoso.Json', ['1.0.0', '2.0.0']);
+        feed.publish('Contoso.Json.Extra', ['1.1.0']);
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', feed });
+        const main = await h.resolve('main');
+        const heldBefore = feed.icons.held;
+
+        const request = h.request('main', 'search/query', { query: 'contoso', includePrerelease: false });
+        await h.settle(() => expect(feed.icons.held, 'an icon request of the searched rows is held').toBeGreaterThan(heldBefore));
+
+        const found = main.chunksFor<'search/query'>(request.id);
+        expect(found).toEqual([{ kind: 'found', results: [expect.objectContaining({ id: 'Contoso.Json', version: '2.0.0' }), expect.objectContaining({ id: 'Contoso.Json.Extra', version: '1.1.0' })] }]);
+        expect(main.responsesFor(request.id)).toEqual([]);
+        // The rows carry verified, authors and description: no lookup is asked for them (X23).
+        expect(feed.requests.filter(url => /packageid(:|%3A)contoso/i.test(url))).toEqual([]);
+
+        feed.icons.release();
+        const { results } = resultOf(await request.response);
+        const chunks = main.chunksFor<'search/query'>(request.id);
+        expect(chunks.map(chunk => chunk.kind)).toEqual(['found', 'metadata']);
+        const rows = (found[0] as { results: Array<{ id: string; version: string }> }).results;
+        expect(results.map(row => [row.id, row.version])).toEqual(rows.map(row => [row.id, row.version]));
+        await h.settle();
+        expectOneResponsePerRequest(main);
+    });
+
     it('prerelease toggle re-checks updates', async () => {
         const feed = createFakeFeed();
         feed.publish('Serilog', ['3.0.0', '3.1.0', '4.0.0-beta.1']);

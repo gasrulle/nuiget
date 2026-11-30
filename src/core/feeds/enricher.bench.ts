@@ -74,6 +74,15 @@ describe('core feeds — lite enricher', () => {
         });
     });
 
+    // UX-P5.9a (X23): a search row that already carries verified, authors and description is enriched without a lookup.
+    test(`DefaultMetadataEnricher.enrich (${PACKAGES} packages, vulnerability data loaded, lookup skipped)`, async (context) => {
+        await vulnerabilities.forPackage([source], ids[0], '1.0.0');
+        const described = packages.map(entry => ({ ...entry, lookup: false as const }));
+        await runBenchmark(context, `DefaultMetadataEnricher.enrich (${PACKAGES} packages, vulnerability data loaded, lookup skipped)`, async () => {
+            await enricher.enrich([source], described);
+        });
+    });
+
     test(`DefaultMetadataEnricher.enrich (${PACKAGES} packages, vulnerability data loaded, deprecation leg uncached)`, async (context) => {
         await vulnerabilities.forPackage([source], ids[0], '1.0.0');
         await runBenchmark(context, `DefaultMetadataEnricher.enrich (${PACKAGES} packages, vulnerability data loaded, deprecation leg uncached)`, async () => {

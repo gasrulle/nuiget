@@ -91,6 +91,18 @@ describe('DefaultMetadataEnricher', () => {
         expect(clean.vulnerabilities).toEqual([]);
     });
 
+    it('a package marked lookup: false asks no search service and still gets its icon (UX-P5.9a, X23)', async () => {
+        const lookup = search({ 'a/Known': { id: 'Known', version: '1.0.0', authors: 'Ada' }, 'a/Asked': { id: 'Asked', version: '1.0.0', authors: 'Bo' } });
+        const iconResolver = icons({ Known: 'data:image/png;base64,AAAA' });
+
+        const [known, asked] = await enricher(lookup, iconResolver).enrich([source('a')], [{ id: 'Known', version: '1.0.0', lookup: false }, { id: 'Asked', version: '1.0.0' }]);
+
+        expect(lookup.lookup.mock.calls.map(call => call[1])).toEqual(['Asked']);
+        expect(known).toMatchObject({ id: 'Known', version: '1.0.0', iconUrl: 'data:image/png;base64,AAAA' });
+        expect(known.authors).toBeUndefined();
+        expect(asked).toMatchObject({ authors: 'Bo' });
+    });
+
     it('one failing package yields a bare entry and the others are enriched', async () => {
         const lookup = search({ 'a/Broken': new Error('boom'), 'a/Fine': { id: 'Fine', version: '1.0.0', authors: 'Ada' } });
 

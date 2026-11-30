@@ -519,8 +519,13 @@ export class Catalog {
 
     // ─── search & package details (not coordinator resources: keyed by user input) ───
 
-    /** Search the directory's sources: API sources through their search service, the rest (local included) through the CLI. */
-    async search(directory: string, options: SearchQueryOptions, emitMetadata: (packages: PackageMetadataLite[]) => void, signal: AbortSignal): Promise<SearchQueryResult> {
+    /**
+     * Search the directory's sources: API sources through their search service, the rest (local included) through the CLI. The
+     * rows go out once as a `found` chunk before enrichment starts, then the lite metadata as one `metadata` chunk, then the
+     * answer with the same rows (ADR-009 d.2, UX-P5.9a). A row whose search answer already carries `verified`, authors and a
+     * description is enriched without a lookup (X23): the lookup would fill nothing it lacks.
+     */
+    async search(directory: string, options: SearchQueryOptions, emit: (chunk: RequestChunk<'search/query'>) => void, signal: AbortSignal): Promise<SearchQueryResult> {
         const context = await this.deps.feedContexts.forDirectory(directory);
         const { selected, resolved, excluded } = await this.deps.feedContexts.resolve(context, options.sourceUrls, signal);
         const apiSources = resolved.filter(source => source.endpoints.searchQueryService);
@@ -534,9 +539,13 @@ export class Catalog {
             exactMatch: options.exactMatch,
             signal,
         }, directory);
-        const lite = await context.clients.searchEnricher.enrich(resolved, outcome.results.map(result => ({ id: result.id, version: result.version })), signal);
+        if (outcome.results.length > 0 && !signal.aborted) {
+            emit({ kind: 'found', results: outcome.results });
+        }
+        const described = (result: PackageSearchResult): boolean => result.sourceUrl !== undefined && result.verified !== undefined && result.authors.length > 0 && result.description.length > 0;
+        const lite = await context.clients.searchEnricher.enrich(resolved, outcome.results.map(result => (described(result) ? { id: result.id, version: result.version, lookup: false as const } : { id: result.id, version: result.version })), signal);
         if (lite.length > 0) {
-            emitMetadata(lite);
+            emit({ kind: 'metadata', packages: lite });
         }
         const sourcesUnavailable = outcome.sourcesUnavailable || excluded.length > 0;
         return sourcesUnavailable ? { results: outcome.results, sourcesUnavailable } : { results: outcome.results };
