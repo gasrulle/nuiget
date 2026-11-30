@@ -1,0 +1,55 @@
+{
+    "item": "P5.9b",
+    "runs": [
+        {
+            "runId": "46516299572",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "c3319c41 (the proving push)",
+            "look": "modern",
+            "workflow": "wf_39b0bcff-8a5",
+            "mode": "screen",
+            "note": "No artboard draws kept rows (design-advisor opening ruling of UX-P5.9b, DO 13 step 3): main-browse-loading-kept against main-installed-details.dark-modern.1200 and sidebar-browse-loading-kept against main-installed-all.dark-modern.1200, the earlier Browse pairings (P3.2, P3.8, P5.9a).",
+            "captures": {
+                "main-browse-loading-kept": {
+                    "png": "captures/46516299572/ui-screenshots/main-browse-loading-kept.dark-modern.1200.png",
+                    "sha256": "a2b3c5e66bc15267cdab32eb10cb443c61c3e74ad09d0b5ee3d693497a414c7a",
+                    "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+                    "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+                },
+                "sidebar-browse-loading-kept": {
+                    "png": "captures/46516299572/ui-screenshots/sidebar-browse-loading-kept.dark-modern.300.png",
+                    "sha256": "6775b07ac01a23f8057e0589fca61d5ac861e6b68cc920f25a45a206b7522577",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+                }
+            },
+            "panel": {
+                "candidates": 1,
+                "standing": 0,
+                "refuted": 1,
+                "singleJudge": 0,
+                "incomplete": 0,
+                "blocking": 0
+            },
+            "findings": [],
+            "refuted": [
+                {
+                    "id": "native-1",
+                    "state": "main-browse-loading-kept",
+                    "finding": "The metadata line of the kept Browse rows cuts the download count mid-word ('3704.6M downloa...') and then cuts the author too, so one 11 px line shows two ellipses. The Extensions exemplar keeps a compact download count whole and lets only the publisher truncate. The same thing shows on 9 of the 10 visible rows; the box covers the first row.",
+                    "severity": "minor",
+                    "box": [
+                        98,
+                        127,
+                        278,
+                        13
+                    ],
+                    "rule": "judge-only",
+                    "lens": "native",
+                    "verdict": "refuted",
+                    "reason": "The crop does show '4.4.1 · 3704.6M downloa... · Serilog Contr...' with two ellipses, but this truncation is declared: DS-ROW-5 says that in a comfortable facts line the version stays whole while the meta and authors 'share what is left and ellipsize'. The hard measurement passes ('DS-ROW-5@main-browse-loading-kept: version whole ×16; line children inside ×64, sliced 0 ... (hard)'), and download and author texts are live content under rubric §6."
+                }
+            ]
+        }
+    ]
+}

@@ -859,25 +859,25 @@ export function feedbackLines(suite: string, operation: { done: 'Installed' | 'U
 
 /**
  * The held loading cells and the sentence each one's live region holds after its shot (design-advisor ruling of
- * 2026-11-18, DO 11): the four main-panel first loads are asserted, Browse's waits for UX-P5.9, the sidebar's Installed and
- * Updates panes say their own first load, asserted since UX-P4.fix-9 (its opening ruling, DO 10-12; run 44350651585), and the sidebar's Browse cell is
- * printed with no status, read for the record only.
+ * 2026-11-18, DO 11): the four main-panel first loads are asserted, the sidebar's Installed and Updates panes say their own
+ * first load, asserted since UX-P4.fix-9 (its opening ruling, DO 10-12; run 44350651585), and Browse says "Searching" whenever a
+ * search starts with no answer shown, on both surfaces: its six cells asserted since UX-P5.9b's closing (proving run 46516299572).
  */
 export const LIVE_EXPECTED: Readonly<Record<string, { text: string; status: RuleStatus | 'printed' }>> = {
     'main-installed-loading': { text: 'Loading installed packages', status: 'hard' },
     'main-updates-loading': { text: 'Loading updates', status: 'hard' },
     'main-details-loading': { text: 'Loading details', status: 'hard' },
     'main-readme-loading': { text: 'Loading the README', status: 'hard' },
-    'main-browse-loading': { text: 'Searching', status: { pending: 'P5.9' } },
+    'main-browse-loading': { text: 'Searching', status: 'hard' },
     'sidebar-installed-loading': { text: 'Loading installed packages', status: 'hard' },
     'sidebar-updates-loading': { text: 'Loading updates', status: 'hard' },
-    'sidebar-browse-loading': { text: 'Searching', status: 'printed' },
+    'sidebar-browse-loading': { text: 'Searching', status: 'hard' },
     // UX-P5.9b (design-advisor opening ruling DO 9): "Searching" said at every search start with no answer shown, read on the proving
-    // push, asserted at the closing commit.
-    'main-browse-provisional': { text: 'Searching', status: { pending: 'P5.9b' } },
-    'sidebar-browse-provisional': { text: 'Searching', status: { pending: 'P5.9b' } },
-    'main-browse-loading-kept': { text: 'Searching', status: { pending: 'P5.9b' } },
-    'sidebar-browse-loading-kept': { text: 'Searching', status: { pending: 'P5.9b' } },
+    // push (run 46516299572), asserted since the closing commit.
+    'main-browse-provisional': { text: 'Searching', status: 'hard' },
+    'sidebar-browse-provisional': { text: 'Searching', status: 'hard' },
+    'main-browse-loading-kept': { text: 'Searching', status: 'hard' },
+    'sidebar-browse-loading-kept': { text: 'Searching', status: 'hard' },
     // UX-P4.fix-23 (design-advisor ruling DO 8): a first provisional list says the first load once, at its start; read on the
     // proving push (run 44721186954) and asserted since its closing commit.
     'main-installed-provisional': { text: 'Loading installed packages', status: 'hard' },

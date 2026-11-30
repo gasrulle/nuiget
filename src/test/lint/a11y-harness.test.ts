@@ -531,14 +531,17 @@ describe('the accessibility harness (UX-P0.23)', () => {
         expect(feedbackLines('s', json, { info: ['nUIget: Updated NewtonsoftXJson to 13.0.3 in App.'], all: [] }, [], 'x').failures).toEqual([]);
     });
 
-    it('reads a held loading cell\'s live region: the four main first loads hard, Browse pending P5.9, the sidebar\'s Installed and Updates panes hard since P4.fix-9, the two first provisional lists hard since UX-P4.fix-23, its Browse printed (a11y-first-load-announced, UX-P4.6, UX-P4.fix-9, UX-P4.fix-23)', () => {
-        expect(Object.entries(LIVE_EXPECTED).filter(([, cell]) => cell.status === 'hard').map(([state]) => state)).toEqual(['main-installed-loading', 'main-updates-loading', 'main-details-loading', 'main-readme-loading', 'sidebar-installed-loading', 'sidebar-updates-loading', 'main-installed-provisional', 'sidebar-installed-provisional']);
+    it('reads a held loading cell\'s live region: the four main first loads hard, the sidebar\'s Installed and Updates panes hard since P4.fix-9, the two first provisional lists hard since UX-P4.fix-23, the six Browse cells hard since UX-P5.9b (a11y-first-load-announced, UX-P4.6, UX-P4.fix-9, UX-P4.fix-23, UX-P5.9b)', () => {
+        expect(Object.entries(LIVE_EXPECTED).filter(([, cell]) => cell.status === 'hard').map(([state]) => state)).toEqual(['main-installed-loading', 'main-updates-loading', 'main-details-loading', 'main-readme-loading', 'main-browse-loading', 'sidebar-installed-loading', 'sidebar-updates-loading', 'sidebar-browse-loading', 'main-browse-provisional', 'sidebar-browse-provisional', 'main-browse-loading-kept', 'sidebar-browse-loading-kept', 'main-installed-provisional', 'sidebar-installed-provisional']);
+        // Nothing of the live region is pending or merely printed since UX-P5.9b.
+        expect(Object.values(LIVE_EXPECTED).filter(cell => cell.status !== 'hard')).toEqual([]);
         expect(liveLines('main-installed-loading', 'Loading installed packages')).toEqual({ lines: ['[live] main-installed-loading: "Loading installed packages" (hard)'], failures: [] });
         expect(liveLines('main-updates-loading', 'Refreshed')).toEqual({ lines: ['[live] main-updates-loading: "Refreshed" (hard)'], failures: ['[live] main-updates-loading: "Refreshed", expected "Loading updates"'] });
         expect(liveLines('main-details-loading', null).failures).toEqual(['[live] main-details-loading: no live region, expected "Loading details"']);
-        expect(liveLines('main-browse-loading', '')).toEqual({ lines: ['[live] main-browse-loading: "" (pending P5.9)'], failures: [] });
+        expect(liveLines('main-browse-loading', 'Searching')).toEqual({ lines: ['[live] main-browse-loading: "Searching" (hard)'], failures: [] });
+        expect(liveLines('main-browse-loading-kept', '1 package found for "Serilog"').failures).toEqual(['[live] main-browse-loading-kept: "1 package found for "Serilog"", expected "Searching"']);
         expect(liveLines('sidebar-updates-loading', 'Loading installed packages')).toEqual({ lines: ['[live] sidebar-updates-loading: "Loading installed packages" (hard)'], failures: ['[live] sidebar-updates-loading: "Loading installed packages", expected "Loading updates"'] });
-        expect(liveLines('sidebar-browse-loading', '')).toEqual({ lines: ['[live] sidebar-browse-loading: ""'], failures: [] });
+        expect(liveLines('sidebar-browse-loading', '')).toEqual({ lines: ['[live] sidebar-browse-loading: "" (hard)'], failures: ['[live] sidebar-browse-loading: "", expected "Searching"'] });
         expect(liveLines('main-installed-single', 'Loading installed packages')).toEqual({ lines: [], failures: [] });
         // The reading script, run against a page with the region.
         document.body.innerHTML = '<div data-testid="status-live" role="status">Loading details</div>';
