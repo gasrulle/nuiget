@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -210,11 +210,12 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P5.fix-14: a source row's leading check box on its name's first line, hard since its push 2.
         // UX-P5.fix-29: a banner's glyph on its sentence's first line, hard since its push 2 on the cells that showed a banner in the
         // reading run; the facts clause keeps DS-ALIGN-1's exception as its own scope's, so the banner clause reads the details cells without facts.
-        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS, 'lead-mark': 'hard', 'banner-mark': 'hard' });
+        // UX-P5.fix-41 (design-advisor opening ruling of 2026-11-30, DO 5): `banner-list`, every state outside the banner list, pending on UX-P7.3.
+        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS, 'lead-mark': 'hard', 'banner-mark': 'hard', 'banner-list': { pending: 'P7.3' } });
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.scopeStates?.['banner-mark']).toEqual(BANNER_MARK_STATES);
         expect(BANNER_MARK_STATES).toHaveLength(24);
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.exceptStates).toBeUndefined();
-        expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.scopeExceptStates).toEqual({ details: RULES.find(rule => rule.id === 'DS-ALIGN-1')?.exceptStates });
+        expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.scopeExceptStates).toEqual({ details: RULES.find(rule => rule.id === 'DS-ALIGN-1')?.exceptStates, 'banner-list': BANNER_MARK_STATES });
         // UX-P3.3a: the README tab shows no facts by design, the only state DS-ALIGN-1 has no subject in.
         // UX-P3.10 push C: the details cells with no facts block, by fact.
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-1')?.exceptStates).toEqual(['main-details-readme', 'main-details-empty', 'main-details-loading', 'main-details-error', 'main-readme-loading', 'main-readme-error']);
@@ -2239,6 +2240,23 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         // Only the offline cell reads the clause; it also reads panel-top.
         expect(lineOf('main-details-error', withCells({ detailsFactsBanner: [{ start: 20, padStart: 0, padEnd: 0, top: 0, padTop: 0, padBottom: 0, below: 12 }] }), 'DS-INSET-4@main-details-error/facts-banner')).toBeUndefined();
         expect(lineOf('main-details-offline', withCells({ detailsPanelTop: { first: 20, underStrip: 0 } }), 'DS-INSET-4@main-details-offline/panel-top')?.pass).toBe(true);
+    });
+
+    it('reads every state outside the banner list for a banner: none passes, one fails, absent facts are not measurable (DS-ALIGN-2 banner-list, UX-P5.fix-41)', () => {
+        const name = 'DS-ALIGN-2@main-installed-single/banner-list';
+        expect(BANNER_LIST_STATUS).toEqual({ pending: 'P7.3' });
+        expect(lineOf('main-installed-single', layout(), name)).toMatchObject({ pass: false, value: 'not measurable (no banner facts)' });
+        expect(lineOf('main-installed-single', withCells({ bannerMarks: [] }), name))
+            .toMatchObject({ pass: true, status: { pending: 'P7.3' }, value: '0 banners outside the banner list (target 0)' });
+        const one = lineOf('main-installed-single', withCells({ bannerMarks: [{ delta: 0.6, lines: 1, action: null }] }), name);
+        expect(one).toMatchObject({ pass: false, value: expect.stringMatching(/^1 banners outside the banner list \(target 0\): /) });
+        expect(one?.value).toContain('1 banners (0 wrapped');
+        // A listed state reads banner-mark, never banner-list.
+        expect(lineOf('main-sources-error', withCells({ bannerMarks: [] }), 'DS-ALIGN-2@main-sources-error/banner-list')).toBeUndefined();
+        // Every state group that lists banner-mark lists banner-list beside it.
+        for (const [group, state] of [['main-installed', 'main-installed-single'], ['main-updates', 'main-updates'], ['browse', 'main-browse-results'], ['details', 'main-installed-details'], ['dialogs', 'main-installed-bulk-dialog'], ['sources', 'main-sources'], ['sidebar', 'sidebar-sections']] as const) {
+            expect(elementGroups(group, state), group).toEqual(expect.arrayContaining(['banner-mark', 'banner-list']));
+        }
     });
 
     it('reads a banner of the sources dialog\'s body on content boxes: no block padding, the body\'s gap 8 above and below (DS-GRID-2a dialog-body, UX-P5.fix-40)', () => {
