@@ -161,6 +161,7 @@ export function createFeedClients(options: FeedClientsOptions): FeedClients {
             const search = new DefaultSearchClient({ transport, runner, policy, logger });
             const registration = new DefaultRegistrationClient({ transport, policy, logger }, search, flat);
             const icons = new DefaultIconResolver(flat, iconCache, policy);
+            // A search row enriched with `lookup: false` (UX-P5.9a) no longer warms this shared lite cache.
             const lookup = liteLookup(search, cache);
             return {
                 search,
