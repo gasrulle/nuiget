@@ -3,7 +3,7 @@
  * `Transport`, `CredentialProvider`, `OutboundPolicy`, `CachePolicy` and the version module.
  */
 
-import type { DotnetRunner, Logger, OutboundPolicy, Transport } from '../contracts';
+import type { DotnetRunner, Event, Logger, OutboundPolicy, Transport } from '../contracts';
 import type {
     FailedSource,
     InstalledPackage,
@@ -147,6 +147,8 @@ export interface VulnerabilityClient {
      * when no source handed in offers the resource or any of them has no loaded data; never starts a download.
      */
     vulnerableAmong(sources: ResolvedSource[], packageId: string, versions: readonly string[]): string[] | undefined;
+    /** Fires after a source's complete data set was stored; never for a load read in part, never on `clear` (UX-P5.fix-13). */
+    onDidLoad: Event<void>;
     clear(): void;
 }
 

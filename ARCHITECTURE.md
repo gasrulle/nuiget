@@ -214,7 +214,10 @@ under the request's prerelease flag), the details metadata the catalog entry's, 
 without a usable one reads `Other`. `vulnerableVersions` is composed by `Catalog.versions` after the merge from the
 allowed sources' vulnerability data already loaded (`vulnerableAmong`, synchronous): absent while that data is not
 loaded or not fresh, never waited for and never downloaded by this read; the per-source `versions` resources keep
-the plain lists.
+the plain lists. The Catalog remembers an id whose answer lacked it while an allowed source offers the data (at most 256)
+and, one macrotask after the vulnerability client's `onDidLoad` (a source's complete data set stored), invalidates
+`{ kind: 'metadata', packageIds }` with the reason `source-changed`, so a view asks again and gets the covered versions;
+a `sources` or `workspace` invalidation forgets the ids (UX-P5.fix-13).
 
 **Caching.** Results the coordinator caches are only complete ones: a compute that ends with `sourcesUnavailable`,
 offline metadata or no metadata throws `IncompleteResultError(value)`, and `queryWithRetry` hands the value back with

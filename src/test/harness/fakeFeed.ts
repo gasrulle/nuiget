@@ -4,7 +4,9 @@
  * Verified, and the flat container serves one PNG icon (`FAKE_ICON`) for every published package. While `down` is true
  * every request fails with a network error. Requests are recorded by URL. Nothing here reaches the network. A scenario may
  * deprecate a published version, and with `holdLeaves` the registration leaves wait until `leaves.release()` while the feed
- * counts them in flight (UX-P5.fix-13); without the option every leaf answers at once, as before.
+ * counts them in flight (UX-P5.fix-13); without the option every leaf answers at once, as before. With `vulnerabilities` the
+ * service index also lists a `VulnerabilityInfo` resource (an index of one page) whose page answers, fails or holds as
+ * `vulnerabilityPage` says; without it the index is unchanged (UX-P5.fix-13).
  */
 
 import type { TransportRequest, TransportResult } from '../../core/contracts';
@@ -28,11 +30,17 @@ export interface FakeFeed {
     deprecate(id: string, version: string, reasons: string[]): void;
     /** The registration leaves in flight and their peak; `release()` answers the held ones and stops holding. */
     readonly leaves: { inFlight: number; peak: number; release(): void };
+    /** How the vulnerability page answers when `vulnerabilities` is given: the advisories, a 500, or held until released. */
+    vulnerabilityPage: 'answer' | 'fail' | 'hold';
+    /** Answer the held vulnerability pages with the advisories. */
+    releaseVulnerabilityPage(): void;
 }
 
 export interface FakeFeedOptions {
     /** Hold every registration leaf until `leaves.release()` (UX-P5.fix-13). */
     holdLeaves?: boolean;
+    /** Advisories per package id for a `VulnerabilityInfo` resource on every feed (UX-P5.fix-13); absent, the feeds offer none. */
+    vulnerabilities?: Record<string, Array<{ severity: number; url: string; versions: string }>>;
 }
 
 export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
@@ -50,10 +58,17 @@ export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
             }
         },
     };
+    const heldPages: Array<() => void> = [];
     const feed: FakeFeed = {
         down: false,
         requests: [],
         leaves,
+        vulnerabilityPage: 'answer',
+        releaseVulnerabilityPage(): void {
+            for (const answer of heldPages.splice(0)) {
+                answer();
+            }
+        },
         publish(id, versions) {
             published.set(normalizeId(id), { id, versions: [...versions] });
         },
@@ -68,6 +83,11 @@ export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
             const url = new URL(request.url);
             const segments = url.pathname.split('/').filter(Boolean);
             const isLeaf = segments[0] === 'registration' && segments.length === 3 && segments[2] !== 'index.json';
+            if (options.vulnerabilities && url.pathname === '/vulnerability/base.json' && feed.vulnerabilityPage !== 'answer') {
+                return feed.vulnerabilityPage === 'fail'
+                    ? fail('http-error', 500)
+                    : new Promise<TransportResult>(resolve => heldPages.push(() => resolve(answer(url, request.url))));
+            }
             if (!isLeaf || !holding) {
                 return answer(url, request.url);
             }
@@ -90,8 +110,15 @@ export function createFakeFeed(options: FakeFeedOptions = {}): FakeFeed {
                     { '@id': `${base}/query`, '@type': 'SearchQueryService' },
                     { '@id': `${base}/registration/`, '@type': 'RegistrationsBaseUrl/3.6.0' },
                     { '@id': `${base}/flat/`, '@type': 'PackageBaseAddress/3.0.0' },
+                    ...(options.vulnerabilities ? [{ '@id': `${base}/vulnerability/index.json`, '@type': 'VulnerabilityInfo/6.7.0' }] : []),
                 ],
             });
+        }
+        if (options.vulnerabilities && url.pathname === '/vulnerability/index.json') {
+            return json([{ '@name': 'base', '@id': `${url.origin}/vulnerability/base.json`, '@updated': '2026-10-01T00:00:00Z' }]);
+        }
+        if (options.vulnerabilities && url.pathname === '/vulnerability/base.json') {
+            return json(options.vulnerabilities);
         }
         const segments = url.pathname.split('/').filter(Boolean);
         if (url.pathname === '/query') {

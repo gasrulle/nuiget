@@ -1027,6 +1027,59 @@ describe('two-surface harness', () => {
         expectOneResponsePerRequest(main);
     });
 
+    it('a versions answer composed before the vulnerability data loaded is asked again once it has, never with an empty guess (UX-P5.fix-13 b)', async () => {
+        const feed = createFakeFeed({ vulnerabilities: { Serilog: [{ severity: 2, url: 'https://advisories.example/GHSA-1', versions: '(, 3.1.0)' }] } });
+        feed.publish('Serilog', ['3.0.0', '3.1.0']);
+        feed.publish('Newtonsoft.Json', ['13.0.1']);
+        feed.vulnerabilityPage = 'fail';
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', feed });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        await h.settle();
+        const harness = h;
+        const versionsOf = async (packageId: string) => resultOf(await harness.request('main', 'package/versions', { packageId, includePrerelease: false }).response);
+        const invalidations = () => main.events('resources/invalidated');
+
+        // Before the data set: no vulnerableVersions at all (unknown), never [].
+        expect(await versionsOf('Serilog')).not.toHaveProperty('vulnerableVersions');
+
+        // A load read in part stores nothing and invalidates nothing.
+        const before = invalidations().length;
+        const failed = resultOf(await h.request('main', 'package/metadata', { packageId: 'Serilog', version: '3.0.0' }).response);
+        expect(failed.metadata).not.toHaveProperty('vulnerabilities');
+        await h.advance(0);
+        expect(invalidations()).toHaveLength(before);
+        expect(await versionsOf('Serilog')).not.toHaveProperty('vulnerableVersions');
+
+        // A complete load: the waiting metadata answer goes out first, then one invalidation of the waiting id.
+        feed.vulnerabilityPage = 'hold';
+        const asked = h.request('main', 'package/metadata', { packageId: 'Serilog', version: '3.0.0' });
+        await h.settle(() => expect(feed.requests.filter(url => url.endsWith('/vulnerability/base.json')).length).toBeGreaterThanOrEqual(2));
+        feed.vulnerabilityPage = 'answer';
+        feed.releaseVulnerabilityPage();
+        const answered = await asked.response;
+        expect(answered.ok).toBe(true);
+        const answeredAt = main.received.indexOf(answered as never);
+        expect(invalidations(), 'no event before the macrotask').toHaveLength(before);
+        await h.advance(0);
+        const events = invalidations().slice(before);
+        expect(events).toHaveLength(1);
+        expect(events[0].scope).toEqual({ kind: 'metadata', packageIds: ['serilog'] });
+        expect(events[0].reason).toBe('source-changed');
+        expect(events[0].keys.map(entry => entry.key).filter(key => key.startsWith('versions:serilog|')).length, 'a versions:serilog| key').toBeGreaterThan(0);
+        const eventAt = main.received.findIndex((message, index) => index > answeredAt && message.kind === 'event' && message.type === 'resources/invalidated');
+        expect(eventAt, 'the event follows the metadata answer').toBeGreaterThan(answeredAt);
+
+        // Asked again, the versions carry the covered ones; an uncovered id has none, and nothing more is published.
+        expect((await versionsOf('Serilog')).vulnerableVersions).toEqual(['3.0.0']);
+        expect((await versionsOf('Newtonsoft.Json')).vulnerableVersions).toEqual([]);
+        await h.advance(0);
+        await h.settle();
+        expect(invalidations().slice(before)).toHaveLength(1);
+        expectOneResponsePerRequest(main);
+    });
+
     it('enrichment reaches both surfaces: updates/get and transitive/metadata carry authors, Verified and the icon the feed serves (TF7)', async () => {
         const feed = createFakeFeed();
         feed.publish('Serilog', ['3.0.0', '3.1.0']);

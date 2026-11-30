@@ -113,6 +113,8 @@ export class IncompleteResultError<T> extends Error {
 }
 
 const ALL_PROJECTS_CONCURRENCY = 4;
+/** The ids a versions answer left waiting for vulnerability data, at most (UX-P5.fix-13). */
+const MAX_WAITING_FOR_VULNERABILITIES = 256;
 /** Results of a search that names no `take`: the contributed default of `nuiget.searchResultLimit`; the host always passes one (`handlers.ts:295`). */
 const DEFAULT_SEARCH_TAKE = 20;
 const STALE_ATTEMPTS = 3;
@@ -121,7 +123,28 @@ export class Catalog {
     /** The provisional chunk of each running `installed` computation, stamped with its generation (ADR-009 d.3, UX-P5.0a). */
     private readonly runningProvisional = new Map<ResourceKey, { generation: number; chunk: RequestChunk<'installed/get'> }>();
 
-    constructor(private readonly deps: CatalogDeps) {}
+    /** Lower-cased ids whose `versions` answer had no `vulnerableVersions` while a source offers the data (UX-P5.fix-13). */
+    private readonly waitingForVulnerabilities = new Set<string>();
+    private flushPending = false;
+
+    constructor(private readonly deps: CatalogDeps) {
+        // A versions answer composed before the data set loaded is asked again once it has: the ids that waited are
+        // invalidated one macrotask later, so the answers waiting on that load go out first (positive knowledge only).
+        deps.feeds.vulnerabilities.onDidLoad(() => {
+            if (this.waitingForVulnerabilities.size === 0 || this.flushPending) {
+                return;
+            }
+            this.flushPending = true;
+            setTimeout(() => {
+                this.flushPending = false;
+                const packageIds = [...this.waitingForVulnerabilities];
+                this.waitingForVulnerabilities.clear();
+                if (packageIds.length > 0) {
+                    this.invalidate({ kind: 'metadata', packageIds }, 'source-changed');
+                }
+            }, 0);
+        });
+    }
 
     // ─── projects & sources ─────────────────────────────────────────────────
 
@@ -558,6 +581,8 @@ export class Catalog {
         const vulnerableVersions = this.deps.feeds.vulnerabilities.vulnerableAmong(allowed, packageId, sorted);
         if (vulnerableVersions !== undefined) {
             answer.vulnerableVersions = vulnerableVersions;
+        } else if (allowed.some(source => source.endpoints.vulnerabilityInfoUrl)) {
+            this.rememberWaiting(packageId);
         }
         return answer;
     }
@@ -631,9 +656,23 @@ export class Catalog {
 
     // ─── invalidation ───────────────────────────────────────────────────────
 
+    /** Remember an id whose versions answer waits for vulnerability data; the oldest leaves past 256. */
+    private rememberWaiting(packageId: string): void {
+        const id = packageId.toLowerCase();
+        this.waitingForVulnerabilities.delete(id);
+        this.waitingForVulnerabilities.add(id);
+        if (this.waitingForVulnerabilities.size > MAX_WAITING_FOR_VULNERABILITIES) {
+            const oldest = this.waitingForVulnerabilities.values().next().value;
+            if (oldest !== undefined) {
+                this.waitingForVulnerabilities.delete(oldest);
+            }
+        }
+    }
+
     /** The single entry for invalidation (ADR-009). */
     invalidate(scope: InvalidationScope, reason: InvalidationReason): void {
         if (scope.kind === 'sources' || scope.kind === 'workspace') {
+            this.waitingForVulnerabilities.clear();
             this.deps.sources.invalidate();
             this.deps.feedContexts.clear();
             this.deps.feeds.reset();

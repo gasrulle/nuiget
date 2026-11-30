@@ -7,6 +7,7 @@ import { resourceKeys } from '../../protocol/domain';
 import type { RequestChunk } from '../../protocol/messages';
 import type { ProjectContextResult } from '../project';
 import { DefaultQueryCoordinator } from '../queries';
+import { Emitter } from '../util/events';
 import type { ResolvedSource, ServiceEndpoints, ServiceIndexClient } from '../feeds';
 import type { NuGetConfigDocument } from '../sources';
 import { Catalog, FeedContexts, type CatalogDeps, type FeedClients, type PolicyClients } from './index';
@@ -94,6 +95,7 @@ interface FeedRigOptions {
 
 /** Feed clients over `vi.fn` fakes, one shared `PolicyClients`, and a real `FeedContexts` over fake config reading. */
 function feedRig(options: FeedRigOptions = {}) {
+    const vulnerabilityLoads = new Emitter<void>();
     const listings = options.listings ?? { [appDir]: [remote('feed')] };
     const chains = options.chains ?? {};
     const unhealthy = new Set(options.unhealthy ?? []);
@@ -129,7 +131,7 @@ function feedRig(options: FeedRigOptions = {}) {
         serviceIndex,
         credentials: { getAuthHeader: vi.fn(async () => undefined), prewarm: vi.fn(), clear: vi.fn() },
         flat: {} as FeedClients['flat'],
-        vulnerabilities: { forPackage: vi.fn<FeedClients['vulnerabilities']['forPackage']>(async () => ({ vulnerabilities: [], sourcesUnavailable: false })), vulnerableAmong: vi.fn<FeedClients['vulnerabilities']['vulnerableAmong']>(() => undefined), clear: vi.fn() },
+        vulnerabilities: { forPackage: vi.fn<FeedClients['vulnerabilities']['forPackage']>(async () => ({ vulnerabilities: [], sourcesUnavailable: false })), vulnerableAmong: vi.fn<FeedClients['vulnerabilities']['vulnerableAmong']>(() => undefined), onDidLoad: vulnerabilityLoads.event, clear: vi.fn() },
         readme: { extract: vi.fn() },
         readmeImages: { fetch: vi.fn(async () => 'data:image/png;base64,AAAA'), clear: vi.fn() },
         offline: { metadata: vi.fn() },
@@ -148,7 +150,7 @@ function feedRig(options: FeedRigOptions = {}) {
     };
     const configs = { readChain: vi.fn(async (files: readonly string[]) => files.map(file => options.documents?.[file]).filter((document): document is NuGetConfigDocument => document !== undefined)) };
     const feedContexts = new FeedContexts({ contexts, sources, configs, feeds });
-    return { feeds, clients, serviceIndex, sources, contexts, feedContexts, policies, resolvedOf };
+    return { feeds, clients, serviceIndex, sources, contexts, feedContexts, policies, resolvedOf, vulnerabilityLoads };
 }
 
 function makeDeps(overrides: Partial<CatalogDeps> = {}): CatalogDeps {
@@ -1163,6 +1165,84 @@ describe('Catalog feed reads', () => {
         expect(kinds).not.toContain(`metadata:${libPath}`);
         expect(chunks.find(chunk => chunk.kind === 'metadata')).toEqual({ kind: 'metadata', projectPath: appPath, packages: [{ id: 'Newtonsoft.Json', version: '13.0.3', authors: 'Ada' }, { id: 'StyleCop.Analyzers', version: '1.2.0', authors: 'Ada' }] });
         expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('could not be read'));
+    });
+});
+
+describe('Catalog: a versions answer asked again once the vulnerability data loads (UX-P5.fix-13 b)', () => {
+    const dir = path.resolve('/w/V');
+    const feed = remote('vfeed');
+    const withData = { [feed.url]: { searchQueryService: 'https://vfeed.example/query', vulnerabilityInfoUrl: 'https://vfeed.example/vulnerability/index.json' } };
+    /** Lets the flush's one macrotask run. */
+    const nextTask = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+    function setup(endpoints?: Record<string, ServiceEndpoints>) {
+        const rig = feedRig({ listings: { [dir]: [feed] }, ...(endpoints ? { endpoints } : {}) });
+        rig.clients.resolver.versions.mockImplementation(async () => ({ versions: ['1.0.0', '2.0.0'], sourcesUnavailable: false }));
+        const coordinator = new DefaultQueryCoordinator();
+        const invalidate = vi.spyOn(coordinator, 'invalidate');
+        const deps = makeDeps({ coordinator, sources: rig.sources, contexts: rig.contexts, feeds: rig.feeds, feedContexts: rig.feedContexts });
+        return { rig, invalidate, catalog: new Catalog(deps) };
+    }
+
+    it('a versions answer without vulnerableVersions is invalidated once the data loads', async () => {
+        const { rig, invalidate, catalog } = setup(withData);
+        const first = await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        expect(first).not.toHaveProperty('vulnerableVersions');
+        rig.vulnerabilityLoads.fire();
+        expect(invalidate, 'not inside the load\'s own turn').not.toHaveBeenCalled();
+        await nextTask();
+        expect(invalidate.mock.calls).toEqual([[{ kind: 'metadata', packageIds: ['contoso.lib'] }, 'source-changed']]);
+        // The data now answers: the next ask carries it, and a further load invalidates nothing.
+        vi.mocked(rig.feeds.vulnerabilities.vulnerableAmong).mockReturnValue(['1.0.0']);
+        const again = await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        expect(again.vulnerableVersions).toEqual(['1.0.0']);
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).toHaveBeenCalledTimes(1);
+    });
+
+    it('a load with no waiting id invalidates nothing', async () => {
+        const { rig, invalidate } = setup(withData);
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).not.toHaveBeenCalled();
+    });
+
+    it('an id whose sources offer no vulnerability data is not remembered', async () => {
+        const { rig, invalidate, catalog } = setup();
+        const answer = await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        expect(answer).not.toHaveProperty('vulnerableVersions');
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).not.toHaveBeenCalled();
+    });
+
+    it('two loads in one turn invalidate once, and past 256 waiting ids the oldest leaves first', async () => {
+        const { rig, invalidate, catalog } = setup(withData);
+        const signal = new AbortController().signal;
+        for (let index = 0; index <= 256; index++) {
+            await catalog.versions(dir, `Pkg${index}`, undefined, false, signal);
+        }
+        // A re-asked id moves to the newest place: Pkg0 stays, Pkg1 is now the oldest and leaves.
+        await catalog.versions(dir, 'Pkg0', undefined, false, signal);
+        rig.vulnerabilityLoads.fire();
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).toHaveBeenCalledTimes(1);
+        const scope = invalidate.mock.calls[0][0] as { kind: 'metadata'; packageIds: string[] };
+        expect(scope.packageIds).toHaveLength(256);
+        expect(scope.packageIds).toContain('pkg0');
+        expect(scope.packageIds).not.toContain('pkg1');
+        expect(scope.packageIds.at(-1)).toBe('pkg0');
+    });
+
+    it('a sources invalidation forgets the waiting ids', async () => {
+        const { rig, invalidate, catalog } = setup(withData);
+        await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        catalog.invalidate({ kind: 'sources' }, 'source-changed');
+        expect(invalidate).toHaveBeenCalledTimes(1);
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).toHaveBeenCalledTimes(1);
     });
 });
 
