@@ -122,9 +122,10 @@ export const COMPACT_BADGES_STATUS: RuleStatus = 'hard';
 export const NAME_TO_BADGE_STATUS: RuleStatus = 'hard';
 /**
  * DS-ROW-5's name overflow reading (UX-P5.fix-37, design-advisor opening ruling of 2026-11-30): a name's text width against its
- * content box, fractional, beside the integer `nameCut`; pending until step 2 rules the threshold from the reading.
+ * content box, fractional, beside the integer `nameCut`. Hard since that item's closing commit (step-2 ruling of 2026-11-30, reading
+ * run 46389343578: `integer only` 0 and `not measurable` 0 in every line of both looks).
  */
-export const NAME_OVERFLOW_STATUS: RuleStatus = { pending: 'P5.fix-37' };
+export const NAME_OVERFLOW_STATUS: RuleStatus = 'hard';
 
 /** The collapse breakpoint of §8 (`@container (max-width: 250px)` in primitives.css). */
 const COLLAPSE_PANE = 250;
@@ -403,6 +404,13 @@ export function compactVersionClause(rows: readonly RowFacts[], listAll: boolean
 export const NAME_TO_BADGE_WITNESS_STATES: readonly string[] = ['sidebar-narrow-200px', 'sidebar-all-projects'];
 
 /**
+ * Whether a row's name is cut (UX-P5.fix-37, step-2 ruling of 2026-11-30, reading run 46389343578): its text is wider than its content
+ * box, read fractionally, where the collector read it; else the integer `nameCut`. Fitting names read exactly 0 and the smallest miss read
+ * 0.031, so no tolerance is written.
+ */
+export const nameIsCut = (row: RowFacts): boolean => (row.nameOverflow !== undefined ? row.nameOverflow > 0 : row.nameCut);
+
+/**
  * DS-ROW-5's name overflow clause (UX-P5.fix-37): over the rows that read `nameOverflow`, `names over` counts those whose text is wider
  * than the name's content box, `subpixel` those of them the integer `nameCut` misses, `whole` the rest with their range, and
  * `integer only` the integer cuts that read no overflow (the calibration: a Range that saw the truncated text). `listAll` lists every
@@ -436,7 +444,7 @@ const NAME_TO_BADGE_GAP = 6;
  * no counted row fails. The Browse cells count live search rows: n there differs per run, and only `wide` and `tight` are judged.
  */
 export function nameToBadgeClause(rows: readonly RowFacts[], listAll: boolean, tolerance: number, witness = false): { text: string; pass: boolean } {
-    const counted = rows.filter(row => row.compact && row.nameCut && row.nameToBadge !== undefined);
+    const counted = rows.filter(row => row.compact && nameIsCut(row) && row.nameToBadge !== undefined);
     const unread = counted.filter(row => !Number.isFinite(row.nameToBadge?.gap));
     const read = counted.filter(row => Number.isFinite(row.nameToBadge?.gap));
     const wide = read.filter(row => (row.nameToBadge?.gap ?? 0) > NAME_TO_BADGE_GAP + tolerance);
@@ -1230,6 +1238,7 @@ export interface RowFacts {
     list: string;
     compact: boolean;
     name: string;
+    /** The integer fact `scrollWidth > clientWidth`; a clause reads a cut through `nameIsCut` (UX-P5.fix-37). */
     nameCut: boolean;
     nameEllipsis: boolean;
     /**
@@ -3782,10 +3791,10 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             }
             // A compact row's name truncates after its version. A comfortable row's name ellipsizes beside its whole badges:
             // a badge is never clipped (UX-P2.2, the rule corrected to its exemplar).
-            const early = rows.filter(row => row.nameCut && row.compact && row.versionShown && !row.versionCut).map(row => row.name);
+            const early = rows.filter(row => nameIsCut(row) && row.compact && row.versionShown && !row.versionCut).map(row => row.name);
             const clipped = rows.reduce((sum, row) => sum + (row.compact ? 0 : row.badgesClipped), 0);
             const plain = rows.filter(row => !row.nameEllipsis).length;
-            const cut = rows.filter(row => row.nameCut).length;
+            const cut = rows.filter(row => nameIsCut(row)).length;
             // The facts line yields the authors, never the version (judge main-installed-single#D7, UX-P2.8a).
             const comfortableVersions = rows.filter(row => !row.compact && row.versionShown);
             // UX-P3.fix-14: a comfortable version may ellipsize only once its row's authors have given way (absent or 0 wide).
