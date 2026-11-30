@@ -83,6 +83,7 @@ function benchCatalog(withEvaluator = false) {
     const contexts = {
         get: async () => ({ context: { projectPath, projectDir: path.dirname(projectPath), configFiles: [], sourceUrls: feeds.map(feed => feed.url), revision: 'bench' } }),
         configFilesFor: async () => [],
+        sdkFor: async () => ({ version: '10.0.401', major: 10, supported: true, cpmAwareAdd: true, cpmAwareAddProvenance: 'verified' as const }),
     };
     const feedContexts = new FeedContexts({ contexts, sources, configs: { readChain: async () => [] }, feeds: feedClients });
     const catalog = new Catalog({

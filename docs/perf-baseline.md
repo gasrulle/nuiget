@@ -151,7 +151,8 @@ What each chain measures:
   `provisional` badge, every row with its authors, after a revalidation was seen. A provisional list came first in every
   run.
 - **`project chosen`**: Utility chosen in the project selector, its list not read since the Refresh, so the host walks
-  its configuration and evaluates it again; the SDK probe is cached, and the lite metadata may come from the cache. `first
+  its configuration and evaluates it again; since UX-P5.0a the first row no longer waits for that walk (the provisional chunk
+  goes out once the inspection and the cached SDK answer exist, ADR-009 d.3); the SDK probe is cached, and the lite metadata may come from the cache. `first
   row` is the first Utility row, `authoritative list` the `provisional` badge gone, `icons` every row with its authors and
   one with its own icon (the lite metadata answer, which carries both). The icons vary most (370 to 1142 ms): the answer
   waits for the vulnerability data set, which expires after one hour (research finding X33).

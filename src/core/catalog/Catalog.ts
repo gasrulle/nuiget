@@ -9,7 +9,7 @@
  * delivered but never cached (`IncompleteResultError`, ADR-009 d.8).
  */
 
-import type { Logger, ProjectEvaluator, ProjectInspector, QueryCoordinator, QueryHandle, SourceProvider } from '../contracts';
+import type { Logger, ProjectEvaluator, ProjectInspector, QueryContext, QueryCoordinator, QueryHandle, SourceProvider } from '../contracts';
 import { StaleQueryError } from '../contracts';
 import type {
     FailedSource,
@@ -23,6 +23,7 @@ import type {
     PackageUpdate,
     Project,
     QuickSearchSourceResult,
+    ResourceKey,
     TransitiveErrorKind,
     TransitiveResult,
 } from '../../protocol/domain';
@@ -42,7 +43,7 @@ export interface CatalogDeps {
     inspector: ProjectInspector;
     /** Absent until the MSBuild evaluator exists (P6.2); `installed` then answers with the provisional result alone. */
     evaluator?: ProjectEvaluator;
-    contexts: Pick<ProjectContextProvider, 'get'>;
+    contexts: Pick<ProjectContextProvider, 'get' | 'sdkFor'>;
     sources: SourceProvider;
     assets: Pick<AssetsReader, 'getPackageDependencies' | 'getTransitivePackages'>;
     /** Project discovery for the whole workspace (host adapter over `workspace.findFiles`). */
@@ -66,8 +67,9 @@ export interface InstalledQueryResult {
     /** The generation of the computation that `result` (and `upgrade`) belongs to. */
     generation: number;
     /**
-     * Present only when an evaluation has started. Resolves with the authoritative result, or with
-     * `result` again when the evaluation fails or is superseded; never rejects.
+     * Present whenever the caller received the provisional chunk, live or replayed to a joiner of the running computation
+     * (ADR-009 d.3). Resolves with the computation's value: the authoritative result, or a provisional one when the context
+     * could not be built, the evaluation failed or the generation was superseded; never rejects.
      */
     upgrade?: Promise<InstalledResult>;
 }
@@ -116,6 +118,9 @@ const DEFAULT_SEARCH_TAKE = 20;
 const STALE_ATTEMPTS = 3;
 
 export class Catalog {
+    /** The provisional chunk of each running `installed` computation, stamped with its generation (ADR-009 d.3, UX-P5.0a). */
+    private readonly runningProvisional = new Map<ResourceKey, { generation: number; chunk: RequestChunk<'installed/get'> }>();
+
     constructor(private readonly deps: CatalogDeps) {}
 
     // ─── projects & sources ─────────────────────────────────────────────────
@@ -146,17 +151,18 @@ export class Catalog {
     // ─── single project ─────────────────────────────────────────────────────
 
     /**
-     * Installed packages of a project. Resolves as soon as the provisional (static) result exists;
-     * when an evaluation has started, `upgrade` delivers the authoritative result, which is also
-     * what the coordinator caches for later readers.
+     * Installed packages of a project. Resolves as soon as the provisional (static) result exists, which may be before the
+     * walk of the config chain ends (ADR-009 d.3); `upgrade` then delivers the computation's value, the authoritative result
+     * when the evaluation succeeds, which is also what the coordinator caches for later readers.
      */
     async installed(projectPath: string, emit?: (chunk: RequestChunk<'installed/get'>) => void, signal?: AbortSignal): Promise<InstalledQueryResult> {
+        const key = resourceKeys.installed(projectPath);
         for (let attempt = 1; ; attempt++) {
             let provisionalArrived!: (result: InstalledResult) => void;
             const provisional = new Promise<InstalledResult>(resolve => { provisionalArrived = resolve; });
             const handle = this.deps.coordinator.query<InstalledResult, RequestChunk<'installed/get'>>(
-                resourceKeys.installed(projectPath),
-                (ctx, emitChunk) => this.computeInstalled(projectPath, ctx.signal, emitChunk),
+                key,
+                (ctx, emitChunk) => this.computeInstalled(projectPath, ctx, emitChunk),
                 chunk => {
                     if (chunk.kind === 'provisional') {
                         provisionalArrived(chunk.result);
@@ -164,13 +170,21 @@ export class Catalog {
                     emit?.(chunk);
                 },
             );
+            // A joiner of the running computation gets the chunk it already streamed (ADR-009 d.2, d.3): a starter finds
+            // nothing kept (the compute emits only after an await) and a cache hit finds it dropped (the compute's finally
+            // runs before the coordinator settles).
+            const kept = this.runningProvisional.get(key);
+            if (kept !== undefined && kept.generation === handle.generation) {
+                provisionalArrived(kept.chunk.result);
+                emit?.(kept.chunk);
+            }
             releaseWhenDone(handle, signal);
             try {
                 const first = await Promise.race([
                     provisional.then(result => ({ result, final: false })),
                     handle.value.then(result => ({ result, final: true })),
                 ]);
-                // A joiner and a cache hit see no provisional chunk: the value they get is the final one.
+                // A cache hit sees no chunk: the value it gets is the final one. A caller that got the chunk, live or kept, gets `upgrade`.
                 return first.final
                     ? { result: first.result, generation: handle.generation }
                     : { result: first.result, generation: handle.generation, upgrade: handle.value.catch(() => first.result) };
@@ -186,8 +200,12 @@ export class Catalog {
         }
     }
 
-    private async computeInstalled(projectPath: string, signal: AbortSignal, emit: (chunk: RequestChunk<'installed/get'>) => void): Promise<InstalledResult> {
+    private async computeInstalled(projectPath: string, ctx: QueryContext, emit: (chunk: RequestChunk<'installed/get'>) => void): Promise<InstalledResult> {
+        const key = resourceKeys.installed(projectPath);
+        // One synchronous stretch: the SDK answer shares the walk's probe (the runner answers from its cache or its
+        // in-flight entry), so the chunk's "supported" never disagrees with the context's `unsupported`.
         const inspection = this.deps.inspector.inspect(projectPath);
+        const sdkAnswer = this.deps.contexts.sdkFor(projectPath);
         const walk = this.deps.contexts.get(projectPath);
         // The computation's own walk of the config chain is registered while it runs: a directory read meanwhile joins
         // it instead of walking a second time. The chain comes from the walk itself, never from the caught promise
@@ -195,35 +213,59 @@ export class Catalog {
         void this.deps.feedContexts.register(projectPath, walk.then(result => result.context.configFiles)).catch((error: unknown) => {
             this.deps.logger?.debug(redact(`Feed context of ${projectPath} could not be registered: ${describe(error)}`));
         });
-        const [inspected, context] = await Promise.all([
-            inspection,
-            // A source listing that fails must not hide the package list.
-            walk.catch((error: unknown) => {
-                this.deps.logger?.warn(redact(`Execution context of ${projectPath} could not be built: ${describe(error)}`));
-                return undefined;
-            }),
-        ]);
-        // What the inspector calls unsupported stays as it is; an SDK below 10 keeps the packages (D13).
-        const provisional: InstalledResult = !inspected.unsupported && context?.unsupported ? { ...inspected, unsupported: context.unsupported } : inspected;
-        const evaluator = this.deps.evaluator;
-        if (evaluator === undefined || provisional.unsupported || context === undefined) {
-            return provisional;
-        }
-        emit({ kind: 'provisional', result: provisional });
+        // A source listing that fails must not hide the package list. The handler is attached here: the walk is awaited
+        // only after the inspection and the SDK answer.
+        const context = walk.catch((error: unknown) => {
+            this.deps.logger?.warn(redact(`Execution context of ${projectPath} could not be built: ${describe(error)}`));
+            return undefined;
+        });
+        let entry: { generation: number; chunk: RequestChunk<'installed/get'> } | undefined;
+        const drop = (): void => {
+            if (entry !== undefined && this.runningProvisional.get(key) === entry) {
+                this.runningProvisional.delete(key);
+            }
+        };
+        // An abandoned computation (its last reader released) keeps the generation: its chunk must not reach a new starter.
+        ctx.signal.addEventListener('abort', drop, { once: true });
+        const emitOnce = (result: InstalledResult): void => {
+            if (entry !== undefined || ctx.signal.aborted) {
+                return;
+            }
+            entry = { generation: ctx.generation, chunk: { kind: 'provisional', result } };
+            this.runningProvisional.set(key, entry);
+            emit(entry.chunk);
+        };
         try {
-            const evaluated = await evaluator.evaluate(context.context, signal);
-            // The evaluated row is complete; the inspection contributes the restore's resolved version only.
-            const byId = new Map(provisional.packages.map(pkg => [pkg.id.toLowerCase(), pkg]));
-            return {
-                ...evaluated,
-                packages: evaluated.packages.map(pkg => {
-                    const prior = byId.get(pkg.id.toLowerCase());
-                    const resolvedVersion = pkg.resolvedVersion ?? prior?.resolvedVersion;
-                    return resolvedVersion === undefined ? pkg : { ...pkg, resolvedVersion };
-                }),
-            };
-        } catch {
-            return provisional;
+            const evaluator = this.deps.evaluator;
+            const [inspected, sdk] = await Promise.all([inspection, sdkAnswer]);
+            // X32 (ADR-009 d.3): the chunk before the walk only for a project the inspection and a supported SDK clear.
+            if (evaluator !== undefined && !inspected.unsupported && sdk?.supported === true) {
+                emitOnce(inspected);
+            }
+            const built = await context;
+            // What the inspector calls unsupported stays as it is; an SDK below 10 keeps the packages (D13).
+            const provisional: InstalledResult = !inspected.unsupported && built?.unsupported ? { ...inspected, unsupported: built.unsupported } : inspected;
+            if (evaluator === undefined || provisional.unsupported || built === undefined) {
+                return provisional;
+            }
+            emitOnce(provisional);
+            try {
+                const evaluated = await evaluator.evaluate(built.context, ctx.signal);
+                // The evaluated row is complete; the inspection contributes the restore's resolved version only.
+                const byId = new Map(provisional.packages.map(pkg => [pkg.id.toLowerCase(), pkg]));
+                return {
+                    ...evaluated,
+                    packages: evaluated.packages.map(pkg => {
+                        const prior = byId.get(pkg.id.toLowerCase());
+                        const resolvedVersion = pkg.resolvedVersion ?? prior?.resolvedVersion;
+                        return resolvedVersion === undefined ? pkg : { ...pkg, resolvedVersion };
+                    }),
+                };
+            } catch {
+                return provisional;
+            }
+        } finally {
+            drop();
         }
     }
 

@@ -1,6 +1,6 @@
 import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import type { Logger, ProjectEvaluator, ProjectExecutionContext, QueryCoordinator, QueryHandle, SourceProvider } from '../contracts';
+import type { Logger, ProjectEvaluator, ProjectExecutionContext, QueryCoordinator, QueryHandle, SdkInfo, SourceProvider } from '../contracts';
 import { StaleQueryError } from '../contracts';
 import type { InstalledResult, NuGetSource, PackageMetadata, PackageMetadataLite, PackageUpdate, Project, TransitiveResult } from '../../protocol/domain';
 import { resourceKeys } from '../../protocol/domain';
@@ -37,6 +37,10 @@ const authoritativeOf = (projectPath: string): InstalledResult => ({
 /** A fan-out chunk by what it says: a project chunk by its result's fidelity, the others by their kind. */
 const kindOf = (chunk: RequestChunk<'allProjects/installed'>): string | undefined => chunk.kind === 'project' ? chunk.chunk.result?.fidelity : chunk.kind;
 const contextOf = (projectPath: string): ProjectExecutionContext => ({ projectPath, projectDir: path.dirname(projectPath), configFiles: [], sourceUrls: [], revision: 'abcdef0123456789' });
+const SUPPORTED_SDK: SdkInfo = { version: '10.0.401', major: 10, supported: true, cpmAwareAdd: true, cpmAwareAddProvenance: 'verified' };
+const SDK_8: SdkInfo = { version: '8.0.425', major: 8, supported: false, cpmAwareAdd: false, cpmAwareAddProvenance: 'unverified' };
+/** Lets every pending promise reaction run. */
+const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
 function deferred<T>() {
     let resolve!: (value: T) => void;
@@ -140,6 +144,7 @@ function feedRig(options: FeedRigOptions = {}) {
     const contexts = {
         get: vi.fn(options.getContext ?? (async (projectPath: string): Promise<ProjectContextResult> => ({ context: { ...contextOf(projectPath), configFiles: chains[path.dirname(projectPath)] ?? [] } }))),
         configFilesFor: vi.fn(async (directory: string) => chains[directory] ?? []),
+        sdkFor: vi.fn(async (): Promise<SdkInfo | undefined> => SUPPORTED_SDK),
     };
     const configs = { readChain: vi.fn(async (files: readonly string[]) => files.map(file => options.documents?.[file]).filter((document): document is NuGetConfigDocument => document !== undefined)) };
     const feedContexts = new FeedContexts({ contexts, sources, configs, feeds });
@@ -153,7 +158,7 @@ function makeDeps(overrides: Partial<CatalogDeps> = {}): CatalogDeps {
         feedContexts: rig.feedContexts,
         coordinator: new DefaultQueryCoordinator(),
         inspector: { inspect: vi.fn(async (projectPath: string) => provisionalOf(projectPath)) },
-        contexts: { get: vi.fn(async (projectPath: string): Promise<ProjectContextResult> => ({ context: contextOf(projectPath) })) },
+        contexts: { get: vi.fn(async (projectPath: string): Promise<ProjectContextResult> => ({ context: contextOf(projectPath) })), sdkFor: vi.fn(async (): Promise<SdkInfo | undefined> => SUPPORTED_SDK) },
         sources: fakeSources(),
         assets: {
             getPackageDependencies: vi.fn(async () => new Map([['a', ['b']]])),
@@ -261,15 +266,144 @@ describe('Catalog.installed', () => {
         expect(deps.inspector.inspect).toHaveBeenCalledTimes(1);
     });
 
-    it('a reader that joins during the evaluation gets the authoritative result without upgrade', async () => {
+    it('a reader that joins the running computation gets its provisional chunk and an upgrade (UX-P5.0a)', async () => {
         const evaluation = deferred<InstalledResult>();
         const catalog = new Catalog(makeDeps({ evaluator: fakeEvaluator(() => evaluation.promise) }));
         const first = await catalog.installed(appPath);
-        const joiner = catalog.installed(appPath);
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const joiner = await catalog.installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toEqual([{ kind: 'provisional', result: provisionalOf(appPath) }]);
+        expect(joiner.result.fidelity).toBe('provisional');
         evaluation.resolve(authoritativeOf(appPath));
-        expect((await joiner).result.fidelity).toBe('authoritative');
-        expect((await joiner).upgrade).toBeUndefined();
+        expect((await joiner.upgrade)?.fidelity).toBe('authoritative');
         expect((await first.upgrade)?.fidelity).toBe('authoritative');
+        expect(chunks).toHaveLength(1);
+    });
+
+    it('emits the provisional chunk before the walk of the config chain ends', async () => {
+        const walk = deferred<ProjectContextResult>();
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({ evaluator, contexts: { get: vi.fn(() => walk.promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) } });
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const { result, upgrade } = await new Catalog(deps).installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toEqual([{ kind: 'provisional', result: provisionalOf(appPath) }]);
+        expect(result).toEqual(provisionalOf(appPath));
+        expect(evaluator.evaluate).not.toHaveBeenCalled();
+        walk.resolve({ context: contextOf(appPath) });
+        expect((await upgrade)?.fidelity).toBe('authoritative');
+        expect(chunks).toHaveLength(1);
+    });
+
+    it('emits no chunk before the walk when the inspection is unsupported, the SDK is unsupported or the SDK answer could not be had', async () => {
+        const parseFailed: InstalledResult = { projectPath: appPath, packages: [], fidelity: 'provisional', isCpm: false, unsupported: { reason: 'parse-failed', message: 'the project file or an imported props file could not be read or parsed' } };
+        const unsupported = { reason: 'sdk-too-old' as const, message: 'requires .NET SDK 10 or newer' };
+        const cases: Array<{ name: string; inspected?: InstalledResult; sdk: SdkInfo | undefined; walked: ProjectContextResult; chunksAfter: number }> = [
+            { name: 'inspection unsupported', inspected: parseFailed, sdk: SUPPORTED_SDK, walked: { context: contextOf(appPath) }, chunksAfter: 0 },
+            { name: 'SDK unsupported', sdk: SDK_8, walked: { context: contextOf(appPath), unsupported }, chunksAfter: 0 },
+            { name: 'SDK answer not had', sdk: undefined, walked: { context: contextOf(appPath) }, chunksAfter: 1 },
+        ];
+        for (const entry of cases) {
+            const walk = deferred<ProjectContextResult>();
+            const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+            const deps = makeDeps({
+                evaluator,
+                ...(entry.inspected ? { inspector: { inspect: vi.fn(async () => entry.inspected as InstalledResult) } } : {}),
+                contexts: { get: vi.fn(() => walk.promise), sdkFor: vi.fn(async () => entry.sdk) },
+            });
+            const chunks: Array<RequestChunk<'installed/get'>> = [];
+            const answer = new Catalog(deps).installed(appPath, chunk => chunks.push(chunk));
+            await flush();
+            expect(chunks, `${entry.name}: before the walk`).toEqual([]);
+            walk.resolve(entry.walked);
+            const { upgrade } = await answer;
+            await upgrade;
+            expect(chunks, `${entry.name}: after the walk`).toHaveLength(entry.chunksAfter);
+        }
+    });
+
+    it('emits one chunk per computation', async () => {
+        const evaluation = deferred<InstalledResult>();
+        const catalog = new Catalog(makeDeps({ evaluator: fakeEvaluator(() => evaluation.promise) }));
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const { upgrade } = await catalog.installed(appPath, chunk => chunks.push(chunk));
+        evaluation.resolve(authoritativeOf(appPath));
+        await upgrade;
+        expect(chunks).toEqual([{ kind: 'provisional', result: provisionalOf(appPath) }]);
+    });
+
+    it('a walk that fails after the chunk ends the upgrade with the provisional result and starts no evaluation', async () => {
+        const walk = deferred<ProjectContextResult>();
+        const logger = fakeLogger();
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({ evaluator, logger, contexts: { get: vi.fn(() => walk.promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) } });
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const { result, upgrade } = await new Catalog(deps).installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toHaveLength(1);
+        walk.reject(new Error('dotnet nuget list source failed'));
+        expect(await upgrade).toEqual(result);
+        expect((await upgrade)?.fidelity).toBe('provisional');
+        expect(evaluator.evaluate).not.toHaveBeenCalled();
+        expect(logger.warn).toHaveBeenCalledWith(`Execution context of ${appPath} could not be built: dotnet nuget list source failed`);
+        expect(chunks).toHaveLength(1);
+    });
+
+    it('a cache hit gets no chunk and no upgrade after the computation settled', async () => {
+        const catalog = new Catalog(makeDeps({ evaluator: fakeEvaluator(async context => authoritativeOf(context.projectPath)) }));
+        await (await catalog.installed(appPath)).upgrade;
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const hit = await catalog.installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toEqual([]);
+        expect(hit.upgrade).toBeUndefined();
+        expect(hit.result.fidelity).toBe('authoritative');
+    });
+
+    it('a caller after an invalidation never gets the superseded computation\'s chunk', async () => {
+        const walks = [deferred<ProjectContextResult>(), deferred<ProjectContextResult>()];
+        let walk = 0;
+        let inspection = 0;
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({
+            evaluator,
+            inspector: { inspect: vi.fn(async (projectPath: string) => ({ ...provisionalOf(projectPath), packages: provisionalOf(projectPath).packages.slice(0, ++inspection) })) },
+            contexts: { get: vi.fn(() => walks[walk++].promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) },
+        });
+        const catalog = new Catalog(deps);
+        const firstChunks: Array<RequestChunk<'installed/get'>> = [];
+        await catalog.installed(appPath, chunk => firstChunks.push(chunk));
+        expect(firstChunks).toHaveLength(1);
+        catalog.invalidate({ kind: 'project', projectPaths: [appPath] }, 'file-watcher');
+        const secondChunks: Array<RequestChunk<'installed/get'>> = [];
+        const second = await catalog.installed(appPath, chunk => secondChunks.push(chunk));
+        expect(secondChunks).toHaveLength(1);
+        expect(secondChunks[0].result.packages).toHaveLength(2);
+        expect(second.generation).toBe(2);
+        walks[0].resolve({ context: contextOf(appPath) });
+        walks[1].resolve({ context: contextOf(appPath) });
+        expect((await second.upgrade)?.fidelity).toBe('authoritative');
+        expect(secondChunks).toHaveLength(1);
+    });
+
+    it('a computation abandoned by its last reader hands its chunk to no later starter', async () => {
+        const walks = [deferred<ProjectContextResult>(), deferred<ProjectContextResult>()];
+        let walk = 0;
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({ evaluator, contexts: { get: vi.fn(() => walks[walk++].promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) } });
+        const catalog = new Catalog(deps);
+        const controller = new AbortController();
+        const firstChunks: Array<RequestChunk<'installed/get'>> = [];
+        const first = await catalog.installed(appPath, chunk => firstChunks.push(chunk), controller.signal);
+        expect(firstChunks).toHaveLength(1);
+        controller.abort();
+        await flush();
+        const laterChunks: Array<RequestChunk<'installed/get'>> = [];
+        const later = await catalog.installed(appPath, chunk => laterChunks.push(chunk));
+        expect(later.generation).toBe(first.generation);
+        expect(deps.contexts.get).toHaveBeenCalledTimes(2);
+        expect(laterChunks).toHaveLength(1);
+        walks[1].resolve({ context: contextOf(appPath) });
+        expect((await later.upgrade)?.fidelity).toBe('authoritative');
+        expect(laterChunks).toHaveLength(1);
+        walks[0].resolve({ context: contextOf(appPath) });
     });
 
     it('answers with the provisional result alone when there is no evaluator', async () => {
@@ -296,7 +430,7 @@ describe('Catalog.installed', () => {
     it('installed: sdk-too-old keeps packages and marks unsupported', async () => {
         const unsupported = { reason: 'sdk-too-old' as const, message: 'requires .NET SDK 10 or newer' };
         const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
-        const deps = makeDeps({ evaluator, contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported }) } });
+        const deps = makeDeps({ evaluator, contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported }), sdkFor: async () => SDK_8 } });
         const { result, upgrade } = await new Catalog(deps).installed(appPath);
         expect(result.packages.length).toBeGreaterThan(0);
         expect(result.packages).toEqual(provisionalOf(appPath).packages);
@@ -311,7 +445,7 @@ describe('Catalog.installed', () => {
         const deps = makeDeps({
             evaluator,
             inspector: { inspect: async () => parseFailed },
-            contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported: { reason: 'sdk-too-old', message: 'requires .NET SDK 10 or newer' } }) },
+            contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported: { reason: 'sdk-too-old', message: 'requires .NET SDK 10 or newer' } }), sdkFor: async () => SDK_8 },
         });
         const { result, upgrade } = await new Catalog(deps).installed(appPath);
         expect(result).toEqual(parseFailed);
@@ -322,7 +456,8 @@ describe('Catalog.installed', () => {
     it('installed: context failure keeps the provisional result', async () => {
         const logger = fakeLogger();
         const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
-        const deps = makeDeps({ evaluator, logger, contexts: { get: async () => { throw new Error('dotnet nuget list source failed, --password hunter2'); } } });
+        // The SDK answer could not be had, so no chunk precedes the walk (ADR-009 d.3); the chunk path of a failed walk is the UX-P5.0a case below.
+        const deps = makeDeps({ evaluator, logger, contexts: { get: async () => { throw new Error('dotnet nuget list source failed, --password hunter2'); }, sdkFor: async () => undefined } });
         const { result, upgrade } = await new Catalog(deps).installed(appPath);
         expect(result).toEqual(provisionalOf(appPath));
         expect(upgrade).toBeUndefined();
