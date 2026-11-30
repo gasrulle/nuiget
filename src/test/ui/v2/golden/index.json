@@ -481,9 +481,9 @@
   },
   "main-sources-error.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46273211283",
-    "sha256": "cd13c1b5d58823baceab878d8c8fbad1108811d9901095e83dac5f7cfb3cc7f8",
-    "sidecarSha256": "92edc9b523d6ca18bae929fdcd5ac994c5bebcb1e00436b5ce2dc80d1a912116"
+    "run": "46452463981",
+    "sha256": "01a100052f055a0a37651da34c29ce4b64f83cfbe831dac91f1830da9c8b843c",
+    "sidecarSha256": "bd0a6f957cac2e065daa5e398f87b01578b10a25ddfb598c6afd64d454ec5fb8"
   },
   "main-sources-remove-dialog.dark-modern.1200.png": {
     "status": "approved",
