@@ -445,10 +445,10 @@ export function downloadsClause(rows: readonly RowFacts[], witness: boolean): { 
     };
 }
 
-/** DS-ROW-5 `badges dropped` and DS-ROW-6 `severity dropped` (UX-P5.fix-47, design-advisor follow-up 2 of 2026-12-01): pending in the proving push, hard at the closing. */
-export const DROPPED_BADGES_STATUS: RuleStatus = { pending: 'P5.fix-47' };
+/** DS-ROW-5 `badges dropped` and DS-ROW-6 `severity dropped` (UX-P5.fix-47, design-advisor follow-ups 2 and 3 of 2026-12-01): hard since the item's closing (proving run 46757486872). */
+export const DROPPED_BADGES_STATUS: RuleStatus = 'hard';
 /** The list pane at or below which a comfortable row's severity badge leads its slot (`primitives.css`, UX-P5.fix-47). */
-export const SEVERITY_FIRST_PANE = 390;
+export const SEVERITY_FIRST_PANE = 380;
 
 /**
  * DS-ROW-5 `badges dropped` (UX-P5.fix-47): the badges comfortable rows' slots wrapped away, whole, and the cut names whose box is
@@ -461,7 +461,10 @@ export function droppedBadgesClause(rows: readonly RowFacts[]): { text: string; 
         return undefined;
     }
     const under = comfortable.filter(row => (row.badgesDropped ?? 0) > 0 && nameIsCut(row) && typeof row.nameWidth === 'number' && typeof row.nameFloor === 'number' && row.nameWidth < row.nameFloor - 0.5);
-    return { text: `badges dropped ${dropped}, names under floor ${under.length}`, pass: under.length === 0 };
+    // Follow-up 3: a badge wider than the slot's maximum keeps its width; the name beside it may go under its floor, by fact.
+    const byBadge = under.filter(row => row.wideBadge === true).length;
+    const failing = under.length - byBadge;
+    return { text: `badges dropped ${dropped}, names under floor ${failing}${byBadge > 0 ? `, under floor by badge ${byBadge}` : ''}`, pass: failing === 0 };
 }
 
 /** DS-ROW-6 `severity dropped` (UX-P5.fix-47): at a pane of `SEVERITY_FIRST_PANE` or less no row drops its severity badge while it draws another. */
@@ -1362,6 +1365,8 @@ export interface RowFacts {
     nameFloor?: number | null;
     /** UX-P5.fix-47 reading: the widest badge the slot draws (px), for the floor's arithmetic; null when none is drawn. */
     badgeMax?: number | null;
+    /** UX-P5.fix-47 follow-up 3: a drawn badge is wider than the slot's maximum, so it keeps its width and the name may go under its floor. */
+    wideBadge?: boolean;
     /** UX-P5.fix-47: a comfortable row's shown badge slot, its box width (the slot is `flex: none`, so its badges' natural width); null or undefined otherwise. */
     badgeSlot?: number | null;
     /** The row band's right minus its last visible action's right; undefined without a visible action. */
@@ -2374,6 +2379,15 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
                 nameWidth: visible(name) ? round(rectOf(name).width) : null,
                 nameFloor: px(getComputedStyle(option).getPropertyValue('--nuiget-row-name-floor')) || null,
                 badgeMax: drawn > 0 ? round(Math.max(...slotBadges.filter(badge => !clippedAway(badge)).map(badge => rectOf(badge).width))) : null,
+                // Follow-up 3: the slot is wider than its maximum (the line less the floor and the 8 before the slot) because a badge of
+                // its, drawn or wrapped, is wider than that maximum (min-content); the name beside it may go under its floor.
+                wideBadge: (() => {
+                    const line = option.querySelector('.nuiget-row-line');
+                    const slot = option.querySelector('.nuiget-row-badges');
+                    const floor = px(getComputedStyle(option).getPropertyValue('--nuiget-row-name-floor'));
+                    if (!line || !slot || !(floor > 0)) return false;
+                    return rectOf(slot).width > rectOf(line).width - floor - 8 + 0.5;
+                })(),
             };
         })()),
         badgeSlot: (() => {

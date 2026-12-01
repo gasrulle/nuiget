@@ -440,6 +440,8 @@
     margin-inline-start: var(--nuiget-space-1);
     flex-wrap: wrap;
     max-inline-size: calc(100% - var(--nuiget-row-name-floor) - var(--nuiget-space-3) - var(--nuiget-space-1));
+    /* A first badge wider than that maximum keeps its width: a minimum beats a maximum, and the name goes under its floor (follow-up 3). */
+    min-inline-size: min-content;
     block-size: calc(var(--nuiget-font-size-badge) + 2 * var(--nuiget-label-badge-padding-block) + 2 * var(--nuiget-line-width));
     overflow: clip;
 }
@@ -629,11 +631,11 @@
 }
 
 /*
- * At a list pane of 390 or less a comfortable row's severity badge leads its slot, so it is the last to leave (DS-ROW-6, UX-P5.fix-47):
- * 390 is the widest badge slot read on CI (187.5, run 46748426294) plus the 134 the row takes, the name's floor 40, the 8 before the
- * slot and two digits 12 (381.5, rounded up to 10). After the 250 query, which hides the slot.
+ * At a list pane of 380 or less a comfortable row's severity badge leads its slot, so it is the last to leave (DS-ROW-6, UX-P5.fix-47):
+ * 380 is the widest badge slot read on CI (187.5, run 46748426294) plus the 134 the row takes, the name's floor 36, the 8 before the
+ * slot and two digits 12 (377.5, rounded up to 10). After the 250 query, which hides the slot.
  */
-@container (max-width: 390px) {
+@container (max-width: 380px) {
     .nuiget-row--comfortable .nuiget-badge--severity-error,
     .nuiget-row--comfortable .nuiget-badge--severity-warning,
     .nuiget-row--comfortable .nuiget-badge--severity-info {
