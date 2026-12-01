@@ -1,9 +1,9 @@
 {
   "main-browse-details.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46149229906",
-    "sha256": "1cf6e76bb94fbc6aca22d7ce1bfab3c554da38b4dfc68ab773bf83e27b30da5c",
-    "sidecarSha256": "4df5d9e9b5be4f79a4ee70989772aacaf41e84a4f46b602b232c83dfef2090b7"
+    "run": "46697914645",
+    "sha256": "25913bee0a2745e7ced14e9742a2e9909eee7869a72d3cb4ad49f8079eaf3e7c",
+    "sidecarSha256": "67458d88981b9e83f4a383d1b867acd1c1658c8b1028a4b523695970e92f7087"
   },
   "main-browse-empty.dark-modern.1200.png": {
     "status": "approved",
@@ -17,11 +17,17 @@
     "sha256": "47b8baefa93dc8699ff3fa41e24b7f32f6da7da5b6b9fc5c8de1df8218da9b6a",
     "sidecarSha256": "e37660f26831679f954b28de3c14eac90b150acb3366edb3c04b6c32dca04a65"
   },
+  "main-browse-hover-install.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46697914645",
+    "sha256": "d64c05870377217533c996342648d3aed2881a5ad1e580a53390d2636d663648",
+    "sidecarSha256": "f85ec6f2f76216b48b770f1bbbf1c982c76cab9040e509c1b5804245b310c0be"
+  },
   "main-browse-hover.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46149229906",
-    "sha256": "91424cfd9dce4397c0e3791d4bbc6785b277cc0f37f1781d7311d9027a33eb16",
-    "sidecarSha256": "9bf1a669d1f87dcb111d4f832ab9c53a2579575274c910f264c2e59069ea6cb9"
+    "run": "46697914645",
+    "sha256": "ca1d67bd7f7396c85740e9fe7398fe32cc6afacc726a021a0d3f5b08d5279d4c",
+    "sidecarSha256": "656d99d5e4a2bad213923660db7676fd3e8d8e23a7073fb2b500297f5e08d085"
   },
   "main-browse-loading-kept.dark-modern.1200.png": {
     "status": "approved",

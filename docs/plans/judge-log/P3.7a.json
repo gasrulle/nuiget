@@ -357,7 +357,8 @@
           "disposition": "fixed",
           "owner": "planning session: row to place (design-advisor ruling of 2026-11-30, UX-P5.9a)",
           "evidence": "the next item that rebuilds the main Browse row: the interaction model promises Install as the row's hover/focus action (interaction-model.md:145) and BrowseList.tsx passes no `actions`; a model-versus-product gap named for the P3 review; if the planning session re-homes it, the owner follows",
-          "ruling": "design-advisor, 2026-11-08, UX-P3.7a follow-up 1 (docs/plans/handoff/P3.7a.md)"
+          "ruling": "design-advisor, 2026-11-08, UX-P3.7a follow-up 1 (docs/plans/handoff/P3.7a.md)",
+          "fixedBy": "UX-P5.fix-43 (571a00f1; proving run 46697914645: the current row shows its Uninstall action at 384,102,22,22, DS-ROW-4 one row with one action)"
         }
       ],
       "refuted": [
