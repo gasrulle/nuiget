@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,7 @@ import { MainShell } from '../../MainShell';
 import { InstalledTab } from '../installed/InstalledTab';
 import { BrowseList } from '../search/BrowseList';
 import { UpdatesTab } from '../updates/UpdatesTab';
-import { DetailsPane, primaryAction } from './DetailsPane';
+import { boundedVersions, DetailsPane, primaryAction, VERSION_BOUND } from './DetailsPane';
 import { COPIED_MS } from './markdown';
 
 const A = '/w/App/App.csproj';
@@ -883,6 +883,113 @@ describe('main panel: details', () => {
         expect(screen.getByTestId('uninstall-button')).toHaveTextContent('Queued');
         expect(primary()).not.toHaveTextContent('Queued');
         expect(primary()).not.toHaveTextContent('Working');
+    });
+
+    describe('the version list bound (UX-P5.fix-42, DS-OVERFLOW-8)', () => {
+        /** 120 versions, newest first: V[0] is 1.119.0, V[80] is 1.39.0. */
+        const V = Array.from({ length: 120 }, (_, index) => `1.${119 - index}.0`);
+        const texts = (): string[] => [...selector().options].map(option => option.textContent ?? '');
+
+        it('boundedVersions keeps a list of 50 or fewer whole, else the newest 50 and each pinned version beyond them, in list order', () => {
+            expect(VERSION_BOUND).toBe(50);
+            expect(boundedVersions(V.slice(0, 50), new Set(), false)).toEqual(V.slice(0, 50));
+            expect(boundedVersions(V, new Set([V[100], V[80], V[3]]), false)).toEqual([...V.slice(0, 50), V[80], V[100]]);
+            expect(boundedVersions(V, new Set([V[100]]), true)).toEqual(V);
+        });
+
+        it('lists the newest 50 versions and Show All Versions last when more are listed', async () => {
+            const host = await mountReady([pkg('Serilog', V[80])]);
+            await selectInstalled(host, 'Serilog', V);
+            expect(texts().slice(0, 50)).toEqual(V.slice(0, 50));
+            expect(texts().at(-1)).toBe('Show All Versions');
+            expect(selector().options).toHaveLength(52);
+            const results = await axe(document.body);
+            expect(results).toHaveNoViolations();
+        });
+
+        it('keeps an installed version beyond the newest 50 listed, in list order, marked (installed)', async () => {
+            const host = await mountReady([pkg('Serilog', V[80])]);
+            await selectInstalled(host, 'Serilog', V);
+            expect(texts()[50]).toBe(`${V[80]} (installed)`);
+        });
+
+        it('keeps a chosen version beyond the newest 50 listed and selected', async () => {
+            // A Browse result at V[100] is the chosen version of a bounded list: listed, selected, Show All Versions still last.
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
+            await hostSays(() => host.respond(host.requests('search/query')[0], { query: 'polly', results: [{ id: 'Polly', version: V[100], description: '', authors: '', versions: [V[100]], sourceUrl: FEED }] }));
+            await user.click(option('browse-list', 'Polly'));
+            await hostSays(() => host.respond(versionsOf(host).at(-1)!, { packageId: 'Polly', versions: V }));
+            expect(selector()).toHaveValue(V[100]);
+            expect(texts()[50]).toBe(V[100]);
+            expect(texts().at(-1)).toBe('Show All Versions');
+            expect(selector().options).toHaveLength(52);
+        });
+
+        it('Show All Versions lists every version, keeps the chosen version and the focus, and asks no package/metadata', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady([pkg('Serilog', V[80])]);
+            await selectInstalled(host, 'Serilog', V);
+            const asked = metadataOf(host).length;
+            selector().focus();
+            await user.selectOptions(selector(), '');
+            expect(selector()).toHaveValue(V[80]);
+            expect(document.activeElement).toBe(selector());
+            expect(texts()).not.toContain('Show All Versions');
+            expect(selector().options).toHaveLength(120);
+            expect(metadataOf(host)).toHaveLength(asked);
+            expect(host.requests('ops/update')).toHaveLength(0);
+        });
+
+        it('says All versions are listed. once', async () => {
+            const user = userEvent.setup();
+            const heard: string[] = [];
+            const host = await mountReady([pkg('Serilog', V[80])], false, undefined, heard);
+            await selectInstalled(host, 'Serilog', V);
+            await user.selectOptions(selector(), '');
+            expect(heard.filter(message => message === 'All versions are listed.')).toHaveLength(1);
+        });
+
+        it('a list of 50 or fewer has no Show All Versions option', async () => {
+            const host = await mountReady([pkg('Serilog', V[10])]);
+            await selectInstalled(host, 'Serilog', V.slice(0, 50));
+            expect(texts()).not.toContain('Show All Versions');
+            expect(selector().options).toHaveLength(50);
+        });
+
+        it('the expansion survives a version choice, a revalidation and a prerelease change, and a new selection is bounded again', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady([pkg('Serilog', V[80]), pkg('Polly', '8.4.2')]);
+            await selectInstalled(host, 'Serilog', V);
+            await user.selectOptions(selector(), '');
+            await user.selectOptions(selector(), V[90]);
+            expect(selector().options).toHaveLength(120);
+            await hostSays(() => host.invalidate([[resourceKeys.versions('Serilog', undefined, false), 2]]));
+            await hostSays(() => host.respond(versionsOf(host).at(-1)!, { packageId: 'Serilog', versions: V }));
+            expect(selector().options).toHaveLength(120);
+            await hostSays(() => host.event('session/changed', { ...snapshot(2), includePrerelease: true }));
+            await hostSays(() => host.respond(versionsOf(host).at(-1)!, { packageId: 'Serilog', versions: V }));
+            expect(selector().options).toHaveLength(120);
+            await selectInstalled(host, 'Polly', V);
+            expect(texts().at(-1)).toBe('Show All Versions');
+        });
+
+        it('Downgrade and Update still compare against the full list', async () => {
+            const user = userEvent.setup();
+            // Installed at index 80, chosen at index 3: an update.
+            const host = await mountReady([pkg('Serilog', V[80])]);
+            await selectInstalled(host, 'Serilog', V);
+            await user.selectOptions(selector(), V[3]);
+            expect(primary()).toHaveTextContent('Update');
+            cleanup();
+            // Installed at index 3, chosen at index 80 (after the expansion): a downgrade.
+            const again = await mountReady([pkg('Serilog', V[3])]);
+            await selectInstalled(again, 'Serilog', V);
+            await user.selectOptions(selector(), '');
+            await user.selectOptions(selector(), V[80]);
+            expect(primary()).toHaveTextContent('Downgrade');
+        });
     });
 
     describe('package source mapping (UX-P5.10b, G8)', () => {

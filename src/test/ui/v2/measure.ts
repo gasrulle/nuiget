@@ -515,7 +515,7 @@ export function collapsedGlyphClause(buttons: readonly CollapsibleButton[]): { t
 export type StateGroup = 'main-installed' | 'main-updates' | 'browse' | 'details' | 'dialogs' | 'sources' | 'sidebar';
 
 /** The element groups Appendix B names for DS-INSET-2 (the sidebar is a state group there). */
-export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark' | 'message-leaf-main' | 'pane' | 'dialog-body' | 'banner-list';
+export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark' | 'message-leaf-main' | 'pane' | 'dialog-body' | 'banner-list' | 'version-options';
 
 export type Scope = StateGroup | ElementGroup;
 
@@ -733,6 +733,14 @@ export const MAIN_PLACEHOLDER_STATES: readonly string[] = [
 export const DIALOG_STATES: readonly string[] = ['main-consolidate-dialog', 'main-installed-bulk-dialog', 'sidebar-update-all-dialog', 'main-browse-multi-install-dialog', 'main-sources-remove-dialog', 'main-installed-uninstall-dialog', 'sidebar-uninstall-dialog', 'main-updates-update-all-dialog'];
 /** The dialog cells that render a list (`.nuiget-dialog-list`), whose items DS-COPY-2 `dialog-list` reads (UX-P4.fix-5). */
 export const DIALOG_LIST_STATES: readonly string[] = ['main-consolidate-dialog', 'main-installed-bulk-dialog', 'sidebar-update-all-dialog', 'main-updates-update-all-dialog'];
+/** DS-OVERFLOW-8 `version-options` (UX-P5.fix-42, design-advisor opening ruling of 2026-12-01, DO 7): the states that render the details pane's version select. */
+export const VERSION_SELECT_STATES: readonly string[] = [
+    'main-browse-details', 'main-browse-multi-install-dialog', 'main-consolidate-details', 'main-consolidate-dialog', 'main-details-deprecated', 'main-details-error',
+    'main-details-loading', 'main-details-mapped', 'main-details-offline', 'main-details-readme', 'main-details-readonly', 'main-details-unsupported',
+    'main-installed-details', 'main-installed-hover-current', 'main-readme-error', 'main-readme-loading',
+];
+/** DS-OVERFLOW-8: the newest versions the select lists before Show All Versions (`VERSION_BOUND` of DetailsPane.tsx). */
+const VERSION_OPTIONS_BOUND = 50;
 /** The cells with a dialog open whose text line heights DS-TYPE-4 `dialog-text` reads: the dialog states and the sources dialog's cells (UX-P4.fix-3). */
 export const DIALOG_TEXT_STATES: readonly string[] = [...DIALOG_STATES, 'main-sources', 'main-sources-add', 'main-sources-add-invalid', 'main-sources-revalidating', 'main-sources-empty', 'main-sources-error'];
 /** The dialogs whose title and body DS-TYPE-10 reads in the crop (UX-P3.9 design-advisor follow-up 4; the sidebar's since UX-P3.fix-6). */
@@ -936,6 +944,7 @@ export const RULES: readonly RuleDefinition[] = [
     rule('DS-OVERFLOW-2', { helper: 6, scopes: { ...inGroups('hard', 'main-installed', 'details', 'sidebar'), placeholder: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: [...NO_LIST_STATES, ...SIDEBAR_BROWSE_STATES, ...FLAT_LIST_STATES], scopeStates: { placeholder: ['sidebar-sections', ...MAIN_PLACEHOLDER_STATES] } }),
     // A dialog list item wraps at spaces and after its id's dots (UX-P4.fix-14, design-advisor opening ruling of 2026-11-19, DO 2a).
     rule('DS-OVERFLOW-7', { helper: 6, scopes: { 'dialog-list': 'hard' }, tolerance: TOLERANCES.containment, scopeStates: { 'dialog-list': DIALOG_LIST_STATES } }),
+    rule('DS-OVERFLOW-8', { helper: 6, scopes: { 'version-options': { pending: 'P5.fix-42' } }, tolerance: TOLERANCES.containment, scopeStates: { 'version-options': VERSION_SELECT_STATES } }),
     rule('DS-ROW-5', { helper: 5, scopes: { ...inGroups('hard', ...MAIN), sidebar: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: [...NO_ROW_STATES, ...SIDEBAR_NO_ROW_STATES] }),
     // UX-P0.13 (design-advisor ruling of 2026-10-24, design trigger 6): every Appendix B rule of a P0 helper, pending on its
     // item per state group, and the five Appendix B calls hard at P0 ("pass on the probe"), pending on P0.18.
@@ -1154,12 +1163,12 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
             // UX-P3.fix-13 (GOLDEN ruling of UX-P3.fix-12, DO 3): the list toolbar beside the details pane is measured too.
             // UX-P5.fix-3 (design-advisor opening ruling of 2026-11-22, DO 2): the first block of the details tab panel (DS-INSET-4 `panel-top`).
             // UX-P5.fix-7 (design-advisor opening ruling of 2026-11-26, DO 5): a banner inside the details facts (DS-INSET-4 `facts-banner`).
-            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section', 'invalid-field', 'lead-mark', 'banner-mark', 'banner-list', 'pane'];
+            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section', 'invalid-field', 'lead-mark', 'banner-mark', 'banner-list', 'pane', 'version-options'];
         case 'dialogs':
             // UX-P4.fix-3 (design-advisor opening ruling of 2026-11-17, DO 1): a dialog's text line heights, in the sources dialog too.
             // UX-P4.fix-5 (design-advisor opening ruling of 2026-11-18, DO 1b): a dialog list's items, DS-COPY-2.
             // UX-P5.fix-2 (design-advisor opening ruling of 2026-11-22, DO 2b): the focused control of a main-panel dialog.
-            return ['chrome', 'layers', 'labels', 'dialog-text', 'dialog-list', 'dialog-focus', 'banner-mark', 'banner-list'];
+            return ['chrome', 'layers', 'labels', 'dialog-text', 'dialog-list', 'dialog-focus', 'banner-mark', 'banner-list', 'version-options'];
         case 'sources':
             // UX-P5.fix-9 (design-advisor opening ruling of 2026-11-27, DO 1): a dialog's check box labels and the add form's messages.
             // UX-P5.fix-14 (design-advisor opening ruling DO 2): the focused invalid field and a source row's leading check box.
@@ -1669,6 +1678,11 @@ export interface StateCells {
      * The details pane's advisory lines (DS-STATE-4 `advisories`, UX-P5.2b): each line's severity word, its glyph's codicon and
      * computed colour; and the computed colours of the three problems levels.
      */
+    /**
+     * The details pane's version select (DS-OVERFLOW-8 `version-options`, UX-P5.fix-42): its options, those neither selected nor marked
+     * installed or in use, its Show All Versions options (value ""), and whether such an option is the last; null without the select.
+     */
+    versionOptions?: { options: number; unpinned: number; showAll: number; showAllLast: boolean } | null;
     /** Each visible check box of an open dialog outside a list row (UX-P5.fix-9): its label's text, its descriptions, whether it is disabled, the label's colour and opacity. */
     dialogCheckLabels?: Array<{ label: string; described: string[]; disabled: boolean; colour: string; opacity: string }>;
     /** Each visible banner of the add-source form (UX-P5.fix-9): its glyph's left from the URL field's left, and its computed padding. */
@@ -2806,6 +2820,21 @@ const stateCells = {
                         return { value: round(rectOf(dd).left), term: dt && visible(dt) ? round(rectOf(dt).left) : null };
                     }));
                     return { lists: lists.length, values };
+                })(),
+                // UX-P5.fix-42 (design-advisor opening ruling of 2026-12-01, DO 7): the details pane's version select.
+                versionOptions: (() => {
+                    const select = document.querySelector('[data-testid="version-selector"]');
+                    if (!select) {
+                        return null;
+                    }
+                    const options = [...select.options];
+                    const showAll = options.filter(option => option.value === '');
+                    return {
+                        options: options.length,
+                        unpinned: options.filter(option => option.value !== '' && !option.selected && !/\\((installed|in use)/.test(option.textContent)).length,
+                        showAll: showAll.length,
+                        showAllLast: showAll.length === 0 || options[options.length - 1].value === '',
+                    };
                 })(),
                 // UX-P5.fix-9 (design-advisor opening ruling of 2026-11-27, DO 1): a dialog's check boxes and the add form's messages.
                 dialogCheckLabels: [...document.querySelectorAll('.nuiget-dialog input[type="checkbox"]')].filter(box => visible(box) && !box.closest('.nuiget-source-row, .nuiget-multi-install')).map(box => {
@@ -5268,7 +5297,7 @@ function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: 
     const cells = layout.endOfP0.stateCells;
     const tolerance = definition.tolerance;
     const notMeasurable = (why: string) => ({ value: `${NOT_MEASURABLE} (${why})`, pass: false });
-    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text' || scope === 'message-leaf-main')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-ALIGN-1' && (scope === 'section' || scope === 'pane')) || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message') || (definition.id === 'DS-GRID-2a' && scope === 'dialog-body');
+    const own = (definition.id === 'DS-COLOR-6' && scope === 'labels') || (definition.id === 'DS-INSET-1' && (scope === 'skeleton' || scope === 'details-skeleton')) || (definition.id === 'DS-TYPE-4' && (scope === 'message-leaf' || scope === 'dialog-text' || scope === 'message-leaf-main')) || (definition.id === 'DS-OVERFLOW-2' && scope === 'placeholder') || ((definition.id === 'DS-COPY-2' || definition.id === 'DS-OVERFLOW-7') && scope === 'dialog-list') || (definition.id === 'DS-OVERFLOW-8' && scope === 'version-options') || (definition.id === 'DS-INSET-4' && (scope === 'panel-top' || scope === 'facts-banner' || scope === 'lead')) || (definition.id === 'DS-ALIGN-1' && (scope === 'section' || scope === 'pane')) || (definition.id === 'DS-STATE-4' && scope === 'advisories') || ((definition.id === 'DS-COPY-3' || definition.id === 'DS-COLOR-6') && scope === 'check-labels') || (definition.id === 'DS-INSET-1' && scope === 'form-message') || (definition.id === 'DS-GRID-2a' && scope === 'dialog-body');
     if (!own) {
         return undefined;
     }
@@ -5452,6 +5481,9 @@ function evaluateStateClauses(definition: RuleDefinition, scope: Scope, layout: 
     if (scope === 'dialog-list') {
         return definition.id === 'DS-OVERFLOW-7' ? dialogListWrapClause(cells.dialogListLines) : dialogListClause(cells.dialogListItems);
     }
+    if (scope === 'version-options') {
+        return versionOptionsClause(cells.versionOptions);
+    }
     if (scope === 'message-leaf-main') {
         return mainLeafClause(cells.mainLeaves ?? [], tolerance);
     }
@@ -5482,6 +5514,20 @@ function dialogListClause(items: StateCells['dialogListItems']): { value: string
     return off.length === 0
         ? { value: `list items ${items.length}: ok`, pass: true }
         : { value: `list items ${items.length}; off ${off.length}: "${off[0]}"`, pass: false };
+}
+
+/**
+ * DS-OVERFLOW-8 `version-options` (UX-P5.fix-42, design-advisor opening ruling of 2026-12-01, DO 7): at most 50 options that are
+ * neither selected nor marked installed or in use, at most one Show All Versions option, and it is the last.
+ */
+export function versionOptionsClause(read: StateCells['versionOptions']): { value: string; pass: boolean } {
+    if (read === undefined || read === null) {
+        return { value: `${NOT_MEASURABLE} (no version select)`, pass: false };
+    }
+    return {
+        value: `options ${read.options}, unpinned ${read.unpinned}, show-all ${read.showAll}${read.showAllLast ? '' : ' (not last)'}`,
+        pass: read.unpinned <= VERSION_OPTIONS_BOUND && read.showAll <= 1 && read.showAllLast,
+    };
 }
 
 /**
