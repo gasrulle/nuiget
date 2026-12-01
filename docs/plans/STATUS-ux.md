@@ -241,7 +241,11 @@ only under per-section lists. A cut feature's P5 rows become `skipped`.
 | P5.fix-43 | P5 | ⚑-design Install as the main Browse row's action (judge P3.7a `main-browse-details#D2`; interaction model §5 "Install / Update to version": "the row's hover/focus action"; UX-P5.9a's architecture DO 11b and design DO 10; the P5.9 review's design 2): `BrowseList.tsx` passes no `actions`, so the main Browse row has no action where the Extensions view's rows carry Install and the side bar's Browse rows already do (SB9). Build the action, never delete the model's promise: Install into the selected project through `useInstallAction` (the version named, the CPM preview and `useCentralChange`'s confirmation as Ctrl+Enter's path), in the row's end slot as `Row`'s `actions` (an `IconButton` at `tabIndex={-1}` in the `aria-hidden` container; DS-ROW-4, DS-INSET-3; the end-slot gotcha "A row state written as a descendant selector"); an installed package's row follows the side bar's Browse row (the design-advisor rules the single-project and All Projects forms). The design brief names the cells it moves (the Browse hover and details cells, re-adopted under a GOLDEN ruling) and the artboard: if the row's form changes, the item adds the Browse row's first-rows and kept-rows forms to an artboard page (the four UX-P5.9 cells were judged against stand-ins, the P5.9 review's design 6), else that stays P7.3's. Also here, in the same file: a row chosen on first rows keeps the `known` facts it was clicked with (`makeCurrent`), so a CLI row whose lookup adds `verified` at the answer keeps its details without the Verified mark until chosen again (UX-P5.9a precommit wf_a6beec2b-566 non-blocking 3): the current row's details follow the slice's enriched row at the answer, a jsdom case in `BrowseList.test.tsx`. Webview bytes: 560 B of headroom at 479dedca, so a measured raise under P5.2a's rule is expected (the architecture-advisor's raise ruling, the metafile's top inputs pasted). Gate: G-UI; judge; `npm test`. | done | ee626864, 571a00f1, d8ba0847 | 2026-12-01 | Note `docs/plans/handoff/P5.fix-43.md`. **Done 2026-12-01** under the design-advisor opening ruling, the architecture-advisor ruling (K2, the raise) and the GOLDEN ruling (verbatim in the note): the main Browse row carries one end-slot action, the side bar's forms (Install, Uninstall, the actions menu under All Projects), Delete asks on an installed row, the details read the search slice's row first; raise ee626864 (629,121 → 630,145; P5 total 18,432 of 32,768 B); proving run 46697914645 green (146 at 0 px; DS-ROW-4 one action in the three Browse cells, DS-INSET-3 6); goldens main-browse-hover-install, -hover, -details and one ARIA snapshot adopted; judge wf_fe009006-c8a 0 standing, 1 refuted (UX-P5.fix-44's format). Proceeded before the planning row of a failed central preview (design ruling O1). Closing run 46705178499 on d8ba0847 green on every job: `[diff] summary: 147 compared, 147 at 0 px`, `[aria] main-browse-hover-install: 29 nodes, equal`, `differs` 0. |
 | P5.fix-44 | P5 | ⚑-design Download counts of a billion or more (the P5.9 review's design 1, new): `formatDownloads` (`src/webview/main/features/search/BrowseList.tsx`) has no step above 1,000,000, so Newtonsoft.Json's row reads "10009.9M downloads" (`main-browse-provisional.dark-modern.1200`, box 148,126,110,14; the golden adopted from run 46489345111, `index.json`), the long text being what cuts the facts line twice on rows 1 and 2 (both judge refutations called it live content; the format is the product's). The design-advisor's opening ruling sets the thresholds and the digits (today 999,999,999 prints "1000M"); the rule: a main Browse row's download count has at most four digits before its unit (K, M, B); the side bar's Browse rows show no count (`BrowseResults.tsx` passes no `meta`); a unit case of `formatDownloads` at 999,999,999, 1,000,000,000 and 10,009,900,000; a DS-ROW-5 clause reading every Browse row's meta text against the format, `pending: UX-P5.fix-44` in its proving run and `hard` at its closing; design-system.md's DS-ROW-5 row gains the clause. The Browse goldens and ARIA snapshots that show the count move: re-adopted from the closing run under a GOLDEN ruling (the live count moves too; the format is what the item adopts). Files: `BrowseList.tsx`, `BrowseList.test.tsx`, `src/test/ui/v2/measure.ts`, `measure-rules.test.ts`, `design-system.md`, the Browse goldens, sidecars and `aria/*.json`; webview bytes measured, a raise under P5.2a's rule. Gate: G-UI; before the P6.2 marketing captures. | done | 85455baf, 5e90e2b8, 04c50739 | 2026-12-01 | Note `docs/plans/handoff/P5.fix-44.md`. **Done 2026-12-01** under the design-advisor opening and GOLDEN rulings (verbatim in the note): a main Browse row's download count truncated to at most three digits before K, M or B, one decimal for M and B only ("10B downloads", "1.4B downloads"); DS-ROW-5 `downloads` clause hard; proving run 46713362693 green (`[diff]` 147 at 0 px, `[aria] … differs` 0, `off-format 0` in the eight main Browse cells, `billions 2` in the five witnesses); nine Browse goldens adopted `approved`, no ARIA snapshot; judge wf_8d605a6d-c09 0 standing, 0 refuted; webview 629,264 / 630,145, no raise. Closing run 46720204749 on 04c50739 green on every job: `off-format 0 (hard)` ×8, `pending P5.fix-44` 0 in both passes, `[diff] summary: 147 compared, 147 at 0 px`, `[aria] … differs` 0. |
 | P5.fix-45 | P5 | ⚑ The details pane after a registration miss (UX-P5.9a's architecture-advisor follow-up of 2026-11-30, DO 3; the note's item 6): run 46501124142 lost the "Date published" pair of `main-details-deprecated` and `main-details-readonly` (`[aria] … differs`, -2 +0) and run 46507536694 read them equal again; nothing adopted. (a) Capture: `ariaSnapshot` (`src/test/ui/v2/a11y.ts`) either collapses the "Date published" pair in the details cells or a second occurrence on the same term is the trigger; the item decides with the architecture-advisor and the live-content gotcha row gains the sentence. (b) Product: `metadataOf` (`src/core/feeds/metadataResolver.ts`) answers a registration miss from the flat-container nuspec, which has no publish date, and the answer carries `sourceUrl`, is not `offline` and is cached as a complete `package/metadata` answer for the generation, so the pane keeps details without the date and whatever only the registration carries; whether that answer is incomplete under ADR-009 d.8 (`IncompleteResultError`, the generation kept, `queryWithRetry` the only catch) is this row's ADR question: a d.8 amendment is a change to `docs/adr/009-catalog.md` under the `.claude/.contract-change` sentinel with the ruling pasted. Files: `a11y.ts`, `metadataResolver.ts` and its test, `src/core/catalog/Catalog.ts` and its test if (b) changes the caching, `docs/adr/009-catalog.md` under the sentinel, the gotcha row; no webview file. Gate: `npx vitest run --project backend src/core/feeds src/core/catalog`; `npm test`; the closing run's `[aria]` lines on the details cells. | done | 416e8c04 | 2026-12-01 | Note `docs/plans/handoff/P5.fix-45.md`. **Done 2026-12-01** under the architecture-advisor opening ruling (verbatim in the note): the registration answers `found`, `missing` or `failed`; a nuspec or search answer after `failed` is partial, delivered and never cached; ADR-009 d.8 amended under the contract sentinel; (a) no snapshot change, the gotcha sentence added to "Live content that moves a box or a count". Run 46727882064 on 416e8c04 green on every job: every `[aria] main-details-*` line `equal` (nine cells), `[diff] summary: 147 compared, 147 at 0 px`, `[aria] … differs` 0 in both passes; extension.js 309,958 / 326,720. **For the planning session:** a transient 404 on both the leaf and the index is still classed `missing` and cached (ruling NOT VERIFIED); a second "Date published" occurrence points at it. |
-| P5.fix-46 | P5 | An end-to-end case for a `lookup: false` row (the P5.9 review's architecture 5; UX-P5.10a's note, item 2): the scenario "browse rows render before enrichment" (`src/test/harness/scenarios.test.ts`) compares the found rows with the answer by id and version only; that a described row enriched with `lookup: false` keeps its own verified, authors and description is held by `withMetadata` (`src/webview/shared/store/search.tsx`) and the slice's jsdom case, not end to end. Add the assertion to that scenario (or a sibling): the fake feed's described row reaches the answer with its own facts, through the host. Test only, no product change, no CHANGELOG entry. Gate: `npx vitest run --project backend src/test/harness` → 0 failures; `npm test`. | done |  | 2026-12-01 | Note `docs/plans/handoff/P5.fix-46.md`. **Done 2026-12-01:** the scenario "browse rows render before enrichment" asserts each described row's verified, authors and description in the answer and none of the three in the metadata chunk; matrix row R461. The row's gate names `--project backend`, which holds no harness file ("No test files found"): run as `--project integration` (deviation in the note). Commit SHA and run recorded by the next item's first commit. |
+| P5.fix-46 | P5 | An end-to-end case for a `lookup: false` row (the P5.9 review's architecture 5; UX-P5.10a's note, item 2): the scenario "browse rows render before enrichment" (`src/test/harness/scenarios.test.ts`) compares the found rows with the answer by id and version only; that a described row enriched with `lookup: false` keeps its own verified, authors and description is held by `withMetadata` (`src/webview/shared/store/search.tsx`) and the slice's jsdom case, not end to end. Add the assertion to that scenario (or a sibling): the fake feed's described row reaches the answer with its own facts, through the host. Test only, no product change, no CHANGELOG entry. Gate: `npx vitest run --project backend src/test/harness` → 0 failures; `npm test`. | done | 78877892 | 2026-12-01 | Note `docs/plans/handoff/P5.fix-46.md`. **Done 2026-12-01:** the scenario "browse rows render before enrichment" asserts each described row's verified, authors and description in the answer and none of the three in the metadata chunk; matrix row R461. The row's gate names `--project backend`, which holds no harness file ("No test files found"): run as `--project integration` (deviation in the note). Run 46733956023 on 78877892 green on every job. |
+| P5.fix-47 | P5 | ⚑-design A comfortable row's badges at a narrow pane (P5 phase gate, dispatch 46739603192: `DS-ROW-5@main-installed-all-vulnerable-unavailable` at 800 in six themes, `badges clipped 1 … not measurable 1`; crop sha256 0b8f8bb4…, box 98,684,146,20: three label badges fill the 146 px line of a 280 pane, the third cut, the name zero-wide). DS-ROW-6 gains a step: at a list pane of at most T a comfortable row keeps its severity badge and clips its other label badges, their words kept for assistive technology (the compact row's form at 250); at 250 or less the slot is hidden as today. T = 134 + a name floor of 40 + the widest comfortable badge slot read on CI + two digits, rounded up to 10, and below 420. Files: `src/webview/shared/primitives/primitives.css`, `Row.tsx` and its test only if a class is needed, `src/test/ui/v2/measure.ts` (DS-ROW-6 main clause, a `slot max` print), `src/test/lint/measure-rules.test.ts`, `docs/design/design-system.md` (DS-ROW-6, §8 Comfortable row), `docs/design/DECISIONS.md`. Gate: per-push `[diff]` all at 0 px; DS-ROW-5 and DS-ROW-6 hard and green at 800 in the re-dispatch. Ruling: design-advisor phase-gate ruling of 2026-12-01. | open |  |  |  |
+| P5.fix-48 | P5 | The badge rules in a narrow side bar cell that draws no badge (P5 phase gate, dispatch 46739603192: DS-ROW-7, DS-HEIGHT-10, DS-TYPE-8 and DS-HC-1 `not measurable` in the six side bar Browse cells at 200, where `DS-ROW-6 … list 200: label hidden 3, described 3, severity shown 0` is green). The four rules print `no badge drawn (list <w> ≤ 250: label hidden <n>, described <n>; DS-ROW-6)` and pass only when no badge is drawn in the cell, every compact row's list is at most 250, at least one label badge is hidden and every hidden one is described; every other empty cell stays `not measurable`. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-rules.test.ts`, `docs/design/design-system.md` (DS-HEIGHT-10's measurement sentence names DS-HC-1 and the printed form), `docs/design/DECISIONS.md`. No CSS, state, width or status change. Gate: the unit cases; the six cells green at 200 in the re-dispatch. | open |  |  |  |
+| P5.fix-49 | P5 | A collapsed glyph's centre at a fractional ratio (P5 phase gate, dispatch 46739603192: `DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars … collapsed 1: glyph 16×16, centre dx 0 dy -0.3`, red at tolerance 0; `dy 0` in the 47 ratio-1 lines of the shard). `collapsedGlyphClause` judges the centre as the device snaps it: exactly `TOLERANCES.containment` at an integer ratio, under one device pixel (1/dpr) at a fractional one, printing the unrounded delta and the bound there. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-rules.test.ts`, `docs/design/DECISIONS.md` (the 2026-11-21 zoom row gains the sentence). No CSS, tolerance constant, golden or state change. Gate: the unit cases; the zoom cell green in the re-dispatch. | open |  |  |  |
+| P5.fix-50 | P5 | The scrolled-past-headers answer in an Updates cell (P5 phase gate, dispatch 46739603192, UI macOS: `DS-GRID-2b@main-updates-vulnerable: not measurable` at 1200×686; crop sha256 167b8e40…: the reach scrolls `updates-list` to the Newtonsoft.Json row, no group header in the window; Linux at 961 high reads `direct 0/0`). The collector's `listScrollTop` reads `installed-list` only, so the ruled answer `no group header in the window (scrollTop <n>)` (2026-11-08, UX-P3.fix-1 follow-up 1) is out of reach for a scrolled Updates tree. `listScrollTop` reads the cell's shown list (the scroller of the list the section boxes belong to; `updates-list` in an Updates cell); the predicate (not flat, scrollTop above 0) is unchanged. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-collector.test.ts`, `src/test/lint/measure-rules.test.ts`. No CSS, reach, state, status or tolerance change. Gate: the unit cases; per-push `[measure]` lines of every main cell unchanged; `DS-GRID-2b@main-updates-vulnerable` green on macOS in the re-dispatch. Ruling: design-advisor follow-up 1 of 2026-12-01. | open |  |  |  |
 | P6.1 | P6 | Developer content to `.github/CONTRIBUTING.md` | open |  |  |  |
 | P6.2 | P6 | Marketing captures and the README image drift check | open |  |  |  |
 | P6.3 | P6 | Hero GIF (`render-hero.mjs`) | open |  |  |  |
@@ -365,6 +369,198 @@ P0 item provides.
 **Judge-log rule (design-advisor, UX-P2.1b).** A standing finding whose rule id (or any id of its rule set) and defect text match an entry of an earlier log under `docs/plans/judge-log/` takes that entry's disposition and owner, whatever its box, provided (a) the item's own diff did not touch the element the finding names (its `[diff]` cells for the state are at 0 px, or the change is one the item's ruling named) and (b) the owner's tracker row is not `done`; the log entry cites the earlier log's id as its ruling. A finding with a rule id or defect no earlier log holds, a box on an element the item changed, or an owner already `done`, is a trigger-4 brief. The phase review audits it by diffing each item's log against its predecessor's.
 
 ## Phase gates
+
+### P5 phase gate on 78877892 (UX-P5.fix-46), 2026-12-01: RED; fix rows P5.fix-47 to P5.fix-50, then a second dispatch
+
+Every P5 row `done` (66) or `skipped` (1); per-push run 46733956023 on 78877892 green on every job (`[diff]` 147 at 0 px). Tier B dispatch
+46739603192 on 78877892 (`gh workflow run ci.yml --ref labs/ux -f tier=B`): E2E, Test, SDK probe, Build, Lint, UI and UI floor (1.90.0) green;
+all twelve matrix parts and UI macOS red. Logs in `captures/46739603192/ui-log-*/` (all twelve matrix logs and `ui-log-macos`).
+
+| Job | Start → completion (UTC) | Conclusion |
+|---|---|---|
+| UI | 20:39:02 → 21:02:53 | success |
+| UI floor (1.90.0) | 20:36:36 → 20:56:26 | success |
+| UI macOS | 20:36:36 → 21:16:00 | failure |
+| UI matrix (dark-2026, part 1) | 20:36:35 → 20:56:05 | failure |
+| UI matrix (dark-2026, part 2) | 20:36:35 → 20:52:49 | failure |
+| UI matrix (dark-high-contrast, part 1) | 20:36:35 → 20:54:40 | failure |
+| UI matrix (dark-high-contrast, part 2) | 20:36:35 → 20:54:02 | failure |
+| UI matrix (dark-modern, part 1) | 20:36:35 → 20:58:23 | failure |
+| UI matrix (dark-modern, part 2) | 20:36:35 → 20:53:17 | failure |
+| UI matrix (light-2026, part 1) | 20:36:36 → 20:55:59 | failure |
+| UI matrix (light-2026, part 2) | 20:36:35 → 20:58:52 | failure |
+| UI matrix (light-high-contrast, part 1) | 20:36:35 → 20:56:24 | failure |
+| UI matrix (light-high-contrast, part 2) | 20:37:16 → 20:59:01 | failure |
+| UI matrix (light-modern, part 1) | 20:36:35 → 20:54:18 | failure |
+| UI matrix (light-modern, part 2) | 20:37:13 → 20:55:27 | failure |
+
+Failures (each pasted from its log):
+
+- Part 1, all six themes: `main-installed-all-vulnerable-unavailable.<theme>.800.png: Error: hard measurement red: DS-ROW-5@main-installed-all-vulnerable-unavailable: 2 rows, 1 names cut; badges clipped 1; version whole ×2; line children inside ×5, sliced 0; names over 1, subpixel 0, whole 0, not measurable 1` (crop sha256 0b8f8bb40b368701e232ad044efc5ad97b2938707b72a863121c3556b97b6ef7, dark-modern).
+- Part 1, dark-high-contrast only: `main-installed-zoom2-800px.dark-high-contrast.800.png: Error: hard measurement red: DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars: [installed-toolbar] 2/2 reachable; collapsed 1: glyph 16×16, centre dx 0 dy -0.3, name "Select All"; labelled 1: icon hidden, label shown; cut 0; lines 1` (crop sha256 2030d9a82732f96e1fc20235c8daf0f7e5e4ff0bc07672351ffd30dcff457495).
+- Part 2, all six themes, the six side bar Browse cells at 200 (`sidebar-browse-results`, `-hover`, `-provisional`, `-loading-kept`, `-revalidating`, `-unavailable`): DS-ROW-7 `not measurable (no label badge in a compact row)` (three of them), DS-HEIGHT-10 `not measurable`, DS-TYPE-8 `not measurable (no badge)`, DS-HC-1 `not measurable (no badge)` (crop sha256 24f5daa0d722a58973a1a056fe6de5271e3adaa0197c0adc3a5e7e98c98001aa, dark-modern 200).
+- UI macOS: `main-updates-vulnerable.dark-modern.1200.png: Error: hard measurement red: DS-GRID-2b@main-updates-vulnerable: not measurable` (crop sha256 167b8e4010970de8912b15cb6dda5ff961313042544553ded254dbb178ae3b8b).
+
+The previous full Tier B dispatch was 44854659411 on 997a2842 (P4 gate); every red cell is a state, width or clause that entered after it. No tag; the
+phase review runs after the second dispatch is green (ruling DO 8).
+
+#### design-advisor, P5 phase-gate ruling, 2026-12-01 (verbatim)
+
+> BRIEF CORRECTIONS FIRST
+> - The brief says all twelve matrix logs were downloaded. `captures/46739603192/` holds eleven: `ui-log-light-high-contrast-2` is missing. The side bar reading is confirmed in five of six themes only.
+> - The three sha256 values in the brief match the files.
+> - `main-installed-zoom2-800px` is a third, separate red (dark-high-contrast part 1 only). It is ruled below from log lines only; its screenshots are not downloaded.
+> - UI macOS was unfinished when I read the run. The rows below are final only if it is green; any red there is a new brief.
+>
+> DECISION: Three different classes, three fix rows, then one second full Tier B dispatch.
+> 1. Side bar Browse at 200 (DS-ROW-7, DS-HEIGHT-10, DS-TYPE-8, DS-HC-1): measurement gap. Your option 1, made fact-driven. Not options 2, 3 or 4.
+> 2. `main-installed-all-vulnerable-unavailable` at 800 (DS-ROW-5): product defect. Your option a, fixed in the Row primitive's CSS. `nameOverflowClause` is correct and stays as it is.
+> 3. `main-installed-zoom2-800px` (DS-OVERFLOW-3 `toolbars`): helper defect of the UX-P4.fix-24 class (a centre read at ratio 1.44 against a tolerance of 0). Fixed in `measure.ts`, exact at integer ratios.
+>
+> WHY:
+> - Side bar. The same 200 cells print DS-ROW-6 green: `list 200: label hidden 3, described 3, severity shown 0 (hard)` (`ui-log-dark-modern-2/ui-output.txt:5546`, `:5621`, `:5757`). The DS-HEIGHT-10 row of `docs/design/design-system.md:65` already says DS-HEIGHT-10, DS-TYPE-8 and DS-ROW-7 "read drawn badges only" and that DS-ROW-6's compact clause reads the clipped ones (UX-P5.4; DECISIONS 2026-11-28). The helper never implemented that for a cell where every badge is hidden: `measure.ts:3496` (witness branch), `:3675`, `:4674`, `:4682` still return `not measurable`. DS-HC-1 is missing from that sentence. The 200 crop shows names only, no badge and no sliver, which is the ruled design.
+> - Main 800. In the 800 crop the Transitive row (box 98,684,146,20) draws no name at all: `1 project`, `High` and a cut `Dep…` run to the line's right edge at x 244. `badges clipped 1` is the third badge. `not measurable 1` is the zero-wide name (`measure.ts:2248` returns undefined for a name that is not visible). This breaks DS-ROW-5 ("a badge is never clipped", "the name truncates last"), §8's Comfortable row line ("name ellipsis last") and DECISIONS 2026-11-28. Cause: `.nuiget-row-badges` is `flex: none` and the name `min-width: 0` (`primitives.css:381-432`), and §8 says "no breakpoint" for a comfortable row between 251 and wide. The line is the pane minus 134 (146 at 280), so three label badges cannot fit. It is not specific to 280: any pane from 251 to about 400 with three badges does this. The matrix reads panes 280 and 420 only, and the state was added after the P4 dispatch.
+> - Zoom. `collapsedGlyphClause` (`measure.ts:517`) requires `|dy| ≤ TOLERANCES.containment`, which is 0. The cell reads `dy -0.3` at ratio 1.44, about 0.43 of a device pixel. The same button reads `dy 0` in all 47 collapsed lines of that shard at ratio 1. The cell read `labelled 2` at P4 and became `collapsed 1` through UX-P5.8's 300 px collapse, so this is the first collapsed glyph read at a fractional ratio. Precedent: DECISIONS 2026-11-21 "Zoom readings are helper forms" (`snappedLine`).
+> - Second dispatch. RUN-ux §6 step 3 says "Fix the fix-n rows, re-run the gate", and the plan's gate line asks for one Tier B dispatch and one `ui-macos` run green. No per-push cell reads a side bar at 200, a main pane at 280 or the zoom cell, so only a dispatch proves the three rows.
+>
+> DO:
+> 1. Wait for UI macOS of 46739603192 and read it. Download the missing `ui-log-light-high-contrast-2` and `ui-screenshots-dark-high-contrast-1`, each by name into its own folder. Paste the zoom crop's sha256 and the light-high-contrast part 2 failure lines into the gate note. If that shard shows anything other than the six side bar 200 lines, stop and ask.
+> 2. Record dispatch 46739603192 as RED under `## Phase gates` in `docs/plans/STATUS-ux.md`, with the three failure classes and this ruling pasted verbatim.
+> 3. Append these rows after P5.fix-46, in this order:
+>
+> | P5.fix-47 | P5 | ⚑-design A comfortable row's badges at a narrow pane (P5 phase gate, dispatch 46739603192: `DS-ROW-5@main-installed-all-vulnerable-unavailable` at 800 in six themes, `badges clipped 1 … not measurable 1`; crop sha256 0b8f8bb4…, box 98,684,146,20: three label badges fill the 146 px line of a 280 pane, the third cut, the name zero-wide). DS-ROW-6 gains a step: at a list pane of at most T a comfortable row keeps its severity badge and clips its other label badges, their words kept for assistive technology (the compact row's form at 250); at 250 or less the slot is hidden as today. T = 134 + a name floor of 40 + the widest comfortable badge slot read on CI + two digits, rounded up to 10, and below 420. Files: `src/webview/shared/primitives/primitives.css`, `Row.tsx` and its test only if a class is needed, `src/test/ui/v2/measure.ts` (DS-ROW-6 main clause, a `slot max` print), `src/test/lint/measure-rules.test.ts`, `docs/design/design-system.md` (DS-ROW-6, §8 Comfortable row), `docs/design/DECISIONS.md`. Gate: per-push `[diff]` all at 0 px; DS-ROW-5 and DS-ROW-6 hard and green at 800 in the re-dispatch. Ruling: design-advisor phase-gate ruling of 2026-12-01. | open |  |  |  |
+> | P5.fix-48 | P5 | The badge rules in a narrow side bar cell that draws no badge (P5 phase gate, dispatch 46739603192: DS-ROW-7, DS-HEIGHT-10, DS-TYPE-8 and DS-HC-1 `not measurable` in the six side bar Browse cells at 200, where `DS-ROW-6 … list 200: label hidden 3, described 3, severity shown 0` is green). The four rules print `no badge drawn (list <w> ≤ 250: label hidden <n>, described <n>; DS-ROW-6)` and pass only when no badge is drawn in the cell, every compact row's list is at most 250, at least one label badge is hidden and every hidden one is described; every other empty cell stays `not measurable`. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-rules.test.ts`, `docs/design/design-system.md` (DS-HEIGHT-10's measurement sentence names DS-HC-1 and the printed form), `docs/design/DECISIONS.md`. No CSS, state, width or status change. Gate: the unit cases; the six cells green at 200 in the re-dispatch. | open |  |  |  |
+> | P5.fix-49 | P5 | A collapsed glyph's centre at a fractional ratio (P5 phase gate, dispatch 46739603192: `DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars … collapsed 1: glyph 16×16, centre dx 0 dy -0.3`, red at tolerance 0; `dy 0` in the 47 ratio-1 lines of the shard). `collapsedGlyphClause` judges the centre as the device snaps it: exactly `TOLERANCES.containment` at an integer ratio, under one device pixel (1/dpr) at a fractional one, printing the unrounded delta and the bound there. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-rules.test.ts`, `docs/design/DECISIONS.md` (the 2026-11-21 zoom row gains the sentence). No CSS, tolerance constant, golden or state change. Gate: the unit cases; the zoom cell green in the re-dispatch. | open |  |  |  |
+>
+> 4. P5.fix-47, step by step:
+>    a. Proving push first. Add to the main DS-ROW-6 line the widest comfortable badge slot of the cell (`slot max <w>`), informational. Read it across the per-push cells at pane 420 (badges keep their width there). Paste the largest value and compute T.
+>    b. CSS in `primitives.css`: one `@container (max-width: <T>px)` block placed after the base rules. It must touch comfortable rows only; the side bar's compact rows at 251 to T must keep their label badges. Every selector stays at or under (0,2,0). If that needs a hook, the Row primitive renders a modifier class on its own badge slot: no new prop, no `:has()`, no feature stylesheet, no token. Use the clip form of lines 547-559, not `display: none`.
+>    c. Check how a comfortable row's hidden badge words reach assistive technology (the description or the name). The new DS-ROW-6 clause asserts it and prints `pane <w> ≤ <T>: label hidden <n>, described <n>, severity shown <m>`. A pane above T keeps today's line.
+>    d. Paste the arithmetic for pane 251: the line is 117; the widest severity pill read on CI plus its 8 px gap must leave the name at least one character and its ellipsis.
+>    e. Rule text: DS-ROW-6's rule and measurement cells, §8's Comfortable row line ("≤ T severity only, ≤ 250 none, ≤ 200 icon hidden"), one DECISIONS row with the exemplar (the Extensions view hides by breakpoint: `.narrow`, `.mini`). Report the artifact lag as copilot-instructions orders.
+>    f. Unit cases in `measure-rules.test.ts`: a pane at most T with a shown non-severity badge fails; a hidden badge not described fails; a pane above T is read as today.
+> 5. P5.fix-48: one shared predicate, used by the witness branch of DS-ROW-7 and by the three `badges.length === 0` branches. Unit cases:
+>    - narrow, all hidden and described: passes with the printed form;
+>    - a 300 list with no badge: still `not measurable`;
+>    - a witness state at 300 with no label badge: still fails;
+>    - narrow with zero hidden badges: still `not measurable`;
+>    - narrow with described below hidden: fails.
+> 6. P5.fix-49: unit cases:
+>    - `dy 0.3` at ratio 1 fails;
+>    - `dy 0.3` at ratio 2 fails;
+>    - `dy -0.3` at 1.44 passes;
+>    - `dy 0.7` at 1.44 fails.
+>    The width and height (16×16), `inside`, label hidden and name checks stay as they are.
+> 7. Each row: baseline gates, its own commit, green per-push CI, `[diff]` all at 0 px. Set `regression-matrix.md` rows where a clause changed and run `npm run check:matrix`.
+> 8. Then one `gh workflow run ci.yml --ref labs/ux -f tier=B` on the final SHA. Every matrix part, the floor and macOS must be green. Paste under `## Phase gates`. Run `phase-review` after that, on the range including the three rows, with the green gate output. Then tag.
+>
+> DO NOT:
+> - Add the Browse cells to `NO_BADGE_STATES`, give the four rules a `stateWidths` or width exclusion, or drop the DS-ROW-7 witness list.
+> - Change UX-P5.4's side bar CSS, or add a severity state at 200 to give the rules a badge.
+> - Loosen `nameOverflowClause`, treat a zero-wide name as readable, or turn `badges clipped` off at 800.
+> - Give the name a `min-width` and let the badges clip, or shrink or slice a badge. Whole or gone.
+> - Write a comfortable-row rule that also hides the side bar's label badges at 251 to T.
+> - Write a selector above (0,2,0), add a token, or add a `Row` prop.
+> - Change `TOLERANCES.containment`, use a flat bound at every ratio, or fix the zoom red by nudging the glyph in CSS.
+> - Rerun the red dispatch, or tag before the second dispatch is green.
+> - Adopt any golden in these rows.
+>
+> CONTRACT CHANGE: none. `Row.tsx` may gain a class on its own slot; a `*Props` diff is design trigger 5 and a new brief.
+>
+> STOP-AND-ASK TRIGGERS:
+> - T computes to 420 or more, or any per-push `[diff]` is above 0 px after P5.fix-47.
+> - A comfortable row's hidden badge words reach neither the description nor the accessible name.
+> - The pane-251 arithmetic leaves the name less than one character and its ellipsis.
+> - The zoom crop or raw rects show the glyph a full device pixel or more off centre, or `dx` or `dy` non-zero at ratio 1 anywhere.
+> - Light-high-contrast part 2 or UI macOS shows a red not listed here.
+> - The second dispatch is red on anything.
+>
+> VERIFY:
+> - `grep -c "hard measurement red" captures/<new-run>/ui-log-*/ui-output.txt` reads 0 in all twelve logs.
+> - 800 cells: `DS-ROW-5@main-installed-all-vulnerable-unavailable: … badges clipped 0 … not measurable` absent, `(hard)`; the new `DS-ROW-6 … label hidden <n>, described <n>, severity shown <m> (hard)` with equal n.
+> - 200 cells: `DS-ROW-7@sidebar-browse-results: no badge drawn (list 200 ≤ 250: label hidden 3, described 3; DS-ROW-6) (hard)`, and the same form for DS-HEIGHT-10, DS-TYPE-8 and DS-HC-1 in the six cells. The 300 and 400 lines are unchanged from 46739603192.
+> - Zoom: `DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars: … collapsed 1 … (hard)` with the bound printed. The 47 ratio-1 lines still read `dy 0`.
+> - `npx vitest run src/test/lint/measure-rules.test.ts` green with the new cases; per-push `[diff]` summary all at 0 px on each of the three commits.
+>
+> DEFECTS:
+> - captures/46739603192/ui-screenshots-dark-modern-1/main-installed-all-vulnerable-unavailable.dark-modern.800.png 98,684,146,20 DS-ROW-5 blocking: the Transitive row draws three label badges and no name; the third badge is cut at the line's edge (x 244). Compare the 1200 cell: `badges clipped 0`, name shown.
+> - same PNG, same box, DS-ROW-6 major: no step between 250 and wide for a comfortable row's label badges (§8 "no breakpoint"). The rule gains the T step in P5.fix-47.
+> - `src/test/ui/v2/measure.ts:3496`, `:3675`, `:4674`, `:4682` DS-ROW-7 / DS-HEIGHT-10 / DS-TYPE-8 / DS-HC-1 major (helper): a narrow cell whose badges are all hidden by DS-ROW-6 reads `not measurable`.
+> - `src/test/ui/v2/measure.ts:517` DS-OVERFLOW-3 major (helper): the centre is compared at 0 at a fractional device ratio.
+> - captures/46739603192/ui-screenshots-dark-modern-2/sidebar-browse-results.dark-modern.200.png: none. Names only, no badge, no sliver, as DS-ROW-6 rules.
+>
+> NOT VERIFIED:
+> - Light-high-contrast part 2 (log absent) and the UI macOS result.
+> - The zoom crop and raw glyph rects: screenshots not downloaded. The zoom ruling rests on the log lines and the 47 ratio-1 readings.
+> - Only the three dark-modern PNGs were opened; the other themes by log line only.
+> - The value of T and the badge widths. I read about 58 and 47 px for `1 project` and `High` off the crop, as illustration only; the proving push decides.
+> - How a comfortable row's badge words reach assistive technology, and whether a (0,2,0) selector exists without a new class.
+> - The Extensions view's exact CSS for its header badges. I rely on the `.narrow` / `.mini` binding already cited in the DS-ROW-6 row.
+> - I did not open the UX-P5.4, UX-P5.8 or UX-P4.fix-24 handoff notes; I read their DECISIONS rows.
+>
+> Paths: /Users/mattias/github/nuiget/src/test/ui/v2/measure.ts, /Users/mattias/github/nuiget/src/webview/shared/primitives/primitives.css, /Users/mattias/github/nuiget/docs/design/design-system.md, /Users/mattias/github/nuiget/docs/design/DECISIONS.md, /Users/mattias/github/nuiget/docs/plans/STATUS-ux.md, /Users/mattias/github/nuiget/src/test/lint/measure-rules.test.ts, /Users/mattias/github/nuiget/captures/46739603192/
+
+#### design-advisor, follow-up 1, 2026-12-01 (verbatim)
+
+> FOLLOW-UP 1 to the P5 phase-gate ruling (design-advisor, 2026-12-01)
+>
+> DECISION: A fourth row, P5.fix-50, placed after P5.fix-49. The macOS red is a helper gap, not a product defect and not live content. Nothing in the first ruling changes; its two open triggers (light-high-contrast part 2, the zoom crop) are now closed.
+>
+> WHY:
+> - The macOS crop (sha256 matches, 1200×686) shows the Updates list scrolled: the first row is cut under the toolbar at about y 148 and no "Direct Packages" header is in the window. The reach does this on purpose: `scrollListTo('updates-list', 'package-row-newtonsoft.json')` (`capture.ui.test.ts:1046`). On Linux the window is 961 tall, the row is already in view, nothing scrolls, and the cell reads `direct 0/0`.
+> - A tree scrolled past its headers has a ruled answer: `no group header in the window (scrollTop n)`, passing only when the list is not flat and scrollTop is above 0 (`measure.ts:4829-4832`, ruling of 2026-11-08). The same macOS log prints it for five Installed cells (`ui-log-macos/ui-output.txt:387`, `:784`, …).
+> - The Updates cell cannot reach that answer because the collector reads `listScrollTop` from `[data-testid="installed-list"]` only (`measure.ts:3242`). In an Updates cell that is not the shown list, so it reads 0 and the clause falls to `not measurable`.
+> - The rule itself is sound: DS-GRID-2b reads `direct 0/0` for this state on Linux and for `main-updates` and `main-updates-hover` on macOS.
+> - This is the state's first macOS reading (added after the P4 dispatch). No other cell scrolls an Updates list at a short window.
+> - Zoom crop opened (sha256 matches): the collapsed Select All glyph sits centred in its button (box about 16,143,34,26 CSS px). It is consistent with the helper reading; the P5.fix-49 ruling stands.
+> - Light-high-contrast part 2 shows exactly the six side bar 200 cells, so P5.fix-48 now covers all six themes.
+>
+> DO:
+> 1. Append after P5.fix-49:
+>
+> | P5.fix-50 | P5 | The scrolled-past-headers answer in an Updates cell (P5 phase gate, dispatch 46739603192, UI macOS: `DS-GRID-2b@main-updates-vulnerable: not measurable` at 1200×686; crop sha256 167b8e40…: the reach scrolls `updates-list` to the Newtonsoft.Json row, no group header in the window; Linux at 961 high reads `direct 0/0`). The collector's `listScrollTop` reads `installed-list` only, so the ruled answer `no group header in the window (scrollTop <n>)` (2026-11-08, UX-P3.fix-1 follow-up 1) is out of reach for a scrolled Updates tree. `listScrollTop` reads the cell's shown list (the scroller of the list the section boxes belong to; `updates-list` in an Updates cell); the predicate (not flat, scrollTop above 0) is unchanged. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-collector.test.ts`, `src/test/lint/measure-rules.test.ts`. No CSS, reach, state, status or tolerance change. Gate: the unit cases; per-push `[measure]` lines of every main cell unchanged; `DS-GRID-2b@main-updates-vulnerable` green on macOS in the re-dispatch. Ruling: design-advisor follow-up 1 of 2026-12-01. | open |  |  |  |
+>
+> 2. In the collector, read the scrollTop of the visible list on the surface, not a fixed test id. If both lists are mounted, take the one that is shown.
+> 3. Unit cases:
+>    - an Updates tree scrolled past its header, with the Installed list absent or at 0, passes with the scrollTop printed;
+>    - the same at scrollTop 0 stays `not measurable`;
+>    - a flat list scrolled stays `not measurable`;
+>    - an Installed cell reads as before.
+> 4. Confirm from the collector test or the DOM that the single-project Updates list is a tree (`groups` given, `UpdatesTab.tsx:260`), so `flatList` is false. Paste the fact in the note.
+> 5. On the per-push run of this commit, diff the `[measure] DS-GRID-2b@` and `DS-INSET-3@…/headers` lines against run 46733956023. They must be identical: no Linux cell scrolls an Updates list.
+> 6. Then proceed as DO 7 and 8 of the first ruling: one Tier B dispatch after all four rows, phase review after it is green.
+>
+> DO NOT:
+> - Remove the `scrollListTo` from the reach, or shorten the list, to keep the header in view on macOS.
+> - Add `main-updates-vulnerable` to an except list, or scope DS-GRID-2b off the macOS lane.
+> - Let `scrolledPastHeaders` pass at scrollTop 0 or on a flat list.
+> - Rerun the macOS job to clear it.
+>
+> CONTRACT CHANGE: none.
+>
+> STOP-AND-ASK TRIGGERS:
+> - The Updates list is not a tree (`flatList` true).
+> - After the fix the macOS cell still reads `not measurable`, or reads a scrollTop of 0.
+> - Any per-push DS-GRID-2b or DS-INSET-3 `headers` line moves.
+> - A section box is found drawn inside the list's window in that cell while the clause says none. That would be a different defect; send the rects.
+>
+> VERIFY:
+> - `npx vitest run src/test/lint/measure-collector.test.ts src/test/lint/measure-rules.test.ts` green with the new cases.
+> - Re-dispatch, `ui-log-macos/ui-output.txt`: `[measure] DS-GRID-2b@main-updates-vulnerable: no group header in the window (scrollTop <n>) (hard)` with n above 0, and `1 failing` gone.
+> - Linux lanes still print `DS-GRID-2b@main-updates-vulnerable: direct 0/0 (hard)`.
+>
+> DEFECTS:
+> - `src/test/ui/v2/measure.ts:3242` DS-GRID-2b major (helper): `listScrollTop` reads `installed-list` in a cell whose shown list is `updates-list`.
+> - captures/46739603192/ui-screenshots-macos/main-updates-vulnerable.dark-modern.1200.png: none. A macOS crop is never pixel evidence; it only shows the scroll position the log implies.
+> - captures/46739603192/ui-screenshots-dark-high-contrast-1/main-installed-zoom2-800px.dark-high-contrast.800.png: none.
+>
+> NOT VERIFIED:
+> - Why the macOS cell still reads a `direct` box for DS-INSET-2 and DS-INSET-3 `headers` (`direct 16/16 5.6/6`, `group headers 16`) while DS-GRID-2b finds no neighbour. I infer the header's row is rendered outside the window by the virtualizer; I did not read rects. If trigger 4 fires, that is the place to look.
+> - The actual `updates-list` scrollTop on macOS; no `[virtual]` line is printed for an Updates cell.
+> - `ui-log-light-high-contrast-2` and the macOS log's other lines: I took your pasted summary and read only the macOS lines I grepped (the `main-updates-vulnerable` block and the five `no group header` lines).
+> - The zoom glyph's raw rects; the crop was read by eye only, which decides nothing.
+>
+> Paths: /Users/mattias/github/nuiget/src/test/ui/v2/measure.ts, /Users/mattias/github/nuiget/src/test/ui/v2/capture/capture.ui.test.ts, /Users/mattias/github/nuiget/src/test/lint/measure-collector.test.ts, /Users/mattias/github/nuiget/src/test/lint/measure-rules.test.ts, /Users/mattias/github/nuiget/docs/plans/STATUS-ux.md, /Users/mattias/github/nuiget/captures/46739603192/ui-log-macos/ui-output.txt
 
 ### P5.11 feature gate on be5ce82d (UX-P5.11b, F11 complete), 2026-12-01: PASS; tag `labs/ux-P5.11-done`
 
