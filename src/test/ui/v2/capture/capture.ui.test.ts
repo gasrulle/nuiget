@@ -758,7 +758,7 @@ const MAIN_BROWSE_KEPT = allOf(MAIN_BROWSE_KEPT_CLAUSES);
 const SIDEBAR_BROWSE_KEPT = allOf(SIDEBAR_BROWSE_KEPT_CLAUSES);
 
 /** The states whose subject is the pointer: the shot leaves it where it is. */
-const HOVER_STATES = ['main-installed-hover', 'main-installed-hover-current', 'main-installed-toolbar-hover', 'main-installed-refresh-hover', 'main-updates-hover', 'main-browse-hover', 'sidebar-hover', 'sidebar-browse-hover'];
+const HOVER_STATES = ['main-installed-hover', 'main-installed-hover-current', 'main-installed-toolbar-hover', 'main-installed-refresh-hover', 'main-updates-hover', 'main-browse-hover', 'main-browse-hover-install', 'sidebar-hover', 'sidebar-browse-hover'];
 
 const REACH: Record<string, Reach> = {
     'main-installed-single': { reach: gatewayInstalled },
@@ -1284,6 +1284,16 @@ const REACH: Record<string, Reach> = {
             const option = await optionOf('package-row-newtonsoft.json');
             await driverOf().actions().move({ origin: option }).perform();
             await until(`document.querySelector('[data-testid="browse-list"] .nuiget-row-option:hover') !== null && ${BROWSE_ANSWERED}`, 'a Browse row under the pointer', 10_000);
+        },
+    },
+    // UX-P5.fix-43 (design-advisor opening ruling of 2026-12-01, DO 6b): the Install form of the row action, under the pointer.
+    'main-browse-hover-install': {
+        reach: async () => {
+            await REACH['main-browse-results'].reach();
+            await until('document.querySelector(\'[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json.bson"]\') !== null', 'the Newtonsoft.Json.Bson Browse row');
+            const option = await optionOf('package-row-newtonsoft.json.bson');
+            await driverOf().actions().move({ origin: option }).perform();
+            await until(`document.querySelector('[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json.bson"] .nuiget-row-option:hover') !== null && document.querySelector('[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json.bson"] [data-testid="row-action-install"]') !== null && ${BROWSE_ANSWERED}`, 'the Bson row under the pointer with its Install action', 10_000);
         },
     },
     'main-browse-empty': {

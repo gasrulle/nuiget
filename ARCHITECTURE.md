@@ -767,7 +767,7 @@ builds it into `dist/webview.js` and, because the entry imports `../shared/token
   slice, `false` sends nothing, a rejection is the live-region sentence "The projects this change reaches could not be
   listed: …" and sends nothing; one ask at a time, and a change of the committed project aborts it (X53, N77). The shell also owns the Delete key's confirmation (`src/webview/shared/installed/uninstallConfirm.tsx`:
   `useUninstallConfirm` and the one `UninstallConfirmDialog`, a `ConfirmDialog` with its `doNotAsk` check box;
-  ADR-013 Decision 3, UX-P4.2a; the sidebar mounts its own one in `SidebarView.tsx`, UX-P4.2b, and has no central-change dialog): `ListView.uninstall` carries `ask`, which the Installed and Updates lists call from
+  ADR-013 Decision 3, UX-P4.2a; the sidebar mounts its own one in `SidebarView.tsx`, UX-P4.2b, and has no central-change dialog): `ListView.uninstall` and `BrowseView.uninstall` (UX-P5.fix-43) carry `ask`, which the Installed, Updates and Browse lists call from
   their Delete key only (the row button, the details button and the menu uninstall at once); it uninstalls at once
   when `ExtensionConfig.confirmUninstall` is false, else opens the dialog, whose Uninstall sends
   `config/doNotConfirmUninstall` first when the box is checked, then `ops/remove`. Enter on a main-panel row shows its
@@ -925,7 +925,11 @@ lists' prop). The box's `hint` names these hidden keys in a visually hidden span
   lists the results as the 1.x card (P9.6): the icon (`packageIconSrc`, the bundled default when no `data:` URI),
   the version with the downloads (`Row.meta`), authors with the Verified mark, the description line and the
   Installed badge. Ctrl+Enter on a row installs its version through the shell's `useInstallAction` (`BrowseView.install`); a new text whose results lack
-  the current row clears the pane. `useSearchTyping` owns the timers by `searchDebounceMode`: `quicksearch` asks for suggestions
+  the current row clears the pane. Since UX-P5.fix-43 the row carries one end-slot action, the side bar's forms: Install through the same install
+  action, Uninstall at once on an installed removable row, the actions menu (`openRowMenu`) under All Projects; Delete on an installed row asks
+  through the shell's one confirmation (`BrowseView.uninstall`). The details of a Browse selection read the search slice's row by id and source
+  first and the selection's `known` facts as the fallback (`DetailsInfo`), so a row made current on first rows shows the Verified mark and the
+  downloads the answer adds, without a new selection. `useSearchTyping` owns the timers by `searchDebounceMode`: `quicksearch` asks for suggestions
   150 ms after the last key from two characters on while the box has focus, `full` searches 300 ms after the last
   key, and `off` runs nothing while typing; Enter always searches at once. The sidebar ignores the setting: it
   searches 300 ms after the last key in every mode, as 1.x did. The main panel's search feature enables `config` and `sources` on mount,

@@ -4,11 +4,12 @@ import { ALL_PROJECTS, type InstalledPackage, type PackageSearchResult } from '.
 import { packageIconSrc } from '../../../shared/packageIcon';
 import { SEARCHING, useSearchingAnnouncement } from '../../../shared/firstLoad';
 import { allProjectsBrowseContext, browseRowContext, installedProjectsOf, whyNotRemovable } from '../../../shared/installed/rules';
-import { Badge, Banner, EmptyState, Listbox, ProgressBar, Row } from '../../../shared/primitives';
+import { Badge, Banner, EmptyState, IconButton, Listbox, openRowMenu, PlusIcon, ProgressBar, Row, TrashIcon } from '../../../shared/primitives';
 import { useAllProjects } from '../../../shared/store/allProjects';
 import { useDetailsActions } from '../../../shared/store/details';
 import { useInstalled } from '../../../shared/store/installed';
-import { useOps } from '../../../shared/store/ops';
+import { useOps, useOpsActions } from '../../../shared/store/ops';
+import { useProjects } from '../../../shared/store/projects';
 import { useSearch } from '../../../shared/store/search';
 import { useSession } from '../../../shared/store/session';
 import type { BrowseView } from '../../MainShell';
@@ -20,7 +21,7 @@ interface Item {
     result: PackageSearchResult;
 }
 
-const HINT = 'Enter shows the package\'s details; Ctrl+Enter (Cmd+Enter) installs it into the selected project. Shift+F10 opens the actions menu. Ctrl+Up (Cmd+Up) returns to the search box.';
+const HINT = 'Enter shows the package\'s details; Ctrl+Enter (Cmd+Enter) installs it into the selected project. Delete (Cmd+Backspace) uninstalls an installed package from the selected project. Shift+F10 opens the actions menu. Ctrl+Up (Cmd+Up) returns to the search box.';
 
 /** The 2 px bar over the list area's top edge while the search runs or runs again (DS-STATE-2, UX-P3.2). */
 const bar = (label: string): React.JSX.Element => <div className="nuiget-installed-progress"><ProgressBar label={label} data-testid="browse-progress" /></div>;
@@ -46,12 +47,14 @@ const formatDownloads = (count: number | undefined): string | undefined => {
  * V58); a first search shows the bar alone, then its rows under the same "Searching" bar until the answer, which is announced
  * once and makes a navigation's package current (D56, UX-P5.9a) (UX-P3.2).
  */
-export function BrowseList({ text, announce, install, focusSearch }: BrowseView): React.JSX.Element {
+export function BrowseList({ text, announce, install, uninstall, focusSearch }: BrowseView): React.JSX.Element {
     const search = useSearch();
     const installed = useInstalled();
     const [currentId, setCurrentId] = useState<string | null>(null);
     const { select } = useDetailsActions();
     const { isPackageBusy } = useOps();
+    const { run } = useOpsActions();
+    const { projects } = useProjects();
     const allMode = useSession().committed?.selectedProject === ALL_PROJECTS;
     const all = useAllProjects();
     const whereInstalled = useMemo(() => installedProjectsOf(all.chunks.values()), [all.chunks]);
@@ -66,6 +69,57 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
         () => new Map<string, InstalledPackage>((installed.result?.packages ?? []).map(entry => [entry.id.toLowerCase(), entry])),
         [installed.result],
     );
+
+    // UX-P5.fix-43 (design-advisor opening ruling DO 1, DO 2): the row's one action and the Delete key, the side bar's forms.
+    const projectPath = installed.projectPath;
+    const listedCount = all.chunks.size;
+    /** Under All Projects the row's action opens its actions menu, which asks for the projects (the side bar's form). */
+    const openMenuOf = (result: PackageSearchResult): void => {
+        const row = document.querySelector(`[data-testid="browse-list"] [data-testid="package-row-${result.id.toLowerCase()}"]`);
+        if (row !== null) {
+            openRowMenu(row);
+        }
+    };
+    /** An installed entry the selected project can remove, or undefined (unknown, not installed, read-only). */
+    const removable = (result: PackageSearchResult): InstalledPackage | undefined => {
+        const entry = installedEntries.get(result.id.toLowerCase());
+        return entry !== undefined && installed.result !== undefined && whyNotRemovable(entry, installed.result) === undefined ? entry : undefined;
+    };
+    /** The row's one action button: in the `aria-hidden` actions container, out of the tab order (DS-ROW-4). */
+    const actionButton = (label: string, testId: 'row-action-install' | 'row-action-uninstall', onClick: () => void): React.ReactNode =>
+        <IconButton label={label} tabIndex={-1} data-testid={testId} onClick={onClick}>{testId === 'row-action-install' ? <PlusIcon /> : <TrashIcon />}</IconButton>;
+    const rowAction = (result: PackageSearchResult): React.ReactNode => {
+        if (allMode) {
+            const where = whereInstalled.get(result.id.toLowerCase()) ?? [];
+            return where.length > 0 && where.length === listedCount
+                ? actionButton(`Uninstall ${result.id}...`, 'row-action-uninstall', () => openMenuOf(result))
+                : actionButton(`Install ${result.id} ${result.version}...`, 'row-action-install', () => openMenuOf(result));
+        }
+        // Unknown is not "not installed": nothing before the project's list answered, nothing on an unsupported project.
+        if (projectPath === null || installed.result === undefined || installed.result.unsupported !== undefined) {
+            return undefined;
+        }
+        if (installedEntries.has(result.id.toLowerCase())) {
+            const entry = removable(result);
+            // The row button names the action and uninstalls at once; the Delete key asks first (as the Installed rows).
+            return entry === undefined ? undefined : actionButton(`Uninstall ${result.id}`, 'row-action-uninstall', () => {
+                run('ops/remove', { projectPath, packageId: entry.id }).catch((error: unknown) => announce(`Uninstall of ${entry.id} failed: ${error instanceof Error ? error.message : String(error)}`));
+            });
+        }
+        return actionButton(`Install ${result.id} ${result.version}`, 'row-action-install', () => install.install({ packageId: result.id, version: result.version, sourceUrl: result.sourceUrl }));
+    };
+    const askUninstall = (result: PackageSearchResult): void => {
+        if (allMode) {
+            if ((whereInstalled.get(result.id.toLowerCase()) ?? []).length > 0) {
+                announce(`Uninstall ${result.id} from the actions menu (Shift+F10), which asks for the projects.`);
+            }
+            return;
+        }
+        const entry = removable(result);
+        if (entry !== undefined && projectPath !== null && !isPackageBusy(projectPath, entry.id)) {
+            uninstall.ask({ projectPath, projectName: projects?.find(project => project.path === projectPath)?.name ?? projectPath, packageId: entry.id });
+        }
+    };
 
     // A new text starts without a current row, except the package a navigation asked for; the same text asked again
     // (another source or prerelease flag, Retry) keeps the current row while the package is still found.
@@ -140,6 +194,7 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
                     }
                     install.install({ packageId: item.result.id, version: item.result.version, sourceUrl: item.result.sourceUrl });
                 }}
+                onDelete={item => askUninstall(item.result)}
                 empty={<EmptyState message={sourcesUnavailable ? `No package source could be searched for "${query}".` : `No results for "${query}".`} data-testid={sourcesUnavailable ? undefined : 'browse-empty'} />}
                 renderRow={(item, placement) => {
                     const { result } = item;
@@ -165,6 +220,7 @@ export function BrowseList({ text, announce, install, focusSearch }: BrowseView)
                                 {installedVersion !== undefined ? <Badge label="Installed" title={`Installed: ${installedVersion}`} /> : null}
                                 <DeprecationBadge deprecation={result.deprecation} />
                             </>}
+                            actions={rowAction(result)}
                         />
                     );
                 }}

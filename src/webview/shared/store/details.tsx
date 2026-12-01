@@ -20,7 +20,7 @@ export interface DetailsSelection {
     origin: 'installed' | 'updates' | 'browse' | 'transitive' | 'consolidate';
     /** The project the row belongs to (its section's in All Projects); `null` for a row found by a search. */
     projectPath: string | null;
-    /** What the row that selected the package knew and the registration does not say. */
+    /** What the row that selected the package knew and the registration does not say; for a Browse selection the Details tab reads the search slice's row first and this is the fallback (UX-P5.fix-43). */
     known?: { verified?: boolean; totalDownloads?: number };
 }
 

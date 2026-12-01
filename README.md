@@ -152,7 +152,7 @@ A Visual Studio-style NuGet package manager for VS Code with a modern split-pane
 | `Enter` | Main panel: show the details (Installed, Updates, search results). Sidebar: open the package in the main panel, on its own tab |
 | `Enter`, `←` / `→` on a group row | Main panel: expand or collapse the group (Direct Packages, Transitive Packages and a target framework inside it, a project under All Projects); sidebar under All Projects: expand or collapse a workspace folder or a project |
 | `Ctrl+Enter` (`Cmd+Enter` on macOS) | Install the search result into the selected project, or update the package (Updates); a centrally managed change shows the projects it reaches first (main panel) or opens the actions menu (sidebar) |
-| `Delete` (`Cmd+Backspace` on macOS) | Uninstall (Installed and Updates; in the sidebar also an installed search result of the selected project). Asks first, with "Do not ask me again" (`nuiget.confirmUninstall`) |
+| `Delete` (`Cmd+Backspace` on macOS) | Uninstall (Installed and Updates, and an installed search result of the selected project on both surfaces). Asks first, with "Do not ask me again" (`nuiget.confirmUninstall`) |
 | `Space` | Main panel: select the row for a bulk action, or clear it |
 | `Shift+F10` / Menu key | Open the row's actions menu |
 

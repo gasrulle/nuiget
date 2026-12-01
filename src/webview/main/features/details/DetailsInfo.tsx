@@ -5,6 +5,7 @@ import { Banner, EmptyState, ErrorIcon, GroupCaption, InfoIcon, ProgressBar, Pro
 import { deprecationSentence, severityLevel } from '../../../shared/installed/rules';
 import { failure } from '../../../shared/updates/sentence';
 import { useDetails, useDetailsActions, type DetailsSelection } from '../../../shared/store/details';
+import { useSearch } from '../../../shared/store/search';
 import { useSession } from '../../../shared/store/session';
 import { useSources } from '../../../shared/store/sources';
 import { LOADING_DETAILS, useFirstLoadAnnouncement } from '../../../shared/firstLoad';
@@ -125,7 +126,7 @@ function AdvisoryGlyph({ level }: { level: 'error' | 'warning' | 'info' }): Reac
 
 /**
  * The Details tab (interaction model §7): description, then a property list of Version, Authors with the Verified mark
- * the row knew, License, Downloads (the registration's, else the row's), Package size, Date published, Project URL and
+ * the row knew (for a Browse selection the search slice's row first, UX-P5.fix-43), License, Downloads (the registration's, else the row's), Package size, Date published, Project URL and
  * Report abuse for a nuget.org package; vulnerabilities with their severity in words and an icon; dependencies per target
  * framework, collapsed, each with its count badge. Details read from the local package cache are marked offline, saying whether a source
  * is down or no source knows the version. The pane keys it by package and version, so another package starts collapsed.
@@ -138,6 +139,7 @@ export function DetailsInfo({ announce, shownKey, find, lead, mapping }: { annou
     const { metadata, selection } = useDetails();
     const { retryMetadata } = useDetailsActions();
     const { sources, failed, enable } = useSources();
+    const { results } = useSearch();
     const allSources = useSession().committed?.selectedSource === 'all';
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -176,6 +178,10 @@ export function DetailsInfo({ announce, shownKey, find, lead, mapping }: { annou
     const from = value.sourceUrl ?? selection?.sourceUrl;
     const onNuGetOrg = from !== undefined ? isNuGetOrg(from) : allSources && (sources ?? []).some(source => source.enabled && isNuGetOrg(source.url));
     const reportAbuse = onNuGetOrg ? `https://www.nuget.org/packages/${encodeURIComponent(value.id)}/${encodeURIComponent(value.version)}/ReportAbuse` : undefined;
+    // A Browse selection's facts follow the search slice's row at the answer (UX-P5.fix-43, architecture ruling K2): per field, the
+    // selection's `known` stays the fallback, so a row that is not enriched yet never removes a mark it carried.
+    const row = selection?.origin === 'browse' ? results.find(candidate => candidate.sourceUrl === selection.sourceUrl && candidate.id.toLowerCase() === selection.packageId.toLowerCase()) : undefined;
+    const known = row === undefined ? selection?.known : { verified: row.verified ?? selection?.known?.verified, totalDownloads: row.totalDownloads ?? selection?.known?.totalDownloads };
     // A lead (the Consolidate pane's Projects section) is the info box's first child, so its lists and the facts share one value column
     // (DS-ALIGN-1 pane, UX-P5.fix-32); the box keeps its place whether a lead is given or not.
     return (
@@ -204,7 +210,7 @@ export function DetailsInfo({ announce, shownKey, find, lead, mapping }: { annou
                 </div>
             ) : null}
             {value.description ? <p className="nuiget-details-description">{value.description}</p> : null}
-            <Facts metadata={value} known={selection?.known} reportAbuse={reportAbuse} mapping={mapping} />
+            <Facts metadata={value} known={known} reportAbuse={reportAbuse} mapping={mapping} />
             {value.vulnerabilities !== undefined && value.vulnerabilities.length > 0 ? (
                 <section aria-label="Vulnerabilities" className="nuiget-details-section">
                     <GroupCaption title="Vulnerabilities" />
