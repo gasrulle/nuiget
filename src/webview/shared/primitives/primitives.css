@@ -430,9 +430,18 @@
     gap: var(--nuiget-space-2);
 }
 
-/* Two groups 8 apart, one group 4 apart (premise P-1): the line's 6 plus 2 before a comfortable row's badges (DS-ROW-1, UX-P3.12). */
+/*
+ * Two groups 8 apart, one group 4 apart (premise P-1): the line's 6 plus 2 before a comfortable row's badges (DS-ROW-1, UX-P3.12).
+ * The slot keeps its badges' width up to the line less the name's floor and the 8 before it; past that its badges wrap to a second
+ * line it clips, so the badges that do not fit leave whole, the last first, and stay in the row's description (DS-ROW-5, UX-P5.fix-47).
+ * `clip`, not `hidden`: the slot stays no scroll container, so the line keeps its first badge's baseline.
+ */
 .nuiget-row--comfortable .nuiget-row-badges {
     margin-inline-start: var(--nuiget-space-1);
+    flex-wrap: wrap;
+    max-inline-size: calc(100% - var(--nuiget-row-name-floor) - var(--nuiget-space-3) - var(--nuiget-space-1));
+    block-size: calc(var(--nuiget-font-size-badge) + 2 * var(--nuiget-label-badge-padding-block) + 2 * var(--nuiget-line-width));
+    overflow: clip;
 }
 
 /* A row with no badge leaves its name the line's whole width, not the line's gap short (judge P2.8b main-installed-single#D3). */
@@ -616,6 +625,19 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+}
+
+/*
+ * At a list pane of 390 or less a comfortable row's severity badge leads its slot, so it is the last to leave (DS-ROW-6, UX-P5.fix-47):
+ * 390 is the widest badge slot read on CI (187.5, run 46748426294) plus the 134 the row takes, the name's floor 40, the 8 before the
+ * slot and two digits 12 (381.5, rounded up to 10). After the 250 query, which hides the slot.
+ */
+@container (max-width: 390px) {
+    .nuiget-row--comfortable .nuiget-badge--severity-error,
+    .nuiget-row--comfortable .nuiget-badge--severity-warning,
+    .nuiget-row--comfortable .nuiget-badge--severity-info {
+        order: -1;
     }
 }
 

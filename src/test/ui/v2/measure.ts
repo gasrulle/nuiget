@@ -445,6 +445,31 @@ export function downloadsClause(rows: readonly RowFacts[], witness: boolean): { 
     };
 }
 
+/** DS-ROW-5 `badges dropped` and DS-ROW-6 `severity dropped` (UX-P5.fix-47, design-advisor follow-up 2 of 2026-12-01): pending in the proving push, hard at the closing. */
+export const DROPPED_BADGES_STATUS: RuleStatus = { pending: 'P5.fix-47' };
+/** The list pane at or below which a comfortable row's severity badge leads its slot (`primitives.css`, UX-P5.fix-47). */
+export const SEVERITY_FIRST_PANE = 390;
+
+/**
+ * DS-ROW-5 `badges dropped` (UX-P5.fix-47): the badges comfortable rows' slots wrapped away, whole, and the cut names whose box is
+ * under their floor while a badge of theirs was dropped (`names under floor`, 0 passes). Undefined when no row drops a badge.
+ */
+export function droppedBadgesClause(rows: readonly RowFacts[]): { text: string; pass: boolean } | undefined {
+    const comfortable = rows.filter(row => !row.compact);
+    const dropped = comfortable.reduce((sum, row) => sum + (row.badgesDropped ?? 0), 0);
+    if (dropped === 0) {
+        return undefined;
+    }
+    const under = comfortable.filter(row => (row.badgesDropped ?? 0) > 0 && nameIsCut(row) && typeof row.nameWidth === 'number' && typeof row.nameFloor === 'number' && row.nameWidth < row.nameFloor - 0.5);
+    return { text: `badges dropped ${dropped}, names under floor ${under.length}`, pass: under.length === 0 };
+}
+
+/** DS-ROW-6 `severity dropped` (UX-P5.fix-47): at a pane of `SEVERITY_FIRST_PANE` or less no row drops its severity badge while it draws another. */
+export function severityDroppedClause(rows: readonly RowFacts[]): { text: string; pass: boolean } {
+    const severity = rows.filter(row => !row.compact).reduce((sum, row) => sum + (row.severityDropped ?? 0), 0);
+    return { text: `severity dropped ${severity}`, pass: severity === 0 };
+}
+
 /**
  * DS-ROW-5's name overflow clause (UX-P5.fix-37): over the rows that read `nameOverflow`, `names over` counts those whose text is wider
  * than the name's content box, `subpixel` those of them the integer `nameCut` misses, `whole` the rest with their range, and
@@ -1328,6 +1353,15 @@ export interface RowFacts {
     badgesShown: number;
     /** Comfortable rows: badges that overrun the content of their line (DS-ROW-5: a badge is never clipped). */
     badgesClipped: number;
+    /** UX-P5.fix-47: a comfortable row's badges its slot wrapped past its one line (whole, not drawn); absent on a compact row. */
+    badgesDropped?: number;
+    /** UX-P5.fix-47: of those, severity badges, counted only while the row still draws another badge. */
+    severityDropped?: number;
+    /** UX-P5.fix-47: a comfortable row's name box width and the `--nuiget-row-name-floor` it reads (px); null when absent. */
+    nameWidth?: number | null;
+    nameFloor?: number | null;
+    /** UX-P5.fix-47 reading: the widest badge the slot draws (px), for the floor's arithmetic; null when none is drawn. */
+    badgeMax?: number | null;
     /** UX-P5.fix-47: a comfortable row's shown badge slot, its box width (the slot is `flex: none`, so its badges' natural width); null or undefined otherwise. */
     badgeSlot?: number | null;
     /** The row band's right minus its last visible action's right; undefined without a visible action. */
@@ -1819,9 +1853,12 @@ const dialog = [...document.querySelectorAll('.nuiget-dialog')].filter(visible).
 const unclipped = (el, top) => {
     const rect = el.getBoundingClientRect();
     for (let a = el.parentElement; a && a !== top.parentElement; a = a.parentElement) {
-        if (getComputedStyle(a).overflowX === 'visible') continue;
+        const style = getComputedStyle(a);
+        if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
         const clip = a.getBoundingClientRect();
-        if (clip.width <= 0 || rect.right <= clip.left + 0.5 || rect.left >= clip.right - 0.5) return false;
+        if (style.overflowX !== 'visible' && (clip.width <= 0 || rect.right <= clip.left + 0.5 || rect.left >= clip.right - 0.5)) return false;
+        // UX-P5.fix-47: a comfortable row's slot clips the badges it wraps below its one line.
+        if (style.overflowY !== 'visible' && (rect.bottom <= clip.top + 0.5 || rect.top >= clip.bottom - 0.5)) return false;
     }
     return true;
 };
@@ -2114,7 +2151,25 @@ const hitOf = el => {
 };
 // UX-P5.4 (follow-up 1, DO 4): a badge clipped to at most the line width in both axes, with a clip-path, is not visible (DS-ROW-6's
 // narrow form); size alone never says so.
-const clippedAway = badge => { const r = rectOf(badge); return r.width <= 1 && r.height <= 1 && getComputedStyle(badge).clipPath !== 'none'; };
+/** UX-P5.fix-47: a badge a comfortable row's slot cuts on either axis: it crosses the slot's box without lying wholly inside or outside it. */
+const crossesSlot = badge => {
+    const slot = badge.closest('.nuiget-row--comfortable .nuiget-row-badges');
+    if (!slot) return false;
+    const r = rectOf(badge);
+    const s = rectOf(slot);
+    const inside = r.left >= s.left - 0.5 && r.right <= s.right + 0.5 && r.top >= s.top - 0.5 && r.bottom <= s.bottom + 0.5;
+    const outside = r.top >= s.bottom - 0.5 || r.bottom <= s.top + 0.5 || r.left >= s.right - 0.5 || r.right <= s.left + 0.5;
+    return !inside && !outside;
+};
+const clippedAway = badge => {
+    const r = rectOf(badge);
+    if (r.width <= 1 && r.height <= 1 && getComputedStyle(badge).clipPath !== 'none') return true;
+    // UX-P5.fix-47: a badge a comfortable row's slot wrapped past its one clipped line is not drawn.
+    const slot = badge.closest('.nuiget-row--comfortable .nuiget-row-badges');
+    if (!slot) return false;
+    const s = rectOf(slot);
+    return r.top >= s.bottom - 0.5 || r.left >= s.right - 0.5 || r.right <= s.left + 0.5;
+};
 const heights = {
     headers: shown('[data-testid^="section-box-"]').map(el => ({ id: el.dataset.testid.replace(/^section-box-/, ''), variant: el.dataset.variant ?? '', height: heightOf(el) })),
     // A compact tree's group rows are compact rows too (UX-P3.7c); message leaves wrap and stay out.
@@ -2307,11 +2362,25 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
             }));
         }),
         badgesShown: [...option.querySelectorAll('.nuiget-badge')].filter(badge => visible(badge) && unclipped(badge, option)).length,
+        // UX-P5.fix-47: a comfortable row's badges its slot wrapped away, a severity among them while another badge is drawn, and
+        // the name's box against its floor (DS-ROW-5 badges dropped, names under floor; DS-ROW-6 severity dropped).
+        ...(row.classList.contains('nuiget-row--compact') ? {} : (() => {
+            const slotBadges = [...option.querySelectorAll('.nuiget-row-badges .nuiget-badge')].filter(visible);
+            const dropped = slotBadges.filter(badge => clippedAway(badge));
+            const drawn = slotBadges.length - dropped.length;
+            return {
+                badgesDropped: dropped.length,
+                severityDropped: drawn > 0 ? dropped.filter(badge => /nuiget-badge--severity-/.test(badge.className)).length : 0,
+                nameWidth: visible(name) ? round(rectOf(name).width) : null,
+                nameFloor: px(getComputedStyle(option).getPropertyValue('--nuiget-row-name-floor')) || null,
+                badgeMax: drawn > 0 ? round(Math.max(...slotBadges.filter(badge => !clippedAway(badge)).map(badge => rectOf(badge).width))) : null,
+            };
+        })()),
         badgeSlot: (() => {
             const slot = row.classList.contains('nuiget-row--compact') ? null : option.querySelector('.nuiget-row-badges');
             return slot && visible(slot) ? round(rectOf(slot).width) : null;
         })(),
-        badgesClipped: [...option.querySelectorAll('.nuiget-row-line .nuiget-badge')].filter(badge => visible(badge) && badge.getBoundingClientRect().right > badge.closest('.nuiget-row-line').getBoundingClientRect().right + 0.5).length,
+        badgesClipped: [...option.querySelectorAll('.nuiget-row-line .nuiget-badge')].filter(badge => visible(badge) && !clippedAway(badge) && (crossesSlot(badge) || badge.getBoundingClientRect().right > badge.closest('.nuiget-row-line').getBoundingClientRect().right + 0.5)).length,
         // A compact row's band is the wrapper inset by the option's margin (DS-ROW-3, UX-P3.7a); a comfortable row's is the wrapper.
         actionsEnd: actions.length > 0 ? round((row.classList.contains('nuiget-row--compact') ? rectOf(option).right : rectOf(row).right) - Math.max(...actions.map(action => rectOf(action).right))) : undefined,
     };
@@ -2493,7 +2562,8 @@ const endRows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-ki
         // UX-P3.12: a comfortable row's shown label badges against the name (DS-ROW-1's badge clause).
         badgeGaps: (() => {
             if (row.classList.contains('nuiget-row--compact') || !visible(name)) return undefined;
-            const pills = [...option.querySelectorAll('.nuiget-row-badges > *')].filter(visible).map(rectOf);
+            // UX-P5.fix-47: drawn badges only, in the order they are drawn (a narrow pane puts the severity first).
+            const pills = [...option.querySelectorAll('.nuiget-row-badges > *')].filter(visible).filter(el => !clippedAway(el)).map(rectOf).sort((a, b) => a.left - b.left);
             if (pills.length === 0) return undefined;
             return { name: round(pills[0].left - rectOf(name).right), pills: pills.slice(1).map((pill, index) => round(pill.left - pills[index].right)) };
         })(),
@@ -3922,14 +3992,17 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             const witness = DOWNLOADS_WITNESS_STATES.includes(state);
             const downloads = scope === 'sidebar' || !(witness || rows.some(row => typeof row.meta === 'string' && row.meta !== '')) ? undefined : downloadsClause(rows, witness);
             const downloadsText = downloads === undefined ? '' : `; ${downloads.text}${DOWNLOADS_FORMAT_STATUS === 'hard' ? '' : ` (pending ${DOWNLOADS_FORMAT_STATUS.pending})`}`;
+            const droppedBadges = scope === 'sidebar' ? undefined : droppedBadgesClause(rows);
+            const droppedText = droppedBadges === undefined ? '' : `; ${droppedBadges.text}${DROPPED_BADGES_STATUS === 'hard' ? '' : ` (pending ${DROPPED_BADGES_STATUS.pending})`}`;
             return {
-                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}${namesText}${downloadsText}`,
+                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}${namesText}${downloadsText}${droppedText}`,
                 pass: early.length === 0 && plain === 0 && clipped === 0 && versionCut === 0 && (line === undefined || ROW_LINE_STATUS !== 'hard' || line.pass)
                     && (versions === undefined || COMPACT_VERSION_STATUS !== 'hard' || versions.pass)
                     && (compactBadges === undefined || COMPACT_BADGES_STATUS !== 'hard' || compactBadges.pass)
                     && (nameToBadge === undefined || NAME_TO_BADGE_STATUS !== 'hard' || nameToBadge.pass)
                     && (names === undefined || NAME_OVERFLOW_STATUS !== 'hard' || names.pass)
-                    && (downloads === undefined || DOWNLOADS_FORMAT_STATUS !== 'hard' || downloads.pass),
+                    && (downloads === undefined || DOWNLOADS_FORMAT_STATUS !== 'hard' || downloads.pass)
+                    && (droppedBadges === undefined || DROPPED_BADGES_STATUS !== 'hard' || droppedBadges.pass),
             };
         }
         default:
@@ -4308,7 +4381,14 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
             // UX-P5.fix-47 reading (design-advisor phase-gate ruling of 2026-12-01, DO 4a): the widest shown comfortable badge slot, informational.
             const slots = layout.rows.filter(row => !row.compact).map(row => row.badgeSlot).filter((slot): slot is number => typeof slot === 'number');
             const slotMax = slots.length > 0 ? `; slot max ${Math.max(...slots)}` : '';
-            return { value: `pane ${width}: icon ${tally(sizes)} (target ${target === 0 ? 'none' : target}); ${badges}${slotMax}`, pass: sizes.every(size => near(size, target, tolerance)) && (!narrow || badgesShown === 0) };
+            const maxes = layout.rows.filter(row => !row.compact).map(row => row.badgeMax).filter((max): max is number => typeof max === 'number');
+            const badgeMax = maxes.length > 0 ? `; badge max ${Math.max(...maxes)}` : '';
+            const severityFirst = !narrow && width <= SEVERITY_FIRST_PANE ? severityDroppedClause(layout.rows) : undefined;
+            const severityText = severityFirst === undefined ? '' : `; ${severityFirst.text}${DROPPED_BADGES_STATUS === 'hard' ? '' : ` (pending ${DROPPED_BADGES_STATUS.pending})`}`;
+            return {
+                value: `pane ${width}: icon ${tally(sizes)} (target ${target === 0 ? 'none' : target}); ${badges}${slotMax}${badgeMax}${severityText}`,
+                pass: sizes.every(size => near(size, target, tolerance)) && (!narrow || badgesShown === 0) && (severityFirst === undefined || DROPPED_BADGES_STATUS !== 'hard' || severityFirst.pass),
+            };
         }
         case 'DS-ICON-3': {
             const pane = facts.listPaneWidth;

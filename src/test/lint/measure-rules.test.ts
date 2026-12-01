@@ -1,5 +1,7 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES, droppedBadgesClause, severityDroppedClause, DROPPED_BADGES_STATUS, SEVERITY_FIRST_PANE } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -933,6 +935,33 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const line = lineOf('main-browse-results', layout({ rows: [row('10023.1M downloads')] }), 'DS-ROW-5@main-browse-results');
         expect(line).toMatchObject({ value: expect.stringContaining('; downloads 1, billions 0, off-format 1 ("10023.1M downloads"), no billions row in a witness state' + suffix), pass: DOWNLOADS_FORMAT_STATUS !== 'hard' });
         expect(lineOf('main-installed-single', layout({ rows: [row(null)] }), 'DS-ROW-5@main-installed-single')?.value).not.toContain('downloads');
+    });
+
+    it('DS-ROW-5 badges dropped and DS-ROW-6 severity dropped: a comfortable slot drops whole badges, never under the name floor nor its severity first (UX-P5.fix-47)', () => {
+        const row = (overrides: Partial<RowFacts> = {}) => ({ list: 'installed-list', compact: false, name: 'Pkg', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 1, badgesClipped: 0, actionsEnd: undefined, badgesDropped: 0, severityDropped: 0, nameWidth: 120, nameFloor: 40, ...overrides }) as RowFacts;
+        expect(SEVERITY_FIRST_PANE).toBe(390);
+        // The stylesheet's step is the same pane, after the 250 query it must not narrow (gotcha "A container-query rule before the base rule").
+        const css = fs.readFileSync(path.join(__dirname, '../../webview/shared/primitives/primitives.css'), 'utf8');
+        const step = css.indexOf(`@container (max-width: ${SEVERITY_FIRST_PANE}px)`);
+        expect(step).toBeGreaterThan(css.indexOf('@container (max-width: 250px)'));
+        expect(css.indexOf('@container (max-width: 250px)')).toBeGreaterThan(-1);
+        // A fitting row reads as today: no clause.
+        expect(droppedBadgesClause([row(), row({ compact: true, badgesDropped: 2 })])).toBeUndefined();
+        // A dropped badge beside a whole neighbour, the name cut at its floor or above: passes.
+        expect(droppedBadgesClause([row({ badgesDropped: 1, nameCut: true, nameWidth: 40 })])).toEqual({ text: 'badges dropped 1, names under floor 0', pass: true });
+        // A cut name under its floor while a badge was dropped: fails; a whole short name is no cut.
+        expect(droppedBadgesClause([row({ badgesDropped: 2, nameCut: true, nameWidth: 31 })])).toEqual({ text: 'badges dropped 2, names under floor 1', pass: false });
+        expect(droppedBadgesClause([row({ badgesDropped: 1, nameWidth: 25 })])?.pass).toBe(true);
+        // A severity dropped beside a drawn label fails; none passes.
+        expect(severityDroppedClause([row({ badgesDropped: 1, severityDropped: 1 })])).toEqual({ text: 'severity dropped 1', pass: false });
+        expect(severityDroppedClause([row({ badgesDropped: 1 })])).toEqual({ text: 'severity dropped 0', pass: true });
+        // A sliced badge stays DS-ROW-5's `badges clipped`, red whatever the new clause.
+        expect(lineOf('main-installed-all', layout({ rows: [row({ badgesClipped: 1 })] }), 'DS-ROW-5@main-installed-all')?.pass).toBe(false);
+        // On the DS-ROW-5 line: printed with its status, joined to the verdict only when hard.
+        const suffix = DROPPED_BADGES_STATUS === 'hard' ? '' : ' (pending ' + DROPPED_BADGES_STATUS.pending + ')';
+        const line = lineOf('main-installed-all', layout({ rows: [row({ badgesDropped: 2, nameCut: true, nameWidth: 31 })] }), 'DS-ROW-5@main-installed-all');
+        expect(line).toMatchObject({ value: expect.stringContaining('; badges dropped 2, names under floor 1' + suffix), pass: DROPPED_BADGES_STATUS !== 'hard' });
+        expect(lineOf('main-installed-all', layout({ rows: [row()] }), 'DS-ROW-5@main-installed-all')?.value).not.toContain('dropped');
     });
 
     it('DS-ROW-5 name overflow clause: a name over its box by under a pixel is read, pending (UX-P5.fix-37)', () => {
