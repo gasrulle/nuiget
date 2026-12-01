@@ -107,7 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Icons and authors under All Projects appear before the list is verified**
 - **Menus show Manage NuGet Packages without the nUIget prefix; the Command Palette still groups the commands under nUIget**
 - **Central version changes are confirmed in VS Code's own dialog**
-- **The version list shows the newest 50 versions, with Show All Versions for the rest**
+- **The version list shows the newest 50 versions, with Show All for the rest**
 
 ### Fixed
 - **Keyboard Focus Lost After Uninstalling From the Details Pane**

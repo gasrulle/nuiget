@@ -739,7 +739,7 @@ export const VERSION_SELECT_STATES: readonly string[] = [
     'main-details-loading', 'main-details-mapped', 'main-details-offline', 'main-details-readme', 'main-details-readonly', 'main-details-unsupported',
     'main-installed-details', 'main-installed-hover-current', 'main-readme-error', 'main-readme-loading',
 ];
-/** DS-OVERFLOW-8: the newest versions the select lists before Show All Versions (`VERSION_BOUND` of DetailsPane.tsx). */
+/** DS-OVERFLOW-8: the newest versions the select lists before Show All (`VERSION_BOUND` of DetailsPane.tsx). */
 const VERSION_OPTIONS_BOUND = 50;
 /** The cells with a dialog open whose text line heights DS-TYPE-4 `dialog-text` reads: the dialog states and the sources dialog's cells (UX-P4.fix-3). */
 export const DIALOG_TEXT_STATES: readonly string[] = [...DIALOG_STATES, 'main-sources', 'main-sources-add', 'main-sources-add-invalid', 'main-sources-revalidating', 'main-sources-empty', 'main-sources-error'];
@@ -1680,7 +1680,7 @@ export interface StateCells {
      */
     /**
      * The details pane's version select (DS-OVERFLOW-8 `version-options`, UX-P5.fix-42): its options, those neither selected nor marked
-     * installed or in use, its Show All Versions options (value ""), and whether such an option is the last; null without the select.
+     * installed or in use, its Show All options (value ""), and whether such an option is the last; null without the select.
      */
     versionOptions?: { options: number; unpinned: number; showAll: number; showAllLast: boolean } | null;
     /** Each visible check box of an open dialog outside a list row (UX-P5.fix-9): its label's text, its descriptions, whether it is disabled, the label's colour and opacity. */
@@ -5518,7 +5518,7 @@ function dialogListClause(items: StateCells['dialogListItems']): { value: string
 
 /**
  * DS-OVERFLOW-8 `version-options` (UX-P5.fix-42, design-advisor opening ruling of 2026-12-01, DO 7): at most 50 options that are
- * neither selected nor marked installed or in use, at most one Show All Versions option, and it is the last.
+ * neither selected nor marked installed or in use, at most one Show All option, and it is the last.
  */
 export function versionOptionsClause(read: StateCells['versionOptions']): { value: string; pass: boolean } {
     if (read === undefined || read === null) {

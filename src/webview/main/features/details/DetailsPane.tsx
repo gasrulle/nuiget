@@ -56,7 +56,7 @@ export function versionOption(version: string, mark: 'installed' | 'in use' | un
     return marks.length === 0 ? version : `${version} (${marks.join(', ')})`;
 }
 
-/** The newest versions the select lists before Show All Versions: the actions menu's version pick takes as many (UX-P5.fix-42, DS-OVERFLOW-8). */
+/** The newest versions the select lists before Show All: the actions menu's version pick takes as many (UX-P5.fix-42, DS-OVERFLOW-8). */
 export const VERSION_BOUND = 50;
 
 /**
@@ -85,7 +85,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
     const { isPackageBusy } = ops;
     const { run } = useOpsActions();
     const [tab, setTab] = useState<DetailsTab>('details');
-    // Show All Versions holds for the shown selection; another one starts bounded (UX-P5.fix-42).
+    // Show All holds for the shown selection; another one starts bounded (UX-P5.fix-42).
     const [allVersions, setAllVersions] = useState(false);
     const { asking } = install;
     // The cancel of the preview this pane asked; a Browse row's or the search box's ask is not the pane's to stop.
@@ -240,7 +240,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
                         value={chosen}
                         disabled={(versions.status === 'loading' && list.length === 0) || consolidation?.read === false}
                         onChange={next => {
-                            // Show All Versions is no version: it widens the list, and the chosen version stays (UX-P5.fix-42, design DO 4).
+                            // Show All is no version: it widens the list, and the chosen version stays (UX-P5.fix-42, design DO 4).
                             if (next === '') {
                                 setAllVersions(true);
                                 announce('All versions are listed.');
@@ -252,7 +252,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
                         {/* Until the projects are read a Consolidate pane shows its start version alone (design follow-up 1, DO 3). */}
                         {list.includes(chosen) && consolidation?.read !== false ? null : <option value={chosen}>{versions.status === 'loading' || consolidation?.read === false ? `${chosen} (loading versions...)` : chosen}</option>}
                         {consolidation?.read === false ? null : shownVersions.map(candidate => <option key={candidate} value={candidate}>{versionOption(candidate, consolidation?.entry !== undefined ? (isInUse(consolidation.entry, candidate) ? 'in use' : undefined) : candidate === installedVersion ? 'installed' : undefined, vulnerableVersions)}</option>)}
-                        {consolidation?.read === false || shownVersions.length === list.length ? null : <option value="">Show All Versions</option>}
+                        {consolidation?.read === false || shownVersions.length === list.length ? null : <option value="">Show All</option>}
                     </Select>
                     {consolidation !== undefined ? <ConsolidateAction consolidation={consolidation} chosen={chosen} why={consolidateReason} noteId={noteId} announce={announce} /> : <Button
                         data-testid="install-update-button"
