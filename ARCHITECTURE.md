@@ -190,7 +190,9 @@ Everything the 2.0 core asks of a package feed goes through four layers ([ADR-00
   or `dotnet package search --format json` in the read's directory for local feeds and feeds without one; the JSON is
   read after any `info :`/`warn :` lines), registration, vulnerabilities, icons, README and README images, nuspec and
   offline metadata, the update checker (every allowed source awaited, the newest version wins), the enricher and the
-  metadata resolver (registration → nuspec → search per allowed source, then the global-packages folder). The lite
+  metadata resolver (registration → nuspec → search per allowed source, then the global-packages folder; the
+  registration answers `found`, `missing` or `failed`, and a nuspec or search answer after `failed` is `partial`,
+  UX-P5.fix-45). The lite
   enricher bounds its vulnerability leg once per `enrich` call (`VULNERABILITY_WAIT_MS`, 5 s; X33, UX-P4.9): past the
   deadline a package keeps its icon and authors with `vulnerabilities` absent, never `[]`, nothing is cached for the
   bound, and the shared data set keeps loading for the next ask; `package/metadata` (the details pane) is not bounded.
@@ -232,7 +234,8 @@ an answer until the next one arrives, and keeps no entry for a rejected ask. The
 "Source mapping" fact and a mapping with none as a header note; the picker describes such a project and never blocks it.
 
 **Caching.** Results the coordinator caches are only complete ones: a compute that ends with `sourcesUnavailable`,
-offline metadata or no metadata throws `IncompleteResultError(value)`, and `queryWithRetry` hands the value back with
+offline metadata, no metadata, or a `partial` metadata answer (a source's nuspec or search service after its
+registration could not be read; ADR-009 d.8, UX-P5.fix-45) throws `IncompleteResultError(value)`, and `queryWithRetry` hands the value back with
 the handle's generation while the coordinator stores nothing. Versions and metadata are cached per source
 (`versions:<id>|<sourceUrl>|…`, `metadata:<id>@<version>|<sourceUrl>`); the `'all'` keys are never written. In the
 `TieredCache` (lifetimes in `CachePolicy.ts`, persisted within the 8 MB byte budget): found icons (kept),

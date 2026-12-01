@@ -118,7 +118,7 @@ function feedRig(options: FeedRigOptions = {}) {
         updates: { check: vi.fn<PolicyClients['updates']['check']>(async () => ({ updates: [], sourcesUnavailable: false })) },
         icons: { icon: vi.fn(async () => undefined), reset: vi.fn() },
         resolver: {
-            metadata: vi.fn<PolicyClients['resolver']['metadata']>(async () => undefined),
+            metadata: vi.fn<PolicyClients['resolver']['metadata']>(async () => ({ metadata: undefined, partial: false })),
             versions: vi.fn<PolicyClients['resolver']['versions']>(async () => ({ versions: [], sourcesUnavailable: false })),
             readme: vi.fn<PolicyClients['resolver']['readme']>(async () => '# Readme'),
         },
@@ -1059,7 +1059,7 @@ describe('Catalog feed reads', () => {
     it('metadata: the first allowed source in order answers and is cached under its own key', async () => {
         const rig = feedRig({ listings: { [appDir]: [s1, s2] } });
         const fromS2: PackageMetadata = { id: 'Lib', version: '1.0.0', description: 'S2', authors: '', dependencies: [], sourceUrl: s2.url };
-        rig.clients.resolver.metadata.mockImplementation(async sources => (sources[0]?.source.url === s2.url ? fromS2 : undefined));
+        rig.clients.resolver.metadata.mockImplementation(async sources => ({ metadata: sources[0]?.source.url === s2.url ? fromS2 : undefined, partial: false }));
         const { catalog, coordinator } = catalogWith(rig);
         const signal = new AbortController().signal;
 
@@ -1074,7 +1074,7 @@ describe('Catalog feed reads', () => {
     it('metadata: an offline or missing answer is delivered and never cached', async () => {
         const rig = feedRig({ listings: { [appDir]: [s1] } });
         const offline: PackageMetadata = { id: 'Lib', version: '1.0.0', description: 'restored', authors: '', dependencies: [], offline: true };
-        rig.clients.resolver.metadata.mockResolvedValue(offline);
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: offline, partial: false });
         const { catalog, coordinator } = catalogWith(rig);
         const signal = new AbortController().signal;
 
@@ -1082,14 +1082,31 @@ describe('Catalog feed reads', () => {
         expect(coordinator.peek(resourceKeys.metadata('Lib', '1.0.0', s1.url))).toBeUndefined();
         expect(rig.clients.resolver.metadata).toHaveBeenLastCalledWith([], 'Lib', '1.0.0');
 
-        rig.clients.resolver.metadata.mockResolvedValue(undefined);
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: undefined, partial: false });
         await expect(catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal)).resolves.toBeUndefined();
         expect(coordinator.peek(resourceKeys.metadata('Lib', '1.0.0', s1.url))).toBeUndefined();
     });
 
+    it('metadata: a partial answer (the nuspec after a failed registration read) is delivered, never cached, and ends the search without the offline copy (UX-P5.fix-45, ADR-009 d.8)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1, s2] } });
+        const fromNuspec: PackageMetadata = { id: 'Lib', version: '1.0.0', description: 'from the nuspec', authors: 'Ada', dependencies: [], sourceUrl: s1.url };
+        rig.clients.resolver.metadata.mockImplementation(async sources => (sources[0]?.source.url === s1.url ? { metadata: fromNuspec, partial: true } : { metadata: undefined, partial: false }));
+        rig.feeds.vulnerabilities.forPackage.mockResolvedValue({ vulnerabilities: [], sourcesUnavailable: false });
+        const { catalog, coordinator } = catalogWith(rig);
+        const signal = new AbortController().signal;
+
+        await expect(catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal)).resolves.toEqual({ ...fromNuspec, vulnerabilities: [] });
+        expect(coordinator.peek(resourceKeys.metadata('Lib', '1.0.0', s1.url))).toBeUndefined();
+        expect(rig.clients.resolver.metadata.mock.calls.map(call => call[0][0]?.source.url)).toEqual([s1.url]);
+
+        await catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal);
+        expect(rig.clients.resolver.metadata.mock.calls.map(call => call[0][0]?.source.url)).toEqual([s1.url, s1.url]);
+        expect(rig.clients.resolver.metadata).not.toHaveBeenCalledWith([], 'Lib', '1.0.0');
+    });
+
     it('metadata: vulnerabilities are present when known and absent when unavailable', async () => {
         const rig = feedRig({ listings: { [appDir]: [s1] } });
-        rig.clients.resolver.metadata.mockResolvedValue({ id: 'Lib', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: s1.url });
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: { id: 'Lib', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: s1.url }, partial: false });
         const known = { advisoryUrl: 'https://advisories.example/1', severity: 'High' as const };
         rig.feeds.vulnerabilities.forPackage.mockResolvedValueOnce({ vulnerabilities: [known], sourcesUnavailable: false }).mockResolvedValueOnce({ vulnerabilities: [], sourcesUnavailable: true });
         const { catalog } = catalogWith(rig);
@@ -1104,7 +1121,7 @@ describe('Catalog feed reads', () => {
         const rig = feedRig({ listings: { [appDir]: [s1] } });
         const legacy = { reasons: ['Legacy'], message: 'Use Next.', alternatePackage: { id: 'Next', range: '*' } };
         rig.clients.search.search.mockResolvedValue({ results: [{ id: 'Lib', version: '2.0.0', versions: [], description: '', authors: '', deprecation: legacy }], sourcesUnavailable: false });
-        rig.clients.resolver.metadata.mockResolvedValue({ id: 'Lib', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: s1.url, deprecation: legacy });
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: { id: 'Lib', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: s1.url, deprecation: legacy }, partial: false });
         rig.feeds.vulnerabilities.forPackage.mockResolvedValue({ vulnerabilities: [], sourcesUnavailable: false });
         const { catalog } = catalogWith(rig);
         const signal = new AbortController().signal;

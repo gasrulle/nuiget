@@ -6,7 +6,8 @@
  * while the coordinator caches the final value. A feed-dependent read resolves its sources, outbound policy and
  * credentials from one feed context per `nuget.config` chain (ADR-009 d.5): through `ProjectContextProvider.get` for a
  * project-scoped read, through the directory the host names for a read without a project. An incomplete feed answer is
- * delivered but never cached (`IncompleteResultError`, ADR-009 d.8).
+ * delivered but never cached (`IncompleteResultError`, ADR-009 d.8), metadata a source gave while its registration could
+ * not be read included (UX-P5.fix-45).
  */
 
 import type { Logger, ProjectEvaluator, ProjectInspector, QueryContext, QueryCoordinator, QueryHandle, SourceProvider } from '../contracts';
@@ -602,7 +603,9 @@ export class Catalog {
     /**
      * Details of one package version: the first allowed source in order whose answer is not offline, each source one
      * resource (`resourceKeys.metadata(id, version, source.url)`); when none answered, the offline copy, outside the
-     * coordinator. Vulnerabilities are present when known and absent when unknown.
+     * coordinator. A source's partial answer (its nuspec or search service after its registration failed) is delivered
+     * and not cached, and ends the search like any other answer (ADR-009 d.8, UX-P5.fix-45). Vulnerabilities are present
+     * when known and absent when unknown.
      */
     async metadata(directory: string, packageId: string, version: string, sourceUrl: string | undefined, signal: AbortSignal): Promise<PackageMetadata | undefined> {
         const { context, resolved, allowed } = await this.allowedSources(directory, packageId, sourceUrl, signal);
@@ -611,12 +614,16 @@ export class Catalog {
             const { value } = await queryWithRetry(() => this.deps.coordinator.query<PackageMetadata | undefined>(
                 resourceKeys.metadata(packageId, version, source.source.url),
                 async ctx => {
-                    const answer = await context.clients.resolver.metadata([source], packageId, version, ctx.signal);
-                    // Only metadata this source gave may be cached: the coordinator has no lifetime for an offline copy.
-                    if (answer === undefined || answer.offline === true) {
+                    const outcome = await context.clients.resolver.metadata([source], packageId, version, ctx.signal);
+                    // Only a complete answer this source gave may be cached: the coordinator has no lifetime for an offline copy.
+                    if (outcome.metadata === undefined || outcome.metadata.offline === true) {
                         throw new IncompleteResultError<PackageMetadata | undefined>(undefined);
                     }
-                    return answer;
+                    // A nuspec or search answer after a failed registration read is delivered, never cached (ADR-009 d.8, UX-P5.fix-45).
+                    if (outcome.partial) {
+                        throw new IncompleteResultError<PackageMetadata | undefined>(outcome.metadata);
+                    }
+                    return outcome.metadata;
                 },
             ), signal);
             if (value !== undefined) {
@@ -624,7 +631,7 @@ export class Catalog {
                 break;
             }
         }
-        found ??= await context.clients.resolver.metadata([], packageId, version);
+        found ??= (await context.clients.resolver.metadata([], packageId, version)).metadata;
         if (found === undefined) {
             return undefined;
         }
