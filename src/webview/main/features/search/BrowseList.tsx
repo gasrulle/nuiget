@@ -26,14 +26,24 @@ const HINT = 'Enter shows the package\'s details; Ctrl+Enter (Cmd+Enter) install
 /** The 2 px bar over the list area's top edge while the search runs or runs again (DS-STATE-2, UX-P3.2). */
 const bar = (label: string): React.JSX.Element => <div className="nuiget-installed-progress"><ProgressBar label={label} data-testid="browse-progress" /></div>;
 
+/**
+ * A Browse row's download count (UX-P5.fix-44, DS-ROW-5): truncated, never rounded, to at most three digits before its unit
+ * (K, M, B), one decimal only for M and B and none when it is zero; the details pane keeps the full number.
+ */
 const formatDownloads = (count: number | undefined): string | undefined => {
     if (count === undefined) {
         return undefined;
     }
-    if (count >= 1_000_000) {
-        return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M downloads`;
+    if (count >= 1_000_000_000) {
+        return `${Math.floor(count / 100_000_000) / 10}B downloads`;
     }
-    return count >= 1_000 ? `${Math.round(count / 1_000)}K downloads` : `${count} downloads`;
+    if (count >= 1_000_000) {
+        return `${Math.floor(count / 100_000) / 10}M downloads`;
+    }
+    if (count >= 1_000) {
+        return `${Math.floor(count / 1_000)}K downloads`;
+    }
+    return count === 1 ? '1 download' : `${count} downloads`;
 };
 
 /**

@@ -424,6 +424,27 @@ export const NAME_TO_BADGE_WITNESS_STATES: readonly string[] = ['sidebar-narrow-
  */
 export const nameIsCut = (row: RowFacts): boolean => (row.nameOverflow !== undefined ? row.nameOverflow > 0 : row.nameCut);
 
+/** DS-ROW-5 `downloads` (UX-P5.fix-44, design-advisor opening ruling of 2026-12-01, DO 4): pending in the proving push, hard at the closing. */
+export const DOWNLOADS_FORMAT_STATUS: RuleStatus = { pending: 'P5.fix-44' };
+/** The settled Newtonsoft.Json cells: a count above a billion shows, and a download count never falls. */
+export const DOWNLOADS_WITNESS_STATES: readonly string[] = ['main-browse-results', 'main-browse-hover', 'main-browse-hover-install', 'main-browse-details', 'main-browse-revalidating'];
+const DOWNLOADS_FORMAT = /^(?:0 downloads|1 download|(?:[2-9]|[1-9]\d{1,2}) downloads|[1-9]\d{0,2}K downloads|[1-9]\d{0,2}(?:\.[1-9])?[MB] downloads)$/;
+
+/**
+ * DS-ROW-5 `downloads` (UX-P5.fix-44): each comfortable row's meta text is a download count truncated to at most three digits
+ * before its unit (K, M, B), one decimal only for M and B; in a witness state at least one row reads billions.
+ */
+export function downloadsClause(rows: readonly RowFacts[], witness: boolean): { text: string; pass: boolean } {
+    const texts = rows.filter(row => !row.compact && typeof row.meta === 'string' && row.meta !== '').map(row => row.meta as string);
+    const off = texts.filter(text => !DOWNLOADS_FORMAT.test(text));
+    const billions = texts.filter(text => text.endsWith('B downloads')).length;
+    const missing = witness && (texts.length === 0 || billions === 0);
+    return {
+        text: `downloads ${texts.length}, billions ${billions}, off-format ${off.length}${off.length > 0 ? ` (${off.map(text => `"${text}"`).join(', ')})` : ''}${missing ? ', no billions row in a witness state' : ''}`,
+        pass: off.length === 0 && !missing,
+    };
+}
+
 /**
  * DS-ROW-5's name overflow clause (UX-P5.fix-37): over the rows that read `nameOverflow`, `names over` counts those whose text is wider
  * than the name's content box, `subpixel` those of them the integer `nameCut` misses, `whole` the rest with their range, and
@@ -1279,6 +1300,8 @@ export interface RowFacts {
      * the Range has no rect.
      */
     nameOverflow?: number;
+    /** A comfortable row's `.nuiget-row-meta` text (a Browse row's download count, UX-P5.fix-44); absent, or `null` over WebDriver, without one. */
+    meta?: string | null;
     /** Undefined when the row shows no authors. */
     /** Undefined when the row shows no authors: the span's width, the width its text needs, and the room its line leaves it (the line's content width less its other children and the gaps). */
     authors: { width: number; need: number; room: number } | undefined;
@@ -2219,6 +2242,8 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
         name: name ? name.textContent : '',
         nameCut: visible(name) && name.scrollWidth > name.clientWidth,
         nameEllipsis: Boolean(name) && getComputedStyle(name).textOverflow === 'ellipsis',
+        // UX-P5.fix-44 (design-advisor opening ruling DO 3): the meta's text, never its box (DS-ROW-5 lets it ellipsize).
+        meta: row.classList.contains('nuiget-row--compact') || !row.querySelector('.nuiget-row-meta') ? null : row.querySelector('.nuiget-row-meta').textContent,
         // UX-P5.fix-37: the text's width against the content box, fractional; integer scrollWidth misses an overflow under a pixel.
         nameOverflow: (() => {
             if (!visible(name)) return undefined;
@@ -3887,13 +3912,18 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             // UX-P5.fix-37: the names' fractional overflow beside the integer cut, both scopes; a fixture without the field prints none.
             const names = rows.some(row => row.nameOverflow !== undefined) ? nameOverflowClause(rows, NAME_OVERFLOW_STATUS !== 'hard') : undefined;
             const namesText = names === undefined ? '' : `; ${names.text}${NAME_OVERFLOW_STATUS === 'hard' ? '' : ` (pending ${NAME_OVERFLOW_STATUS.pending})`}`;
+            // UX-P5.fix-44: a main row's download count in its format; printed where a row carries a meta or in a witness state.
+            const witness = DOWNLOADS_WITNESS_STATES.includes(state);
+            const downloads = scope === 'sidebar' || !(witness || rows.some(row => typeof row.meta === 'string' && row.meta !== '')) ? undefined : downloadsClause(rows, witness);
+            const downloadsText = downloads === undefined ? '' : `; ${downloads.text}${DOWNLOADS_FORMAT_STATUS === 'hard' ? '' : ` (pending ${DOWNLOADS_FORMAT_STATUS.pending})`}`;
             return {
-                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}${namesText}`,
+                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}${namesText}${downloadsText}`,
                 pass: early.length === 0 && plain === 0 && clipped === 0 && versionCut === 0 && (line === undefined || ROW_LINE_STATUS !== 'hard' || line.pass)
                     && (versions === undefined || COMPACT_VERSION_STATUS !== 'hard' || versions.pass)
                     && (compactBadges === undefined || COMPACT_BADGES_STATUS !== 'hard' || compactBadges.pass)
                     && (nameToBadge === undefined || NAME_TO_BADGE_STATUS !== 'hard' || nameToBadge.pass)
-                    && (names === undefined || NAME_OVERFLOW_STATUS !== 'hard' || names.pass),
+                    && (names === undefined || NAME_OVERFLOW_STATUS !== 'hard' || names.pass)
+                    && (downloads === undefined || DOWNLOADS_FORMAT_STATUS !== 'hard' || downloads.pass),
             };
         }
         default:

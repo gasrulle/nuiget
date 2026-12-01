@@ -205,6 +205,20 @@ describe('main panel: browse', () => {
         await waitFor(() => expect(said()).toBe('Searching'));
     });
 
+    it('writes a download count truncated to at most three digits before K, M or B (UX-P5.fix-44, DS-ROW-5)', async () => {
+        const host = await mountReady();
+        const pairs: Array<[number, string]> = [
+            [1, '1 download'], [999, '999 downloads'], [1_000, '1K downloads'], [999_999, '999K downloads'], [1_000_000, '1M downloads'],
+            [999_999_999, '999.9M downloads'], [1_000_000_000, '1B downloads'], [1_499_200_000, '1.4B downloads'], [10_009_900_000, '10B downloads'],
+        ];
+        await searchFor(host, 'x', pairs.map(([count], index) => result(`Pkg${index}`, '1.0.0', { totalDownloads: count })));
+        for (const [index, [, text]] of pairs.entries()) {
+            const meta = within(list()).getByTestId(`package-row-pkg${index}`).querySelector('.nuiget-row-meta');
+            expect(meta?.textContent, text).toBe(text);
+            expect(option(`Pkg${index}`)).toHaveAccessibleDescription(new RegExp(`^${text.replace('.', '\\.')} `));
+        }
+    });
+
     it('lists the results with the metadata that came first: icon, authors, downloads, Verified and Installed', async () => {
         const user = userEvent.setup();
         const host = await mountReady();
