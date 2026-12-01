@@ -134,6 +134,36 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(collect().rows[0].badgesClipped).toBe(1);
     });
 
+    it('a badge a comfortable slot wraps below its clipped line is dropped, not drawn; one the slot cuts is clipped (DS-ROW-5, DS-ROW-6, UX-P5.fix-47)', () => {
+        const name = document.querySelector('.nuiget-row-option .nuiget-row-name') as HTMLElement;
+        const first = document.querySelector('.nuiget-row-option .nuiget-badge') as HTMLElement;
+        const line = document.createElement('span');
+        line.className = 'nuiget-row-line';
+        line.setAttribute('data-rect', '80,150,300,166');
+        const slot = document.createElement('span');
+        slot.className = 'nuiget-row-badges';
+        // The product's slot is `overflow: clip`, which jsdom does not parse; the collector reads any overflow but `visible` alike.
+        slot.style.overflowX = 'hidden';
+        slot.style.overflowY = 'hidden';
+        slot.setAttribute('data-rect', '210,150,240,166');
+        const second = document.createElement('span');
+        second.className = 'nuiget-badge nuiget-badge--severity-error';
+        second.textContent = 'High';
+        second.setAttribute('data-rect', '210,168,240,184');
+        name.before(line);
+        line.append(name, slot);
+        slot.append(first, second);
+
+        const wrapped = collect().rows[0];
+        expect(wrapped).toMatchObject({ badgesDropped: 1, severityDropped: 1, badgesClipped: 0, badgesShown: 1, badgeMax: 30 });
+
+        second.setAttribute('data-rect', '230,150,260,166');
+        expect(collect().rows[0]).toMatchObject({ badgesDropped: 0, severityDropped: 0, badgesClipped: 1 });
+
+        second.setAttribute('data-rect', '240,150,270,166');
+        expect(collect().rows[0]).toMatchObject({ badgesDropped: 1, severityDropped: 1, badgesClipped: 0 });
+    });
+
     it('reads the row facts of DS-COLOR-2, DS-DIVIDER-1, DS-RADIUS-2 and DS-COLOR-5 (UX-P2.2b)', () => {
         // jsdom does not resolve var(): the probe's colour stays the declaration, which is what these facts compare.
         const focusBorder = 'var(--vscode-focusBorder, transparent)';
@@ -1210,7 +1240,7 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
             + '<dt class="nuiget-property-term" style="line-height: 18px" data-rect="620,245,690,263">Tags</dt><dd class="nuiget-property-value" style="line-height: 18px" data-rect="700,245,880,281">json serialization</dd></dl>');
         const list = document.querySelector('[data-testid="installed-list"]') as HTMLElement;
         list.insertAdjacentHTML('beforeend', '<div class="nuiget-row nuiget-row--comfortable" data-rect="0,300,600,372"><div class="nuiget-row-option" role="option" data-rect="0,300,600,371">'
-            + '<span class="nuiget-row-name" data-rect="80,310,180,326">NETStandard.Library</span><span class="nuiget-row-badges"><span class="nuiget-badge" data-rect="186,310,210,326">SDK</span><span class="nuiget-badge" data-rect="214,310,250,326">Props</span></span></div></div>');
+            + '<span class="nuiget-row-name" data-rect="80,310,180,326">NETStandard.Library</span><span class="nuiget-row-badges" data-rect="186,310,250,326"><span class="nuiget-badge" data-rect="186,310,210,326">SDK</span><span class="nuiget-badge" data-rect="214,310,250,326">Props</span></span></div></div>');
         const facts = collect().endOfP0;
         expect(facts.factRows).toEqual([{ heights: [18, 19, 36], oneLine: [true, true, false], gaps: [4, 4], pitches: [22, 23], marks: [{ centre: 229, line: 231 }] }]);
         expect(facts.rows.find(row => row.badgeGaps !== undefined)?.badgeGaps).toEqual({ name: 6, pills: [4] });
