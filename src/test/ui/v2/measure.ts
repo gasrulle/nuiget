@@ -425,7 +425,7 @@ export const NAME_TO_BADGE_WITNESS_STATES: readonly string[] = ['sidebar-narrow-
 export const nameIsCut = (row: RowFacts): boolean => (row.nameOverflow !== undefined ? row.nameOverflow > 0 : row.nameCut);
 
 /** DS-ROW-5 `downloads` (UX-P5.fix-44, design-advisor opening ruling of 2026-12-01, DO 4): pending in the proving push, hard at the closing. */
-export const DOWNLOADS_FORMAT_STATUS: RuleStatus = { pending: 'P5.fix-44' };
+export const DOWNLOADS_FORMAT_STATUS: RuleStatus = 'hard';
 /** The settled Newtonsoft.Json cells: a count above a billion shows, and a download count never falls. */
 export const DOWNLOADS_WITNESS_STATES: readonly string[] = ['main-browse-results', 'main-browse-hover', 'main-browse-hover-install', 'main-browse-details', 'main-browse-revalidating'];
 const DOWNLOADS_FORMAT = /^(?:0 downloads|1 download|(?:[2-9]|[1-9]\d{1,2}) downloads|[1-9]\d{0,2}K downloads|[1-9]\d{0,2}(?:\.[1-9])?[MB] downloads)$/;
