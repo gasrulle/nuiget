@@ -161,6 +161,7 @@ const payloads: { [T in RequestType]: RequestPayload<T> } = {
     'ops/bulkUpdateAllProjects': { projectUpdates: [{ projectPath: appPath, projectName: 'App', packages: [{ id: 'X', version: '2.0.0' }] }] },
     'ops/bulkRemoveAllProjects': { projectRemovals: [{ projectPath: appPath, projectName: 'App', packages: ['X'] }] },
     'cpm/preview': { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' },
+    'cpm/confirm': { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' },
     'refresh/all': {},
     'ui/openSourceSettings': {},
     'ui/viewPackage': { packageId: 'X' },
@@ -258,8 +259,93 @@ describe('shared handlers: every request of the protocol', () => {
         expect(services.contextFor).toHaveBeenCalledTimes(2);
     });
 
-    it('covers the 46 requests of the protocol', () => {
-        expect(REQUEST_TYPES).toHaveLength(46);
+    describe('cpm/confirm (UX-P5.11a, ADR-013 Decision 4)', () => {
+        const centralPreview = { centralPropsPath: path.join(workspace, 'Directory.Packages.props'), packageId: 'Serilog', fromVersion: '4.0.0', toVersion: '4.1.0', affectedProjects: [appPath, libPath] };
+        const modal = () => vi.mocked(vscode.window.showWarningMessage as unknown as (...args: unknown[]) => Promise<string | undefined>);
+
+        it('cpm/confirm answers true without a modal when there is no central entry', async () => {
+            const { services, queue } = makeServices();
+            const submit = vi.spyOn(queue, 'submit');
+            const host = new TestHost(services);
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c1'));
+            expect(resultOf(host, 'c1')).toEqual({ confirmed: true });
+            expect(services.mutator.previewCpmImpact).toHaveBeenCalledWith(expect.objectContaining({ projectPath: appPath }), 'Serilog', '4.1.0');
+            expect(modal()).not.toHaveBeenCalled();
+            expect(submit).not.toHaveBeenCalled();
+        });
+
+        it('cpm/confirm shows the modal naming the projects and answers the choice', async () => {
+            const { services, queue } = makeServices();
+            const submit = vi.spyOn(queue, 'submit');
+            const host = new TestHost(services);
+            vi.mocked(services.mutator.previewCpmImpact).mockResolvedValue(centralPreview);
+            modal().mockResolvedValueOnce(undefined);
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c2'));
+            expect(resultOf(host, 'c2')).toEqual({ confirmed: false });
+            expect(modal()).toHaveBeenCalledWith(
+                'Update the central version of Serilog?',
+                { modal: true, detail: '4.0.0 → 4.1.0 in Directory.Packages.props applies to: App.csproj, Lib.csproj' },
+                'Update Central Version',
+            );
+            modal().mockResolvedValueOnce('Update Central Version');
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c3'));
+            expect(resultOf(host, 'c3')).toEqual({ confirmed: true });
+            // The request writes nothing: the webview sends the operation itself.
+            expect(submit).not.toHaveBeenCalled();
+        });
+
+        it('cpm/confirm answers failed, shows no modal and submits nothing when the preview fails', async () => {
+            const { services, queue } = makeServices();
+            const submit = vi.spyOn(queue, 'submit');
+            const host = new TestHost(services);
+            vi.mocked(services.mutator.previewCpmImpact).mockRejectedValueOnce(new Error('the props file could not be read'));
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c4'));
+            expect(errorOf(host, 'c4')).toMatchObject({ code: 'failed' });
+            expect(modal()).not.toHaveBeenCalled();
+            expect(submit).not.toHaveBeenCalled();
+        });
+
+        it('cpm/confirm rejects ALL_PROJECTS', async () => {
+            const { services } = makeServices();
+            const host = new TestHost(services);
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: ALL_PROJECTS, packageId: 'Serilog', version: '4.1.0' }, 'c5'));
+            expect(errorOf(host, 'c5')).toMatchObject({ code: 'invalid-request' });
+            expect(services.mutator.previewCpmImpact).not.toHaveBeenCalled();
+            expect(modal()).not.toHaveBeenCalled();
+        });
+
+        it('cpm/confirm shows no modal for a request cancelled while the preview ran', async () => {
+            const { services } = makeServices();
+            const host = new TestHost(services);
+            let answer: (preview: typeof centralPreview) => void = () => undefined;
+            vi.mocked(services.mutator.previewCpmImpact).mockReturnValueOnce(new Promise(resolve => { answer = resolve; }));
+            const asked = host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c6'));
+            await vi.waitFor(() => expect(services.mutator.previewCpmImpact).toHaveBeenCalled());
+            await host.receiveRaw(makeCancel('c6'));
+            answer(centralPreview);
+            await asked;
+            expect(errorOf(host, 'c6')).toMatchObject({ code: 'cancelled' });
+            expect(modal()).not.toHaveBeenCalled();
+        });
+
+        it('cpm/confirm shows no modal for a request cancelled while the project names are read', async () => {
+            const { services, catalog } = makeServices();
+            const host = new TestHost(services);
+            vi.mocked(services.mutator.previewCpmImpact).mockResolvedValueOnce(centralPreview);
+            let listed: (value: Awaited<ReturnType<typeof catalog.projects>>) => void = () => undefined;
+            catalog.projects.mockReturnValueOnce(new Promise(resolve => { listed = resolve; }));
+            const asked = host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c7'));
+            await vi.waitFor(() => expect(catalog.projects).toHaveBeenCalled());
+            await host.receiveRaw(makeCancel('c7'));
+            listed({ value: [{ name: 'App.csproj', path: appPath }], generation: 3 });
+            await asked;
+            expect(errorOf(host, 'c7')).toMatchObject({ code: 'cancelled' });
+            expect(modal()).not.toHaveBeenCalled();
+        });
+    });
+
+    it('covers the 47 requests of the protocol', () => {
+        expect(REQUEST_TYPES).toHaveLength(47);
         expect(Object.keys(payloads).sort()).toEqual([...REQUEST_TYPES].sort());
     });
 

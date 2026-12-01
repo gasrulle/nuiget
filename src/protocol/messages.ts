@@ -159,6 +159,8 @@ export interface RequestMap {
     // Central Package Management
     /** The projects a central version change would reach, asked before `ops/update` or `ops/install` of a centrally managed package (ADR-004 tier 3, interaction model §5). `preview` is `null` when the project does not use Central Package Management or the package has no central entry, or when the project overrides the central version with `VersionOverride` (the edit reaches that project alone, N74); the edit itself goes through `ops/*`, whose gate decides. */
     'cpm/preview': { payload: { projectPath: string; packageId: string; version: string }; result: { preview: CpmImpactPreview | null } };
+    /** Asks the user, in the host's modal, to confirm a change that sets a centrally managed version (ADR-013 Decision 4): the host takes the preview of `cpm/preview` and lists the projects the change reaches. `confirmed` is true when the user chose *Update Central Version*, and without a modal when there is no preview (not Central Package Management, no central entry, a `VersionOverride`). An error response when the preview could not be taken: nothing was asked, send nothing. The request writes nothing: the edit goes through `ops/update` or `ops/install`, whose gate decides. */
+    'cpm/confirm': { payload: { projectPath: string; packageId: string; version: string }; result: { confirmed: boolean } };
 
     // Invalidation (manual refresh from either surface)
     'refresh/all': { payload: Record<string, never>; result: Record<string, never> };
