@@ -43,7 +43,10 @@ Read docs/plans/RUN-ux.md and follow it exactly until a stop condition is reache
 - `main` keeps moving (Dependabot): the session merges BASE into BRANCH at its start (§2); conflicts are resolved as
   part of the current item and verified by the full gate list.
 - The owner has opted in to the session running exactly the SAVED WORKFLOWS by name, with the arguments of §4, without
-  asking. They are the only multi-agent steps; never author another workflow (ultracode is off).
+  asking. They are the only multi-agent steps; never author another workflow (ultracode is off). The saved workflows are the
+  owner's files: a session never edits one, and a correction a session or the planning session finds goes to the owner as a patch
+  under `patches/`, as a settings file does (fd222db0 of 2026-11-29, the planning session's correction of two version numbers in
+  `phase-review.js` and `precommit-review.js`, is reported in the tracker's P5.9 gate entry and stands).
 
 ## 1. Preconditions (check all; stop and report if any fails)
 
@@ -318,6 +321,7 @@ alternatives, or the release PR to merge.
   and leave it. When it stops, read the last line of its report; if it names an action, do it; then start a new
   session and paste the same line.
 - The owner has opted in to the session running the saved workflows `design-judge`, `precommit-review` and
-  `phase-review` by name without asking; the session never runs any other workflow.
+  `phase-review` by name without asking; the session never runs any other workflow and never edits one (the owner's files; a
+  correction goes to the owner as a patch).
 - Progress is visible at any time in `docs/plans/STATUS-ux.md` on `labs/ux`. Publishing, force-push, pushes to
   `main`, merging and closing pull requests stay with the owner.
