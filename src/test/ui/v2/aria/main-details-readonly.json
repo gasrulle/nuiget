@@ -37,6 +37,7 @@
     "    status \"\" {details-readonly}",
     "    combobox \"Version\" {version-selector}",
     "      option \"#\"",
+    "      option \"Show All\"",
     "    button \"Install\" [disabled] {install-update-button}",
     "    tablist \"Details sections\" {details-tab-bar}",
     "      tab \"Details\" [selected] {details-tab-details}",

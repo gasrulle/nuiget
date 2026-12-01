@@ -981,7 +981,7 @@ Uninstall (`whyNotRemovable` decides) and the version selector (`version-selecto
 UX-P5.2b `(vulnerable)` on a version `package/versions` names in `vulnerableVersions`, which the details slice exposes as
 `DetailsState.vulnerableVersions`; absent marks nothing, `versionOption` in `DetailsPane.tsx`
 marked; since UX-P5.fix-42 it renders the newest `VERSION_BOUND` (50) versions plus, in list order, the pinned installed, chosen
-and in-use versions beyond them (`boundedVersions`), and ends with a Show All Versions option (value `""`) that the pane handles
+and in-use versions beyond them (`boundedVersions`), and ends with a Show All option (value `""`) that the pane handles
 itself, widening the list for the shown selection, and never passes to the store; every rule, Install, Update, Downgrade and
 Consolidate, reads the full `package/versions` list) with one primary button (`install-update-button`), both rows one grid (`nuiget-details-actions`: label, value,
 action, so Uninstall and Update share their left edge; P9.fix-5): Install when the package is not installed in the target

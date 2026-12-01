@@ -2322,7 +2322,7 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
     it('reads the details pane\'s version select: at most 50 unpinned options, one Show All, last (DS-OVERFLOW-8 version-options, UX-P5.fix-42)', () => {
         const name = 'DS-OVERFLOW-8@main-details-readme/version-options';
         const read = (versionOptions: { options: number; unpinned: number; showAll: number; showAllLast: boolean } | null) => lineOf('main-details-readme', withCells({ versionOptions }), name);
-        expect(RULES.find(rule => rule.id === 'DS-OVERFLOW-8')?.scopes).toEqual({ 'version-options': { pending: 'P5.fix-42' } });
+        expect(RULES.find(rule => rule.id === 'DS-OVERFLOW-8')?.scopes).toEqual({ 'version-options': 'hard' });
         expect(read({ options: 52, unpinned: 50, showAll: 1, showAllLast: true })).toMatchObject({ pass: true, value: 'options 52, unpinned 50, show-all 1' });
         expect(read({ options: 30, unpinned: 29, showAll: 0, showAllLast: true })).toMatchObject({ pass: true, value: 'options 30, unpinned 29, show-all 0' });
         expect(read({ options: 53, unpinned: 51, showAll: 1, showAllLast: true })).toMatchObject({ pass: false });
