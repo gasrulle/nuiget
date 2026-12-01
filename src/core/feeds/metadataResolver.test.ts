@@ -49,7 +49,7 @@ describe('DefaultMetadataResolver.metadata', () => {
         };
         const transport = new FakeTransport(request => (answers[request.url] ?? (() => (request.url.startsWith('https://a.example/query') ? json({ data: [] }) : fail('http-error', 404))))());
 
-        const metadata = await resolver(transport).metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0');
+        const metadata = await resolver(transport).metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata);
 
         expect(metadata).toMatchObject({ description: 'From B', sourceUrl: 'https://b.example/v3/index.json' });
         expect(transport.requests.filter(request => request.method !== 'HEAD').map(request => request.url.replace(/\?.*$/, ''))).toEqual([
@@ -66,12 +66,12 @@ describe('DefaultMetadataResolver.metadata', () => {
         ]);
 
         const nuspecOnly = new FakeTransport(request => (request.url.endsWith('.nuspec') ? ok(NUSPEC) : fail('http-error', 404)));
-        await expect(resolver(nuspecOnly).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ description: 'From the nuspec', authors: 'Nuspec Author', sourceUrl: 'https://a.example/v3/index.json' });
+        await expect(resolver(nuspecOnly).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({ description: 'From the nuspec', authors: 'Nuspec Author', sourceUrl: 'https://a.example/v3/index.json' });
 
         const searchOnly = new FakeTransport(request => (request.url.startsWith('https://a.example/query')
             ? json({ data: [{ id: 'Contoso.Lib', version: '2.0.0', description: 'From search', authors: ['Ada'], totalDownloads: 7 }] })
             : fail('http-error', 404)));
-        await expect(resolver(searchOnly).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toEqual({
+        await expect(resolver(searchOnly).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toEqual({
             id: 'Contoso.Lib', version: '1.0.0', description: 'From search', authors: 'Ada', totalDownloads: 7, dependencies: [], sourceUrl: 'https://a.example/v3/index.json',
         });
     });
@@ -88,12 +88,12 @@ describe('DefaultMetadataResolver.metadata', () => {
         });
         const shared = resolver(transport);
 
-        await expect(shared.metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ description: 'From A', sourceUrl: 'https://a.example/v3/index.json' });
-        await expect(shared.metadata([source('b')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ description: 'From B', sourceUrl: 'https://b.example/v3/index.json' });
+        await expect(shared.metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({ description: 'From A', sourceUrl: 'https://a.example/v3/index.json' });
+        await expect(shared.metadata([source('b')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({ description: 'From B', sourceUrl: 'https://b.example/v3/index.json' });
 
         const before = transport.urls().length;
         const mapped = resolver(transport, new DefaultOutboundPolicy(new Map([['b', ['Contoso.*']]])));
-        await expect(mapped.metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ description: 'From B', sourceUrl: 'https://b.example/v3/index.json' });
+        await expect(mapped.metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({ description: 'From B', sourceUrl: 'https://b.example/v3/index.json' });
         expect(transport.urls().slice(before).filter(url => url.startsWith('https://a.example'))).toEqual([]);
     });
 
@@ -101,7 +101,7 @@ describe('DefaultMetadataResolver.metadata', () => {
         const transport = new FakeTransport(request => (request.url.startsWith('https://b.example/flat/') ? ok(NUSPEC) : fail('http-error', 404)));
         const onlyB: OutboundPolicy = { allowedSourcesFor: (_id, candidates) => candidates.filter(candidate => candidate.name === 'b') };
 
-        await expect(resolver(transport, onlyB).metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ sourceUrl: 'https://b.example/v3/index.json' });
+        await expect(resolver(transport, onlyB).metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({ sourceUrl: 'https://b.example/v3/index.json' });
 
         expect(transport.urls().filter(url => url.startsWith('https://a.example'))).toEqual([]);
         expect(transport.requests.filter(request => request.method === 'HEAD').map(request => request.url)).toEqual(['https://b.example/flat/contoso.lib/1.0.0/contoso.lib.1.0.0.nupkg']);
@@ -115,7 +115,7 @@ describe('DefaultMetadataResolver.metadata', () => {
             return request.method === 'HEAD' ? ok('', { 'content-length': '2048' }) : fail('http-error', 404);
         });
 
-        await expect(resolver(transport).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({
+        await expect(resolver(transport).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({
             packageSize: 2048,
             deprecation: { reasons: ['CriticalBugs'], alternatePackage: { id: 'Contoso.Next' } },
         });
@@ -131,7 +131,7 @@ describe('DefaultMetadataResolver.metadata', () => {
             }
             return fail('http-error', 404);
         });
-        await expect(resolver(transport).metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ description: 'From B', packageSize: 2048 });
+        await expect(resolver(transport).metadata([source('a'), source('b')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({ description: 'From B', packageSize: 2048 });
 
         const nuspecOnly = new FakeTransport(request => {
             if (request.method === 'HEAD') {
@@ -139,7 +139,7 @@ describe('DefaultMetadataResolver.metadata', () => {
             }
             return request.url.endsWith('.nuspec') ? ok(NUSPEC) : fail('http-error', 404);
         });
-        await expect(resolver(nuspecOnly).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ description: 'From the nuspec', packageSize: 4096 });
+        await expect(resolver(nuspecOnly).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toMatchObject({ description: 'From the nuspec', packageSize: 4096 });
     });
 
     it('leaves packageSize absent when the HEAD fails', async () => {
@@ -149,12 +149,43 @@ describe('DefaultMetadataResolver.metadata', () => {
             }
             return request.url === 'https://a.example/reg/contoso.lib/1.0.0.json' ? leaf('From A') : fail('http-error', 404);
         });
-        const failed = await resolver(answer(fail('network'))).metadata([source('a')], 'Contoso.Lib', '1.0.0');
+        const failed = await resolver(answer(fail('network'))).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata);
         expect(failed).toMatchObject({ description: 'From A' });
         expect(failed?.packageSize).toBeUndefined();
-        const empty = await resolver(answer(ok('', { 'content-length': '0' }))).metadata([source('a')], 'Contoso.Lib', '1.0.0');
+        const empty = await resolver(answer(ok('', { 'content-length': '0' }))).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata);
         expect(empty).toMatchObject({ description: 'From A' });
         expect(empty?.packageSize).toBeUndefined();
+    });
+
+    it('marks the nuspec or search answer partial after a failed registration read, and complete after a definitive miss (UX-P5.fix-45, ADR-009 d.8)', async () => {
+        const registrationDown = (request: { url: string }): boolean => request.url.startsWith('https://a.example/reg/');
+        const nuspecAfterFailure = new FakeTransport(request => {
+            if (registrationDown(request)) {
+                return fail('network');
+            }
+            return request.url.endsWith('.nuspec') ? ok(NUSPEC) : fail('http-error', 404);
+        });
+        const partialNuspec = await resolver(nuspecAfterFailure).metadata([source('a')], 'Contoso.Lib', '1.0.0');
+        expect(partialNuspec.partial).toBe(true);
+        expect(partialNuspec.metadata).toMatchObject({ description: 'From the nuspec', authors: 'Nuspec Author', sourceUrl: 'https://a.example/v3/index.json' });
+        expect(partialNuspec.metadata).not.toHaveProperty('offline');
+
+        const nuspecAfterMiss = new FakeTransport(request => (request.url.endsWith('.nuspec') ? ok(NUSPEC) : fail('http-error', 404)));
+        const completeNuspec = await resolver(nuspecAfterMiss).metadata([source('a')], 'Contoso.Lib', '1.0.0');
+        expect(completeNuspec).toMatchObject({ partial: false, metadata: { description: 'From the nuspec' } });
+
+        const searchAfterFailure = new FakeTransport(request => {
+            if (registrationDown(request)) {
+                return fail('timeout');
+            }
+            return request.url.startsWith('https://a.example/query')
+                ? json({ data: [{ id: 'Contoso.Lib', version: '2.0.0', description: 'From search', authors: ['Ada'] }] })
+                : fail('http-error', 404);
+        });
+        await expect(resolver(searchAfterFailure).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ partial: true, metadata: { description: 'From search', sourceUrl: 'https://a.example/v3/index.json' } });
+
+        const registered = new FakeTransport(request => (request.url === 'https://a.example/reg/contoso.lib/1.0.0.json' ? leaf('From A') : fail('http-error', 404)));
+        await expect(resolver(registered).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toMatchObject({ partial: false, metadata: { description: 'From A' } });
     });
 
     it('falls back to the offline nuspec when no allowed source produced metadata, also when none is allowed, and marks it offline', async () => {
@@ -162,17 +193,17 @@ describe('DefaultMetadataResolver.metadata', () => {
         const offline = vi.fn(async () => offlineAnswer);
         const unknown = new FakeTransport(request => (request.url.startsWith('https://a.example/query') ? json({ data: [] }) : fail('http-error', 404)));
 
-        await expect(resolver(unknown, allowAll, offline).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toEqual(offlineAnswer);
-        await expect(resolver(unknown, allowAll, offline).metadata([], 'Contoso.Lib', '1.0.0')).resolves.toEqual(offlineAnswer);
+        await expect(resolver(unknown, allowAll, offline).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toEqual(offlineAnswer);
+        await expect(resolver(unknown, allowAll, offline).metadata([], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toEqual(offlineAnswer);
         const refuseAll: OutboundPolicy = { allowedSourcesFor: () => [] };
         const before = unknown.urls().length;
-        await expect(resolver(unknown, refuseAll, offline).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toEqual(offlineAnswer);
+        await expect(resolver(unknown, refuseAll, offline).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toEqual(offlineAnswer);
         expect(unknown.urls()).toHaveLength(before);
         expect(offline).toHaveBeenCalledTimes(3);
         expect(offline).toHaveBeenCalledWith('Contoso.Lib', '1.0.0');
 
         const down = new FakeTransport(() => fail('network'));
-        await expect(resolver(down, allowAll, vi.fn(async () => undefined)).metadata([source('a')], 'Contoso.Lib', '1.0.0')).resolves.toBeUndefined();
+        await expect(resolver(down, allowAll, vi.fn(async () => undefined)).metadata([source('a')], 'Contoso.Lib', '1.0.0').then(outcome => outcome.metadata)).resolves.toBeUndefined();
     });
 
     it('maps a search row to metadata for the asked version', () => {
