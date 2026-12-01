@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -911,6 +911,28 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(lineOf('sidebar-narrow-200px', layout({ rows: [zero('Newtonsoft.Json', 12)] }), 'DS-ROW-5@sidebar-narrow-200px')).toMatchObject({
             value: expect.stringContaining('; name-to-badge 1 rows, wide 1 (Newtonsoft.Json 12/0)' + (NAME_TO_BADGE_STATUS === 'hard' ? '' : ' (pending ' + NAME_TO_BADGE_STATUS.pending + ')')), pass: NAME_TO_BADGE_STATUS !== 'hard',
         });
+    });
+
+    it('DS-ROW-5 downloads clause: a Browse row\'s count truncated to three digits before K, M or B, pending then hard (UX-P5.fix-44)', () => {
+        const row = (meta: string | null | undefined, compact = false) => ({ list: 'browse-list', compact, name: 'Pkg', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, meta }) as RowFacts;
+        expect(DOWNLOADS_WITNESS_STATES).toEqual(['main-browse-results', 'main-browse-hover', 'main-browse-hover-install', 'main-browse-details', 'main-browse-revalidating']);
+        // Today's texts (run 46697914645) are off-format.
+        expect(downloadsClause([row('10023.1M downloads'), row('1499.2M downloads')], false)).toEqual({ text: 'downloads 2, billions 0, off-format 2 ("10023.1M downloads", "1499.2M downloads")', pass: false });
+        for (const text of ['1000M downloads', '1000K downloads', '1 downloads', '1.0B downloads', '999.9K downloads']) {
+            expect(downloadsClause([row(text)], false).pass, text).toBe(false);
+        }
+        const good = ['1 download', '999 downloads', '1K downloads', '999K downloads', '1M downloads', '999.9M downloads', '1B downloads', '1.4B downloads', '10B downloads'];
+        expect(downloadsClause(good.map(text => row(text)), true)).toEqual({ text: 'downloads 9, billions 3, off-format 0', pass: true });
+        // No meta (absent, null over WebDriver, empty) and a compact row are not counted.
+        expect(downloadsClause([row(null), row(undefined), row(''), row('10023.1M downloads', true), row('10B downloads')], false)).toEqual({ text: 'downloads 1, billions 1, off-format 0', pass: true });
+        // A witness state with no billions row fails.
+        expect(downloadsClause([], true)).toEqual({ text: 'downloads 0, billions 0, off-format 0, no billions row in a witness state', pass: false });
+        expect(downloadsClause([row('898.5M downloads')], true).pass).toBe(false);
+        // On the DS-ROW-5 line: printed with its status, joined to the verdict only when hard.
+        const suffix = DOWNLOADS_FORMAT_STATUS === 'hard' ? '' : ' (pending ' + DOWNLOADS_FORMAT_STATUS.pending + ')';
+        const line = lineOf('main-browse-results', layout({ rows: [row('10023.1M downloads')] }), 'DS-ROW-5@main-browse-results');
+        expect(line).toMatchObject({ value: expect.stringContaining('; downloads 1, billions 0, off-format 1 ("10023.1M downloads"), no billions row in a witness state' + suffix), pass: DOWNLOADS_FORMAT_STATUS !== 'hard' });
+        expect(lineOf('main-installed-single', layout({ rows: [row(null)] }), 'DS-ROW-5@main-installed-single')?.value).not.toContain('downloads');
     });
 
     it('DS-ROW-5 name overflow clause: a name over its box by under a pixel is read, pending (UX-P5.fix-37)', () => {

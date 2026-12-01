@@ -152,6 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Project labels no longer run past the edge of a narrow package list**
 - **A long project message in the package list no longer touches the rows around it**
 - **Tab names stay readable in a narrow package list under All Projects**
+- **Download counts of a billion or more are shown in billions**
 
 ## [2.0.0] - 2026-10-17
 
