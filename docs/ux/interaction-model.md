@@ -91,7 +91,8 @@ In this mode:
   panel's picker asks `cpm/preview` per CPM project when it opens and lists such a project as "centrally managed"
   (or "preview failed") without a checkbox to tick; the sidebar asks the same after the QuickPick and names the
   projects it left out. Installing there is a single install from that project, which shows the preview. A project not
-  yet listed, or whose list could not be read, cannot be picked.
+  yet listed, or whose list could not be read, cannot be picked. A project whose package source mapping leaves the
+  package no enabled source is described as "No package source is mapped" and stays pickable (UX-P5.10b).
 - Transitive dependencies aggregate into one group row. In the main panel they are asked once the projects' lists
   answered, without a click (the side bar asks them only when opened), and the group row shows the aggregate's row count
   once they answered; under `@vulnerable` every group row reads `k of N` once the view has first settled, whatever is unknown, and the projects' and the
@@ -259,11 +260,14 @@ follows the newest after a prerelease change; a chosen older version stays, UX-P
 labels with their values first and the buttons on their own line. The title stays on one line: a long package id
 ellipsizes, with the full id in its tooltip. Below 250 px of the pane the header is one column: label, value and each
 button on its own row. A disabled primary button says why: in the note under the buttons when one shows, in its tooltip
-otherwise. The split keeps the list at least 170 px and the details pane at least 220 px wide.
+otherwise. The split keeps the list at least 170 px and the details pane at least 220 px wide. When the package source
+mapping leaves the package no enabled source, the header says so in a note, in every state of the pane, in place of the
+empty-versions note; an unknown or absent mapping shows nothing (UX-P5.10b).
 
 Tabs (`role="tablist"`) sit in a 36 px strip whose labels start at the title's x: **Details** (the description, then a
-property list: Version, Authors with the Verified mark, License, Downloads, Package size, Date published, Project URL
-and, for a nuget.org package, Report Abuse; labels in one column, values in a second, aligned column, no colons;
+property list: Version, Authors with the Verified mark, License, Downloads, Package size, Date published, Project URL,
+when the workspace maps package sources and the mapping leaves the package at least one enabled source, Source mapping
+(the sources' names and the winning pattern, as plain text; UX-P5.10b) and, for a nuget.org package, Report Abuse; labels in one column, values in a second, aligned column, no colons;
 vulnerabilities with severity **text + icon**, each line's glyph in its severity's problems colour as the row badge maps it
 (Critical and High error, Moderate warning, Low information); dependencies per target framework, collapsed with their counts),
 **README** (rendered Markdown, sanitized, in the Markdown preview's type scale; images fetched host-side; code blocks

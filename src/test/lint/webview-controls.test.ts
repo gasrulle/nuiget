@@ -53,6 +53,19 @@ describe('the webviews\' controls', () => {
         expect(starters).toEqual(['useRestore.ts']);
     });
 
+    it('the source mapping is asked in one place, useSourceMapping.ts (UX-P5.10b)', () => {
+        // The one webview caller of package/sourceMapping, main panel only (architecture-advisor ruling of 2026-12-01, DO 5).
+        const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => {
+            const file = path.join(dir, name);
+            if (statSync(file).isDirectory()) {
+                return walk(file);
+            }
+            return /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) ? [file] : [];
+        });
+        const askers = walk('src/webview').filter(file => readFileSync(file, 'utf8').includes("'package/sourceMapping'")).map(file => path.basename(file));
+        expect(askers).toEqual(['useSourceMapping.ts']);
+    });
+
     it('gives a Button its collapse glyph only in a bulk toolbar, a secondary one only for Select All (§8 Bulk toolbar, UX-P5.fix-31)', () => {
         // The 250 and 300 px collapse rules of primitives.css are scoped by the `icon` prop alone; this set is what they reach.
         const tag = /<Button\b(?:[^<>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*>/g;

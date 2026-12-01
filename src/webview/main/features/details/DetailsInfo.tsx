@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import type React from 'react';
-import type { PackageDependencyGroup as Group, PackageMetadata } from '../../../../protocol';
+import type { PackageDependencyGroup as Group, PackageMetadata, PackageSourceMapping } from '../../../../protocol';
 import { Banner, EmptyState, ErrorIcon, GroupCaption, InfoIcon, ProgressBar, PropertyList, SectionHeader, Skeleton, VerifiedIcon, WarningIcon } from '../../../shared/primitives';
 import { deprecationSentence, severityLevel } from '../../../shared/installed/rules';
 import { failure } from '../../../shared/updates/sentence';
@@ -41,10 +41,14 @@ interface FactsProps {
     metadata: PackageMetadata;
     known: DetailsSelection['known'];
     reportAbuse: string | undefined;
+    mapping: PackageSourceMapping | undefined;
 }
 
-/** The facts in the 1.x order: what the version is, who made it, under which license, how used and how big, when, where. */
-function Facts({ metadata, known, reportAbuse }: FactsProps): React.JSX.Element {
+/**
+ * The facts in the 1.x order: what the version is, who made it, under which license, how used and how big, when, where, and
+ * which sources a mapped package may come from (UX-P5.10b: names and the winning pattern as configured, plain text).
+ */
+function Facts({ metadata, known, reportAbuse, mapping }: FactsProps): React.JSX.Element {
     const facts: Array<[string, React.ReactNode]> = [];
     facts.push(['Version', metadata.version]);
     if (metadata.authors) {
@@ -65,6 +69,9 @@ function Facts({ metadata, known, reportAbuse }: FactsProps): React.JSX.Element 
     }
     if (isWebLink(metadata.projectUrl)) {
         facts.push(['Project URL', <a href={metadata.projectUrl}>{metadata.projectUrl}</a>]);
+    }
+    if (mapping?.mapped && mapping.sources.length > 0) {
+        facts.push(['Source mapping', `${mapping.sources.map(source => source.name).join(', ')}${mapping.pattern === undefined ? '' : ` (pattern ${mapping.pattern})`}`]);
     }
     if (reportAbuse !== undefined) {
         facts.push(['Report abuse', <a href={reportAbuse}>Report this package</a>]);
@@ -127,7 +134,7 @@ function AdvisoryGlyph({ level }: { level: 'error' | 'warning' | 'info' }): Reac
  * `lead`: a block that opens the Details tab panel in every metadata state, after the 2 px bar (a Consolidate row's Projects
  * section, UX-P5.3c, design-advisor opening ruling DO 2).
  */
-export function DetailsInfo({ announce, shownKey, find, lead }: { announce: (message: string) => void; shownKey: string | null; find?: (packageId: string) => void; lead?: React.ReactNode }): React.JSX.Element {
+export function DetailsInfo({ announce, shownKey, find, lead, mapping }: { announce: (message: string) => void; shownKey: string | null; find?: (packageId: string) => void; lead?: React.ReactNode; mapping?: PackageSourceMapping }): React.JSX.Element {
     const { metadata, selection } = useDetails();
     const { retryMetadata } = useDetailsActions();
     const { sources, failed, enable } = useSources();
@@ -197,7 +204,7 @@ export function DetailsInfo({ announce, shownKey, find, lead }: { announce: (mes
                 </div>
             ) : null}
             {value.description ? <p className="nuiget-details-description">{value.description}</p> : null}
-            <Facts metadata={value} known={selection?.known} reportAbuse={reportAbuse} />
+            <Facts metadata={value} known={selection?.known} reportAbuse={reportAbuse} mapping={mapping} />
             {value.vulnerabilities !== undefined && value.vulnerabilities.length > 0 ? (
                 <section aria-label="Vulnerabilities" className="nuiget-details-section">
                     <GroupCaption title="Vulnerabilities" />

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ALL_PROJECTS, type InstalledPackage, type SessionSnapshot } from '../../../../protocol';
@@ -25,7 +25,7 @@ const hostSays = (say: () => void): Promise<void> => act(async () => {
 });
 
 /** The main panel under All Projects with App (not CPM), Lib and Web (both CPM), the Polly browse row made current. */
-async function openPicker(web: 'listed' | 'withheld' | 'errored' = 'listed'): Promise<FakeHost> {
+async function openPicker(web: 'listed' | 'withheld' | 'errored' = 'listed', appPackages: InstalledPackage[] = []): Promise<FakeHost> {
     const user = userEvent.setup();
     const host = createFakeHost();
     render(
@@ -46,7 +46,7 @@ async function openPicker(web: 'listed' | 'withheld' | 'errored' = 'listed'): Pr
     await hostSays(() => host.event('session/changed', snapshot(2, ALL_PROJECTS)));
     const stream = host.requests('allProjects/installed')[0];
     await hostSays(() => host.chunk(stream, { kind: 'start', projects }));
-    await hostSays(() => host.chunk(stream, { kind: 'project', chunk: { projectPath: A, projectName: 'App', result: { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: [] } } }));
+    await hostSays(() => host.chunk(stream, { kind: 'project', chunk: { projectPath: A, projectName: 'App', result: { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: appPackages } } }));
     await hostSays(() => host.chunk(stream, { kind: 'project', chunk: { projectPath: B, projectName: 'Lib', result: { projectPath: B, fidelity: 'authoritative', isCpm: true, packages: [pkg('Serilog', '4.0.0')] } } }));
     if (web === 'listed') {
         await hostSays(() => host.chunk(stream, { kind: 'project', chunk: { projectPath: C, projectName: 'Web', result: { projectPath: C, fidelity: 'authoritative', isCpm: true, packages: [] } } }));
@@ -171,6 +171,76 @@ describe('main panel: Install in All Projects', () => {
         await user.click(install);
         expect(host.requests('ops/bulkInstall')).toHaveLength(0);
         expect(screen.getByTestId('multi-install-dialog')).toBeInTheDocument();
+    });
+
+    describe('package source mapping (UX-P5.10b, G8)', () => {
+        /** The picker's own asks: each names its project; the details pane's ask names none. */
+        const pickerAsks = (host: FakeHost) => host.requests('package/sourceMapping').filter(request => request.payload.projectPath !== undefined);
+        const answerPreviews = async (host: FakeHost): Promise<void> => {
+            await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: null }));
+            await waitFor(() => expect(host.requests('cpm/preview')).toHaveLength(2));
+            await hostSays(() => host.respond(host.requests('cpm/preview')[1], { preview: null }));
+        };
+        const NOWHERE = { mapped: true, pattern: 'Contoso.*', sources: [] };
+
+        it('one mapping ask per pickable target, with its project path', async () => {
+            const host = await openPicker();
+            expect(pickerAsks(host).map(request => request.payload)).toEqual([
+                { packageId: 'Polly', projectPath: A },
+                { packageId: 'Polly', projectPath: B },
+                { packageId: 'Polly', projectPath: C },
+            ]);
+        });
+
+        it('a target whose mapping leaves no source is described and stays pickable', async () => {
+            const user = userEvent.setup();
+            const host = await openPicker();
+            const dialog = screen.getByTestId('multi-install-dialog');
+            await answerPreviews(host);
+            const ask = (projectPath: string) => pickerAsks(host).find(request => request.payload.projectPath === projectPath);
+            await hostSays(() => host.respond(ask(A)!, { mapping: NOWHERE }));
+            await hostSays(() => host.respond(ask(C)!, { mapping: { mapped: true, pattern: 'Polly', sources: [{ name: 'feed', url: FEED }] } }));
+            const app = within(dialog).getByRole('checkbox', { name: 'App' });
+            expect(app).toBeEnabled();
+            expect(app).toHaveAccessibleDescription('No package source is mapped');
+            expect(app.closest('li')).not.toHaveClass('nuiget-multi-install-row--blocked');
+            // A target mapped with sources adds nothing (no "From feed").
+            expect(within(dialog).getByRole('checkbox', { name: 'Web' })).not.toHaveAttribute('aria-describedby');
+            await user.click(app);
+            await user.click(within(dialog).getByRole('button', { name: 'Install in 1 Project' }));
+            expectFocusAfterClose('multi-install-mapped-nowhere');
+            expect(host.requests('ops/bulkInstall').map(request => request.payload.projectPaths)).toEqual([[A]]);
+        });
+
+        it('the mapping note ranks after This version is installed and before Installed: <v>', async () => {
+            const older = await openPicker('listed', [pkg('Polly', '8.4.1')]);
+            let dialog = screen.getByTestId('multi-install-dialog');
+            await answerPreviews(older);
+            expect(within(dialog).getByRole('checkbox', { name: 'App' })).toHaveAccessibleDescription('Installed: 8.4.1');
+            await hostSays(() => older.respond(pickerAsks(older).find(request => request.payload.projectPath === A)!, { mapping: NOWHERE }));
+            expect(within(dialog).getByRole('checkbox', { name: 'App' })).toHaveAccessibleDescription('No package source is mapped');
+            cleanup();
+
+            // The chosen version installed: not a target, so it is not asked and keeps its own note.
+            const same = await openPicker('listed', [pkg('Polly', '8.4.2')]);
+            dialog = screen.getByTestId('multi-install-dialog');
+            expect(pickerAsks(same).map(request => request.payload.projectPath)).toEqual([B, C]);
+            expect(within(dialog).getByRole('checkbox', { name: 'App' })).toHaveAccessibleDescription('This version is installed');
+        });
+
+        it('a rejected mapping ask describes nothing and never holds Install', async () => {
+            const user = userEvent.setup();
+            const host = await openPicker();
+            const dialog = screen.getByTestId('multi-install-dialog');
+            await answerPreviews(host);
+            // Unanswered: Install goes on once the previews answered.
+            await user.click(within(dialog).getByRole('checkbox', { name: 'App' }));
+            expect(within(dialog).getByRole('button', { name: 'Install in 1 Project' })).toBeEnabled();
+            expect(within(dialog).getByRole('list', { name: 'Projects' })).toHaveAttribute('aria-busy', 'false');
+            await hostSays(() => host.fail(pickerAsks(host).find(request => request.payload.projectPath === A)!, 'failed', 'the config could not be read'));
+            expect(within(dialog).getByRole('checkbox', { name: 'App' })).not.toHaveAttribute('aria-describedby');
+            expect(within(dialog).getByRole('button', { name: 'Install in 1 Project' })).toBeEnabled();
+        });
     });
 
     it('a project whose installed list could not be read cannot be picked', async () => {

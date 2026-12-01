@@ -5,6 +5,7 @@ import { useMessageBus } from '../../../shared/bus/useMessageBus';
 import { Button, Checkbox, Dialog } from '../../../shared/primitives';
 import { allProjectsReducer, EMPTY_ALL_PROJECTS, useAllProjects } from '../../../shared/store/allProjects';
 import { useProjects } from '../../../shared/store/projects';
+import { useSourceMapping } from './useSourceMapping';
 
 export interface MultiInstallDialogProps {
     open: boolean;
@@ -27,6 +28,7 @@ type CentralBlock = 'central' | 'failed';
  * A project whose installed list has not arrived, or carries an error, cannot be picked either (P7 phase review).
  * Under All Projects it reads the slice's lists; from a single project (Install in Projects..., P9.8) it streams
  * `allProjects/installed` itself while it is open, with the slice's reducer, and never activates the slice.
+ * A project whose package source mapping leaves the package no enabled source is described and stays pickable (UX-P5.10b).
  */
 export function MultiInstallDialog({ open, packageId, version, onClose, onInstall }: MultiInstallDialogProps): React.JSX.Element | null {
     const all = useAllProjects();
@@ -76,6 +78,8 @@ export function MultiInstallDialog({ open, packageId, version, onClose, onInstal
         ? projects.filter(project => source.chunks.get(project.path)?.result?.isCpm === true && !unsupported(project.path) && installedIn(project.path) !== version).map(project => project.path)
         : [];
     const cpmKey = cpmTargets.join('\n');
+    // One mapping ask per pickable target while open; it describes and never blocks or holds Install (UX-P5.10b, design DO 7).
+    const mappings = useSourceMapping(open ? packageId : undefined, projects.filter(project => listed(project.path) && !unsupported(project.path) && installedIn(project.path) !== version).map(project => project.path));
 
     useEffect(() => {
         if (open) {
@@ -157,8 +161,12 @@ export function MultiInstallDialog({ open, packageId, version, onClose, onInstal
                         note = 'Centrally managed: install it from the project to see the preview';
                     } else if (centralBlock === 'failed') {
                         note = 'Could not be previewed';
+                    } else if (current === version) {
+                        note = 'This version is installed';
+                    } else if (mappings.get(project.path)?.mapped === true && mappings.get(project.path)?.sources.length === 0) {
+                        note = 'No package source is mapped';
                     } else if (current !== undefined) {
-                        note = current === version ? 'This version is installed' : `Installed: ${current}`;
+                        note = `Installed: ${current}`;
                     }
                     // The note is the check box's description, by an id of the row's index: a path holds spaces, which split an IDREF
                     // list (UX-P4.6, A20; design-advisor ruling of 2026-11-18, DO 5).
