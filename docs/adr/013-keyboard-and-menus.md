@@ -4,7 +4,7 @@ Status: accepted · Date: 2026-10-23 · Decision 7 (success feedback) supersedes
 it in design round 1 (D50). Decision 1's sidebar Enter is the owner's round-1 pick (D-D). · Amended: 2026-11-17 (UX
 plan item UX-P4.1: the contract additions of Decision 3 and the Consequences landed; `ui/contextMenu` removed) ·
 Amended: 2026-11-17 (UX plan item UX-P4.fix-1: Decision 2's Delete names the sidebar's installed Browse row, shipped in
-UX-P3.8)
+UX-P3.8) · Amended: 2026-12-01 (UX plan item UX-P5.11a: Decision 4's host-confirmed request, cpm/confirm)
 
 ## Context
 
@@ -73,9 +73,13 @@ model of 2.0 at odds with both the interaction model and the workbench:
      row's position, so the menu opens at the row; it handles the event in no other way.
    - The commands run on the host through the operations route and `settleOperation`, as the sidebar's menu does
      today. A central-row update, or an install into a project whose central file already has the package, confirms
-     with the host's modal listing the projects the preview names, on both surfaces. The main panel's details button
-     and its Ctrl+Enter keep `CentralUpdateDialog`; both list the same projects from the same preview. Making them one
-     needs a host-confirmed request behind the sentinel (X9) and is not part of this decision.
+     with the host's modal listing the projects the preview names, on both surfaces. The host-confirmed request is
+     `cpm/confirm` (UX plan item UX-P5.11a, ADR-007): the host takes the same preview and shows this same modal, and the
+     asking webview sends the operation only after `confirmed: true`. The main panel's details button and its
+     Ctrl+Enter confirm through it from UX plan item UX-P5.11b on; until that item lands they keep
+     `CentralUpdateDialog`, which lists the same projects from the same preview. A preview that cannot be taken is an
+     error for `cpm/confirm` (the webview sends nothing); the actions menu lets the gate of the operation decide, as
+     before.
    - The sidebar's QuickPick menu migrates to the contribution in the same item, because `Listbox` serves both
      surfaces. `ui/contextMenu` stayed in the frozen protocol, unsent, until the contract item removed it (UX-P4.1).
    - The item that ships the menu proves the right-click and Shift+F10 paths in the E2E job at the floor (1.90.0).

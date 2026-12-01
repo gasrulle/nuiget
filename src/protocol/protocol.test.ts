@@ -205,3 +205,14 @@ describe('shapes changed by plan item UX-P5.10a', () => {
         expect(isRequestEnvelope(makeRequest('package/sourceMapping', { packageId: 'Contoso.Lib', projectPath: '/w/A/A.csproj' }))).toBe(true);
     });
 });
+
+describe('shapes changed by plan item UX-P5.11a', () => {
+    it('cpm/confirm answers whether the central change may be sent', () => {
+        const confirmed: RequestResult<'cpm/confirm'> = { confirmed: true };
+        const declined: RequestResult<'cpm/confirm'> = { confirmed: false };
+        expect(confirmed.confirmed).toBe(true);
+        expect(declined.confirmed).toBe(false);
+        expect(isRequestType('cpm/confirm')).toBe(true);
+        expect(isRequestEnvelope(makeRequest('cpm/confirm', { projectPath: '/w/A/A.csproj', packageId: 'Serilog', version: '4.0.0' }))).toBe(true);
+    });
+});

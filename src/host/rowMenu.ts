@@ -8,6 +8,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { redact } from '../core/logging';
 import { ALL_PROJECTS, type OperationKind, type Surface } from '../protocol';
+import { CentralPreviewError, confirmCentralChange as confirmWithModal } from './centralChange';
 import { operations, sourceDirectory, submitFromHost } from './handlers';
 import { MainPanelHost } from './MainPanelHost';
 import { SidebarHost } from './SidebarHost';
@@ -190,36 +191,25 @@ export async function runRowAction(services: HostServices, action: RowAction, re
     }
 }
 
-/** The modal's one button, compared with the choice it returns. */
-const UPDATE_CENTRAL_VERSION = 'Update Central Version';
-
 /**
  * A change of a centrally managed version reaches every project that uses the central entry (ADR-004 tier 3): the
- * user confirms it in a modal that lists them before anything is submitted. No preview (not CPM, no central entry
- * yet) needs no confirmation; the gate of the operation decides. A preview that fails lets the gate decide too.
+ * user confirms it in the host's modal (`centralChange.ts`, shared with `cpm/confirm`) before anything is submitted.
+ * No preview (not CPM, no central entry yet) needs no confirmation; the gate of the operation decides. A preview that
+ * fails lets the gate decide too.
  */
 async function confirmCentralChange(services: HostServices, projectPath: string, packageId: string, version: string | undefined): Promise<boolean> {
     if (version === undefined) {
         return true;
     }
-    let preview;
     try {
-        preview = await services.mutator.previewCpmImpact(await services.contextFor(projectPath), packageId, version);
+        return await confirmWithModal(services, projectPath, packageId, version);
     } catch (error) {
+        if (!(error instanceof CentralPreviewError)) {
+            throw error;
+        }
         services.logger.warn(redact(`Central Package Management preview of ${packageId} failed: ${error instanceof Error ? error.message : String(error)}`));
         return true;
     }
-    if (preview === undefined) {
-        return true;
-    }
-    const projects = await services.catalog.projects().then(listed => listed.value, () => []);
-    const names = preview.affectedProjects.map(affected => projects.find(project => project.path === affected)?.name ?? path.basename(affected));
-    const choice = await vscode.window.showWarningMessage(
-        `Update the central version of ${packageId}?`,
-        { modal: true, detail: `${preview.fromVersion ?? '(none)'} → ${version} in ${path.basename(preview.centralPropsPath)} applies to: ${names.join(', ')}` },
-        UPDATE_CENTRAL_VERSION,
-    );
-    return choice === UPDATE_CENTRAL_VERSION;
 }
 
 /**

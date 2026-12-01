@@ -85,6 +85,23 @@ describe('the row menu commands (UX-P2.9a)', () => {
         expect(handlers.submitFromHost).toHaveBeenCalledTimes(1);
     });
 
+    it('a central row whose preview fails is submitted: the gate decides (UX-P5.11a)', async () => {
+        const { commands, services, warn } = setUp();
+        vi.mocked(services.mutator.previewCpmImpact).mockRejectedValueOnce(new Error('the props file could not be read'));
+        await commands.get('nuiget.row.updateLatest')?.(row({ webviewSection: 'updateRow', 'nuiget.central': true }));
+        expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Central Package Management preview of Serilog failed'));
+        expect(handlers.submitFromHost).toHaveBeenCalledTimes(1);
+    });
+
+    it('a central change whose modal fails submits nothing: only a failed preview lets the gate decide (UX-P5.11a)', async () => {
+        const { commands, warn } = setUp({ fromVersion: '1.0.0', centralPropsPath: '/w/Directory.Packages.props', affectedProjects: [A] });
+        vi.mocked(vscode.window.showWarningMessage).mockRejectedValueOnce(new Error('the window closed'));
+        await expect(commands.get('nuiget.row.updateLatest')?.(row({ webviewSection: 'updateRow', 'nuiget.central': true }))).rejects.toThrow('the window closed');
+        expect(warn).not.toHaveBeenCalled();
+        expect(handlers.submitFromHost).not.toHaveBeenCalled();
+    });
+
     it('View Package Details on an Installed or an Updates row opens its own tab in its project; a Browse row opens Browse (UX-P4.2b)', async () => {
         const { commands } = setUp();
         await commands.get('nuiget.row.viewDetails')?.(row());

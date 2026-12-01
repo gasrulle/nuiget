@@ -10,6 +10,7 @@ import * as vscode from 'vscode';
 import type { OperationTicket } from '../core/contracts';
 import type { WorkflowOptions } from '../core/ops';
 import { ALL_PROJECTS, type BulkOutcome, type OperationKind, type OperationOutcome, type OperationProgress, type RequestPayload, type Surface } from '../protocol';
+import { confirmCentralChange } from './centralChange';
 import { ABORT_DISPOSED, HostRequestError, type WebviewHost } from './WebviewHost';
 import type { HostServices } from './services';
 
@@ -418,6 +419,10 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
     // ── Central Package Management: the projects a central change reaches, before the edit (ADR-004 tier 3) ──
     host.on('cpm/preview', async ({ projectPath, packageId, version }) => ({
         preview: await services.mutator.previewCpmImpact(await services.contextFor(requireProject(projectPath)), packageId, version) ?? null,
+    }));
+    // UX-P5.11a: the host's modal for a central change, asked by a webview before it sends the operation; writes nothing.
+    host.on('cpm/confirm', async ({ projectPath, packageId, version }, ctx) => ({
+        confirmed: await confirmCentralChange(services, requireProject(projectPath), packageId, version, ctx.signal),
     }));
 
     // ── refresh & chrome ──

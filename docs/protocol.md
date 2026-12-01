@@ -11,7 +11,7 @@ per id, optionally preceded by stream chunks of the listed chunk type. Events fl
 without correlation. Both webviews share the same maps; surface-specific requests are rejected with
 `unsupported` elsewhere. The Surface column names the webview a request belongs to (`both` for the shared ones).
 
-## Requests (46)
+## Requests (47)
 
 | Group | Request | Surface | Payload | Result | Chunk | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -54,6 +54,7 @@ without correlation. Both webviews share the same maps; surface-specific request
 | Operations | `ops/bulkUpdateAllProjects` | both | `{ projectUpdates: ProjectBulkUpdate[]; }` | `BulkOutcome` | `OperationProgress` |  |
 | Operations | `ops/bulkRemoveAllProjects` | both | `{ projectRemovals: ProjectBulkRemoval[]; }` | `BulkOutcome` | `OperationProgress` |  |
 | Central Package Management | `cpm/preview` | both | `{ projectPath: string; packageId: string; version: string; }` | `{ preview: CpmImpactPreview \| null; }` | — | The projects a central version change would reach, asked before `ops/update` or `ops/install` of a centrally managed package (ADR-004 tier 3, interaction model §5). `preview` is `null` when the project does not use Central Package Management or the package has no central entry, or when the project overrides the central version with `VersionOverride` (the edit reaches that project alone, N74); the edit itself goes through `ops/*`, whose gate decides. |
+| Central Package Management | `cpm/confirm` | both | `{ projectPath: string; packageId: string; version: string; }` | `{ confirmed: boolean; }` | — | Asks the user, in the host's modal, to confirm a change that sets a centrally managed version (ADR-013 Decision 4): the host takes the preview of `cpm/preview` and lists the projects the change reaches. `confirmed` is true when the user chose *Update Central Version*, and without a modal when there is no preview (not Central Package Management, no central entry, a `VersionOverride`). An error response when the preview could not be taken: nothing was asked, send nothing. The request writes nothing: the edit goes through `ops/update` or `ops/install`, whose gate decides. |
 | Invalidation | `refresh/all` | both | `Record<string, never>` | `Record<string, never>` | — |  |
 | UI delegation to VS Code chrome | `ui/openSourceSettings` | sidebar → main | `Record<string, never>` | `Record<string, never>` | — |  |
 | UI delegation to VS Code chrome | `ui/viewPackage` | sidebar → main | `{ packageId: string; version?: string; projectPath?: string; tab?: "installed" \| "updates"; }` | `Record<string, never>` | — | `projectPath` and `tab` name the row's project and list (a sidebar Installed or Updates row); without `tab` the package opens in Browse. |
