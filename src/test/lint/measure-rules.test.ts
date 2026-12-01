@@ -939,7 +939,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
 
     it('DS-ROW-5 badges dropped and DS-ROW-6 severity dropped: a comfortable slot drops whole badges, never under the name floor nor its severity first (UX-P5.fix-47)', () => {
         const row = (overrides: Partial<RowFacts> = {}) => ({ list: 'installed-list', compact: false, name: 'Pkg', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 1, badgesClipped: 0, actionsEnd: undefined, badgesDropped: 0, severityDropped: 0, nameWidth: 120, nameFloor: 40, ...overrides }) as RowFacts;
-        expect(SEVERITY_FIRST_PANE).toBe(390);
+        expect(SEVERITY_FIRST_PANE).toBe(380);
         // The stylesheet's step is the same pane, after the 250 query it must not narrow (gotcha "A container-query rule before the base rule").
         const css = fs.readFileSync(path.join(__dirname, '../../webview/shared/primitives/primitives.css'), 'utf8');
         const step = css.indexOf(`@container (max-width: ${SEVERITY_FIRST_PANE}px)`);
@@ -952,6 +952,9 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // A cut name under its floor while a badge was dropped: fails; a whole short name is no cut.
         expect(droppedBadgesClause([row({ badgesDropped: 2, nameCut: true, nameWidth: 31 })])).toEqual({ text: 'badges dropped 2, names under floor 1', pass: false });
         expect(droppedBadgesClause([row({ badgesDropped: 1, nameWidth: 25 })])?.pass).toBe(true);
+        // Follow-up 3: a badge wider than the slot's maximum keeps its width; the cut name beside it under its floor passes by that fact, and only by it.
+        expect(droppedBadgesClause([row({ badgesDropped: 1, nameCut: true, nameWidth: 12, wideBadge: true })])).toEqual({ text: 'badges dropped 1, names under floor 0, under floor by badge 1', pass: true });
+        expect(droppedBadgesClause([row({ badgesDropped: 1, nameCut: true, nameWidth: 12, wideBadge: false })])).toEqual({ text: 'badges dropped 1, names under floor 1', pass: false });
         // A severity dropped beside a drawn label fails; none passes.
         expect(severityDroppedClause([row({ badgesDropped: 1, severityDropped: 1 })])).toEqual({ text: 'severity dropped 1', pass: false });
         expect(severityDroppedClause([row({ badgesDropped: 1 })])).toEqual({ text: 'severity dropped 0', pass: true });
@@ -1215,6 +1218,11 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const clipFacts = (badgesShown: number, badgesClipped: number) => ({ list: 'installed-list', compact: false, name: 'Newtonsoft.Json', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown, badgesClipped, actionsEnd: undefined });
         const narrowHidden = { ...facts({ rows: [row({ icon: small })], listPaneWidth: 210 }), rows: [clipFacts(0, 0)] };
         expect(value('main-installed-single', narrowHidden, 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: true, value: 'pane 210: icon 24 (target 24); badges hidden ×1' });
+        // UX-P5.fix-47: from 251 to 380 the main line reads the widest slot and badge and the severity dropped beside a drawn badge.
+        const severityFirst = (severityDropped: number, pane: number) => ({ ...facts({ rows: [row()], listPaneWidth: pane }), rows: [{ ...clipFacts(1, 0), badgesDropped: 1, severityDropped, badgeSlot: 98, badgeMax: 48.3 }] });
+        expect(value('main-installed-single', severityFirst(0, 280), 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: true, value: 'pane 280: icon 36 (target 36); badges shown 1; slot max 98; badge max 48.3; severity dropped 0' });
+        expect(value('main-installed-single', severityFirst(1, 280), 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: false, value: 'pane 280: icon 36 (target 36); badges shown 1; slot max 98; badge max 48.3; severity dropped 1' });
+        expect(value('main-installed-single', severityFirst(1, 400), 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: true, value: 'pane 400: icon 36 (target 36); badges shown 1; slot max 98; badge max 48.3' });
         expect(value('main-installed-single', narrowHidden, 'DS-ROW-5@main-installed-single')).toMatchObject({ pass: true, value: expect.stringMatching(/^1 rows, 0 names cut; badges clipped 0; version whole ×\d$/) });
         const narrowShown = { ...narrowHidden, rows: [clipFacts(1, 0)] };
         expect(value('main-installed-single', narrowShown, 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: false });

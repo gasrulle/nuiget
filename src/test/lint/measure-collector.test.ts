@@ -162,6 +162,32 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
 
         second.setAttribute('data-rect', '240,150,270,166');
         expect(collect().rows[0]).toMatchObject({ badgesDropped: 1, severityDropped: 1, badgesClipped: 0 });
+
+        // Follow-up 3: a first badge wider than the slot's maximum widens the slot (min-content) and is never clipped.
+        slot.setAttribute('data-rect', '210,150,290,166');
+        first.setAttribute('data-rect', '210,150,290,166');
+        second.setAttribute('data-rect', '210,168,250,184');
+        expect(collect().rows[0]).toMatchObject({ badgesDropped: 1, badgesClipped: 0, badgeMax: 80 });
+        // The slot wider than the line less the floor and the 8 before it reads as a wide badge (follow-up 3), whichever badge widens it.
+        const option = document.querySelector('.nuiget-row-option') as HTMLElement;
+        option.style.setProperty('--nuiget-row-name-floor', '36px');
+        line.setAttribute('data-rect', '80,150,200,166');
+        expect(collect().rows[0]).toMatchObject({ wideBadge: true });
+        slot.setAttribute('data-rect', '210,150,250,166');
+        first.setAttribute('data-rect', '210,150,250,166');
+        expect(collect().rows[0]).toMatchObject({ wideBadge: false });
+
+        // DS-ROW-1 reads the drawn pills in drawn order: a severity led by `order` comes first, a dropped badge not at all.
+        first.setAttribute('data-rect', '244,150,270,166');
+        second.setAttribute('data-rect', '210,150,240,166');
+        slot.setAttribute('data-rect', '210,150,270,166');
+        const third = document.createElement('span');
+        third.className = 'nuiget-badge';
+        third.setAttribute('data-rect', '210,168,240,184');
+        slot.append(third);
+        const drawnOrder = collect();
+        expect(drawnOrder.rows[0]).toMatchObject({ badgesDropped: 1 });
+        expect(drawnOrder.endOfP0.rows.find(row => row.badgeGaps !== undefined)?.badgeGaps).toEqual({ name: 10, pills: [4] });
     });
 
     it('reads the row facts of DS-COLOR-2, DS-DIVIDER-1, DS-RADIUS-2 and DS-COLOR-5 (UX-P2.2b)', () => {
