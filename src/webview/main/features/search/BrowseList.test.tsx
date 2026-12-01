@@ -4,7 +4,7 @@ import { axe } from 'jest-axe';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ALL_PROJECTS, type PackageSearchResult, type SessionSnapshot } from '../../../../protocol';
 import { createFakeHost, type FakeHost } from '../../../shared/bus/testSupport';
-import { expectFocusAfterClose, installFakeLayout } from '../../../shared/primitives/testSupport';
+import { installFakeLayout } from '../../../shared/primitives/testSupport';
 import { StoreProvider } from '../../../shared/store/StoreProvider';
 import { MainShell } from '../../MainShell';
 import { DetailsPane } from '../details/DetailsPane';
@@ -439,35 +439,32 @@ describe('main panel: browse', () => {
         expect(host.requests('ops/install')).toHaveLength(0);
     });
 
-    it('Ctrl+Enter into a CPM project asks the preview first and opens the dialog for a central entry', async () => {
+    it('Ctrl+Enter into a CPM project asks VS Code\'s confirmation first and installs when confirmed (UX-P5.11b)', async () => {
         const user = userEvent.setup();
         const host = await mountReady({ isCpm: true });
         await searchFor(host, 'polly', [result('Polly', '8.4.2'), result('Moq', '4.20.72')]);
         option('Polly').focus();
         await user.keyboard('{Control>}{Enter}{/Control}');
-        expect(host.requests('cpm/preview').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2' }]);
+        expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2' }]);
         expect(host.requests('ops/install')).toHaveLength(0);
-        // No central entry: it installs into this project.
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: null }));
+        // Confirmed (no central entry needs no modal): it installs into this project.
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: true }));
         expect(host.requests('ops/install').map(request => request.payload.packageId)).toEqual(['Polly']);
 
-        // A central entry: the preview dialog first, the install on confirm.
+        // Declined: nothing is sent.
         option('Moq').focus();
         await user.keyboard('{Control>}{Enter}{/Control}');
-        await hostSays(() => host.respond(host.requests('cpm/preview')[1], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Moq', fromVersion: '4.20.0', toVersion: '4.20.72', affectedProjects: [A] } }));
-        const dialog = screen.getByTestId('cpm-preview-dialog');
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[1], { confirmed: false }));
         expect(host.requests('ops/install')).toHaveLength(1);
-        // The dialog asks for its own preview before it can be confirmed.
-        await hostSays(() => host.respond(host.requests('cpm/preview')[2], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Moq', fromVersion: '4.20.0', toVersion: '4.20.72', affectedProjects: [A] } }));
-        await user.click(within(dialog).getByTestId('cpm-preview-confirm'));
-        expectFocusAfterClose('browse-cpm-install-confirm');
+        await user.keyboard('{Control>}{Enter}{/Control}');
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[2], { confirmed: true }));
         expect(host.requests('ops/install').map(request => request.payload)).toEqual([
             { projectPath: A, packageId: 'Polly', version: '8.4.2', sourceUrl: FEED },
             { projectPath: A, packageId: 'Moq', version: '4.20.72', sourceUrl: FEED },
         ]);
     });
 
-    it('Ctrl+Enter on a row keeps its preview ask while the details pane shows the row', async () => {
+    it('Ctrl+Enter on a row keeps its central ask while the details pane shows the row', async () => {
         const user = userEvent.setup();
         const host = await mountReady({ isCpm: true, details: true });
         await searchFor(host, 'moq', [result('Moq', '4.20.72')]);
@@ -475,37 +472,33 @@ describe('main panel: browse', () => {
         await user.keyboard('{Control>}{Enter}{/Control}');
         // The row became the pane's selection; the pane's selection change does not stop the row's own ask.
         expect(screen.getByTestId('package-details-panel')).toHaveTextContent('Moq');
-        const [asked] = host.requests('cpm/preview');
+        const [asked] = host.requests('cpm/confirm');
         expect(asked.payload).toEqual({ projectPath: A, packageId: 'Moq', version: '4.20.72' });
         expect(host.cancelled()).not.toContain(asked.id);
-        await hostSays(() => host.respond(asked, { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Moq', fromVersion: '4.20.0', toVersion: '4.20.72', affectedProjects: [A] } }));
-        const dialog = screen.getByTestId('cpm-preview-dialog');
         expect(host.requests('ops/install')).toHaveLength(0);
-        await hostSays(() => host.respond(host.requests('cpm/preview')[1], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Moq', fromVersion: '4.20.0', toVersion: '4.20.72', affectedProjects: [A] } }));
-        await user.click(within(dialog).getByTestId('cpm-preview-confirm'));
-        expectFocusAfterClose('browse-details-cpm-install-confirm');
+        await hostSays(() => host.respond(asked, { confirmed: true }));
         expect(host.requests('ops/install').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Moq', version: '4.20.72', sourceUrl: FEED }]);
     });
 
-    it('one preview ask at a time: a second Ctrl+Enter waits while a row\'s preview is asked', async () => {
+    it('one central ask at a time: a second Ctrl+Enter waits while a row\'s ask is open', async () => {
         const user = userEvent.setup();
         const host = await mountReady({ isCpm: true, details: true });
         await searchFor(host, 'polly', [result('Polly', '8.4.2'), result('Moq', '4.20.72')]);
         option('Polly').focus();
         await user.keyboard('{Control>}{Enter}{/Control}');
-        expect(host.requests('cpm/preview').map(request => request.payload.packageId)).toEqual(['Polly']);
+        expect(host.requests('cpm/confirm').map(request => request.payload.packageId)).toEqual(['Polly']);
         option('Moq').focus();
         await user.keyboard('{Control>}{Enter}{/Control}');
         // The second row is made current, and installs nothing until the first ask has settled (X53).
         expect(screen.getByTestId('package-details-panel')).toHaveTextContent('Moq');
-        expect(host.requests('cpm/preview')).toHaveLength(1);
-        expect(host.cancelled()).not.toContain(host.requests('cpm/preview')[0].id);
+        expect(host.requests('cpm/confirm')).toHaveLength(1);
+        expect(host.cancelled()).not.toContain(host.requests('cpm/confirm')[0].id);
         expect(host.requests('ops/install')).toHaveLength(0);
         // Once it has settled, an install of the first row runs and the next Ctrl+Enter asks again.
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: null }));
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: true }));
         expect(host.requests('ops/install').map(request => request.payload.packageId)).toEqual(['Polly']);
         await user.keyboard('{Control>}{Enter}{/Control}');
-        expect(host.requests('cpm/preview').map(request => request.payload.packageId)).toEqual(['Polly', 'Moq']);
+        expect(host.requests('cpm/confirm').map(request => request.payload.packageId)).toEqual(['Polly', 'Moq']);
     });
 
     it('a new text without the current row clears the details', async () => {

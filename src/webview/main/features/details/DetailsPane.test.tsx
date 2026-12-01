@@ -105,8 +105,7 @@ describe('main panel: details', () => {
         expect(primary()).toBeEnabled();
         await user.click(primary());
         expect(host.requests('ops/update').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '3.1.0', sourceUrl: undefined }]);
-        expect(host.requests('cpm/preview')).toHaveLength(0);
-        expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
+        expect(host.requests('cpm/confirm')).toHaveLength(0);
     });
 
     it('Update for a newer version, Downgrade for an older one, each asking ops/update with the chosen version', async () => {
@@ -131,7 +130,7 @@ describe('main panel: details', () => {
         expect(host.requests('ops/remove')).toHaveLength(0);
     });
 
-    it('an install into a Central Package Management project asks for the preview first: with a central entry it opens the dialog and installs on confirm, without one it installs at once', async () => {
+    it('an install into a Central Package Management project asks VS Code\'s confirmation first: confirmed it installs, declined it sends nothing (UX-P5.11b)', async () => {
         const user = userEvent.setup();
         const host = await mountReady([pkg('Serilog', '3.0.0', { declaration: 'central' })], true);
         await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
@@ -142,48 +141,45 @@ describe('main panel: details', () => {
         await user.click(option('browse-list', 'Polly'));
         await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Polly', versions: ['8.4.2'] }));
         await user.click(primary());
-        // UX-P5.fix-20: the pressed button keeps the focus while the preview is asked, says why, and a second press asks nothing.
-        expectFocusKept(primary(), 'details Install asking the preview');
+        // UX-P5.fix-20: the pressed button keeps the focus while VS Code asks, says why, and a second press asks nothing.
+        expectFocusKept(primary(), 'details Install asking the central change');
         expect(primary()).toHaveAttribute('title', 'The central version is being checked.');
         await user.click(primary());
-        expect(host.requests('cpm/preview')).toHaveLength(1);
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Polly', fromVersion: '8.0.0', toVersion: '8.4.2', affectedProjects: [A, B] } }));
-        const dialog = screen.getByTestId('cpm-preview-dialog');
-        expect(dialog).toHaveAccessibleDescription(/Installing it sets the central version in Directory.Packages.props for every project that uses it: 8.0.0 → 8.4.2/);
+        expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2' }]);
+        // Declined: nothing is sent, and the focus stays on the pressed button.
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: false }));
         expect(host.requests('ops/install')).toHaveLength(0);
-        // The dialog asks for its own preview.
-        await hostSays(() => host.respond(host.requests('cpm/preview')[1], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Polly', fromVersion: '8.0.0', toVersion: '8.4.2', affectedProjects: [A, B] } }));
-        await user.click(within(dialog).getByTestId('cpm-preview-confirm'));
-        expectFocusOnListTabStop('browse-list');
-        expectFocusAfterClose('details-cpm-install-confirm');
-        expect(host.requests('ops/install').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2', sourceUrl: FEED }]);
-
-        // Without a central entry: no dialog, the install runs at once.
-        await user.click(option('browse-list', 'Xunit'));
-        await hostSays(() => host.respond(versionsOf(host).at(-1)!, { packageId: 'Xunit', versions: ['2.9.0'] }));
+        // The ask is over: the pressed button holds the focus, enabled again (DS-STATE-7; expectFocusKept is for a disabled control).
+        expect(document.activeElement).toBe(primary());
+        expect(primary()).toBeEnabled();
+        // Confirmed (or no central entry, which the host confirms without a modal): the install runs with its version.
         await user.click(primary());
-        await hostSays(() => host.respond(host.requests('cpm/preview').at(-1)!, { preview: null }));
-        expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
-        expect(host.requests('ops/install').map(request => request.payload.packageId)).toEqual(['Polly', 'Xunit']);
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[1], { confirmed: true }));
+        expect(host.requests('ops/install').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2', sourceUrl: FEED }]);
+        expectFocusKept(primary(), 'details Install confirmed');
     });
 
-    it('a failed preview opens the dialog with Retry and installs nothing', async () => {
+    it('a failed central ask says the projects could not be listed and installs nothing', async () => {
         const user = userEvent.setup();
         const host = await mountReady([pkg('Serilog', '3.0.0', { declaration: 'central' })], true);
         await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
         await hostSays(() => host.respond(host.requests('search/query')[0], { query: 'polly', results: [{ id: 'Polly', version: '8.4.2', description: '', authors: '', versions: ['8.4.2'], sourceUrl: FEED }] }));
         await user.click(option('browse-list', 'Polly'));
         await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Polly', versions: ['8.4.2'] }));
+        // The live region says the selection's first details first (gotcha "A live region's text read before its frame").
+        await waitFor(() => expect(screen.getByTestId('status-live').textContent).not.toBe(''));
         await user.click(primary());
-        await hostSays(() => host.fail(host.requests('cpm/preview')[0], 'failed', 'no context'));
-        const dialog = screen.getByTestId('cpm-preview-dialog');
-        await hostSays(() => host.fail(host.requests('cpm/preview')[1], 'failed', 'no context'));
-        expect(within(dialog).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-        expect(within(dialog).getByTestId('cpm-preview-confirm')).toBeDisabled();
+        await hostSays(() => host.fail(host.requests('cpm/confirm')[0], 'failed', 'no context'));
+        await waitFor(() => expect(screen.getByTestId('status-live')).toHaveTextContent('The projects this change reaches could not be listed: no context.'));
         expect(host.requests('ops/install')).toHaveLength(0);
+        expect(document.activeElement).toBe(primary());
+        expect(primary()).toBeEnabled();
+        // Pressing again asks again.
+        await user.click(primary());
+        expect(host.requests('cpm/confirm')).toHaveLength(2);
     });
 
-    it('another selection cancels the pane\'s own preview ask', async () => {
+    it('another selection cancels the pane\'s own central ask', async () => {
         const user = userEvent.setup();
         const host = await mountReady([pkg('Serilog', '3.0.0', { declaration: 'central' })], true);
         await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
@@ -194,15 +190,14 @@ describe('main panel: details', () => {
         await user.click(option('browse-list', 'Polly'));
         await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Polly', versions: ['8.4.2'] }));
         await user.click(primary());
-        const [asked] = host.requests('cpm/preview');
+        const [asked] = host.requests('cpm/confirm');
         expect(asked.payload).toEqual({ projectPath: A, packageId: 'Polly', version: '8.4.2' });
         expect(host.cancelled()).not.toContain(asked.id);
 
         await user.click(option('browse-list', 'Xunit'));
         expect(host.cancelled()).toContain(asked.id);
-        // An answer that comes after all opens nothing and installs nothing; the pane's Install is free again.
-        await hostSays(() => host.respond(asked, { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Polly', fromVersion: '8.0.0', toVersion: '8.4.2', affectedProjects: [A, B] } }));
-        expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
+        // An answer that comes after all installs nothing; the pane's Install is free again.
+        await hostSays(() => host.respond(asked, { confirmed: true }));
         expect(host.requests('ops/install')).toHaveLength(0);
         await hostSays(() => host.respond(versionsOf(host).at(-1)!, { packageId: 'Xunit', versions: ['2.9.0'] }));
         expect(primary()).toBeEnabled();
@@ -245,7 +240,7 @@ describe('main panel: details', () => {
         expect(host.requests('ops/install')).toHaveLength(1);
     });
 
-    it('an update row shows its latest version first; a centrally managed package previews the central change and updates on confirm', async () => {
+    it('an update row shows its latest version first; a centrally managed package asks VS Code\'s confirmation and updates when confirmed (UX-P5.11b)', async () => {
         const user = userEvent.setup();
         const host = await mountReady([pkg('Newtonsoft.Json', '13.0.1', { declaration: 'central' })], true);
         await user.click(screen.getByTestId('updates-tab'));
@@ -256,18 +251,33 @@ describe('main panel: details', () => {
         expect(selector()).toHaveValue('13.0.3');
         expect(screen.getByText(/Its version is set centrally in Directory.Packages.props/)).toBeInTheDocument();
         await user.click(primary());
-        const dialog = screen.getByTestId('cpm-preview-dialog');
-        expect(host.requests('cpm/preview').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3' }]);
-        expect(within(dialog).getByTestId('cpm-preview-confirm')).toBeDisabled();
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Newtonsoft.Json', fromVersion: '13.0.1', toVersion: '13.0.3', affectedProjects: [A, B] } }));
-        expect(dialog).toHaveTextContent('Changes the central version 13.0.1 → 13.0.3 in Directory.Packages.props for:');
-        expect(within(dialog).getAllByRole('listitem').map(item => item.textContent)).toEqual(['App', 'Lib']);
+        expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3' }]);
+        // The central update waits like an install: the button says why and keeps the focus; nothing is sent yet.
+        expect(primary()).toHaveAttribute('title', 'The central version is being checked.');
+        expectFocusKept(primary(), 'details central Update asking');
         expect(host.requests('ops/update')).toHaveLength(0);
-        await user.click(within(dialog).getByTestId('cpm-preview-confirm'));
-        expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
-        expectFocusOnListTabStop('updates-list');
-        expectFocusAfterClose('details-cpm-update-confirm');
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: true }));
         expect(host.requests('ops/update').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3', sourceUrl: FEED }]);
+        expectFocusKept(primary(), 'details central Update confirmed');
+    });
+
+    it('another selection cancels the pane\'s own central update ask, and its late answer updates nothing (UX-P5.11b)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady([pkg('Newtonsoft.Json', '13.0.1', { declaration: 'central' }), pkg('Serilog', '3.0.0')], true);
+        await user.click(screen.getByTestId('updates-tab'));
+        await hostSays(() => host.respond(host.requests('updates/get')[0], { projectPath: A, updates: [
+            { id: 'Newtonsoft.Json', installedVersion: '13.0.1', latestVersion: '13.0.3', sourceUrl: FEED },
+            { id: 'Serilog', installedVersion: '3.0.0', latestVersion: '3.1.0', sourceUrl: FEED },
+        ] }, 1));
+        await user.click(option('updates-list', 'Newtonsoft.Json'));
+        await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Newtonsoft.Json', versions: ['13.0.3', '13.0.1'] }));
+        await user.click(primary());
+        const [asked] = host.requests('cpm/confirm');
+        expect(host.cancelled()).not.toContain(asked.id);
+        await user.click(option('updates-list', 'Serilog'));
+        expect(host.cancelled()).toContain(asked.id);
+        await hostSays(() => host.respond(asked, { confirmed: true }));
+        expect(host.requests('ops/update')).toHaveLength(0);
     });
 
     it('while an operation on the package runs, both buttons are disabled and say why (DS-STATE-7, UX-P3.3b)', async () => {
@@ -357,8 +367,7 @@ describe('main panel: details', () => {
         await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Newtonsoft.Json', versions: ['13.0.3', '13.0.1'] }));
         expect(screen.getByTestId('uninstall-button')).toBeEnabled();
         await user.click(screen.getByTestId('uninstall-button'));
-        expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
-        expect(host.requests('cpm/preview')).toHaveLength(0);
+        expect(host.requests('cpm/confirm')).toHaveLength(0);
         expect(host.requests('ops/remove').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json' }]);
     });
 
@@ -492,12 +501,12 @@ describe('main panel: details', () => {
         await hostSays(() => host.respond(versionsOf(host)[0], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
         const multi = (): HTMLElement => screen.getByTestId('multi-install-button');
         expect(multi()).toHaveAttribute('title', 'Install this version into several projects.');
-        // A CPM project: the install asks cpm/preview first; while it is unanswered the button says so.
+        // A CPM project: the install asks cpm/confirm first; while it is unanswered the button says so.
         await user.click(primary());
-        expect(host.requests('cpm/preview')).toHaveLength(1);
+        expect(host.requests('cpm/confirm')).toHaveLength(1);
         expect(multi()).toBeDisabled();
         expect(multi()).toHaveAttribute('title', 'The central version is being checked.');
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: null }));
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: true }));
         // The install runs: busy.
         expect(host.requests('ops/install')).toHaveLength(1);
         expect(multi()).toBeDisabled();

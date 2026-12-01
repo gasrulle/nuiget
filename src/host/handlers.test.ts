@@ -294,6 +294,18 @@ describe('shared handlers: every request of the protocol', () => {
             expect(submit).not.toHaveBeenCalled();
         });
 
+        it('cpm/confirm names a project the list does not know by its file name', async () => {
+            const { services, catalog } = makeServices();
+            const host = new TestHost(services);
+            catalog.projects.mockResolvedValueOnce({ value: [{ name: 'App', path: appPath }, { name: 'Lib', path: libPath }], generation: 3 });
+            const other = path.join(workspace, 'Other', 'Other.csproj');
+            vi.mocked(services.mutator.previewCpmImpact).mockResolvedValueOnce({ ...centralPreview, affectedProjects: [appPath, other] });
+            modal().mockResolvedValueOnce(undefined);
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c8'));
+            expect(resultOf(host, 'c8')).toEqual({ confirmed: false });
+            expect(modal()).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ detail: expect.stringMatching(/applies to: App, Other\.csproj$/) }), 'Update Central Version');
+        });
+
         it('cpm/confirm answers failed, shows no modal and submits nothing when the preview fails', async () => {
             const { services, queue } = makeServices();
             const submit = vi.spyOn(queue, 'submit');

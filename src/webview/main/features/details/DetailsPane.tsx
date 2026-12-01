@@ -175,7 +175,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
             // The one install path of the main panel: the CPM preview, the listed-list and busy rules (N77).
             ownAsk.current = install.install({ packageId: selection.packageId, version: chosen, sourceUrl: selection.sourceUrl });
         } else if (isCentral(entry)) {
-            central.ask({ kind: 'update', projectPath: target, packageId: selection.packageId, fromVersion: installedVersion ?? entry.version, toVersion: chosen, sourceUrl: selection.sourceUrl });
+            ownAsk.current = central.ask({ kind: 'update', projectPath: target, packageId: selection.packageId, fromVersion: installedVersion ?? entry.version, toVersion: chosen, sourceUrl: selection.sourceUrl });
         } else {
             run('ops/update', { projectPath: target, packageId: selection.packageId, version: chosen, sourceUrl: selection.sourceUrl }).catch(fail(action === 'Downgrade' ? 'Downgrade' : 'Update'));
         }
