@@ -164,8 +164,8 @@ describe('the named states (UX-P0.8)', () => {
             // UX-P5.3b: main-consolidate, three widths. UX-P5.3c: main-consolidate-details and main-consolidate-dialog, three widths each.
             // UX-P5.fix-5: main-updates-vulnerable and sidebar-installed-busy, three widths each. UX-P5.4: sidebar-installed-deprecated, three widths.
             // UX-P5.9a: main-browse-provisional and sidebar-browse-provisional, three widths each.
-            // UX-P5.9b: main-browse-loading-kept and sidebar-browse-loading-kept, three widths each.
-            const expected = theme === 'dark-high-contrast' ? 308 : theme.includes('high-contrast') ? 307 : 316;
+            // UX-P5.9b: main-browse-loading-kept and sidebar-browse-loading-kept, three widths each. UX-P5.10b: main-details-mapped, three widths.
+            const expected = theme === 'dark-high-contrast' ? 311 : theme.includes('high-contrast') ? 310 : 319;
             expect(files, theme).toHaveLength(expected);
             const zoomed = files.filter(file => file.startsWith('main-installed-zoom2-'));
             expect(zoomed, theme).toEqual(theme === 'dark-high-contrast' ? ['main-installed-zoom2-800px.dark-high-contrast.800.png'] : []);
@@ -192,11 +192,11 @@ describe('the named states (UX-P0.8)', () => {
         // UX-P5.fix-5: main-updates-vulnerable and sidebar-installed-busy, one classic file each. UX-P5.4: sidebar-installed-deprecated at 300 and 250.
         // UX-P5.8: main-installed-all and main-updates-all at 800. UX-P5.fix-30: main-installed-all at 400.
         // UX-P5.9a: main-browse-provisional and sidebar-browse-provisional, one classic file each.
-        // UX-P5.9b: main-browse-loading-kept and sidebar-browse-loading-kept, one classic file each.
-        expect(files).toHaveLength(130);
+        // UX-P5.9b: main-browse-loading-kept and sidebar-browse-loading-kept, one classic file each. UX-P5.10b: main-details-mapped, one classic file.
+        expect(files).toHaveLength(131);
         // The zoomed cell is in no lane but its matrix shard (UX-P4.10).
         expect([...expectedFiles(), ...files, ...laneFiles('macos')].filter(file => file.startsWith('main-installed-zoom2-'))).toEqual([]);
-        expect(new Set(files).size).toBe(130);
+        expect(new Set(files).size).toBe(131);
         expect(files.every(file => file.includes('-classic.'))).toBe(true);
         expect(floorCaptures().every(({ capture }) => capture.look === 'classic')).toBe(true);
         expect(laneFiles('macos')).toEqual(expectedFiles());
@@ -209,10 +209,11 @@ describe('the named states (UX-P0.8)', () => {
         // UX-P5.fix-5: main-updates-vulnerable adds 800 and 1200 to part 1 and 1600 to part 2; sidebar-installed-busy adds its three widths to part 2.
         // UX-P5.9a: main-browse-provisional adds 800 and 1200 to part 1 and 1600 to part 2; sidebar-browse-provisional its three widths to part 2.
         // UX-P5.9b: main-browse-loading-kept adds 800 and 1200 to part 1 and 1600 to part 2; sidebar-browse-loading-kept its three widths to part 2.
-        const counts: Record<string, [number, number]> = { 'dark-high-contrast': [147, 161], 'light-high-contrast': [146, 161] };
+        // UX-P5.10b: main-details-mapped adds 800 and 1200 to part 1 and 1600 to part 2.
+        const counts: Record<string, [number, number]> = { 'dark-high-contrast': [149, 162], 'light-high-contrast': [148, 162] };
         for (const theme of MATRIX_THEMES) {
             const [one, two] = MATRIX_PARTS.map(part => laneFiles('matrix', theme, part));
-            expect([one.length, two.length], theme).toEqual(counts[theme] ?? [152, 164]);
+            expect([one.length, two.length], theme).toEqual(counts[theme] ?? [154, 165]);
             expect(one.filter(file => two.includes(file)), theme).toEqual([]);
             expect(new Set([...one, ...two]), theme).toEqual(new Set(laneFiles('matrix', theme)));
             const keys = (part: '1' | '2') => new Set(matrixCaptures(theme, part).map(({ state, capture }) => `${state.surface}:${capture.width}`));

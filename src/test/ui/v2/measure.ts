@@ -694,7 +694,7 @@ export const MAIN_DIALOG_FOCUS_STATES: readonly string[] = ['main-consolidate-di
  * DS-INSET-4 `panel-top` (UX-P5.fix-3, design-advisor opening ruling of 2026-11-22, DO 2): the states whose details pane shows the
  * Details or README tab panel, loaded, loading or error; `main-transitive-details` has no tabs.
  */
-export const PANEL_TOP_STATES: readonly string[] = ['main-consolidate-details', 'main-installed-details', 'main-details-readme', 'main-browse-details', 'main-details-readonly', 'main-details-unsupported', 'main-details-loading', 'main-details-error', 'main-readme-loading', 'main-readme-error', 'main-details-offline', 'main-details-deprecated'];
+export const PANEL_TOP_STATES: readonly string[] = ['main-consolidate-details', 'main-installed-details', 'main-details-readme', 'main-browse-details', 'main-details-readonly', 'main-details-unsupported', 'main-details-loading', 'main-details-error', 'main-readme-loading', 'main-readme-error', 'main-details-offline', 'main-details-deprecated', 'main-details-mapped'];
 /**
  * DS-INSET-4 `facts-banner` (UX-P5.fix-7, design-advisor opening ruling of 2026-11-26, DO 5): the states that show a banner inside
  * the details facts (the offline warning).
@@ -720,7 +720,7 @@ export const SOURCE_ROW_STATES: readonly string[] = ['main-sources', 'main-sourc
  * Browse and filter states hold text in it.
  */
 export const MAIN_PLACEHOLDER_STATES: readonly string[] = [
-    'main-details-deprecated', 'main-details-empty', 'main-details-error', 'main-details-loading', 'main-details-offline', 'main-details-readme', 'main-details-readonly', 'main-details-unsupported',
+    'main-details-deprecated', 'main-details-empty', 'main-details-error', 'main-details-loading', 'main-details-mapped', 'main-details-offline', 'main-details-readme', 'main-details-readonly', 'main-details-unsupported',
     'main-installed-all', 'main-installed-cpm', 'main-installed-deprecated', 'main-installed-details', 'main-installed-empty', 'main-installed-error', 'main-installed-focus',
     'main-installed-hover', 'main-installed-hover-current', 'main-installed-loading', 'main-installed-provisional', 'main-installed-refresh-hover', 'main-installed-revalidating',
     'main-installed-single', 'main-installed-toolbar-hover', 'main-installed-unfocused', 'main-installed-unresolved', 'main-installed-unsupported',

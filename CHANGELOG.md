@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Keyboard Shortcut for the Main Panel** — Ctrl+Shift+Alt+P (Cmd+Shift+Alt+P on macOS) opens Manage NuGet Packages from anywhere in VS Code.
 - **Collapse All and Expand All under All Projects** — One button on the Installed and Updates toolbars collapses every project, or expands them all again.
 - **Restore Packages in the Main Panel Header** — A button next to Refresh restores the selected project, or every project under All Projects.
+- **Package Source Mapping in the Details** — When your NuGet configuration maps package sources, the details show which sources a package may come from, and the project picker marks a project where none is left.
 
 ### Changed
 - **Search results stay on screen while a new search loads**

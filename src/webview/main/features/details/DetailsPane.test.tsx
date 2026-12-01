@@ -876,6 +876,129 @@ describe('main panel: details', () => {
         expect(primary()).not.toHaveTextContent('Working');
     });
 
+    describe('package source mapping (UX-P5.10b, G8)', () => {
+        const mappingOf = (host: FakeHost) => host.requests('package/sourceMapping');
+        const terms = (): Array<string | null> => [...pane().querySelectorAll('dt')].map(term => term.textContent);
+        const fact = (term: string): HTMLElement => within(pane()).getByText(term, { selector: 'dt' }).nextElementSibling as HTMLElement;
+        const NOWHERE = 'Package source mapping leaves no enabled source for this package';
+
+        it('a package under no mapping shows no Source mapping fact and no mapping note', async () => {
+            const host = await mountReady();
+            await selectInstalled(host);
+            await hostSays(() => host.respond(mappingOf(host)[0], { mapping: { mapped: false, sources: [{ name: 'feed', url: FEED }] } }));
+            await hostSays(() => host.respond(metadataOf(host)[0], { metadata: metadata('Serilog', '3.0.0', { projectUrl: 'https://serilog.net' }) }));
+            expect(terms()).not.toContain('Source mapping');
+            expect(pane()).not.toHaveTextContent(NOWHERE);
+        });
+
+        it('a mapped package lists its sources and the winning pattern as the Source mapping fact, after Project URL', async () => {
+            const host = await mountReady();
+            await selectInstalled(host);
+            await hostSays(() => host.respond(metadataOf(host)[0], { metadata: metadata('Serilog', '3.0.0', { projectUrl: 'https://serilog.net' }) }));
+            await hostSays(() => host.respond(mappingOf(host)[0], { mapping: { mapped: true, pattern: 'Serilog*', sources: [{ name: 'feed', url: FEED }, { name: 'local', url: LOCAL }] } }));
+            expect(terms()).toEqual(['Version', 'Authors', 'Project URL', 'Source mapping']);
+            expect(fact('Source mapping').textContent).toBe('feed, local (pattern Serilog*)');
+            // Configuration text: plain, never a link.
+            expect(within(fact('Source mapping')).queryByRole('link')).toBeNull();
+            expect(pane()).not.toHaveTextContent(NOWHERE);
+            const results = await axe(document.body);
+            expect(results).toHaveNoViolations();
+        });
+
+        it('a mapping that leaves no source says so in the header in place of the versions note, with and without a pattern, in the loading, empty and loaded states', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await selectInstalled(host, 'Serilog', []);
+            expect(screen.getByTestId('details-header')).toHaveTextContent('No versions were found on the package sources.');
+            await hostSays(() => host.respond(mappingOf(host)[0], { mapping: { mapped: true, pattern: 'Contoso.*', sources: [] } }));
+            // Loading: the note shows while the details bar runs.
+            expect(screen.getByTestId('details-progress')).toBeInTheDocument();
+            expect(screen.getByTestId('details-header')).toHaveTextContent(`${NOWHERE} (pattern Contoso.*).`);
+            expect(screen.getByTestId('details-header')).not.toHaveTextContent('No versions were found on the package sources.');
+            // Loaded: the facts carry no Source mapping fact for a mapping that leaves no source.
+            await hostSays(() => host.respond(metadataOf(host)[0], { metadata: metadata('Serilog', '3.0.0') }));
+            expect(terms()).not.toContain('Source mapping');
+            expect(screen.getByTestId('details-header')).toHaveTextContent(`${NOWHERE} (pattern Contoso.*).`);
+            const results = await axe(document.body);
+            expect(results).toHaveNoViolations();
+            // Empty: no source has details; the note stays, also on the README tab.
+            await hostSays(() => host.invalidate([[resourceKeys.sources('/w/App'), 2]]));
+            await hostSays(() => host.respond(mappingOf(host)[1], { mapping: { mapped: true, sources: [] } }));
+            await hostSays(() => host.invalidate([[resourceKeys.metadata('Serilog', '3.0.0', undefined), 2]]));
+            await hostSays(() => host.respond(metadataOf(host)[metadataOf(host).length - 1], { metadata: null }));
+            expect(pane()).toHaveTextContent('No package source has details for this version.');
+            expect(screen.getByTestId('details-header')).toHaveTextContent(`${NOWHERE}.`);
+            expect(screen.getByTestId('details-header')).not.toHaveTextContent('(pattern');
+            await user.click(screen.getByTestId('details-tab-readme'));
+            expect(screen.getByTestId('details-header')).toHaveTextContent(`${NOWHERE}.`);
+        });
+
+        it('the versions error keeps its Retry beside the mapping note', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await user.click(option('installed-list', 'Serilog'));
+            await hostSays(() => host.fail(versionsOf(host)[0], 'failed', 'the feed is down'));
+            await hostSays(() => host.respond(mappingOf(host)[0], { mapping: { mapped: true, pattern: 'Contoso.*', sources: [] } }));
+            const header = screen.getByTestId('details-header');
+            expect(header).toHaveTextContent(`${NOWHERE} (pattern Contoso.*).`);
+            expect(within(header).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+        });
+
+        it('a rejected or unanswered mapping ask shows nothing', async () => {
+            const host = await mountReady();
+            await selectInstalled(host, 'Serilog', []);
+            await hostSays(() => host.respond(metadataOf(host)[0], { metadata: metadata('Serilog', '3.0.0') }));
+            // Unanswered: nothing is claimed, and the versions note keeps its place.
+            expect(terms()).not.toContain('Source mapping');
+            expect(screen.getByTestId('details-header')).toHaveTextContent('No versions were found on the package sources.');
+            await hostSays(() => host.fail(mappingOf(host)[0], 'failed', 'the config could not be read'));
+            expect(terms()).not.toContain('Source mapping');
+            expect(pane()).not.toHaveTextContent(NOWHERE);
+            expect(screen.getByTestId('details-header')).toHaveTextContent('No versions were found on the package sources.');
+        });
+
+        it('the mapping is asked again when the sources are invalidated and the shown answer stays until the new one', async () => {
+            const host = await mountReady();
+            await selectInstalled(host);
+            await hostSays(() => host.respond(metadataOf(host)[0], { metadata: metadata('Serilog', '3.0.0') }));
+            await hostSays(() => host.respond(mappingOf(host)[0], { mapping: { mapped: true, pattern: 'Serilog*', sources: [{ name: 'feed', url: FEED }] } }));
+            expect(fact('Source mapping').textContent).toBe('feed (pattern Serilog*)');
+            // Another invalidation asks nothing.
+            await hostSays(() => host.invalidate([[resourceKeys.installed(A), 2]]));
+            expect(mappingOf(host)).toHaveLength(1);
+            await hostSays(() => host.invalidate([[resourceKeys.sources('/w/App'), 2]]));
+            expect(mappingOf(host)).toHaveLength(2);
+            expect(fact('Source mapping').textContent).toBe('feed (pattern Serilog*)');
+            await hostSays(() => host.respond(mappingOf(host)[1], { mapping: { mapped: true, sources: [{ name: 'feed', url: FEED }] } }));
+            expect(fact('Source mapping').textContent).toBe('feed');
+        });
+
+        it('a transitive row asks no mapping and shows none', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await user.click(screen.getByTestId('section-header-transitive'));
+            await waitFor(() => expect(host.requests('transitive/get')).toHaveLength(1));
+            await hostSays(() => host.respond(host.requests('transitive/get')[0], { projectPath: A, dataSourceAvailable: true, frameworks: [{ targetFramework: 'net8.0', packages: [{ id: 'Microsoft.Extensions.Logging', version: '9.0.0', requiredByChain: ['Serilog'] }] }] }, 1));
+            await user.click(within(screen.getByTestId('package-row-microsoft.extensions.logging')).getByRole('treeitem'));
+            const details = screen.getByTestId('transitive-details');
+            expect(details).toHaveTextContent('Required by');
+            expect(mappingOf(host)).toHaveLength(0);
+            expect([...details.querySelectorAll('dt')].map(term => term.textContent)).not.toContain('Source mapping');
+        });
+
+        it('the mapping ask names no project and never the All Projects sentinel', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await selectInstalled(host);
+            await hostSays(() => host.event('session/changed', snapshot(2, ALL_PROJECTS)));
+            await user.type(screen.getByTestId('search-input'), 'polly{Enter}');
+            await hostSays(() => host.respond(host.requests('search/query')[0], { query: 'polly', results: [{ id: 'Polly', version: '8.4.2', description: '', authors: '', versions: ['8.4.2'], sourceUrl: FEED }] }));
+            await user.click(option('browse-list', 'Polly'));
+            expect(mappingOf(host).map(request => request.payload.packageId)).toContain('Polly');
+            expect(mappingOf(host).every(request => !('projectPath' in request.payload))).toBe(true);
+        });
+    });
+
     describe('a first load is said in the live region (a11y-first-load-announced, UX-P4.6)', () => {
         it('the details and the README of the shown package, once each: not on a revalidation, another version or a tab shown again; again for another package', async () => {
             const user = userEvent.setup();

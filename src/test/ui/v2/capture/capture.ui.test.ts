@@ -214,6 +214,8 @@ window.__nuigetHold = hold;
 // the others kept (Catalog.ts:447); a quick search answered by two sources, the second unreachable by construction (RFC 2606
 // .invalid), so no request the product sends can reach it.
 // UX-P5.2b (architecture-advisor ruling of 2026-11-27): the one deprecation the capture literals add, an alternate under a fixture id.
+// UX-P5.10b (architecture-advisor ruling of 2026-12-01): \`mapped\`, the source mapping of a chain that sends Serilog* to its one source,
+// derived from the real answer, whose sources it keeps.
 hold.deprecation = { reasons: ['Legacy', 'CriticalBugs'], message: 'This package is no longer maintained.', alternatePackage: { id: 'Fixture.Alternative', range: '*' } };
 hold.literals = {
     unavailable: { type: 'updates/get', of: result => ({ projectPath: result.projectPath, updates: [], sourcesUnavailable: true }) },
@@ -253,6 +255,10 @@ hold.literals = {
     // carries a severity badge beside Deprecated; no entry is added and no other field or entry is touched.
     'sidebar-deprecated': { type: 'transitive/metadata', of: result => (!result || !Array.isArray(result.metadata) ? result
         : { ...result, metadata: result.metadata.map(entry => (['serilog', 'newtonsoft.json'].includes(String(entry.id).toLowerCase()) ? { ...entry, deprecation: hold.deprecation } : entry)) }) },
+    // The host's answer for a chain whose mapping sends Serilog* to its one source (Catalog.sourceMapping; UX-P5.10b,
+    // architecture-advisor ruling of 2026-12-01): the real answer's sources kept; any other real answer passes through.
+    mapped: { type: 'package/sourceMapping', of: result => (!result || !result.mapping || result.mapping.mapped !== false || result.mapping.sources.length !== 1 ? result
+        : { mapping: { mapped: true, pattern: 'Serilog*', sources: result.mapping.sources } }) },
 };
 hold.literal = (mode, result) => hold.literals[mode].of(result);
 hold.apply = data => {
@@ -273,9 +279,9 @@ window.postMessage = function (data, ...rest) {
     return undefined;
 };`;
 
-type HeldType = 'installed/get' | 'updates/get' | 'search/query' | 'search/autocomplete' | 'sources/list' | 'package/metadata' | 'package/readme' | 'transitive/metadata';
+type HeldType = 'installed/get' | 'updates/get' | 'search/query' | 'search/autocomplete' | 'sources/list' | 'package/metadata' | 'package/readme' | 'transitive/metadata' | 'package/sourceMapping';
 /** The rewrite modes, each bound to the one type whose answer it replaces. */
-type RewriteMode = 'unavailable' | 'uptodate' | 'browse-unavailable' | 'quicksearch-grouped' | 'sources-empty' | 'offline' | 'deprecated' | 'installed-deprecated' | 'sidebar-deprecated';
+type RewriteMode = 'unavailable' | 'uptodate' | 'browse-unavailable' | 'quicksearch-grouped' | 'sources-empty' | 'offline' | 'deprecated' | 'installed-deprecated' | 'sidebar-deprecated' | 'mapped';
 
 /** Holds `type`'s envelopes; `'answer'` lets the provisional chunks of `installed/get` through and holds its answers (UX-P4.fix-23). */
 async function holdRequest(type: HeldType, hold: 'all' | 'answer' = 'all'): Promise<void> {
@@ -1515,6 +1521,24 @@ const REACH: Record<string, Reach> = {
                     && message === 'This package is no longer maintained.'
                     && document.querySelector('[data-testid="details-progress"]') === null;
             })()`, 'the deprecation notice over the facts');
+        },
+        leave: endHold,
+    },
+    // UX-P5.10b (design-advisor opening ruling of 2026-12-01, DO 10; architecture-advisor ruling of 2026-12-01, DO 4): Serilog's
+    // source mapping answered as a chain's that sends Serilog* to nuget.org: the fact "Source mapping" after Project URL.
+    'main-details-mapped': {
+        reach: async () => {
+            await gatewayInstalled();
+            await holdRequest('package/sourceMapping');
+            await selectRow('package-row-serilog');
+            await until('window.__nuigetHold.held.some(d => d.kind === "response")', 'the held answer', 60_000);
+            await rewriteHeld('main-details-mapped', 'mapped');
+            await until(`(() => {
+                const term = [...document.querySelectorAll('.nuiget-property-term')].find(node => node.textContent.trim() === 'Source mapping');
+                return (term?.nextElementSibling?.textContent ?? '').trim() === 'nuget.org (pattern Serilog*)'
+                    && document.querySelector('[data-testid="details-progress"]') === null;
+            })()`, 'the Source mapping fact');
+            await until(VERSIONS_LISTED, 'the version select listing its versions', 60_000);
         },
         leave: endHold,
     },

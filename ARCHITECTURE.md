@@ -225,6 +225,11 @@ feed context's merged mapping and `OutboundPolicy.allowedSourcesFor` over the co
 is filtered by, so what a surface shows is what is enforced), with the winning pattern from `winningPattern`
 (`src/core/sources/mapping.ts`, the one matcher `matchMapping` uses too). It contacts no source and opens no query; `mapped`
 with no source means the id is sent nowhere, and a chain that cannot be read rejects, never "not mapped".
+The one webview caller is `useSourceMapping` (`src/webview/main/features/details/useSourceMapping.ts`, main panel only,
+UX-P5.10b): the details pane asks it for the shown package without a project, the Install in Projects picker once per pickable
+project with its path; it asks again when the committed project changes and on the sources slice's invalidation rule, keeps
+an answer until the next one arrives, and keeps no entry for a rejected ask. The pane renders a mapping with sources as the
+"Source mapping" fact and a mapping with none as a header note; the picker describes such a project and never blocks it.
 
 **Caching.** Results the coordinator caches are only complete ones: a compute that ends with `sourcesUnavailable`,
 offline metadata or no metadata throws `IncompleteResultError(value)`, and `queryWithRetry` hands the value back with

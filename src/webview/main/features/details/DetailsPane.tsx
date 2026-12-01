@@ -16,6 +16,7 @@ import { MultiInstallDialog } from './MultiInstallDialog';
 import { ReadmeView } from './ReadmeView';
 import type { DetailsView } from '../../MainShell';
 import { TransitiveDetails } from './TransitiveDetails';
+import { useSourceMapping } from './useSourceMapping';
 import { useUninstallFocus } from './useUninstallFocus';
 import { failure } from '../../../shared/updates/sentence';
 
@@ -102,6 +103,10 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
     }, [tab, readmeIdle, showReadme]);
     // An Uninstall that leaves the document with the focus on it hands the focus on (UX-P5.fix-34, A6).
     useUninstallFocus();
+    // The shown package's source mapping, for the directory the pane's own reads use; a transitive row asks none (UX-P5.10b).
+    const mapping = useSourceMapping(details.selection === null || details.selection.origin === 'transitive' ? undefined : details.selection.packageId).get('');
+    // A mapping that leaves no enabled source says so in the header, in place of the versions note (UX-P5.10b, design DO 4).
+    const nowhere = mapping?.mapped === true && mapping.sources.length === 0;
 
     const { selection, version, versions, vulnerableVersions, stale } = details;
     if (selection === null) {
@@ -249,7 +254,9 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
                 {entry !== undefined && consolidation === undefined && isCentral(entry) ? (
                     <p className="nuiget-details-note">Its version is set centrally in Directory.Packages.props: updating changes it for every project that uses it; uninstalling removes it from this project only.</p>
                 ) : null}
-                {versions.status === 'ready' && list.length === 0 ? (
+                {nowhere ? (
+                    <p className="nuiget-details-note">{`Package source mapping leaves no enabled source for this package${mapping?.pattern === undefined ? '' : ` (pattern ${mapping.pattern})`}.`}</p>
+                ) : versions.status === 'ready' && list.length === 0 ? (
                     <p className="nuiget-details-note">
                         {sources?.find(source => source.url === selection.sourceUrl)?.isLocal === true
                             ? 'Versions of a local source cannot be listed.'
@@ -259,7 +266,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
                 {versions.error ? <Banner severity="error" action={{ label: 'Retry', onClick: retryVersions }}>{failure('The versions', 'listed', versions.error.message)}</Banner> : null}
             </div>
             <Tabs tabs={TABS} selected={tab} onSelect={selectTab} label="Details sections" data-testid="details-tab-bar">
-                {tab === 'details' ? <DetailsInfo key={shownKey} announce={announce} shownKey={shownKey} find={find} lead={consolidation?.entry === undefined ? undefined : <ConsolidateProjects entry={consolidation.entry} />} /> : <ReadmeView announce={announce} shownKey={shownKey} />}
+                {tab === 'details' ? <DetailsInfo key={shownKey} announce={announce} shownKey={shownKey} find={find} mapping={mapping} lead={consolidation?.entry === undefined ? undefined : <ConsolidateProjects entry={consolidation.entry} />} /> : <ReadmeView announce={announce} shownKey={shownKey} />}
             </Tabs>
             <MultiInstallDialog
                 open={picking}
