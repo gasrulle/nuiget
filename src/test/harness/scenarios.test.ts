@@ -1124,6 +1124,19 @@ describe('two-surface harness', () => {
         expect(chunks.map(chunk => chunk.kind)).toEqual(['found', 'metadata']);
         const rows = (found[0] as { results: Array<{ id: string; version: string }> }).results;
         expect(results.map(row => [row.id, row.version])).toEqual(rows.map(row => [row.id, row.version]));
+        // A described row is enriched with `lookup: false` and reaches the answer with its own facts, through the host (UX-P5.fix-46).
+        expect(results.map(row => ({ id: row.id, verified: row.verified, authors: row.authors, description: row.description }))).toEqual([
+            { id: 'Contoso.Json', verified: true, authors: 'Harness', description: 'Contoso.Json package' },
+            { id: 'Contoso.Json.Extra', verified: true, authors: 'Harness', description: 'Contoso.Json.Extra package' },
+        ]);
+        const metadata = chunks.find(chunk => chunk.kind === 'metadata');
+        const packages = metadata?.kind === 'metadata' ? metadata.packages : [];
+        expect(packages.map(entry => entry.id)).toEqual(['Contoso.Json', 'Contoso.Json.Extra']);
+        for (const entry of packages) {
+            expect(entry, String(entry.id)).not.toHaveProperty('verified');
+            expect(entry, String(entry.id)).not.toHaveProperty('authors');
+            expect(entry, String(entry.id)).not.toHaveProperty('description');
+        }
         await h.settle();
         expectOneResponsePerRequest(main);
     });
