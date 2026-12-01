@@ -2319,7 +2319,7 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
         expect(lineOf('sidebar-all-projects-tools', withCells({ messageLeaves: [] }), 'DS-TYPE-4@sidebar-all-projects-tools/message-leaf')).toMatchObject({ pass: false, value: 'not measurable (no compact message leaf)' });
     });
 
-    it('reads the details pane\'s version select: at most 50 unpinned options, one Show All Versions, last (DS-OVERFLOW-8 version-options, UX-P5.fix-42)', () => {
+    it('reads the details pane\'s version select: at most 50 unpinned options, one Show All, last (DS-OVERFLOW-8 version-options, UX-P5.fix-42)', () => {
         const name = 'DS-OVERFLOW-8@main-details-readme/version-options';
         const read = (versionOptions: { options: number; unpinned: number; showAll: number; showAllLast: boolean } | null) => lineOf('main-details-readme', withCells({ versionOptions }), name);
         expect(RULES.find(rule => rule.id === 'DS-OVERFLOW-8')?.scopes).toEqual({ 'version-options': { pending: 'P5.fix-42' } });

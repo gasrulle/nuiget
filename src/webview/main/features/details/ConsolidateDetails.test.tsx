@@ -144,12 +144,12 @@ describe('the Consolidate pane (UX-P5.3c, F3)', () => {
             await shown(LONG);
             const texts = optionTexts();
             expect(texts.slice(0, 50)).toEqual(LONG.versions.slice(0, 50));
-            expect(texts.slice(50)).toEqual(['13.0.3 (in use)', '13.0.2 (in use)', '12.0.1 (in use, vulnerable)', 'Show All Versions']);
+            expect(texts.slice(50)).toEqual(['13.0.3 (in use)', '13.0.2 (in use)', '12.0.1 (in use, vulnerable)', 'Show All']);
             expect(texts).not.toContain('13.0.4');
             expect(select().value).toBe('13.0.3');
         });
 
-        it('no Show All Versions option while the projects are read', async () => {
+        it('no Show All option while the projects are read', async () => {
             const user = userEvent.setup();
             const host = await mount();
             await stream(host, DRIFT, false);
