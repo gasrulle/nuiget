@@ -32,8 +32,18 @@ describe('the webviews\' controls', () => {
         expect(holders('type="checkbox"')).toEqual(['Checkbox.tsx']);
     });
 
-    it('the central-change dialog is mounted once, in MainShell.tsx', () => {
-        expect(holders('<CentralUpdateDialog')).toEqual(['MainShell.tsx']);
+    it('a central change is asked in its owner files only (UX-P5.11b)', () => {
+        // VS Code's confirmation through cpm/confirm, asked by the one owner (design-advisor ruling of 2026-12-01, DO 8); no in-webview dialog.
+        const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => {
+            const file = path.join(dir, name);
+            if (statSync(file).isDirectory()) {
+                return walk(file);
+            }
+            return /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) ? [file] : [];
+        });
+        const files = walk('src/webview');
+        expect(files.filter(file => readFileSync(file, 'utf8').includes('<CentralUpdateDialog'))).toEqual([]);
+        expect(files.filter(file => readFileSync(file, 'utf8').includes("'cpm/confirm'")).map(file => path.basename(file))).toEqual(['useCentralChange.ts']);
     });
 
     it('the Delete key\'s confirmation is mounted once per surface, in MainShell.tsx and SidebarView.tsx (UX-P4.2a, UX-P4.2b)', () => {

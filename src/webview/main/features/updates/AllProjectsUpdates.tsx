@@ -59,7 +59,7 @@ const rowsIn = (section: Section, needle: string): PackageUpdate[] => filterById
  * `allProjects/updates` stream (UX-P3.1b). A project's action-less sentence (no updates, nothing installed, unsupported)
  * is a text-only leaf of its group; a project whose check failed has its banner with Retry above the tree, which owns
  * treeitems only. Rows of an unsupported project are read-only, a centrally managed package is updated through the
- * central preview (`central.ask`) and joins no bulk update (N76), a row with a `VersionOverride` updates in its project
+ * central change's confirmation (`central.ask`, `cpm/confirm`) and joins no bulk update (N76), a row with a `VersionOverride` updates in its project
  * alone without a preview (N74), and Update all takes the selected rows across projects (or every candidate) as one
  * `ops/bulkUpdateAllProjects`. A source that could not be checked is one banner over the tree.
  */

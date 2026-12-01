@@ -333,7 +333,7 @@ describe('the Consolidate pane (UX-P5.3c, F3)', () => {
         await user.click(screen.getByTestId('confirm-dialog-confirm'));
         const [entry] = versionDrift({ status: 'ready', projects: PROJECTS, chunks: new Map(DRIFT.map(chunk => [chunk.projectPath, chunk])) }).entries;
         expect(host.requests('ops/bulkUpdateAllProjects').map(request => request.payload)).toEqual([{ projectUpdates: consolidationUpdates(entry, '13.0.3') }]);
-        expect(host.requests('cpm/preview')).toHaveLength(0);
+        expect(host.requests('cpm/confirm')).toHaveLength(0);
         expectFocusOnListTabStop('consolidate-list');
         expectFocusAfterClose('consolidate-confirm');
     });

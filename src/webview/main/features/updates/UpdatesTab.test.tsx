@@ -267,28 +267,20 @@ describe('main panel: Updates tab', () => {
         expect(screen.getByTestId('update-all-button')).toHaveTextContent('Update All (2)');
     });
 
-    it('a centrally managed package asks for the preview, lists the projects it changes and updates only when confirmed', async () => {
+    it('a centrally managed package asks VS Code\'s confirmation and updates only when confirmed (UX-P5.11b)', async () => {
         const user = userEvent.setup();
         const host = await mountWith();
         await user.click(optionOf('Newtonsoft.Json'));
         await user.keyboard('{Control>}{Enter}{/Control}');
-        const dialog = screen.getByTestId('cpm-preview-dialog');
-        expect(dialog).toHaveAccessibleName('Newtonsoft.Json is centrally managed');
-        expect(host.requests('cpm/preview').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3' }]);
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Newtonsoft.Json', fromVersion: '13.0.1', toVersion: '13.0.3', affectedProjects: [A, '/w/Lib/Lib.csproj'] } }));
-        expect(within(dialog).getAllByRole('listitem').map(item => item.textContent)).toEqual(['App', 'Lib.csproj']);
-        expect(axeRuleOutcome(await axe(document.body), 'aria-dialog-name')).toBe('passes');
-        // Cancel sends nothing.
-        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-        expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
-        expectFocusAfterClose('updates-cpm-preview-cancel');
+        expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3' }]);
+        // Declined sends nothing; the row keeps the list's tab stop.
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: false }));
         expect(host.requests('ops/update')).toHaveLength(0);
-        // Confirm sends the one update.
-        await user.click(optionOf('Newtonsoft.Json'));
+        expectFocusOnListTabStop('updates-list');
+        // Confirmed sends the one update.
         await user.keyboard('{Control>}{Enter}{/Control}');
-        await hostSays(() => host.respond(host.requests('cpm/preview')[1], { preview: { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Newtonsoft.Json', fromVersion: '13.0.1', toVersion: '13.0.3', affectedProjects: [A] } }));
-        await user.click(screen.getByTestId('cpm-preview-confirm'));
-        expectFocusAfterClose('updates-cpm-preview-confirm');
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[1], { confirmed: true }));
+        expectFocusOnListTabStop('updates-list');
         expect(host.requests('ops/update').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3', sourceUrl: FEED }]);
     });
 
@@ -325,8 +317,7 @@ describe('main panel: Updates tab', () => {
         expect(screen.getByTestId('status-live')).not.toHaveTextContent('centrally managed');
         await user.keyboard('{Control>}{Enter}{/Control}');
         expect(host.requests('ops/update').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Moq', version: '4.20.72', sourceUrl: FEED }]);
-        expect(host.requests('cpm/preview')).toHaveLength(0);
-        expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
+        expect(host.requests('cpm/confirm')).toHaveLength(0);
     });
 
     it('an unreachable source is a banner with Retry over the list, never "No updates available", and the tab shows no count', async () => {
@@ -625,10 +616,11 @@ describe('main panel: Updates tab', () => {
                 ],
             }]);
 
-            // A centrally managed row opens the read-only preview; Enter on another updates its own project.
+            // A centrally managed row asks VS Code's confirmation and sends nothing before it answers.
             await user.click(optionOf('Newtonsoft.Json'));
             await user.keyboard('{Control>}{Enter}{/Control}');
-            expect(screen.getByTestId('cpm-preview-dialog')).toBeInTheDocument();
+            expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3' }]);
+            expect(host.requests('ops/update').filter(request => request.payload.packageId === 'Newtonsoft.Json')).toHaveLength(0);
         });
 
         it('All Projects: rows take the icon of the icons chunk when they carry none, and are sorted by id', async () => {
@@ -663,8 +655,7 @@ describe('main panel: Updates tab', () => {
             expect(screen.getByTestId('update-all-button')).toHaveTextContent('Update Selected (1)');
             await user.keyboard('{Control>}{Enter}{/Control}');
             expect(host.requests('ops/update').map(request => request.payload)).toEqual([{ projectPath: B, packageId: 'Moq', version: '4.20.72', sourceUrl: FEED }]);
-            expect(host.requests('cpm/preview')).toHaveLength(0);
-            expect(screen.queryByTestId('cpm-preview-dialog')).toBeNull();
+            expect(host.requests('cpm/confirm')).toHaveLength(0);
         });
 
         it('All Projects: a source that could not be checked is one banner over the tree, and the project\'s leaf says the updates are unknown', async () => {

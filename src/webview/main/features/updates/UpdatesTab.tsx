@@ -37,8 +37,8 @@ const HINT = 'Space selects the package for a bulk update. Enter shows its detai
  * The Updates tab of the main panel: the updates of the selected project, newest version per package, with the bulk
  * toolbar over them. A source that could not be checked is a banner over the list, never an empty "no updates"; when no
  * row came back the banner is the cell's one message, as the error's (design-advisor, UX-P3.1b). A
- * centrally managed package is updated through the preview of the central change (`central.ask`, the shell's one
- * `CentralUpdateDialog`) and joins no bulk update (N76); a row with a `VersionOverride` updates in its project alone,
+ * centrally managed package is updated through VS Code's confirmation of the central change (`central.ask`, the shell's one
+ * owner, `cpm/confirm`) and joins no bulk update (N76); a row with a `VersionOverride` updates in its project alone,
  * without a preview, and joins one (N74).
  * Nothing is removed here: a row is busy from the request on and leaves when the host's next list no longer has it.
  * In All Projects the tab is `AllProjectsUpdates`, one section per project.

@@ -779,14 +779,6 @@ a:focus {
 
 /* ── Install in several projects ── */
 
-/* The central preview's failure: its sentence, then Retry 4 below (UX-P3.5). */
-.nuiget-central-preview-error {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--nuiget-block-gap-inner);
-}
-
 .nuiget-multi-install {
     max-height: 50vh;
     overflow-y: auto;

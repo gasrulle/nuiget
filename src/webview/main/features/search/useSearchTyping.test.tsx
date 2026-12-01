@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ALL_PROJECTS, type ExtensionConfig, type NuGetSource, type SessionSnapshot } from '../../../../protocol';
 import { createFakeHost, type FakeHost } from '../../../shared/bus/testSupport';
-import { expectFocusAfterClose, installFakeLayout } from '../../../shared/primitives/testSupport';
+import { installFakeLayout } from '../../../shared/primitives/testSupport';
 import { StoreProvider } from '../../../shared/store/StoreProvider';
 import { MainShell } from '../../MainShell';
 import { BrowseList } from './BrowseList';
@@ -223,21 +223,15 @@ describe('main panel: typing in the search box', () => {
         expect(installs(host)).toHaveLength(2);
     });
 
-    it('ctrl+enter into a CPM project with a central entry opens the preview and installs on confirm', async () => {
+    it('ctrl+enter into a CPM project asks VS Code\'s confirmation of the central change and installs when confirmed (UX-P5.11b)', async () => {
         const user = userEvent.setup();
         const host = await mountReady('quicksearch', { listed: true, isCpm: true });
         await suggestFor(host, 'ser', [{ sourceName: 'nuget.org', sourceUrl: FEED, packageIds: ['Serilog'] }]);
         await user.keyboard('{ArrowDown}{Control>}{Enter}{/Control}');
         await hostSays(() => host.respond(versionAsks(host)[0], { packageId: 'Serilog', versions: SEVEN }));
-        expect(host.requests('cpm/preview').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '4.2.0' }]);
-        const preview = { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Serilog', fromVersion: '4.0.0', toVersion: '4.2.0', affectedProjects: [A] };
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview }));
-        const dialog = screen.getByTestId('cpm-preview-dialog');
+        expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '4.2.0' }]);
         expect(installs(host)).toHaveLength(0);
-        // The dialog asks for its own preview before it can be confirmed.
-        await hostSays(() => host.respond(host.requests('cpm/preview')[1], { preview }));
-        await user.click(within(dialog).getByTestId('cpm-preview-confirm'));
-        expectFocusAfterClose('quicksearch-cpm-install-confirm');
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: true }));
         expect(installs(host).map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '4.2.0', sourceUrl: FEED }]);
     });
 
@@ -249,7 +243,7 @@ describe('main panel: typing in the search box', () => {
         await waitFor(() => expect(said()).toBe('Select a single project to install into.'));
         expect(versionAsks(host)).toHaveLength(0);
         expect(installs(host)).toHaveLength(0);
-        expect(host.requests('cpm/preview')).toHaveLength(0);
+        expect(host.requests('cpm/confirm')).toHaveLength(0);
     });
 
     it('a failed ask shows the error row while browsing, and ArrowRight on it asks the trimmed text again (UX-P3.2)', async () => {

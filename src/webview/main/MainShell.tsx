@@ -13,7 +13,6 @@ import { FirstUsefulRenderMark, useShellChrome } from '../shared/shellChrome';
 import type { ViewStateStore } from '../shared/viewState';
 import { useInstallAction, type InstallAction } from './features/details/useInstallAction';
 import { useSearchTyping } from './features/search/useSearchTyping';
-import { CentralUpdateDialog } from './features/updates/CentralUpdateDialog';
 import { useCentralChange, type CentralChange } from './features/updates/useCentralChange';
 import { UninstallConfirmDialog, useUninstallConfirm, type UninstallConfirm } from '../shared/installed/uninstallConfirm';
 import { SourcesControl } from './features/sources/SourcesControl';
@@ -37,7 +36,7 @@ export interface ListView {
     vulnerableOnly: boolean;
     /** Says a sentence through the one live region of the panel. */
     announce: (message: string) => void;
-    /** Asks the panel's one central-change dialog for a centrally managed row's update. */
+    /** Asks VS Code's confirmation of a centrally managed row's update through the shell's one owner (`useCentralChange`, `cpm/confirm`). */
     central: Pick<CentralChange, 'ask'>;
     /** Asks the panel's one Delete confirmation before a row is uninstalled by the key (UX-P4.2a). */
     uninstall: Pick<UninstallConfirm, 'ask'>;
@@ -61,7 +60,7 @@ export interface DetailsView {
     announce: (message: string) => void;
     /** The panel's one install action (Install). */
     install: InstallAction;
-    /** Asks the panel's one central-change dialog for a centrally managed package's update. */
+    /** Asks VS Code's confirmation of a centrally managed package's update through the shell's one owner (`useCentralChange`, `cpm/confirm`). */
     central: Pick<CentralChange, 'ask'>;
     /** Searches Browse for one id; the shell moves the focus to the box, as the button unmounts (Find Alternative, UX-P5.2b). */
     find: (packageId: string) => void;
@@ -109,7 +108,7 @@ export function MainShell({ installed, updates, consolidate, browse, details, vi
     const { announce, live, searchRef } = useShellChrome();
     // One central change and one install action for the whole panel, handed to the features (X53, N77).
     const central = useCentralChange(announce);
-    const installAction = useInstallAction(announce, central.ask);
+    const installAction = useInstallAction(announce, central);
     const uninstall = useUninstallConfirm(announce);
     const listPaneId = `${useId()}-list`;
 
@@ -287,7 +286,6 @@ export function MainShell({ installed, updates, consolidate, browse, details, vi
                     {details?.({ announce, install: installAction, central, find: packageId => { typing.find(packageId); focusSearch(); } }) ?? <EmptyState data-testid="details-empty" message="Select a package to see its details." />}
                 </section>
             </div>
-            <CentralUpdateDialog request={central.request} onClose={central.close} onConfirm={central.confirm} />
             <UninstallConfirmDialog request={uninstall.request} onClose={uninstall.close} onConfirm={uninstall.confirm} />
             <LiveStatus message={live.message} repeat={live.repeat} />
         </main>

@@ -42,8 +42,8 @@ A Visual Studio-style NuGet package manager for VS Code with a modern split-pane
 - **Bulk operations.** Select rows with Space, Ctrl+click (Cmd+click on macOS) or the check mark, then Update All,
   Update Selected or Uninstall Selected. A confirmation dialog lists exactly the packages that will change.
 - **Central Package Management.** Centrally managed packages carry a CPM badge. Before the central version of a
-  package changes, nUIget lists every project that the change reaches and asks you to confirm (the details button and Ctrl+Enter: a dialog;
-  the row's actions menu, in the main panel and the sidebar: a confirmation). Installing a package that already has a central entry is previewed
+  package changes, nUIget lists every project that the change reaches and asks you to confirm in VS Code's own dialog (the details
+  button, Ctrl+Enter and the row's actions menu, in the main panel and the sidebar). Installing a package that already has a central entry is previewed
   the same way. A package whose project overrides the central version with `VersionOverride` updates in that project
   alone. Uninstall removes the project's reference and keeps the central entry. An install into several projects
   leaves out the projects where the package has a central entry and says so.

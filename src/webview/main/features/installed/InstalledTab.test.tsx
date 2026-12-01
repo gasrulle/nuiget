@@ -1206,18 +1206,16 @@ describe('main panel: Install on a transitive package (UX-P5.6, G6)', () => {
         expect(await axe(screen.getByTestId('transitive-details'))).toHaveNoViolations();
     });
 
-    it('into a CPM project it asks the central preview first, and an entry opens the one central dialog instead of installing', async () => {
+    it('into a CPM project it asks VS Code\'s confirmation of the central change first, and installs nothing before it answers (UX-P5.11b)', async () => {
         const user = userEvent.setup();
         const { host, button } = await transitiveSelected({ isCpm: true });
         await user.click(button());
-        // While the preview is asked every install control waits, this one too; the pressed one keeps the focus (UX-P5.fix-20).
-        expectFocusKept(button(), 'transitive Install asking the preview');
+        // While the central change is asked every install control waits, this one too; the pressed one keeps the focus (UX-P5.fix-20).
+        expectFocusKept(button(), 'transitive Install asking the central change');
         await user.click(button());
-        expect(host.requests('cpm/preview').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Microsoft.Extensions.Logging', version: '9.0.0' }]);
+        expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Microsoft.Extensions.Logging', version: '9.0.0' }]);
         expect(host.requests('ops/install')).toHaveLength(0);
-        const preview = { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Microsoft.Extensions.Logging', fromVersion: '8.0.0', toVersion: '9.0.0', affectedProjects: [A] };
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview }));
-        expect(screen.getByTestId('cpm-preview-dialog')).toBeInTheDocument();
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: false }));
         expect(host.requests('ops/install')).toHaveLength(0);
     });
 
@@ -1245,7 +1243,7 @@ describe('main panel: Install on a transitive package (UX-P5.6, G6)', () => {
         expect(host.requests('ops/install')).toHaveLength(1);
     });
 
-    it('while the central preview is asked the pressed Install says why (DS-STATE-7, UX-P5.fix-20)', async () => {
+    it('while the central change is asked the pressed Install says why (DS-STATE-7, UX-P5.fix-20)', async () => {
         const user = userEvent.setup();
         const { button } = await transitiveSelected({ isCpm: true });
         await user.click(button());
