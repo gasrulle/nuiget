@@ -49,8 +49,10 @@ export interface BrowseView {
     /** The text in the box, which Enter searches for. */
     text: string;
     announce: (message: string) => void;
-    /** The panel's one install action (Ctrl+Enter on a row). */
+    /** The panel's one install action (Ctrl+Enter on a row, the row's Install action). */
     install: InstallAction;
+    /** Asks the panel's one Delete confirmation before an installed row is uninstalled by the key (UX-P5.fix-43). */
+    uninstall: Pick<UninstallConfirm, 'ask'>;
     /** Ctrl/Cmd+ArrowUp in the list: focus returns to the search box (UX-P4.3). */
     focusSearch: () => void;
 }
@@ -266,7 +268,7 @@ export function MainShell({ installed, updates, consolidate, browse, details, vi
             {projectsError ? <Banner severity="error">{failure('The projects', 'listed', projectsError.message)}</Banner> : null}
             <div className="nuiget-main-split" ref={splitRef} style={cssVars({ '--nuiget-split': `${shownSplit}%` })}>
                 <div className="nuiget-main-list" id={listPaneId}>
-                    {browsing ? browse?.({ text: query, announce, install: installAction, focusSearch }) : (
+                    {browsing ? browse?.({ text: query, announce, install: installAction, uninstall, focusSearch }) : (
                         <MainTabs selected={tab} onSelect={selectTab}>
                             {tab === 'installed' ? installed?.(view) : tab === 'updates' ? updates?.(view) : consolidate?.(view)}
                         </MainTabs>

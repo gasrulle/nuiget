@@ -231,6 +231,8 @@ export const STATES: readonly NamedState[] = [
         '"Newtonsoft.Json" searched with Enter; the Browse list shows package-row-newtonsoft.json.', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: 0 },
     { ...ready('main-browse-hover', 'main', [primary('main')],
         '"Newtonsoft.Json" searched with Enter, the pointer on its row; the row matches :hover (the band of DS-ROW-3, UX-P3.2).', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: DIFF_TOLERANCE_START },
+    { ...ready('main-browse-hover-install', 'main', [primary('main')],
+        '"Newtonsoft.Json" searched with Enter, the pointer on the Newtonsoft.Json.Bson row (installed in no project of Gateway): the row matches :hover and shows its Install action in the end slot (UX-P5.fix-43, DS-ROW-4, DS-INSET-3).', [LIVE_RESULTS, LIVE_CARET]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-browse-empty', 'main', [primary('main')],
         '"zz-no-such-package-nuiget" searched with Enter: the welcome-style "No results for" sentence (marker browse-empty, UX-P3.2).', [LIVE_CARET]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-browse-details', 'main', [primary('main')],

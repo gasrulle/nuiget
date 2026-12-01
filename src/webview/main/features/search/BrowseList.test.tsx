@@ -1,10 +1,10 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ALL_PROJECTS, type PackageSearchResult, type SessionSnapshot } from '../../../../protocol';
+import { ALL_PROJECTS, type InstalledPackage, type PackageSearchResult, type SessionSnapshot } from '../../../../protocol';
 import { createFakeHost, type FakeHost } from '../../../shared/bus/testSupport';
-import { installFakeLayout } from '../../../shared/primitives/testSupport';
+import { expectFocusAfterClose, installFakeLayout, recordRowMenus } from '../../../shared/primitives/testSupport';
 import { StoreProvider } from '../../../shared/store/StoreProvider';
 import { MainShell } from '../../MainShell';
 import { DetailsPane } from '../details/DetailsPane';
@@ -31,9 +31,13 @@ interface MountOptions {
     selectedProject?: string;
     /** With the details pane beside the list. */
     details?: boolean;
+    /** The selected project's installed packages (default: Serilog 3.0.0, removable). */
+    packages?: InstalledPackage[];
+    /** Records what the details pane announces (with `details`). */
+    heard?: string[];
 }
 
-async function mountReady({ listed = true, isCpm = false, selectedProject = A, details = false }: MountOptions = {}): Promise<FakeHost> {
+async function mountReady({ listed = true, isCpm = false, selectedProject = A, details = false, packages = [{ id: 'Serilog', version: '3.0.0', versionType: 'standard', declaration: 'project' }], heard }: MountOptions = {}): Promise<FakeHost> {
     const host = createFakeHost();
     render(
         <StoreProvider bus={host.bus}>
@@ -41,14 +45,14 @@ async function mountReady({ listed = true, isCpm = false, selectedProject = A, d
                 installed={() => <p>Installed list</p>}
                 updates={() => <p>Updates list</p>}
                 browse={view => <BrowseList {...view} />}
-                {...(details ? { details: view => <DetailsPane {...view} /> } : {})}
+                {...(details ? { details: view => <DetailsPane {...view} announce={message => { heard?.push(message); view.announce(message); }} /> } : {})}
             />
         </StoreProvider>,
     );
     await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1, { selectedProject })));
     await hostSays(() => host.respond(host.requests('projects/list')[0], { projects: [{ name: 'App', path: A }, ...(selectedProject === ALL_PROJECTS ? [{ name: 'Lib', path: '/w/Lib/Lib.csproj' }] : [])] }, 1));
     if (listed && selectedProject === A) {
-        await hostSays(() => host.respond(host.requests('installed/get')[0], { projectPath: A, fidelity: 'authoritative', isCpm, packages: [{ id: 'Serilog', version: '3.0.0', versionType: 'standard', declaration: 'project' }] }, 1));
+        await hostSays(() => host.respond(host.requests('installed/get')[0], { projectPath: A, fidelity: 'authoritative', isCpm, packages }, 1));
     }
     return host;
 }
@@ -509,5 +513,173 @@ describe('main panel: browse', () => {
         expect(screen.getByTestId('package-details-panel')).toHaveTextContent('Polly');
         await searchFor(host, 'moq', [result('Moq', '4.20.72')]);
         expect(screen.getByTestId('package-details-panel')).toHaveTextContent('Select a package to see its details.');
+    });
+
+    describe('the row action (UX-P5.fix-43, DS-ROW-4)', () => {
+        const action = (id: string): HTMLElement | null => within(list()).getByTestId(`package-row-${id.toLowerCase()}`).querySelector('[data-testid^="row-action-"]');
+        const LIB = '/w/Lib/Lib.csproj';
+
+        it('a not-installed row offers Install <id> <version>; its click installs the row\'s version and leaves the current row', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await searchFor(host, 'polly', [result('Polly', '8.4.2'), result('Moq', '4.20.72')]);
+            await user.click(option('Moq'));
+            const install = action('Polly');
+            expect(install).toHaveAttribute('data-testid', 'row-action-install');
+            expect(install).toHaveAccessibleName('Install Polly 8.4.2');
+            expect(install).toHaveAttribute('tabindex', '-1');
+            await user.click(install!);
+            expect(host.requests('ops/install').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2', sourceUrl: FEED }]);
+            expect(option('Moq')).toHaveAttribute('aria-selected', 'true');
+            expect(option('Polly')).toHaveAttribute('aria-selected', 'false');
+            const results = await axe(list());
+            expect(results).toHaveNoViolations();
+        });
+
+        it('into a CPM project the row\'s Install asks cpm/confirm first', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady({ isCpm: true });
+            await searchFor(host, 'polly', [result('Polly', '8.4.2')]);
+            await user.click(action('Polly')!);
+            expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Polly', version: '8.4.2' }]);
+            expect(host.requests('ops/install')).toHaveLength(0);
+        });
+
+        it('an installed removable row offers Uninstall <id>, which uninstalls without asking', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await searchFor(host, 'serilog', [result('Serilog', '4.0.0')]);
+            expect(action('Serilog')).toHaveAccessibleName('Uninstall Serilog');
+            await user.click(action('Serilog')!);
+            expect(host.requests('ops/remove').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog' }]);
+            expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+            // A request that got no answer is said in the live region.
+            await hostSays(() => host.fail(host.requests('ops/remove')[0], 'failed', 'no context'));
+            await waitFor(() => expect(said()).toBe('Uninstall of Serilog failed: no context'));
+        });
+
+        it('the list\'s hint names Delete; Delete on a busy installed row asks nothing', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await searchFor(host, 'serilog', [result('Serilog', '4.0.0')]);
+            expect(list()).toHaveAccessibleDescription(/Delete \(Cmd\+Backspace\) uninstalls an installed package from the selected project\./);
+            await user.click(action('Serilog')!);
+            option('Serilog').focus();
+            await user.keyboard('{Delete}');
+            expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+            expect(host.requests('ops/remove')).toHaveLength(1);
+        });
+
+        it('a read-only installed row, a project whose list has not answered and an unsupported project offer no action', async () => {
+            const readOnly = await mountReady({ packages: [{ id: 'Serilog', version: '3.0.0', versionType: 'standard', declaration: 'props' }] });
+            await searchFor(readOnly, 'serilog', [result('Serilog', '4.0.0')]);
+            expect(action('Serilog')).toBeNull();
+            cleanup();
+            const unlisted = await mountReady({ listed: false });
+            await searchFor(unlisted, 'polly', [result('Polly', '8.4.2')]);
+            expect(action('Polly')).toBeNull();
+            cleanup();
+            const unsupported = await mountReady({ listed: false });
+            await hostSays(() => unsupported.respond(unsupported.requests('installed/get')[0], { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: [], unsupported: { reason: 'sdk-too-old', message: 'requires .NET SDK 10 or newer' } }, 1));
+            await searchFor(unsupported, 'polly', [result('Polly', '8.4.2')]);
+            expect(action('Polly')).toBeNull();
+        });
+
+        it('Delete on an installed row asks first; on a row that is not installed it sends nothing', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady();
+            await searchFor(host, 'x', [result('Serilog', '4.0.0'), result('Polly', '8.4.2')]);
+            option('Polly').focus();
+            await user.keyboard('{Delete}');
+            expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+            option('Serilog').focus();
+            await user.keyboard('{Delete}');
+            expect(screen.getByTestId('confirm-dialog')).toHaveAccessibleName('Uninstall Serilog from App?');
+            await user.click(screen.getByTestId('confirm-dialog-cancel'));
+            expectFocusAfterClose('browse-delete-cancel');
+            expect(host.requests('ops/remove')).toHaveLength(0);
+        });
+
+        it('under All Projects the row action opens the row\'s actions menu, and Delete says to use it', async () => {
+            const user = userEvent.setup();
+            const menus = recordRowMenus();
+            const host = await mountReady({ selectedProject: ALL_PROJECTS });
+            const stream = host.requests('allProjects/installed')[0];
+            const pkg = (id: string): InstalledPackage => ({ id, version: '1.0.0', versionType: 'standard', declaration: 'project' });
+            await hostSays(() => host.chunk(stream, { kind: 'project', chunk: { projectPath: A, projectName: 'App', result: { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: [pkg('Polly'), pkg('Moq')] } } }));
+            await hostSays(() => host.chunk(stream, { kind: 'project', chunk: { projectPath: LIB, projectName: 'Lib', result: { projectPath: LIB, fidelity: 'authoritative', isCpm: false, packages: [pkg('Moq')] } } }));
+            await searchFor(host, 'x', [result('Polly', '8.4.2'), result('Moq', '4.20.72')]);
+            expect(action('Polly')).toHaveAccessibleName('Install Polly 8.4.2...');
+            expect(action('Moq')).toHaveAccessibleName('Uninstall Moq...');
+            await user.click(action('Polly')!);
+            await user.click(action('Moq')!);
+            expect(menus.contexts.map(context => context.packageId)).toEqual(['Polly', 'Moq']);
+            expect(host.requests('ops/install')).toHaveLength(0);
+            option('Moq').focus();
+            await user.keyboard('{Delete}');
+            await waitFor(() => expect(said()).toBe('Uninstall Moq from the actions menu (Shift+F10), which asks for the projects.'));
+            expect(host.requests('ops/remove')).toHaveLength(0);
+        });
+    });
+
+    describe('the details follow the enriched row (UX-P5.fix-43, architecture ruling K2)', () => {
+        const pane = (): HTMLElement => screen.getByTestId('package-details-panel');
+        const authors = (): HTMLElement => within(pane()).getByText('Authors', { selector: 'dt' }).nextElementSibling as HTMLElement;
+        const meta = { id: 'Polly', version: '8.4.2', description: 'About Polly', authors: 'App vNext', dependencies: [], sourceUrl: FEED };
+
+        /** A first rows' Polly without `verified`, made current, its versions and details answered. */
+        async function currentOnFirstRows(heard: string[] = []): Promise<{ host: FakeHost; user: ReturnType<typeof userEvent.setup> }> {
+            const user = userEvent.setup();
+            const host = await mountReady({ details: true, heard });
+            await user.type(box(), 'polly{Enter}');
+            await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Polly', '8.4.2', { versions: ['8.4.2', '8.4.1'] })] }));
+            await user.click(option('Polly'));
+            await hostSays(() => host.respond(host.requests('package/versions')[0], { packageId: 'Polly', versions: ['8.4.2', '8.4.1'] }));
+            await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: meta }));
+            return { host, user };
+        }
+
+        it('a row made current on first rows shows the Verified mark the answer adds, and keeps the chosen version, its asks and the focus', async () => {
+            const heard: string[] = [];
+            const { host, user } = await currentOnFirstRows(heard);
+            expect(within(authors()).queryByRole('img', { name: /Verified/ })).toBeNull();
+            const select = screen.getByTestId('version-selector') as HTMLSelectElement;
+            await user.selectOptions(select, '8.4.1');
+            await hostSays(() => host.respond(host.requests('package/metadata').at(-1)!, { metadata: { ...meta, version: '8.4.1' } }));
+            select.focus();
+            const loading = (): number => heard.filter(message => message === 'Loading details').length;
+            const asked = { metadata: host.requests('package/metadata').length, versions: host.requests('package/versions').length, loading: loading() };
+            await hostSays(() => host.respond(queries(host)[0], { query: 'polly', results: [result('Polly', '8.4.2', { versions: ['8.4.2', '8.4.1'], verified: true, totalDownloads: 42_000 })] }));
+            expect(within(authors()).getByRole('img', { name: /Verified/ })).toBeInTheDocument();
+            expect(select).toHaveValue('8.4.1');
+            expect({ metadata: host.requests('package/metadata').length, versions: host.requests('package/versions').length, loading: loading() }).toEqual(asked);
+            expect(document.activeElement).toBe(select);
+        });
+
+        it('on the README tab at the answer the tab stays, and Details shows the mark when it is shown again', async () => {
+            const { host, user } = await currentOnFirstRows();
+            await user.click(screen.getByTestId('details-tab-readme'));
+            await hostSays(() => host.respond(queries(host)[0], { query: 'polly', results: [result('Polly', '8.4.2', { versions: ['8.4.2', '8.4.1'], verified: true })] }));
+            expect(screen.getByTestId('details-tab-readme')).toHaveAttribute('aria-selected', 'true');
+            await user.click(screen.getByTestId('details-tab-details'));
+            expect(within(authors()).getByRole('img', { name: /Verified/ })).toBeInTheDocument();
+        });
+
+        it('a row that is not enriched again never removes the mark or the downloads the selection carried', async () => {
+            const user = userEvent.setup();
+            const host = await mountReady({ details: true });
+            await searchFor(host, 'polly', [result('Polly', '8.4.2', { versions: ['8.4.2'], verified: true, totalDownloads: 42_000 })]);
+            await user.click(option('Polly'));
+            await hostSays(() => host.respond(host.requests('package/versions')[0], { packageId: 'Polly', versions: ['8.4.2'] }));
+            await hostSays(() => host.respond(host.requests('package/metadata')[0], { metadata: meta }));
+            // The same text asked again under the other prerelease flag: the current row stays while the package is found, its row
+            // now without the two facts.
+            await hostSays(() => host.event('session/changed', snapshot(2, { includePrerelease: true })));
+            expect(queries(host)).toHaveLength(2);
+            await hostSays(() => host.respond(queries(host)[1], { query: 'polly', results: [result('Polly', '8.4.2', { versions: ['8.4.2'] })] }));
+            expect(option('Polly')).toHaveAttribute('aria-selected', 'true');
+            expect(within(authors()).getByRole('img', { name: /Verified/ })).toBeInTheDocument();
+            expect(within(pane()).getByText('Downloads', { selector: 'dt' }).nextElementSibling).toHaveTextContent('42,000');
+        });
     });
 });
