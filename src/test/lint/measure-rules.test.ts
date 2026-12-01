@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES, droppedBadgesClause, severityDroppedClause, DROPPED_BADGES_STATUS, SEVERITY_FIRST_PANE } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES, droppedBadgesClause, severityDroppedClause, DROPPED_BADGES_STATUS, SEVERITY_FIRST_PANE, narrowNoBadgeClause } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -965,6 +965,28 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const line = lineOf('main-installed-all', layout({ rows: [row({ badgesDropped: 2, nameCut: true, nameWidth: 31 })] }), 'DS-ROW-5@main-installed-all');
         expect(line).toMatchObject({ value: expect.stringContaining('; badges dropped 2, names under floor 1' + suffix), pass: DROPPED_BADGES_STATUS !== 'hard' });
         expect(lineOf('main-installed-all', layout({ rows: [row()] }), 'DS-ROW-5@main-installed-all')?.value).not.toContain('dropped');
+    });
+
+    it('the badge rules read a narrow side bar cell that draws no badge as a fact, never another empty cell (UX-P5.fix-48, DS-ROW-6)', () => {
+        const compact = (listWidth: number, compactBadges: RowFacts['compactBadges']) => ({ list: 'sidebar-browse-list', compact: true, name: 'Serilog', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, listWidth, compactBadges }) as RowFacts;
+        const hidden = { severity: false, shown: false, out: 0, described: true };
+        const narrow = [compact(200, [hidden]), compact(200, [hidden, hidden]), compact(200, [])];
+        const text = 'no badge drawn (list 200 ≤ 250: label hidden 3, described 3; DS-ROW-6)';
+        // Narrow, all hidden and described: a fact, passing.
+        expect(narrowNoBadgeClause(narrow)).toEqual({ text, pass: true });
+        // A 300 list with no badge, a narrow cell with no hidden badge, a drawn badge: not this case.
+        expect(narrowNoBadgeClause([compact(300, [hidden])])).toBeUndefined();
+        expect(narrowNoBadgeClause([compact(200, [])])).toBeUndefined();
+        expect(narrowNoBadgeClause([compact(200, [{ ...hidden, shown: true }])])).toBeUndefined();
+        // Narrow with fewer described than hidden: fails.
+        expect(narrowNoBadgeClause([compact(200, [hidden, { ...hidden, described: false }])])).toEqual({ text: 'no badge drawn (list 200 ≤ 250: label hidden 2, described 1; DS-ROW-6)', pass: false });
+        // On the four lines: the fact at 200, `not measurable` at 300, and a witness state at 300 with no label badge still fails.
+        for (const rule of ['DS-ROW-7', 'DS-HEIGHT-10', 'DS-TYPE-8', 'DS-HC-1']) {
+            expect(lineOf('sidebar-browse-results', layout({ rows: narrow }), `${rule}@sidebar-browse-results`), rule).toMatchObject({ value: text, pass: true });
+            const wide = lineOf('sidebar-browse-results', layout({ rows: [compact(300, [hidden])] }), `${rule}@sidebar-browse-results`);
+            expect(wide?.pass, rule).toBe(false);
+            expect(wide?.value, rule).toContain('not measurable');
+        }
     });
 
     it('DS-ROW-5 name overflow clause: a name over its box by under a pixel is read, pending (UX-P5.fix-37)', () => {

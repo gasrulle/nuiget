@@ -397,6 +397,29 @@ export function compactNarrowBadgesClause(rows: readonly RowFacts[]): { text: st
 }
 
 /**
+ * UX-P5.fix-48 (design-advisor P5 phase-gate ruling of 2026-12-01): a side bar cell whose compact rows all sit in a list of at most 250 draws no
+ * badge because DS-ROW-6 hides its label badges there. The badge rules (DS-ROW-7, DS-HEIGHT-10, DS-TYPE-8, DS-HC-1) read that as a fact: undefined
+ * unless every compact row's list is at most 250, no badge of theirs is drawn and at least one label badge is hidden; passing only when every
+ * hidden one is described. Any other empty cell stays `not measurable` at the caller.
+ */
+export function narrowNoBadgeClause(rows: readonly RowFacts[]): { text: string; pass: boolean } | undefined {
+    const compact = rows.filter(row => row.compact && row.listWidth !== undefined);
+    if (compact.length === 0 || compact.some(row => (row.listWidth ?? Infinity) > COLLAPSE_PANE)) {
+        return undefined;
+    }
+    const badges = compact.flatMap(row => row.compactBadges ?? []);
+    const hidden = badges.filter(badge => !badge.severity && !badge.shown);
+    if (badges.some(badge => badge.shown) || hidden.length === 0) {
+        return undefined;
+    }
+    const described = hidden.filter(badge => badge.described === true).length;
+    return {
+        text: `no badge drawn (list ${Math.max(...compact.map(row => row.listWidth ?? 0))} ≤ ${COLLAPSE_PANE}: label hidden ${hidden.length}, described ${described}; DS-ROW-6)`,
+        pass: described === hidden.length,
+    };
+}
+
+/**
  * DS-ROW-5's compact-version clause (UX-P5.fix-17): a compact version cut by its box (`versionCut`) is a sliver when its box is
  * narrower than its first character plus the ellipsis by more than 0.5. A zero-wide version is not shown, so neither cut nor a
  * sliver; a cut version without a reading is not measurable and never passes. `listAll` prints every cut version's
@@ -3584,7 +3607,8 @@ function evaluateRowBadges(definition: RuleDefinition, state: string, layout: La
     const badges = layout.rowBadges ?? [];
     const labels = badges.filter(badge => !badge.count);
     if (ROW_BADGE_WITNESS_STATES.includes(state) && labels.length === 0) {
-        return { value: `${NOT_MEASURABLE} (no label badge in a compact row)`, pass: false };
+        const narrow = badges.length === 0 ? narrowNoBadgeClause(layout.rows) : undefined;
+        return narrow === undefined ? { value: `${NOT_MEASURABLE} (no label badge in a compact row)`, pass: false } : { value: narrow.text, pass: narrow.pass };
     }
     if (badges.length === 0) {
         return layout.heights.compactRows.length === 0
@@ -3763,7 +3787,8 @@ function evaluateHeights(definition: RuleDefinition, layout: Layout, look: 'mode
         }
         case 'DS-HEIGHT-10': {
             if (heights.badges.length === 0) {
-                return { value: NOT_MEASURABLE, pass: false };
+                const narrow = narrowNoBadgeClause(layout.rows);
+                return narrow === undefined ? { value: NOT_MEASURABLE, pass: false } : { value: narrow.text, pass: narrow.pass };
             }
             const min = HEIGHTS.countBadge[look];
             const counts = heights.badges.filter(badge => badge.count);
@@ -4775,7 +4800,8 @@ function evaluateFocusAndState(definition: RuleDefinition, scope: Scope, state: 
         case 'DS-TYPE-8': {
             const badges = layout.heights.badges;
             if (badges.length === 0) {
-                return notMeasurable('no badge');
+                const narrow = narrowNoBadgeClause(layout.rows);
+                return narrow === undefined ? notMeasurable('no badge') : { value: narrow.text, pass: narrow.pass };
             }
             const target = CONTROL_STYLES.countBadge[look].fontSize;
             return { value: `badges ${badges.length}: ${tally(badges.map(badge => badge.fontSize))} (target ${target})`, pass: badges.every(badge => near(Number.parseFloat(badge.fontSize), Number.parseFloat(target), tolerance)) };
@@ -4783,7 +4809,8 @@ function evaluateFocusAndState(definition: RuleDefinition, scope: Scope, state: 
         case 'DS-HC-1': {
             const badges = layout.heights.badges;
             if (badges.length === 0) {
-                return notMeasurable('no badge');
+                const narrow = narrowNoBadgeClause(layout.rows);
+                return narrow === undefined ? notMeasurable('no badge') : { value: narrow.text, pass: narrow.pass };
             }
             const line = facts.contrastBorder;
             if (line === '' || line === 'rgba(0, 0, 0, 0)' || line === 'transparent') {
