@@ -1328,6 +1328,8 @@ export interface RowFacts {
     badgesShown: number;
     /** Comfortable rows: badges that overrun the content of their line (DS-ROW-5: a badge is never clipped). */
     badgesClipped: number;
+    /** UX-P5.fix-47: a comfortable row's shown badge slot, its box width (the slot is `flex: none`, so its badges' natural width); null or undefined otherwise. */
+    badgeSlot?: number | null;
     /** The row band's right minus its last visible action's right; undefined without a visible action. */
     actionsEnd: number | undefined;
 }
@@ -2305,6 +2307,10 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
             }));
         }),
         badgesShown: [...option.querySelectorAll('.nuiget-badge')].filter(badge => visible(badge) && unclipped(badge, option)).length,
+        badgeSlot: (() => {
+            const slot = row.classList.contains('nuiget-row--compact') ? null : option.querySelector('.nuiget-row-badges');
+            return slot && visible(slot) ? round(rectOf(slot).width) : null;
+        })(),
         badgesClipped: [...option.querySelectorAll('.nuiget-row-line .nuiget-badge')].filter(badge => visible(badge) && badge.getBoundingClientRect().right > badge.closest('.nuiget-row-line').getBoundingClientRect().right + 0.5).length,
         // A compact row's band is the wrapper inset by the option's margin (DS-ROW-3, UX-P3.7a); a comfortable row's is the wrapper.
         actionsEnd: actions.length > 0 ? round((row.classList.contains('nuiget-row--compact') ? rectOf(option).right : rectOf(row).right) - Math.max(...actions.map(action => rectOf(action).right))) : undefined,
@@ -4299,7 +4305,10 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
             const narrow = width <= END_OF_P0.iconSmallBelow;
             const badgesShown = layout.rows.reduce((sum, row) => sum + (row.compact ? 0 : row.badgesShown), 0);
             const badges = badgesShown === 0 ? `badges hidden ×${layout.rows.filter(row => !row.compact).length}` : `badges shown ${badgesShown}`;
-            return { value: `pane ${width}: icon ${tally(sizes)} (target ${target === 0 ? 'none' : target}); ${badges}`, pass: sizes.every(size => near(size, target, tolerance)) && (!narrow || badgesShown === 0) };
+            // UX-P5.fix-47 reading (design-advisor phase-gate ruling of 2026-12-01, DO 4a): the widest shown comfortable badge slot, informational.
+            const slots = layout.rows.filter(row => !row.compact).map(row => row.badgeSlot).filter((slot): slot is number => typeof slot === 'number');
+            const slotMax = slots.length > 0 ? `; slot max ${Math.max(...slots)}` : '';
+            return { value: `pane ${width}: icon ${tally(sizes)} (target ${target === 0 ? 'none' : target}); ${badges}${slotMax}`, pass: sizes.every(size => near(size, target, tolerance)) && (!narrow || badgesShown === 0) };
         }
         case 'DS-ICON-3': {
             const pane = facts.listPaneWidth;
