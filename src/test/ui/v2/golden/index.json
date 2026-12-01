@@ -113,6 +113,12 @@
     "sha256": "56daf3e08ff2eafee443a9c1633833acf5300058e68428442a819b9d1bc86bb3",
     "sidecarSha256": "2f3b069fb2f8d5edfb581575359b8c05468edeb4d2401ce182bbe4d534258120"
   },
+  "main-details-mapped.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46622220460",
+    "sha256": "7f77a8ab321383fd3d06340c3ce8e2a8cf81444a47df3eb952100c12d1730d64",
+    "sidecarSha256": "a6017fa348496704bcdd4172bbb570f43354ea99190c73e415b57362537e424a"
+  },
   "main-details-offline.dark-modern.1200.png": {
     "status": "approved",
     "run": "46217087367",
