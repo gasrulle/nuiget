@@ -41,6 +41,7 @@
     "      option \"# (vulnerable)\"",
     "      option \"# (in use, vulnerable)\"",
     "      option \"# (vulnerable)\"",
+    "      option \"Show All\"",
     "    button \"Consolidate...\" {consolidate-button}",
     "    tablist \"Details sections\" {details-tab-bar}",
     "      tab \"Details\" [selected] {details-tab-details}",

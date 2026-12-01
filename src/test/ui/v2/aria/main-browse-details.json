@@ -36,6 +36,7 @@
     "      option \"# (vulnerable)\"",
     "      option \"# (installed, vulnerable)\"",
     "      option \"# (vulnerable)\"",
+    "      option \"Show All\"",
     "    button \"Update\" {install-update-button}",
     "    tablist \"Details sections\" {details-tab-bar}",
     "      tab \"Details\" [selected] {details-tab-details}",

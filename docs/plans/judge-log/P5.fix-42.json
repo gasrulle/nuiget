@@ -1,0 +1,33 @@
+{
+  "item": "P5.fix-42",
+  "runs": [
+    {
+      "runId": "46672207981",
+      "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+      "tree": "dcfedfe8 (proving push 2)",
+      "look": "modern",
+      "workflow": "wf_73978ead-8fd",
+      "mode": "screen",
+      "note": "The version select is closed in every cell, so no crop moved ([diff] 146 at 0 px); main-installed-details against its own artboard. Each of the three judges returned an explicit empty findings list; no refuter ran (no candidate).",
+      "captures": {
+        "main-installed-details": {
+          "png": "captures/46672207981/main-installed-details.dark-modern.1200.png",
+          "sha256": "bf0645e4e16862ed6d0291c4f318840674d690d748e6adef6abbdecc984cdbf1",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        }
+      },
+      "panel": {
+        "candidates": 0,
+        "standing": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0,
+        "blocking": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": []
+    }
+  ]
+}
