@@ -56,6 +56,17 @@ export function versionOption(version: string, mark: 'installed' | 'in use' | un
     return marks.length === 0 ? version : `${version} (${marks.join(', ')})`;
 }
 
+/** The newest versions the select lists before Show All Versions: the actions menu's version pick takes as many (UX-P5.fix-42, DS-OVERFLOW-8). */
+export const VERSION_BOUND = 50;
+
+/**
+ * The versions the select lists (UX-P5.fix-42, MB16): every one with `all` or a list of at most `VERSION_BOUND`; else the newest
+ * `VERSION_BOUND` and, in list order, each pinned one beyond them (installed, chosen, in use). Render only: every rule reads the full list.
+ */
+export function boundedVersions(list: readonly string[], pinned: ReadonlySet<string>, all: boolean): readonly string[] {
+    return all || list.length <= VERSION_BOUND ? list : list.filter((version, index) => index < VERSION_BOUND || pinned.has(version));
+}
+
 /**
  * The details pane of the main panel (interaction model §7): the selected package with its installed version and
  * Uninstall, the version selector with Install, Update or Downgrade, and the Details and README tabs. Without a single
@@ -74,6 +85,8 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
     const { isPackageBusy } = ops;
     const { run } = useOpsActions();
     const [tab, setTab] = useState<DetailsTab>('details');
+    // Show All Versions holds for the shown selection; another one starts bounded (UX-P5.fix-42).
+    const [allVersions, setAllVersions] = useState(false);
     const { asking } = install;
     // The cancel of the preview this pane asked; a Browse row's or the search box's ask is not the pane's to stop.
     const ownAsk = useRef(NOTHING_TO_CANCEL);
@@ -88,6 +101,7 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
     if (shownFor !== shownKey) {
         setShownFor(shownKey);
         setTab('details');
+        setAllVersions(false);
     }
     // Another package, or the pane going away, cancels the pane's own preview that is still being asked.
     useEffect(() => () => {
@@ -128,6 +142,9 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
     const installedVersion = entry === undefined ? undefined : (entry.resolvedVersion ?? entry.version);
     const list = versions.value ?? [];
     const chosen = version ?? selection.version;
+    const consolidationEntry = consolidation?.entry;
+    const pinned = new Set([chosen, ...(installedVersion === undefined ? [] : [installedVersion]), ...(consolidationEntry === undefined ? [] : list.filter(candidate => isInUse(consolidationEntry, candidate)))]);
+    const shownVersions = boundedVersions(list, pinned, allVersions);
     const action = primaryAction(installedVersion, chosen, list);
     const busy = target !== null && isPackageBusy(target, selection.packageId);
     const fixedVersion = entry !== undefined && (entry.versionType === 'floating' || entry.versionType === 'range');
@@ -222,11 +239,20 @@ export function DetailsPane({ announce, install, central, find }: DetailsPanePro
                         data-testid="version-selector"
                         value={chosen}
                         disabled={(versions.status === 'loading' && list.length === 0) || consolidation?.read === false}
-                        onChange={chooseVersion}
+                        onChange={next => {
+                            // Show All Versions is no version: it widens the list, and the chosen version stays (UX-P5.fix-42, design DO 4).
+                            if (next === '') {
+                                setAllVersions(true);
+                                announce('All versions are listed.');
+                            } else {
+                                chooseVersion(next);
+                            }
+                        }}
                     >
                         {/* Until the projects are read a Consolidate pane shows its start version alone (design follow-up 1, DO 3). */}
                         {list.includes(chosen) && consolidation?.read !== false ? null : <option value={chosen}>{versions.status === 'loading' || consolidation?.read === false ? `${chosen} (loading versions...)` : chosen}</option>}
-                        {consolidation?.read === false ? null : list.map(candidate => <option key={candidate} value={candidate}>{versionOption(candidate, consolidation?.entry !== undefined ? (isInUse(consolidation.entry, candidate) ? 'in use' : undefined) : candidate === installedVersion ? 'installed' : undefined, vulnerableVersions)}</option>)}
+                        {consolidation?.read === false ? null : shownVersions.map(candidate => <option key={candidate} value={candidate}>{versionOption(candidate, consolidation?.entry !== undefined ? (isInUse(consolidation.entry, candidate) ? 'in use' : undefined) : candidate === installedVersion ? 'installed' : undefined, vulnerableVersions)}</option>)}
+                        {consolidation?.read === false || shownVersions.length === list.length ? null : <option value="">Show All Versions</option>}
                     </Select>
                     {consolidation !== undefined ? <ConsolidateAction consolidation={consolidation} chosen={chosen} why={consolidateReason} noteId={noteId} announce={announce} /> : <Button
                         data-testid="install-update-button"

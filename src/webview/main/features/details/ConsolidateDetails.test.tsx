@@ -136,6 +136,30 @@ describe('the Consolidate pane (UX-P5.3c, F3)', () => {
         expect(host.requests('package/metadata').map(request => request.payload.version)).toEqual(['13.0.3']);
     });
 
+    describe('the version list bound (UX-P5.fix-42, DS-OVERFLOW-8)', () => {
+        /** Sixty newer versions, then the four of LIST: every version in use sits beyond the newest 50. */
+        const LONG = { ...LIST, versions: [...Array.from({ length: 60 }, (_, index) => `20.0.${59 - index}`), ...LIST.versions] };
+
+        it('every version in use beyond the newest 50 stays listed with (in use)', async () => {
+            await shown(LONG);
+            const texts = optionTexts();
+            expect(texts.slice(0, 50)).toEqual(LONG.versions.slice(0, 50));
+            expect(texts.slice(50)).toEqual(['13.0.3 (in use)', '13.0.2 (in use)', '12.0.1 (in use, vulnerable)', 'Show All Versions']);
+            expect(texts).not.toContain('13.0.4');
+            expect(select().value).toBe('13.0.3');
+        });
+
+        it('no Show All Versions option while the projects are read', async () => {
+            const user = userEvent.setup();
+            const host = await mount();
+            await stream(host, DRIFT, false);
+            await user.click(screen.getByTestId('consolidate-tab'));
+            await user.click(row());
+            await hostSays(() => host.respond(host.requests('package/versions')[0], LONG));
+            expect(optionTexts()).toEqual(['12.0.1 (loading versions...)']);
+        });
+    });
+
     it('a later answer moves neither the default nor a chosen version', async () => {
         const { host, user } = await shown();
         // The projects are read again and Lib now uses 13.0.4: the default stays.

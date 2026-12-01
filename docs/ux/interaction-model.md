@@ -277,7 +277,10 @@ the source's reasons (legacy, critical bugs) and, when the source names one, "Us
 searches Browse for that id with an exact match and moves the focus to the search box; the source's own message follows as plain
 text (`details-deprecation-message`), never a link. Version dropdown (`version-selector`) lists versions with "(installed)" marker,
 and "(vulnerable)" (or "(installed, vulnerable)") on a version the host knows an advisory covers; while that knowledge is
-missing it marks nothing; the primary button reads
+missing it marks nothing. The list holds the newest 50 versions and, in list order, the installed, the chosen and (Consolidate)
+each in-use version beyond them; when versions are left out its last option, Show All Versions, lists every version for that
+selection, keeps the chosen version and the focus, and the live region says "All versions are listed." (UX-P5.fix-42). The
+primary button reads
 **Install** / **Update** / **Downgrade** / **Uninstall** depending on the selection vs installed version. Loading of
 versions/metadata/README is per selection and shows the 2 px bar at the top of the pane or the README; a response for
 a different package/version is ignored.

@@ -16,7 +16,7 @@ A Visual Studio-style NuGet package manager for VS Code with a modern split-pane
 - **Visual Studio-style main panel.** Installed and Updates tabs, with the update count on the Updates tab. The
   package list sits beside a details pane with a Details tab (description, authors, downloads, license, size,
   dependencies by framework, vulnerabilities) and a README tab (rendered Markdown, code blocks highlighted, with a copy
-  button). A version selector marks the installed version; its button reads Install, Update or Downgrade, and
+  button). A version selector marks the installed version and lists the newest 50 versions first; its button reads Install, Update or Downgrade, and
   Uninstall is a button of its own.
 - **Search and filters.** Type a package name and press Enter to search your sources; in the main panel, quick-search
   suggestions appear while you type (see `nuiget.searchDebounceMode`). The results replace the tabs until you clear the box. Prefixes
