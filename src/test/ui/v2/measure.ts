@@ -3358,7 +3358,14 @@ for (const el of document.body.querySelectorAll('*')) {
 }
 const rootStyle = getComputedStyle(document.documentElement);
 const scrollbar = { rootColor: rootStyle.scrollbarColor || '', slider: rootStyle.getPropertyValue('--nuiget-color-scrollbar').trim(), scrollers, shadowColour: computedColour('--nuiget-color-scroll-shadow') };
-return { root: true, height: round(rootBox.height), slots, classicBadges, flatList: Boolean(scope.querySelector('[role="listbox"]')) && !scope.querySelector('[role="tree"]'), listScrollTop: round(scope.querySelector('[data-testid="installed-list"]')?.scrollTop ?? 0), examined, offRamp, offRampCount, blockGaps, sections, toolbars, mainHeader: mainHeaderInsets(), sidebarHeader: sidebarHeader ? rowInsets(sidebarHeader) : undefined, mainLefts, mainRegionLeft, details, sidebar, heights, centring, rowBadges, detailsButtons, width, dpr: window.devicePixelRatio, documentWidth: document.documentElement.getBoundingClientRect().width, rows, chrome, firstRow, overflow, transitiveGap, primaryEdges, browsing, documentOverflow, endOfP0, testIds, scrollbar };
+// UX-P5.fix-50 (design-advisor follow-up 1 of the P5 phase gate): the scrollTop of the list the cell shows, the Updates tree as the Installed
+// one; with both mounted, the one that is shown.
+const shownListScrollTop = () => {
+    const lists = ['installed-list', 'updates-list'].map(id => scope.querySelector('[data-testid="' + id + '"]')).filter(Boolean);
+    const shown = lists.find(list => visible(list)) ?? lists[0];
+    return shown ? shown.scrollTop : 0;
+};
+return { root: true, height: round(rootBox.height), slots, classicBadges, flatList: Boolean(scope.querySelector('[role="listbox"]')) && !scope.querySelector('[role="tree"]'), listScrollTop: round(shownListScrollTop()), examined, offRamp, offRampCount, blockGaps, sections, toolbars, mainHeader: mainHeaderInsets(), sidebarHeader: sidebarHeader ? rowInsets(sidebarHeader) : undefined, mainLefts, mainRegionLeft, details, sidebar, heights, centring, rowBadges, detailsButtons, width, dpr: window.devicePixelRatio, documentWidth: document.documentElement.getBoundingClientRect().width, rows, chrome, firstRow, overflow, transitiveGap, primaryEdges, browsing, documentOverflow, endOfP0, testIds, scrollbar };
 `;
 
 // ---- the workbench of the same run (helper 3's parity) --------------------------------------------------------------

@@ -664,6 +664,11 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(lineOf('main-installed-details', top, 'DS-INSET-3@main-installed-details/headers')).toMatchObject({ pass: false, value: 'not measurable' });
         // A flat list keeps its own answer, never the scrolled one.
         expect(lineOf('main-updates', layout({ flatList: true, listScrollTop: 480 }), 'DS-INSET-3@main-updates/headers')).toMatchObject({ pass: true, value: 'no group header (flat list)' });
+        // UX-P5.fix-50: an Updates tree scrolled past its header answers the same; at 0, or flat, DS-GRID-2b stays not measurable.
+        const direct = { id: 'direct', variant: 'group', insets: undefined, above: undefined, below: undefined, trailingEnd: undefined };
+        expect(lineOf('main-updates-vulnerable', layout({ sections: [direct], listScrollTop: 512 }), 'DS-GRID-2b@main-updates-vulnerable')).toMatchObject({ pass: true, status: 'hard', value: 'no group header in the window (scrollTop 512)' });
+        expect(lineOf('main-updates-vulnerable', layout({ sections: [direct], listScrollTop: 0 }), 'DS-GRID-2b@main-updates-vulnerable')).toMatchObject({ pass: false, value: 'not measurable' });
+        expect(lineOf('main-updates-vulnerable', layout({ sections: [direct], flatList: true, listScrollTop: 512 }), 'DS-GRID-2b@main-updates-vulnerable')).toMatchObject({ pass: false, value: 'not measurable' });
     });
 
     it('checks DS-INSET-3\'s trailing ends, DS-OVERFLOW-2\'s collisions and DS-ROW-5\'s truncation order', () => {
