@@ -304,7 +304,7 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         button.innerHTML = '<span class="nuiget-button-icon" aria-hidden="true" data-rect="25,79,41,95"><svg data-rect="25,79,41,95"></svg></span><span class="nuiget-button-label" data-rect="33,87,34,88">Select All</span>';
         const read = () => collect().endOfP0.controlsOut.find(entry => entry.container === 'toolbars')?.collapsible;
         width(170);
-        expect(read()).toEqual([{ pane: 170, glyph: { w: 16, h: 16, inside: true, dx: 0, dy: 0 }, labelShown: false, name: 'Select All', secondary: false }]);
+        expect(read()).toEqual([{ pane: 170, glyph: { w: 16, h: 16, inside: true, dx: 0, dy: 0, dxRaw: 0, dyRaw: 0 }, labelShown: false, name: 'Select All', secondary: false }]);
         // Above the breakpoint the glyph is not displayed and the label has its box.
         width(400);
         (button.querySelector('.nuiget-button-icon') as HTMLElement).style.display = 'none';

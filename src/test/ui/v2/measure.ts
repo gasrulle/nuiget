@@ -29,7 +29,8 @@ export type RuleStatus = 'hard' | { pending: string };
  */
 export interface CollapsibleButton {
     pane: number | undefined;
-    glyph: { w: number; h: number; inside: boolean; dx: number; dy: number } | undefined;
+    /** `dxRaw`, `dyRaw` (UX-P5.fix-49): the centre's deltas to a thousandth, read where a fractional device ratio snaps them. */
+    glyph: { w: number; h: number; inside: boolean; dx: number; dy: number; dxRaw?: number; dyRaw?: number } | undefined;
     labelShown: boolean;
     name: string;
     /** A secondary button (`nuiget-button--secondary`, Select All) collapses at a wider pane than the primary (UX-P5.8). */
@@ -564,18 +565,23 @@ export function tabBadgesClause(tabs: TabBadges): { text: string; pass: boolean 
  * follow-up 1); above it the label
  * shows and the glyph does not (UX-P3.fix-12).
  */
-export function collapsedGlyphClause(buttons: readonly CollapsibleButton[]): { text: string; pass: boolean } {
+export function collapsedGlyphClause(buttons: readonly CollapsibleButton[], dpr = 1): { text: string; pass: boolean } {
     const collapses = (button: CollapsibleButton) => button.pane !== undefined && button.pane <= (button.secondary === true ? SECONDARY_COLLAPSE_PANE : COLLAPSE_PANE);
     const narrow = buttons.filter(collapses);
     const wide = buttons.filter(button => !collapses(button));
-    const centred = (delta: number) => Math.abs(delta) <= TOLERANCES.containment;
+    // UX-P5.fix-49 (design-advisor P5 phase-gate ruling of 2026-12-01): the centre as the device snaps it, exactly the containment tolerance at an
+    // integer ratio, under one device pixel at a fractional one (DECISIONS 2026-11-21 "Zoom readings are helper forms").
+    const fractional = Math.abs(dpr - Math.round(dpr)) > 0.001;
+    const bound = 1 / dpr;
+    const centred = (delta: number) => (fractional ? Math.abs(delta) < bound : Math.abs(delta) <= TOLERANCES.containment);
+    const deltas = (glyph: NonNullable<CollapsibleButton['glyph']>) => (fractional ? { dx: glyph.dxRaw ?? glyph.dx, dy: glyph.dyRaw ?? glyph.dy } : { dx: glyph.dx, dy: glyph.dy });
     const collapsedOk = (button: CollapsibleButton) => button.glyph !== undefined && button.glyph.w === 16 && button.glyph.h === 16 && button.glyph.inside
-        && centred(button.glyph.dx) && centred(button.glyph.dy) && !button.labelShown && button.name !== '';
+        && centred(deltas(button.glyph).dx) && centred(deltas(button.glyph).dy) && !button.labelShown && button.name !== '';
     const parts: string[] = [];
     if (narrow.length > 0) {
         parts.push(`collapsed ${narrow.length}: ${narrow.map(button => button.glyph === undefined
             ? `no glyph, name "${button.name}"`
-            : `glyph ${button.glyph.w}×${button.glyph.h}${button.glyph.inside ? '' : ' outside'}, centre dx ${button.glyph.dx} dy ${button.glyph.dy}${button.labelShown ? ', label shown' : ''}, name "${button.name}"`).join('; ')}`);
+            : `glyph ${button.glyph.w}×${button.glyph.h}${button.glyph.inside ? '' : ' outside'}, centre dx ${deltas(button.glyph).dx} dy ${deltas(button.glyph).dy}${fractional ? ` (bound under ${Math.round(bound * 1000) / 1000} at dpr ${dpr})` : ''}${button.labelShown ? ', label shown' : ''}, name "${button.name}"`).join('; ')}`);
     }
     if (wide.length > 0) {
         parts.push(`labelled ${wide.length}: ${wide.map(button => `${button.glyph === undefined ? 'icon hidden' : 'glyph shown'}, ${button.labelShown ? 'label shown' : 'label hidden'}`).join('; ')}`);
@@ -2709,7 +2715,7 @@ const controlsIn = (kind, container) => {
         const labelShown = labelRendered && rectOf(text).width > 1 && rectOf(text).height > 1;
         return {
             pane,
-            glyph: g ? { w: round(g.width), h: round(g.height), inside: g.left >= b.left && g.right <= b.right && g.top >= b.top && g.bottom <= b.bottom, dx: round((g.left + g.right) / 2 - (b.left + b.right) / 2), dy: round((g.top + g.bottom) / 2 - (b.top + b.bottom) / 2) } : undefined,
+            glyph: g ? { w: round(g.width), h: round(g.height), inside: g.left >= b.left && g.right <= b.right && g.top >= b.top && g.bottom <= b.bottom, dx: round((g.left + g.right) / 2 - (b.left + b.right) / 2), dy: round((g.top + g.bottom) / 2 - (b.top + b.bottom) / 2), dxRaw: Math.round(((g.left + g.right) / 2 - (b.left + b.right) / 2) * 1000) / 1000, dyRaw: Math.round(((g.top + g.bottom) / 2 - (b.top + b.bottom) / 2) * 1000) / 1000 } : undefined,
             labelShown,
             secondary: button.classList.contains('nuiget-button--secondary'),
             name: (labelRendered ? text.textContent : '').trim(),
@@ -4508,7 +4514,7 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
             const parts = [reach];
             let pass = reachable;
             if (collapsible.length > 0) {
-                const collapsed = collapsedGlyphClause(collapsible);
+                const collapsed = collapsedGlyphClause(collapsible, layout.dpr ?? 1);
                 parts.push(collapsed.text + (COLLAPSED_GLYPH_STATUS === 'hard' ? '' : ` (pending ${COLLAPSED_GLYPH_STATUS.pending})`));
                 pass = pass && (COLLAPSED_GLYPH_STATUS !== 'hard' || collapsed.pass);
             }

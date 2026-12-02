@@ -718,6 +718,15 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const fixed = { pane: 170, glyph: { w: 16, h: 16, inside: true, dx: 0, dy: 0 }, labelShown: false, name: 'Select All' };
         expect(collapsedGlyphClause([fixed])).toEqual({ text: 'collapsed 1: glyph 16×16, centre dx 0 dy 0, name "Select All"', pass: true });
         expect(collapsedGlyphClause([{ ...fixed, glyph: { ...fixed.glyph, dy: 1 } }]).pass).toBe(false);
+        // UX-P5.fix-49: the centre as the device snaps it: exact at an integer ratio, under one device pixel at a fractional one.
+        const at = (dy: number, dpr: number) => collapsedGlyphClause([{ ...fixed, glyph: { ...fixed.glyph, dy: Math.round(dy * 10) / 10, dyRaw: dy } }], dpr);
+        expect(at(0.3, 1).pass).toBe(false);
+        expect(at(0.3, 2).pass).toBe(false);
+        expect(at(-0.3, 1.44)).toEqual({ text: 'collapsed 1: glyph 16×16, centre dx 0 dy -0.3 (bound under 0.694 at dpr 1.44), name "Select All"', pass: true });
+        expect(at(0.7, 1.44).pass).toBe(false);
+        expect(at(-0.312, 1.44).text).toContain('dy -0.312 (bound under 0.694 at dpr 1.44)');
+        // At ratio 1 the line reads as before: no bound printed.
+        expect(at(0, 1)).toEqual({ text: 'collapsed 1: glyph 16×16, centre dx 0 dy 0, name "Select All"', pass: true });
         expect(collapsedGlyphClause([{ ...fixed, glyph: { ...fixed.glyph, inside: false } }]).pass).toBe(false);
         expect(collapsedGlyphClause([{ ...fixed, name: '' }]).pass).toBe(false);
         // Above the breakpoint the label shows and the glyph does not.
