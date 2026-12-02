@@ -245,7 +245,8 @@ only under per-section lists. A cut feature's P5 rows become `skipped`.
 | P5.fix-47 | P5 | ⚑-design A comfortable row's badges by need (P5 phase gate, dispatch 46739603192: `DS-ROW-5@main-installed-all-vulnerable-unavailable` at 800 in six themes, `badges clipped 1 … not measurable 1`; crop sha256 0b8f8bb4…, box 98,684,146,20). In a comfortable row the name ellipsizes beside its badges down to a floor (`--nuiget-row-name-floor`, new); then the badges that do not fit leave whole, the last first, their words kept in the row's description; at a list pane of at most T (390: 134 + floor 40 + 8 + slot max 187.5 from reading run 46748426294 + 12 = 381.5, rounded up; follow-up 2's 380 recomputed as its DO 4 asks) the severity badge leads the slot so it leaves last; at 250 or less the slot is hidden as today. Files: `src/webview/shared/primitives/primitives.css`, `src/webview/shared/tokens.css`, `docs/design/tokens.json`, `docs/design/tools/spec.mjs`, `src/test/lint/webview-tokens.test.ts`, `src/test/ui/v2/measure.ts`, `src/test/lint/measure-rules.test.ts`, `src/test/lint/measure-collector.test.ts`, `docs/design/design-system.md` (DS-ROW-5, DS-ROW-6, §8 Comfortable row), `docs/design/DECISIONS.md`. No `Row.tsx` change. Gate: per-push `[diff]` all at 0 px and every `[measure]` line of a comfortable cell unchanged but for the new clauses; DS-ROW-5 and DS-ROW-6 hard and green at 800 in the re-dispatch. Ruling: design-advisor follow-up 2 of 2026-12-01. | done | 4b50b5dc, fdc9934d, c4198ec3, 922c1d39 | 2026-12-01 | Note `docs/plans/handoff/P5.fix-47.md`. **Done 2026-12-01** under the design-advisor phase-gate ruling and its follow-ups 2 and 3 (verbatim in the note): a comfortable row's badges leave by need, whole, the last first, past the name's floor (`--nuiget-row-name-floor`, 36 px); a single badge wider than the slot keeps its width; at a pane of 380 or less the severity leads; DS-ROW-5 `badges dropped` and DS-ROW-6 `severity dropped` hard. Reading run 46748426294 (slot max 187.5) and proving run 46757486872 (147 at 0 px, every `[measure]` line unchanged but for the new clauses, badge max 72.3) green. The fix is proven by the second Tier B dispatch after P5.fix-50; T and the floor recomputed from the ruled formula (390 → 380 with the floor 36). Closing run 46764975596 on 922c1d39 green on every job: `[diff] summary: 147 compared, 147 at 0 px`, `[aria] … differs` 0, `pending P5.fix-47` 0, every `[measure]` line identical to the proving run but for the status suffix (the judge waiver's condition met). |
 | P5.fix-48 | P5 | The badge rules in a narrow side bar cell that draws no badge (P5 phase gate, dispatch 46739603192: DS-ROW-7, DS-HEIGHT-10, DS-TYPE-8 and DS-HC-1 `not measurable` in the six side bar Browse cells at 200, where `DS-ROW-6 … list 200: label hidden 3, described 3, severity shown 0` is green). The four rules print `no badge drawn (list <w> ≤ 250: label hidden <n>, described <n>; DS-ROW-6)` and pass only when no badge is drawn in the cell, every compact row's list is at most 250, at least one label badge is hidden and every hidden one is described; every other empty cell stays `not measurable`. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-rules.test.ts`, `docs/design/design-system.md` (DS-HEIGHT-10's measurement sentence names DS-HC-1 and the printed form), `docs/design/DECISIONS.md`. No CSS, state, width or status change. Gate: the unit cases; the six cells green at 200 in the re-dispatch. | done | 38c60ef7, e8329465 | 2026-12-01 | Note `docs/plans/handoff/P5.fix-48.md`. **Done 2026-12-01:** `narrowNoBadgeClause` in `measure.ts` feeds DS-ROW-7's witness branch and the empty-badge branches of DS-HEIGHT-10, DS-TYPE-8 and DS-HC-1; five unit cases; rule text in 38c60ef7; matrix row R464. The six side bar cells at 200 are read by the second Tier B dispatch. Run 46769957683 on e8329465 green on every job: `[diff] summary: 147 compared, 147 at 0 px`, every `[measure]` line unchanged. |
 | P5.fix-49 | P5 | A collapsed glyph's centre at a fractional ratio (P5 phase gate, dispatch 46739603192: `DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars … collapsed 1: glyph 16×16, centre dx 0 dy -0.3`, red at tolerance 0; `dy 0` in the 47 ratio-1 lines of the shard). `collapsedGlyphClause` judges the centre as the device snaps it: exactly `TOLERANCES.containment` at an integer ratio, under one device pixel (1/dpr) at a fractional one, printing the unrounded delta and the bound there. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-rules.test.ts`, `docs/design/DECISIONS.md` (the 2026-11-21 zoom row gains the sentence). No CSS, tolerance constant, golden or state change. Gate: the unit cases; the zoom cell green in the re-dispatch. | done | 1bdf0b44 | 2026-12-02 | Note `docs/plans/handoff/P5.fix-49.md`. **Done 2026-12-02:** `collapsedGlyphClause(buttons, dpr)` judges the centre at `TOLERANCES.containment` at an integer ratio and under 1/dpr at a fractional one, printing the unrounded `dxRaw`/`dyRaw` and the bound there; the collector reads the two raw deltas; four ruled unit cases plus the print; DECISIONS zoom row amended; matrix row R465. The zoom cell is read by the second Tier B dispatch. Run 46775560313 on 1bdf0b44 green on every job: `[diff] summary: 147 compared, 147 at 0 px`, every `[measure]` line unchanged. |
-| P5.fix-50 | P5 | The scrolled-past-headers answer in an Updates cell (P5 phase gate, dispatch 46739603192, UI macOS: `DS-GRID-2b@main-updates-vulnerable: not measurable` at 1200×686; crop sha256 167b8e40…: the reach scrolls `updates-list` to the Newtonsoft.Json row, no group header in the window; Linux at 961 high reads `direct 0/0`). The collector's `listScrollTop` reads `installed-list` only, so the ruled answer `no group header in the window (scrollTop <n>)` (2026-11-08, UX-P3.fix-1 follow-up 1) is out of reach for a scrolled Updates tree. `listScrollTop` reads the cell's shown list (the scroller of the list the section boxes belong to; `updates-list` in an Updates cell); the predicate (not flat, scrollTop above 0) is unchanged. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-collector.test.ts`, `src/test/lint/measure-rules.test.ts`. No CSS, reach, state, status or tolerance change. Gate: the unit cases; per-push `[measure]` lines of every main cell unchanged; `DS-GRID-2b@main-updates-vulnerable` green on macOS in the re-dispatch. Ruling: design-advisor follow-up 1 of 2026-12-01. | done |  | 2026-12-02 | Note `docs/plans/handoff/P5.fix-50.md`. **Done 2026-12-02:** the collector's `listScrollTop` reads the shown list among `installed-list` and `updates-list` (`shownListScrollTop`); `scrolledPastHeaders` unchanged; the Updates list is a tree (`UpdatesTab.tsx:260` passes `groups`, `Listbox.tsx:442` renders `role="tree"`); unit cases in both lint files; matrix row R466. The macOS cell is read by the second Tier B dispatch. Commit and run recorded with the dispatch. |
+| P5.fix-50 | P5 | The scrolled-past-headers answer in an Updates cell (P5 phase gate, dispatch 46739603192, UI macOS: `DS-GRID-2b@main-updates-vulnerable: not measurable` at 1200×686; crop sha256 167b8e40…: the reach scrolls `updates-list` to the Newtonsoft.Json row, no group header in the window; Linux at 961 high reads `direct 0/0`). The collector's `listScrollTop` reads `installed-list` only, so the ruled answer `no group header in the window (scrollTop <n>)` (2026-11-08, UX-P3.fix-1 follow-up 1) is out of reach for a scrolled Updates tree. `listScrollTop` reads the cell's shown list (the scroller of the list the section boxes belong to; `updates-list` in an Updates cell); the predicate (not flat, scrollTop above 0) is unchanged. Files: `src/test/ui/v2/measure.ts`, `src/test/lint/measure-collector.test.ts`, `src/test/lint/measure-rules.test.ts`. No CSS, reach, state, status or tolerance change. Gate: the unit cases; per-push `[measure]` lines of every main cell unchanged; `DS-GRID-2b@main-updates-vulnerable` green on macOS in the re-dispatch. Ruling: design-advisor follow-up 1 of 2026-12-01. | done | 4ee5f5a0 | 2026-12-02 | Note `docs/plans/handoff/P5.fix-50.md`. **Done 2026-12-02:** the collector's `listScrollTop` reads the shown list among `installed-list` and `updates-list` (`shownListScrollTop`); `scrolledPastHeaders` unchanged; the Updates list is a tree (`UpdatesTab.tsx:260` passes `groups`, `Listbox.tsx:442` renders `role="tree"`); unit cases in both lint files; matrix row R466. Run 46780026042 on 4ee5f5a0 green on every job (147 at 0 px, every `[measure]` line unchanged, DS-GRID-2b and DS-INSET-3 `headers` included); the macOS cell reads `DS-GRID-2b@main-updates-vulnerable: no group header in the window (scrollTop 497) (hard)` in dispatch 46784018641. |
+| P5.fix-51 | P5 | ⚑ UI macOS as two jobs, one per look (P5 gate, dispatch 46784018641: `UI macOS` cancelled at its 60-minute limit with `132 passing (48m)` and no failing line, the classic pass cut two cells in; the 51-minute trip-wire of UX-P3.fix-22, `docs/plans/handoff/P3.fix-22.md:70`). Fences: never a raised limit and never a shorter classic pass; `.github/workflows/ci.yml`, the `test:ui:macos` script and the lint cases that pin them (`src/test/lint/named-states.test.ts:258-293`, line 283's `&& npm run test:ui:classic$` included) are named by this row; each job's time pasted from a Tier B dispatch; a new trip-wire per job written into the comment; the gotcha row "A red CI run is not always a code failure" gains the seventh signature N95 (`UI macOS` `cancelled` at its job limit with a `passing` count and no `failing`, `not reachable` or `hard measurement red` line, per-cell times well above the lane's last green run → `gh run rerun <id> --failed` once; a second cancellation on the same SHA is `blocked`; never a raised limit, a dropped look or a removed cell). Opens with its own architecture-advisor consultation. Placed before the next item that adds a Tier A state and before the P7 gate's dispatch; the P5 tag does not wait for it when attempt 2 is green (architecture-advisor ruling of 2026-12-02, DO 5-7). | open |  |  |  |
 | P6.1 | P6 | Developer content to `.github/CONTRIBUTING.md` | open |  |  |  |
 | P6.2 | P6 | Marketing captures and the README image drift check | open |  |  |  |
 | P6.3 | P6 | Hero GIF (`render-hero.mjs`) | open |  |  |  |
@@ -561,6 +562,101 @@ phase review runs after the second dispatch is green (ruling DO 8).
 > - The zoom glyph's raw rects; the crop was read by eye only, which decides nothing.
 >
 > Paths: /Users/mattias/github/nuiget/src/test/ui/v2/measure.ts, /Users/mattias/github/nuiget/src/test/ui/v2/capture/capture.ui.test.ts, /Users/mattias/github/nuiget/src/test/lint/measure-collector.test.ts, /Users/mattias/github/nuiget/src/test/lint/measure-rules.test.ts, /Users/mattias/github/nuiget/docs/plans/STATUS-ux.md, /Users/mattias/github/nuiget/captures/46739603192/ui-log-macos/ui-output.txt
+
+#### Second dispatch 46784018641 on 4ee5f5a0 (after UX-P5.fix-47 to -50), 2026-12-02
+
+Attempt 1 (logs in `captures/46784018641/ui-log-*/`): every matrix part and the floor green, 0 `hard measurement red` in all thirteen logs
+(`156 passing (17m)` … `166 passing (20m)`; floor `134 passing (20m)`); the rulings' VERIFY lines hold in all six themes:
+`DS-ROW-5@main-installed-all-vulnerable-unavailable: … badges clipped 0; … badges dropped 2, names under floor 0 (hard)` and
+`DS-ROW-6@…: pane 280: icon 36 ×2 (target 36); badges shown 2; slot max 102; badge max 49; severity dropped 0 (hard)` ×6;
+`no badge drawn (list 200 ≤ 250: label hidden 3, described 3; DS-ROW-6) (hard)` on DS-ROW-7, DS-HEIGHT-10, DS-TYPE-8 and DS-HC-1 in the side bar
+cells at 200; `DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars: … collapsed 1: glyph 16×16, centre dx 0 dy -0.315 (bound under 0.694 at dpr
+1.440000057220459) …`; macOS `DS-GRID-2b@main-updates-vulnerable: no group header in the window (scrollTop 497) (hard)`. UI macOS: the Modern pass
+`132 passing (48m)`, 0 failing, then `cancelled` at the job's 60-minute limit two cells into the classic pass (step `Capture Tier A on macOS`
+01:06:35 → 02:02:12, 55 min 37 s; job 01:03:05 → 02:03:40). Rerun once under the ruling below (attempt 2).
+
+| Job | Start → completion (UTC) | Conclusion |
+|---|---|---|
+| UI | 01:06:56 → 01:30:33 | success |
+| UI floor (1.90.0) | 01:02:59 → 01:24:10 | success |
+| UI macOS | 02:07:44 → 00:00:00 | rerunning (attempt 2) |
+| UI matrix (dark-2026, part 1) | 01:02:59 → 01:22:12 | success |
+| UI matrix (dark-2026, part 2) | 01:02:59 → 01:21:08 | success |
+| UI matrix (dark-high-contrast, part 1) | 01:03:26 → 01:21:44 | success |
+| UI matrix (dark-high-contrast, part 2) | 01:03:00 → 01:25:05 | success |
+| UI matrix (dark-modern, part 1) | 01:02:59 → 01:21:01 | success |
+| UI matrix (dark-modern, part 2) | 01:02:59 → 01:23:37 | success |
+| UI matrix (light-2026, part 1) | 01:03:00 → 01:20:53 | success |
+| UI matrix (light-2026, part 2) | 01:03:00 → 01:23:47 | success |
+| UI matrix (light-high-contrast, part 1) | 01:03:00 → 01:20:42 | success |
+| UI matrix (light-high-contrast, part 2) | 01:03:00 → 01:21:34 | success |
+| UI matrix (light-modern, part 1) | 01:03:00 → 01:18:55 | success |
+| UI matrix (light-modern, part 2) | 01:03:46 → 01:25:46 | success |
+
+##### architecture-advisor, the macOS cancellation, 2026-12-02 (verbatim)
+
+> DECISION: Option 1, once: `gh run rerun 46784018641 --failed`, and it is not a new signature to improvise on. This is the trip-wire my UX-P3.fix-22 ruling set (`docs/plans/handoff/P3.fix-22.md:70`, repeated in the comment above `ui-macos` in `.github/workflows/ci.yml`): a `UI macOS` job above 51 min is a stop-and-ask about running the two looks as two jobs. So the rerun gives the gate its proof, and a new ⚑ row splits the lane into two jobs before any further Tier A state is added. Options 3 and 4 are refused.
+>
+> CORRECTIONS TO THE BRIEF (read from `gh run view 46784018641 --json jobs`):
+> - 01:03:05 is the job's start, not the step's. `Capture Tier A on macOS` ran 01:06:35 to 02:02:12 (55 min 37 s), after 3 min 30 s of setup.
+> - The job ended at 02:03:40, cancelled at its 60-minute limit.
+> - The classic pass completed 2 of its 11 cells before the cut (`main-installed-single` 25,016 ms and `main-installed-all` 22,226 ms).
+>
+> WHY:
+> - **It is a slow VM, not a code failure.** The log has `132 passing (48m)`, no `failing` line, and ends mid-pass. Over the same 132 Modern cells, the mean time per cell is 21.3 s here against 15.7 s on the first P5 dispatch 46739603192; `main-installed-all.dark-modern.1200` took 44.2 s against 18.8 s. The two classic cells took 25.0 s and 22.2 s against 14.7 s and 12.2 s on the P4 gate run 44854659411.
+> - **The limit no longer covers a slow VM.** The Modern pass has grown from 103 cells (P3.fix-22) to 132. On a normal VM the first P5 dispatch used 39 min 24 s without a classic pass, so about 43 min with one. At the 1.35× seen here the job needs about 64 min.
+> - **Option 3 fails the gate.** The plan's P5 gate line (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md:580`) asks for "one `ui-macos` run green", and a cancelled job is not green.
+> - **Option 4 is forbidden.** The standing ruling says never a second raise and never a shorter classic pass.
+> - **A rerun is preferred to a new dispatch.** It reruns one job on the same SHA and keeps the twelve green matrix parts and the floor as attempt 1's evidence.
+>
+> DO:
+> 1. Paste this ruling verbatim into the `## Phase gates` block of `docs/plans/STATUS-ux.md`, under the second dispatch, with the corrected times above.
+> 2. Run `gh run rerun 46784018641 --failed` once and watch it in the foreground.
+> 3. Fetch attempt 2's `ui-log-macos` by artifact id into its own folder (the "A golden replaced" gotcha: `gh api repos/<owner>/<repo>/actions/runs/46784018641/artifacts`, then the zip by id). Do not use `gh run download -n`.
+> 4. If attempt 2 is green, the gate's `ui-macos` condition is met, whatever its time up to 60 min. Paste the job time, both `[capture] lane macos` lines, both `passing` lines and the `Check the macOS captures` line.
+> 5. In either case add one row to the tracker, as P5.fix-47 to -50 were added from this gate: "⚑ UI macOS as two jobs, one per look (P5 gate, dispatch 46784018641; the 51-minute trip-wire of UX-P3.fix-22)". Its fences:
+>    - never a raised limit, and never a shorter classic pass;
+>    - `.github/workflows/ci.yml`, the `test:ui:macos` script and the lint cases that pin them (`src/test/lint/named-states.test.ts:258-293`, line 283's `&& npm run test:ui:classic$` included) are named by the row;
+>    - each job's time is pasted from a Tier B dispatch;
+>    - a new trip-wire per job is written into the comment.
+>    - It opens with its own consultation of this advisor.
+> 6. That row also writes the gotcha: a seventh signature (N95) in "A red CI run is not always a code failure". Its content:
+>    - `UI macOS` `cancelled` at its job limit with a `passing` count and no `failing`, `not reachable` or `hard measurement red` line;
+>    - per-cell times well above those of the last green run of the lane on the same suite;
+>    - → `gh run rerun <id> --failed` once; a second cancellation on the same SHA is `blocked`;
+>    - never a raised limit, a dropped look or a removed cell.
+>    Until that row lands, the gate block carries the rule; do not edit `.github/copilot-instructions.md` from the gate.
+> 7. Place the split row before the next item that adds a Tier A state, and before the P7 gate's dispatch. If attempt 2 was green, the P5 gate does not wait for it.
+>
+> DO NOT:
+> - Rerun a second time, or start a new dispatch to get a faster VM.
+> - Edit `ci.yml`, `package.json` or a lint test from the gate.
+> - Count the Modern pass plus other lanes' classic passes as the macOS proof.
+> - Remove, skip or move a cell, or shorten the classic pass.
+> - Download attempt 2's artifact into attempt 1's folder.
+>
+> STOP-AND-ASK TRIGGERS:
+> - Attempt 2 is cancelled at the limit again: the gate is `blocked` on the split row. The split's proof is then a dispatch on its own SHA.
+> - Attempt 2 shows any `failing`, `not reachable` or `hard measurement red` line: that is a code or measurement question, outside this ruling.
+> - `gh run rerun` is denied by the permission system: stop per RUN-ux.
+> - Attempt 2 touches any job other than `UI macOS`.
+>
+> VERIFY:
+> - `gh run view 46784018641 --json jobs --jq '.jobs[] | select(.name=="UI macOS") | .conclusion'` → `success`.
+> - In attempt 2's log: `grep -c "\[capture\] lane macos"` → 2; the `passing` lines read `132 passing` and `11 passing`; `grep -c "failing"` → 0; `grep -c "hard measurement red"` → 0; `grep -c "not reachable"` → 0.
+> - The other jobs of the run still read `success`.
+> - `grep -n "UI macOS as two jobs" docs/plans/STATUS-ux.md` → the new row.
+> - `git diff --stat -- .github package.json src` → empty at the gate.
+>
+> CONTRACT CHANGE: none.
+>
+> NOT VERIFIED:
+> - That `--failed` picks up a `cancelled` job. If it reports nothing to rerun, use `gh run rerun --job <job databaseId of UI macOS>`; that still counts as the one rerun.
+> - That the classic pass is still 11 cells at 4ee5f5a0. The count is from run 44854659411; the lane's `Check the macOS captures` step is the authority.
+> - Why the VM was slow. The 1.35× is measured; the cause is not read.
+> - The first P5 dispatch's job times (20:36:36 to 21:16:00) are taken from the brief; I read its log, not its job record.
+>
+> Files read: `/Users/mattias/github/nuiget/.github/workflows/ci.yml` (670-790), `/Users/mattias/github/nuiget/captures/46784018641/ui-log-macos/ui-output.txt`, `/Users/mattias/github/nuiget/captures/46739603192/ui-log-macos/ui-output.txt`, `/Users/mattias/github/nuiget/captures/44854659411/ui-log-macos/ui-output.txt`, `/Users/mattias/github/nuiget/docs/plans/handoff/P3.fix-22.md`, `/Users/mattias/github/nuiget/docs/plans/STATUS-ux.md`, `/Users/mattias/github/nuiget/src/test/lint/named-states.test.ts`, `/Users/mattias/github/nuiget/package.json`.
 
 ### P5.11 feature gate on be5ce82d (UX-P5.11b, F11 complete), 2026-12-01: PASS; tag `labs/ux-P5.11-done`
 
