@@ -90,9 +90,11 @@ jobs:
       # The 2.0 documents name only messages, settings, commands and paths that exist (scripts/check-docs-drift.mjs),
       # and docs/protocol.md, generated from src/protocol/messages.ts (ADR-007), has not drifted; the regression matrix
       # cites tests that exist (scripts/check-regression-matrix.mjs, plan item P10.0a); tokens.css follows the design
-      # reference and every Design System rule has a measurement line (scripts/check-design-tokens.mjs, UX-P1.5).
+      # reference and every Design System rule has a measurement line (scripts/check-design-tokens.mjs, UX-P1.5); the
+      # README images match their manifest, their budget and the screen files they were captured from
+      # (scripts/check-readme-images.mjs, UX-P6.2).
       - name: Check the docs
-        run: npm run docs:check && npm run check:matrix && node scripts/check-design-tokens.mjs
+        run: npm run docs:check && npm run check:matrix && node scripts/check-design-tokens.mjs && node scripts/check-readme-images.mjs
 
   test:
     name: Test (${{ matrix.os }})
@@ -427,7 +429,9 @@ jobs:
 
       # The webview crops of the named states at the root (<state>.<theme>.<width>.png, UX-P0.8) with their sidecars
       # (<state>.<theme>.<width>.json, UX-P0.15), the pixel diff's images under diff/, the window PNGs of the v2 suites
-      # and of the capture runs under <run timestamp>/, and ExTester's screenshots of failed tests.
+      # and of the capture runs under <run timestamp>/, and ExTester's screenshots of failed tests. The README image pool
+      # is under marketing/ (<name>.<theme>.<width>.png with its sidecar, UX-P6.2), adopted from here by
+      # `node scripts/check-readme-images.mjs --adopt`.
       # Uploaded on success too. No screenshot at all is a failure of this step.
       - name: Upload UI screenshots
         if: always()
