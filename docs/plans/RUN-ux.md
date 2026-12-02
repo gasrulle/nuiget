@@ -259,7 +259,10 @@ before §3 picks the next item:
 2. Call `phase-review` with `args` `{ "phase": "<phase>", "range": "<REVIEW RANGE>", "gateOutput": "<pasted gate
    output>" }`. Paste `advisors.architecture.answer` and `advisors.design.answer` verbatim and the
    `judgeDispositionRate` under `## Phase gates`; turn every `blocking` entry into a row `<phase>.fix-n` appended after
-   the phase's last row; `INCOMPLETE` is re-run, never a pass. If P0.1 recorded that the workflows do not resolve,
+   the phase's last row; `INCOMPLETE` is re-run, never a pass. The non-blocking items are the planning session's: write them
+   under the entry as "Rows awaiting placement"; an open row the review says must wait for a row ("placed before UX-P5.fix-43")
+   is not started until the planning session has placed or dispositioned it, so §3 takes the next open row that does not wait
+   and the report names the one skipped. If P0.1 recorded that the workflows do not resolve,
    launch both advisors directly with the brief `PHASE REVIEW <phase>`, the commit list and the gate output.
 3. Fix the `fix-n` rows, re-run the gate, commit, push, wait for green CI, then tag: `git tag labs/ux-<phase>-done &&
    git push origin labs/ux-<phase>-done`.
