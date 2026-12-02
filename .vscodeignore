@@ -45,3 +45,5 @@ docs/**
 *.vsix
 *.gif
 *.mp4
+# The README's images (UX-P6.2): the Marketplace page loads them from the repository, never from the VSIX.
+resources/readme/**
