@@ -92,7 +92,9 @@ Read docs/plans/RUN-ux.md and follow it exactly until a stop condition is reache
 2. Otherwise the next item is the **first row whose status is `open`**, in table order, passing over:
    - rows whose status is `owner action`, `skipped`, `done`;
    - rows whose Notes say `after <ID>` while row `<ID>` is not `done` (P0.28 `after P0.0`); they do not block later
-     rows.
+     rows;
+   - rows a gate entry's "Rows awaiting placement" says must wait for a row the planning session has not placed yet
+     (§6 step 2); the report names them.
 3. Never start an item while another row is `in-progress` or while an earlier row (other than a passed-over one) is
    `blocked`. Never run two items at once.
 4. Set the row to `in-progress` with today's date; commit that change together with the item's work, never separately.
