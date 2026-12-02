@@ -371,7 +371,7 @@ P0 item provides.
 
 ## Phase gates
 
-### P5 phase gate on 78877892 (UX-P5.fix-46), 2026-12-01: RED; fix rows P5.fix-47 to P5.fix-50, then a second dispatch
+### P5 phase gate on 4ee5f5a0 (UX-P5.fix-50), 2026-12-02: PASS WITH FIXES (fixed); tag `labs/ux-P5-done`. The first dispatch on 78877892 (UX-P5.fix-46), 2026-12-01, was red; fix rows P5.fix-47 to P5.fix-50, then a second dispatch
 
 Every P5 row `done` (66) or `skipped` (1); per-push run 46733956023 on 78877892 green on every job (`[diff]` 147 at 0 px). Tier B dispatch
 46739603192 on 78877892 (`gh workflow run ci.yml --ref labs/ux -f tier=B`): E2E, Test, SDK probe, Build, Lint, UI and UI floor (1.90.0) green;
@@ -579,7 +579,8 @@ cells at 200; `DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars: … collapsed 
 |---|---|---|
 | UI | 01:06:56 → 01:30:33 | success |
 | UI floor (1.90.0) | 01:02:59 → 01:24:10 | success |
-| UI macOS | 02:07:44 → 00:00:00 | rerunning (attempt 2) |
+| UI macOS (attempt 1) | 01:03:05 → 02:03:40 | cancelled (job limit) |
+| UI macOS (attempt 2) | 02:07:44 → 02:42:49 | success |
 | UI matrix (dark-2026, part 1) | 01:02:59 → 01:22:12 | success |
 | UI matrix (dark-2026, part 2) | 01:02:59 → 01:21:08 | success |
 | UI matrix (dark-high-contrast, part 1) | 01:03:26 → 01:21:44 | success |
@@ -592,6 +593,96 @@ cells at 200; `DS-OVERFLOW-3@main-installed-zoom2-800px/toolbars: … collapsed 
 | UI matrix (light-high-contrast, part 2) | 01:03:00 → 01:21:34 | success |
 | UI matrix (light-modern, part 1) | 01:03:00 → 01:18:55 | success |
 | UI matrix (light-modern, part 2) | 01:03:46 → 01:25:46 | success |
+
+Attempt 2 of UI macOS (`gh run rerun 46784018641 --failed`, the one rerun of the ruling): job 02:07:44 → 02:42:49 (35 min 05 s), `success`. Its log,
+fetched by artifact id 15564249896 into `captures/46784018641/attempt2-ui-log-macos/ui-output.txt` (sha256 0ff9684d9861ff72f1be3f76e219caeda9d2702b80a24251b47a5e9c3a31d524):
+
+```text
+[capture] lane macos vscode 1.140.0 chromium 150 darwin dpr 1 look modern window 1440x785 png 1440x785
+[capture] lane macos vscode 1.140.0 chromium 150 darwin dpr 1 look classic window 1440x785 png 1440x785
+  132 passing (27m)
+  15 passing (3m)
+```
+
+`grep -c failing` 0, `grep -c "hard measurement red"` 0, `grep -c "not reachable"` 0; the job's step `Check the macOS captures` printed
+`147 captures expected, 147 crops at the root`. The classic pass is 15 cells, not the 11 the ruling's VERIFY expected from run 44854659411 (the
+ruling names that step the authority; 132 + 15 = 147). The gate's clause "one Tier B dispatch and one `ui-macos` run green" is met by 46784018641.
+
+#### phase-review P5, 2026-12-02 (wf_05b1e614-774; range `labs/ux-P4-done..f9249aaa`): PASS WITH FIXES
+
+Blocking 1 (design-1, confirmed): this block did not yet record attempt 2's result and its heading read RED; fixed by this entry before the tag.
+Non-blocking 20 (in the two answers below; the placement sentence of UX-P5.fix-51, the P5.10/P5.11 rows awaiting placement, UX-P5.fix-45's
+transient 404 and the others are the planning session's). `judgeDispositionRate`: `{"refuted": 3, "total": 60, "cumulativeRefuted": 30, "cumulativeTotal": 997, "acceptedAsDesign": 20, "fixed": 37, "negativeControl": "not passed", "hardnessRule": "not met"}`.
+
+##### advisors.architecture.answer (verbatim)
+
+> VERDICT: PASS
+>
+> BLOCKING: none
+>
+> NON-BLOCKING:
+> 1. /Users/mattias/github/nuiget/docs/plans/STATUS-ux.md:582 — The brief says attempt 2 of UI macOS is recorded under `## Phase gates`. At HEAD (f9249aaa) it is not: the job table still reads `UI macOS | 02:07:44 → 00:00:00 | rerunning (attempt 2)` and no line gives the result. The macOS ruling's DO 4 asks for the job time, both `[capture] lane macos` lines, both `passing` lines and the `Check the macOS captures` line. The local log captures/46784018641/attempt2-ui-log-macos/ui-output.txt supports the claim (`132 passing (27m)`, `15 passing (3m)`, 0 failing, 0 hard measurement red, 0 not reachable, the DS-GRID-2b line hard). The job's `success` conclusion, the check step's `147 captures expected, 147 crops` line and artifact id 15564249896 are not in the tree and I could not read them. The classic pass is 15 cells, not the 11 my ruling's VERIFY expected (it left the count to the check step; 132 + 15 = 147). The brief's "66+ done" is 69 done, 1 skipped, 1 open. Item: the P5 gate entry's commit, before the tag `labs/ux-P5-done` is pushed.
+> 2. /Users/mattias/github/nuiget/docs/plans/STATUS-ux.md:249 — UX-P5.fix-51 is placed "before the P7 gate's dispatch", but RUN-ux §6 step 1 dispatches the macOS lane at the P6 boundary too (about 43 min on a normal VM, about 64 at the 1.35x seen, against a 60-minute limit), and N95 exists only in the gate block until that row lands. It is the first open row, so it runs next; that order is what covers the P6 gate. Item: UX-P5.fix-51 stays ahead of P6.1; the planning session amends its placement to "before the next Tier B dispatch".
+> 3. /Users/mattias/github/nuiget/src/webview/main/features/updates/useCentralChange.ts:64 — The P5.10 and P5.11 reviews' "rows awaiting placement" have no dispositions and no rows. The one with a consequence: a failed central preview is a live-region sentence only; the P5.11 review asked for one host warning under an architecture ruling "placed before UX-P5.fix-43", and UX-P5.fix-43 landed without it and added a third pointer opener on that path. Also unplaced: a harness scenario for `package/sourceMapping` through the real host and Catalog (src/host/handlers.ts:340); a handler case cancelling `cpm/confirm`; a `[probe] focus after the central modal`; ADR-013 Decision 4's "until that item lands they keep `CentralUpdateDialog`" (docs/adr/013-keyboard-and-menus.md:79-80). Item: the planning session before P6.1 starts: a row for the host warning, a disposition for each of the others (a row, or UX-P7.3).
+> 4. /Users/mattias/github/nuiget/src/core/feeds/registration.ts:202 — UX-P5.fix-45 leaves a transient 404 on both the registration leaf and the index classed `missing`, so the nuspec answer after it is cached as complete (the ruling's NOT VERIFIED). Nothing owns it. Item: UX-P7.3 records it with its trigger (a second "Date published" loss), or a row on a second occurrence.
+> 5. /Users/mattias/github/nuiget/src/host/rowMenu.ts:110 — The row menu's version pick still stops at the newest 50 with no way further, after UX-P5.fix-42 gave the details pane Show All. Item: the planning session (a host row, or UX-P7.3's fallbacks).
+> 6. /Users/mattias/github/nuiget/esbuild.mjs:26 — Ten ceiling raises in P5 (webview 613,761 to 630,145, sidebar 374,532 to 376,580), each a measured overrun rounded to 1,024 B under a ruling: 18,432 of 32,768 B. The last measurement in the tree is 629,218 / 630,145 at UX-P5.fix-43; two later items changed webview bytes and I ran no build. Item: the planning session pastes the three sizes at the tagged commit; UX-P7.3 resets the ceilings and the gotcha sentence.
+> 7. /Users/mattias/github/nuiget/src/webview/shared/store/transitive.tsx:84 — The question left for this review, X75's main-panel half: answered, no row owed. The main panel prefetches the transitive list and the slice asks `transitive/metadata` for every package of its result whether or not the section is expanded; `MainTabs.tsx` counts from it. Item: UX-P7.3 closes X75 in the ledger.
+> 8. /Users/mattias/github/nuiget/docs/plans/STATUS-ux.md:867 — Depth of this review. Read in full: the 25 commits after `labs/ux-P5.11-done` (UX-P5.fix-42 to -50), every `measure.ts` hunk of the four gate fix rows included. Read from rows, gates and file lists, not diffs: UX-P5.fix-15 to -41 and P5.0a. The four other frozen-path commits rest on their mini-phase reviews plus a file-list check. The Node 20.9 check is a name search over 773 added lines. Item: record only.
+>
+> CHECKED:
+> - Instructions, plan §5 P5 rows and gate lines (:548-580), RUN-ux §4.4 to §9, the tracker's P5 rows, `## Phase gates` (the red gate block, the second dispatch, the macOS ruling, the P5.9 to P5.11 entries) and "For the P5 phase review" (:1983-2204).
+> - Range: 254 commits, 692 files; tree clean at f9249aaa; `git diff --stat 4ee5f5a0..HEAD` is the tracker only, so the dispatch's tree is HEAD's.
+> - Tracker: 71 P5 rows; every cited commit in range; every note exists; seven mini-phase tags ancestors in order; fourteen pasted advisor verdicts PASS, BLOCKING none.
+> - Gate evidence from local logs only: captures/46784018641 (thirteen matrix and floor logs green, 0 red, 0 not reachable; the rulings' VERIFY lines; macOS attempt 1 cut after `132 passing (48m)`; attempt 2 `132 passing (27m)` and `15 passing (3m)`, 0 failing, 0 red) and captures/46780026042 (`147 compared, 147 at 0 px`; the only pending status printed is P7.3). Not verified: job conclusions, the check step's line, the artifact id.
+> - Frozen paths: five commits, each in an item whose row names the files (UX-P5.0, P5.10a, P5.11a, P5.fix-35, P5.fix-45), sentinel and ruling recorded; 416e8c04's ADR-009 edit is the status line and Decision 8 only. No sentinel tracked.
+> - Owner-only and guard paths: untouched (settings, launch, .mcp.json, scripts/hooks, ci.yml, eslint and vitest configs). fd222db0's saved-workflow edit was raised at P5.9 and reported to the owner.
+> - Tests: one file deleted (CentralUpdateDialog.test.tsx, through `.claude/.test-retire` under the pasted design ruling); no added skip, only, todo, skipIf, runIf, fails, retry or testTimeout; the pending and accepted registries, the css-audit baseline, the axe-coverage fixture and the tolerances unchanged.
+> - UX-P5.fix-47 to -50: every new measurement branch scoped to its case, the integer-ratio and badge-drawn paths still fail as before; the design rulings pasted (:408, :504).
+> - Named tests by title: vulnerability.test.ts:138 and :210, main-transitive.ui.test.ts:114, scenarios.test.ts:1104, import-boundaries.test.ts:138-164, the palette cases in extension.test.ts.
+> - Boundaries and Node 20.9: no core import of vscode, React, host or webview; the host's one webview import pinned (paletteCommands.ts → updateRule.ts, type-only imports); no newer Node API by name in the added host and core lines; `@types/vscode` 1.90.0.
+> - Core diffs read: 416e8c04, 571a00f1, ee626864.
+> - Docs: CHANGELOG `[Unreleased]` per feature in user words, 1.x sections untouched; ARCHITECTURE.md and docs/protocol.md name the three contract additions; README lists the commands and the keybinding; gotcha rows for the tail items; no `.claude/` mirror change owed.
+
+##### advisors.design.answer (verbatim)
+
+> BRIEF CORRECTION FIRST
+> - The brief says the gate is "all recorded under '## Phase gates'". It is not. At f9249aaa the P5 gate heading still reads RED (docs/plans/STATUS-ux.md:374) and the macOS row reads "rerunning (attempt 2)" (docs/plans/STATUS-ux.md:582). Attempt 2's result is in no tracked file.
+> - The numbers in the brief match the local logs: 0 hard red, 0 not reachable and 0 failing in all fifteen logs of dispatch 46784018641; attempt 2 reads 132 passing (27m) and 15 passing (3m); run 46780026042 reads 147 compared, 147 at 0 px.
+> - Not verified (no gh here): the job conclusions, the "Check the macOS captures" line and artifact id 15564249896.
+>
+> VERDICT: PASS WITH FIXES
+>
+> BLOCKING:
+> 1. The gate's green result is not in the tracker. docs/plans/STATUS-ux.md:374 (heading "RED") and :582 ("UI macOS | 02:07:44 -> 00:00:00 | rerunning (attempt 2)"). Rule: the plan's P5 phase gate line (plan:580, "one Tier B dispatch and one ui-macos run green"), the architecture-advisor ruling of 2026-12-02 DO 4, plan section 2.6. Fix: one docs commit before the tag. Set the heading to the green second dispatch; replace the row with attempt 2's times and conclusion; paste the job time, both "[capture] lane macos" lines, both "passing" lines, the "Check the macOS captures" line, the artifact id and the log's sha256 (0ff9684d9861ff72f1be3f76e219caeda9d2702b80a24251b47a5e9c3a31d524); paste this review. Then tag labs/ux-P5-done.
+>
+> NON-BLOCKING:
+> 1. The twelve token records lack --nuiget-row-name-floor (0 of 12; row-version-floor is in 12 of 12). docs/design/themes/*.tokens.css. Planning session: re-copy from the themes/ folder of run 46780026042's ui-screenshots artifact, else a row before P6.1.
+> 2. The Design System artifact's P5 boundary refresh is due (lags UX-P5.fix-42, -44, -47, -48). Planning session, RUN-ux section 6 step 4.
+> 3. The pending-rules table says nothing about the helper forms of UX-P5.fix-48, -49 and -50. No status changed. The gate-closing commit or P7.3.
+> 4. DS-GRID-2b@main-updates-vulnerable reads "direct 0/0 (hard)" on Linux: a pass with nothing measured. Not checked whether it predates P5. P7.3.
+> 5. The post-fix 800 crop of main-installed-all-vulnerable-unavailable was not opened (dispatch 46784018641 has logs only locally). The measurement is green in six themes. Optional download for the P7 before/after page.
+> 6. Consolidate's loading, revalidating, error and empty states are held in jsdom only: no capture, axe or [motion] line. Declared by DECISIONS 2026-11-27. P7.3.
+> 7. Judge-only, declared by section 8: bare ellipses in the facts line and tab labels cut to two or three letters at a 172 pane (golden main-installed-all.dark-modern.400.png, boxes 46,372,90,16 and 6,135,160,34). P7.3, the UX-P3.fix-14 thread.
+> 8. The cell handed to this gate, sidebar-all-projects-tools at 200: "Serilog unresolved" draws whole and DS-ROW-5 is green (slivers 0). Judge-only: the group title cut to "Uns..." beside its Provisional badge (box 20,505,165,18). P7.3.
+> 9. Carried bullets with no cell or rule: the "k of N" arithmetic above 250, the Consolidate lead's stand-alone form, the label column at the pane minimum, seven forms without an artboard, the classic wrapped main-list leaf, CPM beside a severity badge. P7.3 (d) and the P7 before/after page.
+> 10. macOS classic pass reads 15 passing; the architecture ruling's VERIFY expected 11 (marked not verified there; 132 + 15 = 147). UX-P5.fix-51's opening consultation.
+> 11. docs/design/judge-rubric.md was edited twice in the phase by the planning session (73c4b02d, 4269bd5f), each recorded. Rates before and after 2026-11-27 are not comparable. P7.3, which owns D37 (a).
+> 12. UX-P5.fix-51 is open inside P5; the tag does not wait for it (ruling of 2026-12-02), but it must land before the next Tier A state and the P7 dispatch.
+>
+> CHECKED:
+> - Range labs/ux-P4-done..f9249aaa (254 commits, 692 files). git show of 4b50b5dc, fdc9934d, c4198ec3, 922c1d39, 38c60ef7, e8329465, 1bdf0b44, 4ee5f5a0, f9249aaa; the commit list after labs/ux-P5.11-done. UX-P5.fix-1 to -41 and the feature rows were read through ledgers, mini-phase reviews, logs and diffs, not row by row.
+> - src/test/ui/v2/measure.ts: every status added is hard except DS-ALIGN-2 banner-list (pending P7.3, equal to the tracker); nothing set back to pending; TOLERANCES unchanged; the three Consolidate exceptions carry a DECISIONS row; fix-48, -49 and -50 follow their rulings (docs/plans/handoff/P5.fix-47.md, the phase-gate ruling and follow-ups 1 to 4).
+> - src/test/ui/v2/a11y.ts, contrast.ts: no pending or accepted entry added; KEYS_AWAITING_ARIA empty.
+> - Dispatch 46784018641, fifteen logs: the VERIFY lines of the rulings in all six themes; "no badge drawn" only in the six side bar Browse cells at list 200. Per-push run 46780026042 (ui-output.txt sha256 36477af6..., ui-diff.txt sha256 42dbc84f...): 147 at 0 px, 0 aria differs, axe lines all resolved or accepted with a DECISIONS row, 84 [keys] lines hard (18 for main-consolidate), [motion] lines hard, 0 banners outside the banner list on 3,884 lines.
+> - Goldens: index.json 147 entries (143 approved, 4 baseline), all CI run ids, all sidecars dpr 1; each run id traced to a note with a GOLDEN or APPROVE ruling. Not every one of the 269 changed files was traced singly.
+> - PNGs opened: captures/46739603192/ui-screenshots-dark-modern-1/main-installed-all-vulnerable-unavailable.dark-modern.800.png (0b8f8bb40b368701e232ad044efc5ad97b2938707b72a863121c3556b97b6ef7, pre-fix); captures/46739603192/ui-screenshots-dark-modern-2/sidebar-browse-results.dark-modern.200.png (24f5daa0d722a58973a1a056fe6de5271e3adaa0197c0adc3a5e7e98c98001aa); captures/46739603192/ui-screenshots-dark-modern-2/sidebar-all-projects-tools.dark-modern.200.png (828e220901393b45ab63211135519aed9df8f6bc7d29b04d1a71fb649d793589); goldens main-consolidate-details.dark-modern.1200 (4d12a6cf...), main-consolidate-dialog.dark-modern.1200 (17f31ae3...), main-installed-all-vulnerable-unavailable.dark-modern.1200 (f2cbd2d4...), main-installed-all.dark-modern.400 (9e0339f2...), sidebar-installed-deprecated.dark-modern.250 (e184e847...), main-details-mapped.dark-modern.1200 (7f77a8ab...), main-browse-hover-install.dark-modern.1200 (cc650d63...). No other PNG was opened.
+> - Judge logs: 93 files (33 added, 4 modified); every standing finding has a disposition; the three refuted-by-measurement entries carry a ruling; panel-refuted and single-judge entries follow rubric section 9.
+> - Test retirement: one file, CentralUpdateDialog.test.tsx, under the ruling in docs/plans/handoff/P5.11b.md:146; the sentinel was never committed; 0 added skips.
+> - Lint baseline: [] and unchanged. Tokens: tokens.css, tokens.json and spec.mjs agree by name (183); the token records do not (item 1). Design System: 20 rule rows changed, 74 DECISIONS rows added, one amended as ruled.
+> - V rules: V1 to V5 hard (P2's); V40 read by DS-ROW-6's severity clause and DS-STATE-4 advisories, hard and green.
+>
+> JUDGE DISPOSITION RATE: 3/60 = 5.0 % for the P5 items (the P5.*.json logs; accepted-as-design 20, fixed 37); cumulative 30/997 = 3.0 % (accepted-as-design 83, fixed 884); over P2, the slice the rule names, 0/438 = 0 %, so condition (b) holds; negative control not passed (D37 (a), owned by P7.3); hardness rule not met
 
 ##### architecture-advisor, the macOS cancellation, 2026-12-02 (verbatim)
 
