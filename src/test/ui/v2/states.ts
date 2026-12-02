@@ -519,23 +519,26 @@ export function floorCaptures(): Array<{ state: NamedState; capture: Capture }> 
     });
 }
 
-/** The crops a lane must write: `theme` names the matrix shard, `part` one of its two jobs (UX-P4.fix-25). */
-export function laneFiles(lane: Lane, theme?: Theme, part?: MatrixPart): string[] {
+/**
+ * The crops a lane must write: `theme` names the matrix shard, `part` one of its two jobs (UX-P4.fix-25), `look` one of the macOS lane's two
+ * jobs (UX-P5.fix-51): given, only the captures of that look, for every lane alike.
+ */
+export function laneFiles(lane: Lane, theme?: Theme, part?: MatrixPart, look?: Look): string[] {
     const jobs = lane === 'matrix'
         ? matrixCaptures(theme ?? 'dark-modern', part)
         : lane === 'floor'
             ? floorCaptures()
             : STATES.filter(isReady).flatMap(state => state.captures.map(capture => ({ state, capture })));
-    return jobs.map(({ state, capture }) => captureFile(state.name, capture));
+    return jobs.filter(({ capture }) => look === undefined || capture.look === look).map(({ state, capture }) => captureFile(state.name, capture));
 }
 
 /**
  * What a lane's check step fails for: a missing crop, an extra crop and a crop of a pending state. `states` exists for the lint
  * test's probe of the pending-crop check (UX-P3.10 push D, architecture ruling); the matrix check passes `part` as the fifth
- * (UX-P4.fix-25), the other lanes three arguments.
+ * (UX-P4.fix-25), the macOS check passes its look as the last (UX-P5.fix-51), the other lanes three arguments.
  */
-export function laneProblems(root: Iterable<string>, lane: Lane, theme?: Theme, states: readonly NamedState[] = STATES, part?: MatrixPart): string[] {
-    const expected = new Set(laneFiles(lane, theme, part));
+export function laneProblems(root: Iterable<string>, lane: Lane, theme?: Theme, states: readonly NamedState[] = STATES, part?: MatrixPart, look?: Look): string[] {
+    const expected = new Set(laneFiles(lane, theme, part, look));
     const crops = [...root];
     const problems = [...expected].filter(file => !crops.includes(file)).map(file => `no capture ${file}`);
     for (const file of crops) {

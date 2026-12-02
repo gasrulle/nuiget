@@ -250,6 +250,18 @@ describe('the named states (UX-P0.8)', () => {
         const one = laneFiles('matrix', 'dark-2026', '1');
         expect(laneProblems(one, 'matrix', 'dark-2026', undefined, '1')).toEqual([]);
         expect(laneProblems([...one, 'main-installed-single.dark-2026.1600.png'], 'matrix', 'dark-2026', undefined, '1')).toEqual(['an unexpected capture main-installed-single.dark-2026.1600.png']);
+        // The macOS lane's two jobs (UX-P5.fix-51): each look's crops, disjoint, together the lane's; the other look's crop is unexpected.
+        const modern = laneFiles('macos', undefined, undefined, 'modern');
+        const classic = laneFiles('macos', undefined, undefined, 'classic');
+        expect(modern.length).toBeGreaterThan(0);
+        expect(classic.length).toBeGreaterThan(0);
+        expect(modern.filter(file => classic.includes(file))).toEqual([]);
+        expect([...modern, ...classic].sort()).toEqual([...laneFiles('macos')].sort());
+        expect(laneProblems(modern, 'macos', undefined, undefined, undefined, 'modern')).toEqual([]);
+        expect(laneProblems([...modern, classic[0]], 'macos', undefined, undefined, undefined, 'modern')).toEqual([`an unexpected capture ${classic[0]}`]);
+        expect(laneProblems([...classic, modern[0]], 'macos', undefined, undefined, undefined, 'classic')).toEqual([`an unexpected capture ${modern[0]}`]);
+        // With no look a lane reads as before.
+        expect(laneProblems(laneFiles('macos'), 'macos')).toEqual([]);
     });
 
     it('runs the Linux lanes under a window manager and the ui job without one', () => {
@@ -268,7 +280,7 @@ describe('the named states (UX-P0.8)', () => {
     it('runs the lane scripts on the storage of test:ui, the floor on 1.90.0 classic', () => {
         const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
         const flag = (script: string, name: string): string | undefined => new RegExp(`--${name} (\\S+)`).exec(scripts[script])?.[1];
-        for (const script of ['test:ui:matrix', 'test:ui:floor', 'test:ui:macos']) {
+        for (const script of ['test:ui:matrix', 'test:ui:floor', 'test:ui:macos', 'test:ui:macos:classic']) {
             for (const name of ['storage', 'extensions_dir']) {
                 expect(flag(script, name), `${script} --${name}`).toBe(flag('test:ui', name));
             }
@@ -276,11 +288,18 @@ describe('the named states (UX-P0.8)', () => {
         }
         expect(flag('test:ui:matrix', 'code_version')).toBe(flag('test:ui', 'code_version'));
         expect(flag('test:ui:macos', 'code_version')).toBe(flag('test:ui', 'code_version'));
+        expect(flag('test:ui:macos:classic', 'code_version')).toBe(flag('test:ui', 'code_version'));
         expect(flag('test:ui:matrix', 'code_settings')).toBe(flag('test:ui', 'code_settings'));
         // The floor is the engines floor (D54, D55): it never moves with the capture pin.
         expect(flag('test:ui:floor', 'code_version')).toBe('1.90.0');
         expect(flag('test:ui:floor', 'code_settings')).toBe('src/test/ui/settings.classic.json');
-        expect(scripts['test:ui:macos']).toMatch(/&& npm run test:ui:classic$/);
+        // The macOS lane runs one look per job since UX-P5.fix-51: each script packages its own VSIX.
+        expect(scripts['test:ui:macos']).not.toContain('test:ui:classic');
+        expect(scripts['test:ui:macos']).not.toContain('NUIGET_UI_LOOK');
+        expect(flag('test:ui:macos', 'code_settings')).toBe(flag('test:ui', 'code_settings'));
+        expect(flag('test:ui:macos:classic', 'code_settings')).toBe('src/test/ui/settings.classic.json');
+        expect(scripts['test:ui:macos:classic']).toContain('NUIGET_UI_LOOK=classic extest setup-and-run');
+        expect(scripts['test:ui:macos:classic']).not.toContain('--installed');
 
         // Each lane job caches the VS Code its script runs.
         const workflow = read('.github/workflows/ci.yml');
@@ -290,9 +309,18 @@ describe('the named states (UX-P0.8)', () => {
             const end = rest.search(/\n {2}[a-z][\w-]*:\n/);
             return end === -1 ? rest : rest.slice(0, end);
         };
-        for (const [job, script] of [['ui-matrix', 'test:ui:matrix'], ['ui-floor', 'test:ui:floor'], ['ui-macos', 'test:ui:macos']] as const) {
+        for (const [job, script] of [['ui-matrix', 'test:ui:matrix'], ['ui-floor', 'test:ui:floor']] as const) {
             expect(jobBlock(job), `${job} caches its VS Code`).toContain(`key: extester-vscode-${flag(script, 'code_version')}-`);
             expect(jobBlock(job), `${job} runs ${script}`).toContain(`npm run ${script}`);
+        }
+        // ui-macos runs one job per look from a matrix (UX-P5.fix-51), each caching the VS Code of its script.
+        const macos = jobBlock('ui-macos');
+        for (const script of ['test:ui:macos', 'test:ui:macos:classic']) {
+            expect(macos, `ui-macos caches the VS Code of ${script}`).toContain(`key: extester-vscode-${flag(script, 'code_version')}-`);
+            expect(macos, `ui-macos lists ${script}`).toContain(`script: ${script}\n`);
+        }
+        for (const text of ['npm run ${{ matrix.script }}', 'fail-fast: false', 'timeout-minutes: 60', 'NUIGET_UI_LOOK: ${{ matrix.look }}', 'name: ui-log-macos-${{ matrix.look }}', 'name: ui-screenshots-macos-${{ matrix.look }}']) {
+            expect(macos, text).toContain(text);
         }
     });
 
