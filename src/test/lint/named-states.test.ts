@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STATUS } from '../ui/v2/measure';
-import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, isReady, laneFiles, laneProblems, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, pending as pendingState, screenshotProblems, STATES, THEMES } from '../ui/v2/states';
+import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, isReady, laneFiles, laneProblems, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, pending as pendingState, screenshotProblems, SIDEBAR_WIDTH, STATES, THEMES } from '../ui/v2/states';
 
 /**
  * UX-P0.8: the one list of named states (`src/test/ui/v2/states.ts`). A pending state names an item that is still
@@ -235,6 +235,30 @@ describe('the named states (UX-P0.8)', () => {
         expect(job).toContain('NUIGET_UI_PART: ${{ matrix.part }}');
         expect(job).toContain('name: ui-log-${{ matrix.theme }}-${{ matrix.part }}');
         expect(job).toContain('name: ui-screenshots-${{ matrix.theme }}-${{ matrix.part }}');
+    });
+
+    it('keeps the marketing pool apart from the named states, each subject on a ready Tier A state (UX-P6.2)', () => {
+        const names = MARKETING_STATES.map(state => state.name);
+        expect(new Set(names).size).toBe(names.length);
+        for (const marketing of MARKETING_STATES) {
+            expect(marketing.name, marketing.name).toMatch(/^(main|sidebar)-marketing-/);
+            expect(STATES.some(state => state.name === marketing.name), marketing.name).toBe(false);
+            const from = STATES.find(state => state.name === marketing.from);
+            expect(from && isReady(from), `${marketing.name} from ${marketing.from}`).toBe(true);
+            expect(from?.tier, marketing.from).toBe('A');
+            expect(from?.surface, marketing.from).toBe(marketing.surface);
+            expect(marketing.tier).toBe('marketing');
+            expect([...marketing.themes]).toEqual(['dark-modern', 'light-modern']);
+            expect(marketing.width, marketing.name).toBe(marketing.surface === 'main' ? MARKETING_PANEL_WIDTH : SIDEBAR_WIDTH);
+            expect(marketing.setup.trim(), marketing.name).not.toBe('');
+            expect(marketingCaptureFile(marketing, 'dark-modern')).toBe(`${marketing.name}.dark-modern.${marketing.width}.png`);
+            expect(marketingFile(marketing.name, 'light-modern')).toBe(`${marketing.name}.light-modern.png`);
+        }
+        expect(MARKETING_PANEL_WIDTH).toBe(842);
+        expect(STATES.filter(state => (state.tier as string) === 'marketing')).toEqual([]);
+        // No lane set holds a marketing crop.
+        expect(expectedFiles().some(file => file.includes('-marketing-'))).toBe(false);
+        expect(laneFiles('macos').some(file => file.includes('-marketing-'))).toBe(false);
     });
 
     it('fails a lane for a missing, an extra and a pending crop', () => {

@@ -11,7 +11,7 @@ import { authoritative, BROWSE_ROW, dependencies, details, icons, INSTALLED_ROW,
 import { driverOf, enterSidebarWebview, findByTestId, leaveWebview, openSidebarView, poll, typeHeld, waitForTestIdGone, waitForText } from '../sidebarWebview';
 import { measureExemplar, measureWorkbench, setReduceMotion, setZoomLevel } from '../workbench';
 import { artboardOf } from '../artboards';
-import { type Capture, captureFile, floorCaptures, isReady, type Lane, type Look, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
+import { type Capture, captureFile, floorCaptures, isReady, type Lane, type Look, marketingCaptureFile, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
 import { CAPTURE_FACTS, type CropRect, type OccludedBy, type Sidecar, sidecarFile } from '../golden';
 import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, PANE_RING_STATUS, PANE_RING_TESTID, paneRingLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
@@ -2214,6 +2214,143 @@ async function shoot(state: NamedState, capture: Capture): Promise<Shot> {
     return { png: path.join(dir, `${windowName}.png`), x: rect.x, y: rect.y, dpr };
 }
 
+/** The facts a marketing crop records (UX-P6.2, design-advisor opening ruling DO 6), read in the webview before the shot. */
+interface MarketingFacts {
+    focus: string;
+    current: string;
+    rows: number;
+    defaultIcons: number;
+    namesCut: number;
+    headerRows: number;
+    headerHeight: number | null;
+}
+
+/** UX-P6.2 DO 5: nothing focused, nothing focus-visible, nothing hovered; the current row and the details kept (main). */
+const MARKETING_STILL = (surface: 'main' | 'sidebar'): string => `(() => {
+    if (document.activeElement !== document.body) return false;
+    if (document.querySelector(':focus-visible') !== null) return false;
+    if (document.querySelector('[role="tab"]:hover, .nuiget-row-option:hover, button:hover') !== null) return false;
+    if (${surface === 'main'}) {
+        const panel = document.querySelector('[data-testid="package-details-panel"]');
+        if (panel === null || /Select a package/.test(panel.textContent || '')) return false;
+        if (document.querySelector('.nuiget-row-option[aria-current="true"], .nuiget-row-option[aria-selected="true"]') === null) return false;
+    }
+    return true;
+})()`;
+
+const READ_MARKETING_FACTS = `
+const root = document.querySelector('[data-testid="nuiget-app"], [data-testid="nuiget-sidebar"]');
+const view = root ? root.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+const rows = [...document.querySelectorAll('.nuiget-row-option')].filter(option => { const r = option.getBoundingClientRect(); return r.height > 0 && r.bottom > view.top && r.top < view.bottom; });
+const fallback = document.querySelector('[data-package-icon]') ? document.querySelector('[data-package-icon]').getAttribute('data-package-icon') : null;
+const defaultIcons = rows.filter(option => { const img = option.closest('.nuiget-row') ? option.closest('.nuiget-row').querySelector('.nuiget-row-icon img') : null; return img !== null && fallback !== null && img.getAttribute('src') === fallback; }).length;
+const namesCut = rows.filter(option => { const name = option.querySelector('.nuiget-row-name'); if (!name) return false; const range = document.createRange(); range.selectNodeContents(name); return range.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.01; }).length;
+const current = document.querySelector('.nuiget-row-option[aria-current="true"], .nuiget-row-option[aria-selected="true"]');
+const currentRow = current ? current.closest('[data-testid^="package-row-"]') || current.querySelector('[data-testid^="package-row-"]') : null;
+const header = document.querySelector('[data-testid="main-header"]');
+const headerHeight = header ? Math.round(header.getBoundingClientRect().height * 10) / 10 : null;
+return { focus: document.activeElement === document.body ? 'none' : document.activeElement.tagName.toLowerCase(), current: currentRow ? currentRow.dataset.testid.replace(/^package-row-/, '') : (current ? 'unnamed' : 'none'), rows: rows.length, defaultIcons, namesCut, headerRows: headerHeight === null ? 0 : headerHeight > 80 ? 2 : 1, headerHeight };`;
+
+/** UX-P6.2 DO 2: Gateway's first Updates row made current, its details listed with no alert; presses nothing that writes. */
+async function firstUpdateCurrent(): Promise<void> {
+    await enterMainWebview();
+    const first = await script<string | null>('const row = document.querySelector(\'[data-testid="updates-list"] [data-testid^="package-row-"]\'); return row ? row.dataset.testid : null;');
+    if (first === null) {
+        throw new Error('no row in the Updates list');
+    }
+    await currentDetails(first);
+    await until(VERSIONS_LISTED, 'the version select listed, no alert in the details header', 60_000);
+}
+
+/** UX-P6.2: one marketing cell, reached, stilled and shot into `marketing/`, with its sidecar; `leave` runs whatever threw before it. */
+async function shootMarketingCell(marketing: MarketingState, theme: Theme): Promise<void> {
+    const from = STATES.find(state => state.name === marketing.from);
+    const reach = REACH[marketing.from];
+    if (from === undefined || reach === undefined) {
+        throw new Error(`no ready state ${marketing.from} for ${marketing.name}`);
+    }
+    const file = marketingCaptureFile(marketing, theme);
+    await applyTheme(theme);
+    await applyWidth(from, marketing.width);
+    if (from.surface === 'main') {
+        await freshMainPanel();
+    }
+    let failure: unknown;
+    try {
+        let facts: MarketingFacts;
+        try {
+            await reach.reach();
+            if (marketing.then === 'first-update-current') {
+                await firstUpdateCurrent();
+            }
+            if (from.surface === 'main') {
+                await enterMainWebview();
+                if (reach.settled !== undefined) {
+                    await until(reach.settled(), `${marketing.from} settled`, 120_000);
+                }
+                await parkMainPointer();
+            } else {
+                await enterSidebarWebview();
+                await until(SIDEBAR_SETTLED, 'the side bar settled', 120_000);
+                await parkSidebarPointer();
+            }
+            await script('if (document.activeElement && document.activeElement !== document.body) { document.activeElement.blur(); }');
+            await until(MARKETING_STILL(from.surface), 'no focus, no focus ring, nothing hovered, the current row and its details kept', 30_000);
+            facts = await script<MarketingFacts>(READ_MARKETING_FACTS);
+        } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+            console.warn(`[marketing] ${file}: not reachable (${reason})`);
+            throw new Error(`${marketing.name} is not reachable: ${reason}`, { cause: error });
+        }
+        // The pointer stays where the park left it: moving it to the window's corner would keep the webview's last :hover.
+        await leaveWebview();
+        const rect = await webviewRect(from.surface === 'main' ? 'nuiget-app' : 'nuiget-sidebar');
+        if (rect.width < marketing.width - 0.5) {
+            throw new Error(`${file}: the webview is ${rect.width} px wide, narrower than the capture`);
+        }
+        const windowName = `marketing-${file.replace(/\.png$/, '')}.window`;
+        await VSBrowser.instance.takeScreenshot(windowName);
+        const dir = VSBrowser.instance.getScreenshotsDir();
+        const outDir = path.join(path.dirname(dir), 'marketing');
+        fs.mkdirSync(outDir, { recursive: true });
+        const dpr = await script<number>('return window.devicePixelRatio;');
+        execFileSync(process.execPath, [
+            path.resolve('scripts/crop-png.mjs'),
+            path.join(dir, `${windowName}.png`),
+            String(rect.x), String(rect.y), String(marketing.width), String(rect.height),
+            path.join(outDir, file),
+            String(dpr),
+        ], { stdio: 'pipe' });
+        const sidecar = {
+            state: marketing.name, from: marketing.from, theme, surface: marketing.surface,
+            run: process.env.GITHUB_RUN_ID ?? 'local', commit: process.env.GITHUB_SHA ?? 'local',
+            vscode: VSBrowser.instance.version, chromium: host.chromium, platform: process.platform, dpr,
+            width: marketing.width, height: Math.round(rect.height),
+            defaultIcons: facts.defaultIcons, rows: facts.rows, namesCut: facts.namesCut, headerRows: facts.headerRows,
+        };
+        fs.writeFileSync(path.join(outDir, file.replace(/\.png$/, '.json')), JSON.stringify(sidecar, null, 2) + '\n');
+        console.warn(`[marketing] ${file}: focus ${facts.focus}, hover none, current ${facts.current}`);
+        console.warn(`[marketing] ${file}: ${marketing.width}x${Math.round(rect.height)}, header rows ${facts.headerRows}${facts.headerHeight === null ? '' : ` (${facts.headerHeight})`}, names cut ${facts.namesCut} of ${facts.rows}, default icons ${facts.defaultIcons} of ${facts.rows}`);
+    } catch (error) {
+        failure = error;
+    }
+    if (reach.leave) {
+        try {
+            await (from.surface === 'main' ? enterMainWebview() : enterSidebarWebview());
+            await reach.leave();
+        } catch (leaveError) {
+            if (failure === undefined) {
+                failure = leaveError;
+            } else {
+                console.warn(`[marketing] ${file}: leave failed after an earlier error (${leaveError instanceof Error ? leaveError.message : String(leaveError)})`);
+            }
+        }
+    }
+    if (failure !== undefined) {
+        throw failure;
+    }
+}
+
 /**
  * UX-P3.9 push 1 (design-advisor opening ruling, DO 1f): the code point the Extensions view's Refresh title action draws,
  * beside the `refresh` and `sync` code points of the pinned `@vscode/codicons`. Informational; never throws.
@@ -4035,6 +4172,23 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                     throw new Error(`[probe] focus after Collapse All ${LOOK}: the focus left the toggle (${describeFocus(afterClick)}; ${describeFocus(afterEnter)})`);
                 }
             });
+        });
+    }
+
+    if (LANE === 'ui' && LOOK === 'modern') {
+        // UX-P6.2 (design-advisor opening ruling of 2026-12-02): the README image pool, after the walks and the theme dump and before
+        // "motion on", which stays last. Each cell reaches its `from` state, parks the pointer, blurs the focus and shoots into
+        // `marketing/`; no measure(), axe, ARIA, golden or [measure] line. Its predicates fail as `not reachable`.
+        describe('marketing (UX-P6.2)', () => {
+            for (const marketing of MARKETING_STATES) {
+                for (const theme of marketing.themes) {
+                    // A space before the file name: the harness's `--states` grep finds a cell by ` <name>.` (scripts/ui-harness.mjs `stateGrep`).
+                    it(`marketing ${marketingCaptureFile(marketing, theme)}`, async function () {
+                        this.timeout(300_000);
+                        await shootMarketingCell(marketing, theme);
+                    });
+                }
+            }
         });
     }
 

@@ -549,3 +549,40 @@ export function laneProblems(root: Iterable<string>, lane: Lane, theme?: Theme, 
     }
     return problems;
 }
+
+/**
+ * UX-P6.2 (design-advisor opening ruling of 2026-12-02): the README image pool, kept apart from `STATES` so it joins no lane set, golden,
+ * measurement or audit. Each subject reuses the reach of a ready Tier A state (`from`), in Dark Modern and Light Modern; the main panel
+ * is captured natively at the README body's drawn width (842: the Details tab's 882 cap less its `padding: 10px 20px`), the side bar at
+ * 300. `then` names an extra step after the reach. The capture suite writes `marketing/<name>.<theme>.<width>.png` beside the crops.
+ */
+export const MARKETING_PANEL_WIDTH = 842;
+
+export interface MarketingState {
+    name: string;
+    surface: Surface;
+    tier: 'marketing';
+    from: string;
+    then?: 'first-update-current';
+    themes: readonly Theme[];
+    width: number;
+    setup: string;
+}
+
+const MARKETING_THEMES: readonly Theme[] = ['dark-modern', 'light-modern'];
+
+export const MARKETING_STATES: readonly MarketingState[] = [
+    { name: 'main-marketing-browse', surface: 'main', tier: 'marketing', from: 'main-browse-details', themes: MARKETING_THEMES, width: MARKETING_PANEL_WIDTH, setup: 'Browse results with the details of Newtonsoft.Json' },
+    { name: 'main-marketing-installed', surface: 'main', tier: 'marketing', from: 'main-installed-details', themes: MARKETING_THEMES, width: MARKETING_PANEL_WIDTH, setup: 'Gateway\'s Installed list with the details of Newtonsoft.Json' },
+    { name: 'main-marketing-readme', surface: 'main', tier: 'marketing', from: 'main-details-readme', themes: MARKETING_THEMES, width: MARKETING_PANEL_WIDTH, setup: 'The details pane on its README tab' },
+    { name: 'main-marketing-updates', surface: 'main', tier: 'marketing', from: 'main-updates', then: 'first-update-current', themes: MARKETING_THEMES, width: MARKETING_PANEL_WIDTH, setup: 'Gateway\'s Updates list with its first row current and its details' },
+    { name: 'main-marketing-consolidate', surface: 'main', tier: 'marketing', from: 'main-consolidate-details', themes: MARKETING_THEMES, width: MARKETING_PANEL_WIDTH, setup: 'The Consolidate list under All Projects with a drifting package\'s details' },
+    { name: 'sidebar-marketing-sections', surface: 'sidebar', tier: 'marketing', from: 'sidebar-sections', themes: MARKETING_THEMES, width: SIDEBAR_WIDTH, setup: 'The side bar\'s Installed and Updates sections' },
+];
+
+/** The README image of a marketing subject in a theme: `<name>.<theme>.png` in `resources/readme/` (UX-P6.2). */
+export const marketingFile = (name: string, theme: Theme): string => `${name}.${theme}.png`;
+
+/** The crop the capture suite writes for a marketing subject, under `marketing/` beside the run's crops (UX-P6.2). */
+export const marketingCaptureFile = (state: MarketingState, theme: Theme): string => `${state.name}.${theme}.${state.width}.png`;
+
