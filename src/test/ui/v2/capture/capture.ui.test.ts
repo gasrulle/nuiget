@@ -2223,6 +2223,9 @@ interface MarketingFacts {
     namesCut: number;
     headerRows: number;
     headerHeight: number | null;
+    /** Follow-up 1 DO 3 (informational): the main list pane's width and the first visible row's name text in its box. */
+    listPane: number | null;
+    firstName: { text: number; box: number } | null;
 }
 
 /** UX-P6.2 DO 5: nothing focused, nothing focus-visible, nothing hovered; the current row and the details kept (main). */
@@ -2247,9 +2250,13 @@ const defaultIcons = rows.filter(option => { const img = option.closest('.nuiget
 const namesCut = rows.filter(option => { const name = option.querySelector('.nuiget-row-name'); if (!name) return false; const range = document.createRange(); range.selectNodeContents(name); return range.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.01; }).length;
 const current = document.querySelector('.nuiget-row-option[aria-current="true"], .nuiget-row-option[aria-selected="true"]');
 const currentRow = current ? current.closest('[data-testid^="package-row-"]') || current.querySelector('[data-testid^="package-row-"]') : null;
+const pane = document.querySelector('.nuiget-main-list');
+const listPane = pane ? Math.round(pane.getBoundingClientRect().width * 10) / 10 : null;
+const firstNameEl = rows.length > 0 ? rows[0].querySelector('.nuiget-row-name') : null;
+const firstName = firstNameEl ? (() => { const range = document.createRange(); range.selectNodeContents(firstNameEl); return { text: Math.round(range.getBoundingClientRect().width * 10) / 10, box: Math.round(firstNameEl.getBoundingClientRect().width * 10) / 10 }; })() : null;
 const header = document.querySelector('[data-testid="main-header"]');
 const headerHeight = header ? Math.round(header.getBoundingClientRect().height * 10) / 10 : null;
-return { focus: document.activeElement === document.body ? 'none' : document.activeElement.tagName.toLowerCase(), current: currentRow ? currentRow.dataset.testid.replace(/^package-row-/, '') : (current ? 'unnamed' : 'none'), rows: rows.length, defaultIcons, namesCut, headerRows: headerHeight === null ? 0 : headerHeight > 80 ? 2 : 1, headerHeight };`;
+return { focus: document.activeElement === document.body ? 'none' : document.activeElement.tagName.toLowerCase(), current: currentRow ? currentRow.dataset.testid.replace(/^package-row-/, '') : (current ? 'unnamed' : 'none'), rows: rows.length, defaultIcons, namesCut, headerRows: headerHeight === null ? 0 : headerHeight > 80 ? 2 : 1, headerHeight, listPane, firstName };`;
 
 /** UX-P6.2 DO 2: Gateway's first Updates row made current, its details listed with no alert; presses nothing that writes. */
 async function firstUpdateCurrent(): Promise<void> {
@@ -2285,8 +2292,10 @@ async function shootMarketingCell(marketing: MarketingState, theme: Theme): Prom
             }
             if (from.surface === 'main') {
                 await enterMainWebview();
+                // As measure() does: the transitions end, then the state's settled truths (a statement script, `settleOrReport`'s form).
+                await until(NO_RUNNING_TRANSITION, 'the CSS transitions to end', 30_000);
                 if (reach.settled !== undefined) {
-                    await until(reach.settled(), `${marketing.from} settled`, 120_000);
+                    await settleOrReport(marketing.from, reach.settled(), reach.settledFacts?.());
                 }
                 await parkMainPointer();
             } else {
@@ -2330,7 +2339,7 @@ async function shootMarketingCell(marketing: MarketingState, theme: Theme): Prom
         };
         fs.writeFileSync(path.join(outDir, file.replace(/\.png$/, '.json')), JSON.stringify(sidecar, null, 2) + '\n');
         console.warn(`[marketing] ${file}: focus ${facts.focus}, hover none, current ${facts.current}`);
-        console.warn(`[marketing] ${file}: ${marketing.width}x${Math.round(rect.height)}, header rows ${facts.headerRows}${facts.headerHeight === null ? '' : ` (${facts.headerHeight})`}, names cut ${facts.namesCut} of ${facts.rows}, default icons ${facts.defaultIcons} of ${facts.rows}`);
+        console.warn(`[marketing] ${file}: ${marketing.width}x${Math.round(rect.height)}, header rows ${facts.headerRows}${facts.headerHeight === null ? '' : ` (${facts.headerHeight})`}, names cut ${facts.namesCut} of ${facts.rows}, default icons ${facts.defaultIcons} of ${facts.rows}${facts.listPane === null ? '' : `, list pane ${facts.listPane}`}${facts.firstName === null ? '' : `, first name ${facts.firstName.text} in ${facts.firstName.box}`}`);
     } catch (error) {
         failure = error;
     }
