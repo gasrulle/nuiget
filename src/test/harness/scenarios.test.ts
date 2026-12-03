@@ -1270,6 +1270,53 @@ describe('two-surface harness', () => {
         await h.settle();
         [main, sidebar].forEach(expectOneResponsePerRequest);
     });
+
+    it('package/sourceMapping through the real host and Catalog: a mapped pattern, a pattern on no enabled source, and an unmapped project (UX-P6.fix-3)', async () => {
+        // A's config chain is one nuget.config with a package source mapping; B has no config file. The two enabled sources of A are
+        // listed as "Feed 1" (private) and "Feed 2" (shared), the names the mapping keys on; "Feed 3" is mapped but not enabled.
+        h = await createHarness({
+            tree: {
+                ...TWO_PROJECTS,
+                'A/nuget.config': [
+                    '<?xml version="1.0" encoding="utf-8"?>',
+                    '<configuration>',
+                    '  <packageSources>',
+                    `    <add key="Feed 1" value="${PRIVATE_FEED}" />`,
+                    `    <add key="Feed 2" value="${SHARED_FEED}" />`,
+                    '  </packageSources>',
+                    '  <packageSourceMapping>',
+                    '    <packageSource key="Feed 1"><package pattern="Contoso.*" /></packageSource>',
+                    '    <packageSource key="Feed 2"><package pattern="*" /></packageSource>',
+                    '    <packageSource key="Feed 3"><package pattern="Fabrikam.*" /></packageSource>',
+                    '  </packageSourceMapping>',
+                    '</configuration>',
+                    '',
+                ].join('\n'),
+            },
+            selectedProject: 'A/A.csproj',
+            sources: { A: [PRIVATE_FEED, SHARED_FEED] },
+        });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        // `dotnet nuget config paths` names A's file; set before any surface walks the chain, which is cached per directory.
+        h.dotnet.fail(dotnetCalls.configPaths(path.dirname(A)), { code: 0, stdout: `${h.path('A/nuget.config')}\n` });
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        const mappingOf = async (packageId: string, projectPath: string) => resultOf(await h!.request('main', 'package/sourceMapping', { packageId, projectPath }).response).mapping;
+
+        // The more specific pattern wins (NuGet's rule): Contoso.* reaches the private feed alone.
+        expect(await mappingOf('Contoso.Core', A)).toEqual({ mapped: true, pattern: 'Contoso.*', sources: [{ name: 'Feed 1', url: PRIVATE_FEED }] });
+        // Every other id falls under `*`: the shared feed alone.
+        expect(await mappingOf('Serilog', A)).toEqual({ mapped: true, pattern: '*', sources: [{ name: 'Feed 2', url: SHARED_FEED }] });
+        // A pattern whose source is not enabled leaves the package no source; the pattern is still named.
+        expect(await mappingOf('Fabrikam.Lib', A)).toEqual({ mapped: true, pattern: 'Fabrikam.*', sources: [] });
+        // No config file in B's chain: not mapped, every enabled source allowed.
+        expect(await mappingOf('Serilog', B)).toEqual({ mapped: false, sources: [{ name: expect.any(String), url: SHARED_FEED }] });
+
+        // A's answers came from its config chain, read through `dotnet nuget config paths`.
+        expect(h.dotnet.count(dotnetCalls.configPaths(path.dirname(A)))).toBeGreaterThanOrEqual(1);
+        await h.settle();
+        expectOneResponsePerRequest(main);
+    });
 });
 
 describe('fake webview model', () => {
