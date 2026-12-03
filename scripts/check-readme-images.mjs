@@ -264,7 +264,7 @@ function adoptableHero(from, main) {
     }
     return {
         file: HERO, screen: 'main', run: String(sidecar.run), commit: sidecar.commit, theme: sidecar.theme, budget: HERO_BUDGET,
-        width: info.width, height: info.height, sequence: sidecar.sequence, frames: info.frames, durationMs: info.durationMs, bytes: info.bytes, sha256: sidecar.sha256,
+        width: info.width, height: info.height, sequence: sidecar.sequence, sources: sidecar.sources, frames: info.frames, durationMs: info.durationMs, bytes: info.bytes, sha256: sidecar.sha256,
     };
 }
 

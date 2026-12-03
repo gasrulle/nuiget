@@ -388,6 +388,38 @@
       "hero-05-updates",
       "hero-06-update-all"
     ],
+    "sources": [
+      {
+        "name": "hero-01-installed",
+        "delayMs": 2500,
+        "sha256": "6042c8819f209e483cf395f541829148c1e9cbcf0bf29e40dc4860da9d325bb1"
+      },
+      {
+        "name": "hero-02-search",
+        "delayMs": 2000,
+        "sha256": "c2ed57d3a6845244593a03a71004a22ce2b3a1e473a52553449dc23eeaf1c8c9"
+      },
+      {
+        "name": "hero-03-browse",
+        "delayMs": 2500,
+        "sha256": "2733a5287a98fb340780fc94cecfd302e2ef92fb6c42a8b71fe45ffe754a5dcc"
+      },
+      {
+        "name": "hero-04-installing",
+        "delayMs": 2000,
+        "sha256": "fa0fa927304a0fe103a6f4a46fc3a4f3514959b906da9672f1a827900cc25fc7"
+      },
+      {
+        "name": "hero-05-updates",
+        "delayMs": 2000,
+        "sha256": "e1a9c171fe08a71ab933249a474e4f1756b3a116f4d711ec24345f2531827d21"
+      },
+      {
+        "name": "hero-06-update-all",
+        "delayMs": 2500,
+        "sha256": "79849ab393abb2cc4cb6cc10a99f4d9b84c394b9bf7f476cbc0213e102b2cc52"
+      }
+    ],
     "frames": 6,
     "durationMs": 13500,
     "bytes": 263700,
