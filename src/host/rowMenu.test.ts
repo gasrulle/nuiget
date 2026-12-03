@@ -85,16 +85,27 @@ describe('the row menu commands (UX-P2.9a)', () => {
         expect(handlers.submitFromHost).toHaveBeenCalledTimes(1);
     });
 
-    it('a central row whose preview fails is submitted: the gate decides (UX-P5.11a)', async () => {
+    it('a central row whose preview fails says so in one host warning and submits nothing (UX-P6.fix-1)', async () => {
         const { commands, services, warn } = setUp();
         vi.mocked(services.mutator.previewCpmImpact).mockRejectedValueOnce(new Error('the props file could not be read'));
         await commands.get('nuiget.row.updateLatest')?.(row({ webviewSection: 'updateRow', 'nuiget.central': true }));
-        expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledTimes(1);
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith('nUIget: The projects that use the central version of Serilog could not be listed: the props file could not be read.');
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('Central Package Management preview of Serilog failed'));
-        expect(handlers.submitFromHost).toHaveBeenCalledTimes(1);
+        expect(handlers.submitFromHost).not.toHaveBeenCalled();
     });
 
-    it('a central change whose modal fails submits nothing: only a failed preview lets the gate decide (UX-P5.11a)', async () => {
+    it('Install Latest on a Browse row whose preview fails submits nothing (UX-P6.fix-1)', async () => {
+        const { commands, services } = setUp();
+        vi.mocked(services.mutator.previewCpmImpact).mockRejectedValueOnce(new Error('Directory.Packages.props could not be parsed.'));
+        await commands.get('nuiget.row.installLatest')?.(row({ webviewSection: 'browseRow', installedVersion: undefined, 'nuiget.installed': false }));
+        // A reason that ends in its own period ends the sentence once.
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledTimes(1);
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith('nUIget: The projects that use the central version of Serilog could not be listed: Directory.Packages.props could not be parsed.');
+        expect(handlers.submitFromHost).not.toHaveBeenCalled();
+    });
+
+    it('a central change whose modal fails submits nothing and logs no preview failure (UX-P5.11a, UX-P6.fix-1)', async () => {
         const { commands, warn } = setUp({ fromVersion: '1.0.0', centralPropsPath: '/w/Directory.Packages.props', affectedProjects: [A] });
         vi.mocked(vscode.window.showWarningMessage).mockRejectedValueOnce(new Error('the window closed'));
         await expect(commands.get('nuiget.row.updateLatest')?.(row({ webviewSection: 'updateRow', 'nuiget.central': true }))).rejects.toThrow('the window closed');
