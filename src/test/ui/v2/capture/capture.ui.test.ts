@@ -4424,6 +4424,124 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
     }
 
     if (LANE === 'ui' && LOOK === 'modern') {
+        // UX-P6.fix-2 (UX-P5.11b's note DO 13 b; the P5.11 review's design 3): where the focus is after VS Code's central-change modal
+        // (ExTester's custom dialog style) is dismissed with Escape, opened from the details button and from the Updates row's action on
+        // Catalog, the dense workspace's one project under Central Package Management. A reading with no status. Never Confirm, never
+        // Ctrl+Enter: the row must be central (it asks before it writes), and the central files are compared before and after. After the
+        // hero, before "motion on", which stays last; the describe's afterEach dismisses a modal left open and goes back to Gateway.
+        describe('focus after the central modal (UX-P6.fix-2)', () => {
+            const CENTRAL_FILES = ['src/test/ui/fixtures/dense-workspace/app/Directory.Packages.props', 'src/test/ui/fixtures/dense-workspace/app/Catalog/Catalog.csproj'].map(file => path.resolve(file));
+            const MODAL = '.monaco-dialog-box';
+            const ROW = 'package-row-newtonsoft.json';
+
+            /** The main panel's outer webview frame in the top document, as a WebElement the top document's reading compares with. */
+            const mainOuterFrame = async () => {
+                const driver = driverOf();
+                await driver.switchTo().defaultContent();
+                for (const outer of await driver.findElements(By.css('iframe.webview'))) {
+                    await driver.switchTo().frame(outer);
+                    const inner = await driver.findElements(By.css('iframe#active-frame'));
+                    const main = inner.length > 0 && await driver.switchTo().frame(inner[0]).then(async () => (await driver.findElements(By.css('[data-testid="nuiget-app"]'))).length > 0);
+                    await driver.switchTo().defaultContent();
+                    if (main) {
+                        return outer;
+                    }
+                }
+                return notReachable('the main panel\'s webview frame in the top document');
+            };
+
+            /** Dismisses every central modal from the top document by Escape on the dialog, never by a button. */
+            const dismissModals = async (what: string): Promise<void> => {
+                await leaveWebview();
+                await poll(async () => {
+                    const modals = await driverOf().findElements(By.css(MODAL));
+                    if (modals.length === 0) {
+                        return true;
+                    }
+                    await modals[0].sendKeys(Key.ESCAPE);
+                    return undefined;
+                }, `${what}: the central modal dismissed`, 15_000);
+            };
+
+            afterEach(async function () {
+                this.timeout(120_000);
+                await driverOf().actions().clear();
+                await dismissModals('afterEach').catch(error => console.warn(`[probe] focus after the central modal: restore: ${error instanceof Error ? error.message : String(error)}`));
+                await enterMainWebview(30_000);
+                await chooseFixtureProject('Gateway.csproj');
+                await parkMainPointer();
+                await leaveWebview();
+            });
+
+            it('focus after the central modal (UX-P6.fix-2)', async function () {
+                this.timeout(300_000);
+                const before = CENTRAL_FILES.map(file => fs.readFileSync(file, 'utf8'));
+                await driverOf().actions().clear();
+                await applyTheme('dark-modern');
+                await applyWidth(stateNamed('main-updates'), PANEL_WIDTH);
+                await freshMainPanel();
+                await chooseFixtureProject('Catalog.csproj');
+                await holdTab('updates-tab', `document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]') !== null`, 'focus after the central modal', 'the Newtonsoft.Json update of Catalog');
+                const context = await script<string>(`return document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]')?.getAttribute('data-vscode-context') ?? '';`);
+                if (!/"nuiget\.central":\s*true/.test(context)) {
+                    notReachable(`the Newtonsoft.Json update of Catalog is not central (context ${context || 'none'}): its action would write`);
+                }
+                const frame = await mainOuterFrame();
+                const read = async (opener: string, open: () => Promise<void>): Promise<void> => {
+                    await enterMainWebview();
+                    await open();
+                    // The control pressed: the webview keeps its active element while the modal holds the workbench focus.
+                    const pressed = await script<string>('const a = document.activeElement; const owner = a && a !== document.body ? a.closest("[data-testid]") : null; return !a || a === document.body ? "body" : (a.getAttribute("role") || a.tagName.toLowerCase()) + (owner ? " {" + owner.getAttribute("data-testid") + "}" : "");');
+                    await leaveWebview();
+                    const modal = await poll(async () => (await driverOf().findElements(By.css(MODAL)))[0], `${opener}: the central modal`, 60_000);
+                    const message = ((await modal.getAttribute('textContent')) ?? '').replace(/\s+/g, ' ').trim();
+                    if (!message.includes('Update the central version of Newtonsoft.Json')) {
+                        notReachable(`${opener}: the modal is not the central confirmation ("${message.slice(0, 120)}")`);
+                    }
+                    await dismissModals(opener);
+                    // The top document: which element holds the focus once the modal is gone, and whether it is the main panel's frame.
+                    const top = await script<{ hasFocus: boolean; main: boolean; element: string }>(`const a = document.activeElement;
+const part = a && a.closest ? a.closest('.part') : null;
+const name = !a || a === document.body ? 'body' : a.tagName.toLowerCase() + (typeof a.className === 'string' && a.className.trim() !== '' ? '.' + a.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
+return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name + (part ? ' in ' + (part.id || part.className.split(/\\s+/).slice(0, 2).join('.')) : '') };`, frame);
+                    // The webview: its active element says nothing alone (an unfocused frame keeps it), so with document.hasFocus().
+                    await enterMainWebview();
+                    const READ_INNER = `const a = document.activeElement;
+if (!a || a === document.body) return { hasFocus: document.hasFocus(), kind: 'body', testid: null };
+const owner = a.closest('[data-testid]');
+return { hasFocus: document.hasFocus(), kind: a.getAttribute('role') || a.tagName.toLowerCase(), testid: owner ? owner.getAttribute('data-testid') : null };`;
+                    type Inner = { hasFocus: boolean; kind: string; testid: string | null };
+                    const describeInner = (inner: Inner): string => `${inner.kind}${inner.testid ? ` {${inner.testid}}` : ''}, hasFocus ${inner.hasFocus}`;
+                    const atClose = await script<Inner>(READ_INNER);
+                    // The webview's own focus may follow the frame's a moment later: a bounded wait for it, then the reading again.
+                    const settled = await poll(async () => {
+                        const inner = await script<Inner>(READ_INNER);
+                        return inner.hasFocus ? inner : undefined;
+                    }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
+                    console.warn(`[probe] focus after the central modal: ${opener} (pressed ${pressed}): top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}`);
+                    // The ask ends with the modal's answer: the details button is back from "being checked" before the next opener.
+                    await until('(() => { const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b === null || (b.getAttribute("aria-disabled") !== "true" && !b.disabled); })()', `${opener}: the central ask ended`, 30_000);
+                };
+                await read('details button', async () => {
+                    await currentDetails(ROW);
+                    await until('(() => { const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b !== null && !b.disabled && b.getAttribute("aria-disabled") !== "true"; })()', 'the details button enabled', 60_000);
+                    await (await findByTestId('install-update-button', 10_000)).click();
+                });
+                await read('Updates row action', async () => {
+                    const option = await optionOf(ROW);
+                    await driverOf().actions().move({ origin: option }).perform();
+                    const action = await findByTestId('row-action-update', 10_000, await findByTestId(ROW, 10_000));
+                    await action.click();
+                });
+                const changed = CENTRAL_FILES.filter((file, index) => fs.readFileSync(file, 'utf8') !== before[index]);
+                if (changed.length > 0) {
+                    throw new Error(`[probe] focus after the central modal: the dense workspace was written: ${changed.join(', ')}`);
+                }
+            });
+        });
+    }
+
+    if (LANE === 'ui' && LOOK === 'modern') {
         // UX-P4.fix-8 (architecture-advisor and design-advisor rulings of 2026-11-18): the one reading with motion on. A nested
         // describe, so it runs after every test above it, the walks and the theme dump included (the dump's body class is tracked
         // evidence); never a shot, a measure() or a golden. `workbench.reduceMotion` is written off for this reading alone and
