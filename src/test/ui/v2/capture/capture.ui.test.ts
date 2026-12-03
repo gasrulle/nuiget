@@ -4463,6 +4463,11 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                 }, `${what}: the central modal dismissed`, 15_000);
             };
 
+            /** The central files as the probe found them, compared on every path out of the case and again in the afterEach. */
+            let before: string[] = [];
+            const changedFiles = (): string[] => (before.length === 0 ? [] : CENTRAL_FILES.filter((file, index) => fs.readFileSync(file, 'utf8') !== before[index]));
+            const firstLine = (error: unknown): string => (error instanceof Error ? error.message.split('\n')[0] : String(error));
+
             afterEach(async function () {
                 this.timeout(120_000);
                 await driverOf().actions().clear();
@@ -4471,71 +4476,135 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                 await chooseFixtureProject('Gateway.csproj');
                 await parkMainPointer();
                 await leaveWebview();
+                const changed = changedFiles();
+                if (changed.length > 0) {
+                    console.warn(`[probe] focus after the central modal: the dense workspace was written: ${changed.join(', ')}`);
+                }
             });
 
             it('focus after the central modal (UX-P6.fix-2)', async function () {
                 this.timeout(300_000);
-                const before = CENTRAL_FILES.map(file => fs.readFileSync(file, 'utf8'));
-                await driverOf().actions().clear();
-                await applyTheme('dark-modern');
-                await applyWidth(stateNamed('main-updates'), PANEL_WIDTH);
-                await freshMainPanel();
-                await chooseFixtureProject('Catalog.csproj');
-                await holdTab('updates-tab', `document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]') !== null`, 'focus after the central modal', 'the Newtonsoft.Json update of Catalog');
-                const context = await script<string>(`return document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]')?.getAttribute('data-vscode-context') ?? '';`);
-                if (!/"nuiget\.central":\s*true/.test(context)) {
-                    notReachable(`the Newtonsoft.Json update of Catalog is not central (context ${context || 'none'}): its action would write`);
-                }
-                const frame = await mainOuterFrame();
-                const read = async (opener: string, open: () => Promise<void>): Promise<void> => {
-                    await enterMainWebview();
-                    await open();
-                    // The control pressed: the webview keeps its active element while the modal holds the workbench focus.
-                    const pressed = await script<string>('const a = document.activeElement; const owner = a && a !== document.body ? a.closest("[data-testid]") : null; return !a || a === document.body ? "body" : (a.getAttribute("role") || a.tagName.toLowerCase()) + (owner ? " {" + owner.getAttribute("data-testid") + "}" : "");');
-                    await leaveWebview();
-                    const modal = await poll(async () => (await driverOf().findElements(By.css(MODAL)))[0], `${opener}: the central modal`, 60_000);
-                    const message = ((await modal.getAttribute('textContent')) ?? '').replace(/\s+/g, ' ').trim();
-                    if (!message.includes('Update the central version of Newtonsoft.Json')) {
-                        notReachable(`${opener}: the modal is not the central confirmation ("${message.slice(0, 120)}")`);
+                before = CENTRAL_FILES.map(file => fs.readFileSync(file, 'utf8'));
+                // The files are compared on every path out of the case: a write to the static workspace outranks any other failure.
+                let failure: unknown;
+                try {
+                    await driverOf().actions().clear();
+                    await applyTheme('dark-modern');
+                    await applyWidth(stateNamed('main-updates'), PANEL_WIDTH);
+                    await freshMainPanel();
+                    await chooseFixtureProject('Catalog.csproj');
+                    await holdTab('updates-tab', `document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]') !== null`, 'focus after the central modal', 'the Newtonsoft.Json update of Catalog');
+                    const context = await script<string>(`return document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]')?.getAttribute('data-vscode-context') ?? '';`);
+                    if (!/"nuiget\.central":\s*true/.test(context)) {
+                        notReachable(`the Newtonsoft.Json update of Catalog is not central (context ${context || 'none'}): its action would write`);
                     }
-                    await dismissModals(opener);
-                    // The top document: which element holds the focus once the modal is gone, and whether it is the main panel's frame.
-                    const top = await script<{ hasFocus: boolean; main: boolean; element: string }>(`const a = document.activeElement;
+                    const frame = await mainOuterFrame();
+                    const ASKING = 'return (document.querySelector(\'[data-testid="install-update-button"]\')?.getAttribute("title") ?? "").includes("being checked");';
+                    const ASK_ENDED = '(() => { const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b === null || (b.getAttribute("aria-disabled") !== "true" && !b.disabled); })()';
+                    /**
+                     * One opener. `open` presses and returns nothing, or returns why it could not press (a `not read` line follows). A press
+                     * that brings no modal is printed as `not read (<evidence>)` and the opener ends with nothing left open (architecture-advisor
+                     * ruling of 2026-12-03, DO 4): the central-flag, wrong-modal and files-changed checks stay throws.
+                     */
+                    const read = async (opener: string, open: () => Promise<string | undefined>): Promise<void> => {
+                        // Held Ctrl/Cmd+Shift from the palette would make a row click a Ctrl+click (UX-P3.fix-11): released before each opener.
+                        await driverOf().actions().clear();
+                        await enterMainWebview();
+                        const askingBefore = await script<boolean>(ASKING);
+                        const buttonBefore = await script<string>('const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b === null ? "none" : "disabled " + b.disabled + ", aria-disabled " + (b.getAttribute("aria-disabled") ?? "none");');
+                        const unpressed = await open();
+                        // The control pressed: the webview keeps its active element while the modal holds the workbench focus.
+                        const pressed = await script<string>('const a = document.activeElement; const owner = a && a !== document.body ? a.closest("[data-testid]") : null; return !a || a === document.body ? "body" : (a.getAttribute("role") || a.tagName.toLowerCase()) + (owner ? " {" + owner.getAttribute("data-testid") + "}" : "");');
+                        // Whether the press reached the central ask: the details button says the central version is being checked while it runs.
+                        const asking = await script<boolean>(ASKING);
+                        await leaveWebview();
+                        const notRead = async (why: string): Promise<void> => {
+                            // What shows instead: the workbench's toasts (a failed preview's warning, UX-P6.fix-1), whether the press reached
+                            // the ask, and the webview's live region, focus and row action.
+                            await leaveWebview();
+                            const toasts = await script<string>('return [...document.querySelectorAll(".notifications-toasts .notification-toast")].map(toast => toast.textContent.replace(/\\s+/g, " ").trim()).join(" | ") || "none";');
+                            await enterMainWebview(30_000);
+                            const evidence = await script<string>(`const live = document.querySelector('[data-testid="status-live"]');
+const a = document.activeElement; const owner = a && a !== document.body ? a.closest('[data-testid]') : null;
+const action = document.querySelector('[data-testid="${ROW}"] [data-testid="row-action-update"]');
+const box = action ? action.getBoundingClientRect() : null;
+return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a || a === document.body ? 'body' : a.tagName.toLowerCase() + (owner ? ' {' + owner.getAttribute('data-testid') + '}' : '')) + '; action ' + (action ? getComputedStyle(action.parentElement).visibility + ' ' + Math.round(box.left) + ',' + Math.round(box.top) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : 'none');`);
+                            const line = `${why}; pressed ${pressed}, asking before the press ${askingBefore} (button ${buttonBefore}), asking after the press ${asking}; toasts ${toasts}; ${evidence}`;
+                            console.warn(`[probe] focus after the central modal: ${opener}: not read (${line})`);
+                            await dismissModals(opener);
+                            await enterMainWebview(30_000);
+                            await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000).catch(() => console.warn(`[probe] focus after the central modal: ${opener}: not read (${line}; ask still open)`));
+                        };
+                        if (unpressed !== undefined) {
+                            await notRead(unpressed);
+                            return;
+                        }
+                        let modal;
+                        try {
+                            modal = await poll(async () => (await driverOf().findElements(By.css(MODAL)))[0], `${opener}: the central modal`, 60_000);
+                        } catch (error) {
+                            await notRead(`no central modal (${firstLine(error)})`);
+                            return;
+                        }
+                        const message = ((await modal.getAttribute('textContent')) ?? '').replace(/\s+/g, ' ').trim();
+                        if (!message.includes('Update the central version of Newtonsoft.Json')) {
+                            notReachable(`${opener}: the modal is not the central confirmation ("${message.slice(0, 120)}")`);
+                        }
+                        await dismissModals(opener);
+                        // The top document: which element holds the focus once the modal is gone, and whether it is the main panel's frame.
+                        const top = await script<{ hasFocus: boolean; main: boolean; element: string }>(`const a = document.activeElement;
 const part = a && a.closest ? a.closest('.part') : null;
 const name = !a || a === document.body ? 'body' : a.tagName.toLowerCase() + (typeof a.className === 'string' && a.className.trim() !== '' ? '.' + a.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
 return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name + (part ? ' in ' + (part.id || part.className.split(/\\s+/).slice(0, 2).join('.')) : '') };`, frame);
-                    // The webview: its active element says nothing alone (an unfocused frame keeps it), so with document.hasFocus().
-                    await enterMainWebview();
-                    const READ_INNER = `const a = document.activeElement;
+                        // The webview: its active element says nothing alone (an unfocused frame keeps it), so with document.hasFocus().
+                        await enterMainWebview();
+                        const READ_INNER = `const a = document.activeElement;
 if (!a || a === document.body) return { hasFocus: document.hasFocus(), kind: 'body', testid: null };
 const owner = a.closest('[data-testid]');
 return { hasFocus: document.hasFocus(), kind: a.getAttribute('role') || a.tagName.toLowerCase(), testid: owner ? owner.getAttribute('data-testid') : null };`;
-                    type Inner = { hasFocus: boolean; kind: string; testid: string | null };
-                    const describeInner = (inner: Inner): string => `${inner.kind}${inner.testid ? ` {${inner.testid}}` : ''}, hasFocus ${inner.hasFocus}`;
-                    const atClose = await script<Inner>(READ_INNER);
-                    // The webview's own focus may follow the frame's a moment later: a bounded wait for it, then the reading again.
-                    const settled = await poll(async () => {
-                        const inner = await script<Inner>(READ_INNER);
-                        return inner.hasFocus ? inner : undefined;
-                    }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
-                    console.warn(`[probe] focus after the central modal: ${opener} (pressed ${pressed}): top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}`);
-                    // The ask ends with the modal's answer: the details button is back from "being checked" before the next opener.
-                    await until('(() => { const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b === null || (b.getAttribute("aria-disabled") !== "true" && !b.disabled); })()', `${opener}: the central ask ended`, 30_000);
-                };
-                await read('details button', async () => {
-                    await currentDetails(ROW);
-                    await until('(() => { const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b !== null && !b.disabled && b.getAttribute("aria-disabled") !== "true"; })()', 'the details button enabled', 60_000);
-                    await (await findByTestId('install-update-button', 10_000)).click();
-                });
-                await read('Updates row action', async () => {
-                    const option = await optionOf(ROW);
-                    await driverOf().actions().move({ origin: option }).perform();
-                    const action = await findByTestId('row-action-update', 10_000, await findByTestId(ROW, 10_000));
-                    await action.click();
-                });
-                const changed = CENTRAL_FILES.filter((file, index) => fs.readFileSync(file, 'utf8') !== before[index]);
+                        type Inner = { hasFocus: boolean; kind: string; testid: string | null };
+                        const describeInner = (inner: Inner): string => `${inner.kind}${inner.testid ? ` {${inner.testid}}` : ''}, hasFocus ${inner.hasFocus}`;
+                        const atClose = await script<Inner>(READ_INNER);
+                        // The webview's own focus may follow the frame's a moment later: a bounded wait for it, then the reading again.
+                        const settled = await poll(async () => {
+                            const inner = await script<Inner>(READ_INNER);
+                            return inner.hasFocus ? inner : undefined;
+                        }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
+                        console.warn(`[probe] focus after the central modal: ${opener} (pressed ${pressed}): top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}`);
+                        // The ask ends with the modal's answer: the details button is back from "being checked" before the next opener.
+                        await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000);
+                    };
+                    await read('details button', async () => {
+                        await currentDetails(ROW);
+                        await until('(() => { const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b !== null && !b.disabled && b.getAttribute("aria-disabled") !== "true"; })()', 'the details button enabled', 60_000);
+                        await (await findByTestId('install-update-button', 10_000)).click();
+                        return undefined;
+                    });
+                    await read('Updates row action', async () => {
+                        // Run 47206546115 opened no modal from the action on Linux, cause not established: the row is scrolled to the top of
+                        // the list and focused first, so its action shows (focus-within) and the action's mousedown, which focuses the row
+                        // (`keepFocusOnOption`), has nothing to move. A wait before the press that times out is a `not read` line.
+                        let action;
+                        try {
+                            await scrollListTo('updates-list', ROW);
+                            await (await optionOf(ROW, 10_000)).click();
+                            await until(`document.activeElement !== null && document.activeElement.closest('[data-testid="${ROW}"]') !== null`, 'the Newtonsoft.Json row focused', 10_000);
+                            action = await findByTestId('row-action-update', 10_000, await findByTestId(ROW, 10_000));
+                        } catch (error) {
+                            return `before the press: ${firstLine(error)}`;
+                        }
+                        await action.click();
+                        return undefined;
+                    });
+                } catch (error) {
+                    failure = error;
+                }
+                const changed = changedFiles();
                 if (changed.length > 0) {
                     throw new Error(`[probe] focus after the central modal: the dense workspace was written: ${changed.join(', ')}`);
+                }
+                if (failure !== undefined) {
+                    throw failure;
                 }
             });
         });
