@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "46829036738",
-      "commit": "65c8309ef65d7db6f70b6b970e73f0482f9ff07a",
+      "run": "47092649237",
+      "commit": "b38e053cac6e89d9e947d728c0d8b2ef6b02a62d",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -118,8 +118,8 @@
       }
     },
     "sidebar": {
-      "run": "46829036738",
-      "commit": "65c8309ef65d7db6f70b6b970e73f0482f9ff07a",
+      "run": "47092649237",
+      "commit": "b38e053cac6e89d9e947d728c0d8b2ef6b02a62d",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
@@ -216,8 +216,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 115978,
-      "sha256": "fae645e97ff308f12b78fdf59d1d74174fb5c1b266daeefba279350ebf9449e1",
+      "bytes": 115882,
+      "sha256": "993819a9e9c61ffee7a81611531b894ae965222ee421261d9fbb684596f55bc3",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -229,8 +229,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 113839,
-      "sha256": "dd3e58e9e8b6d40b806c8d9134da02424efcf0253edc1bc7f396aa936a08e4d0",
+      "bytes": 113753,
+      "sha256": "e6b4bb5266d8834af9aa65b59c811523c956e48af24a3033c20f025401e574bf",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -255,8 +255,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 74276,
-      "sha256": "d917e7edd8b711f28898a7b683e38299a83ea0a9a6ff9a4b36c806483e7b0b44",
+      "bytes": 74264,
+      "sha256": "010cbbe4102606be7a3852ff7bd623a7002e888e593989120e437ffd325fd4b7",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -268,8 +268,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 106475,
-      "sha256": "d017542cdbbd95e54f11b99183549fb90b9ecd0159167299f3dcc3f42dbf2f9e",
+      "bytes": 106480,
+      "sha256": "6042c8819f209e483cf395f541829148c1e9cbcf0bf29e40dc4860da9d325bb1",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -281,8 +281,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 103612,
-      "sha256": "a95916371f3c7fd5e673a48d5c6b412b55b9c1afbf555af1d1a272daf821e6c5",
+      "bytes": 103619,
+      "sha256": "82f33011dfa3de9567dbe6943e4206537b159681c3ec6ac3b27fda99e4cee79a",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -320,8 +320,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 93946,
-      "sha256": "d75c75a7de92e3a5989c9eff5f008423f7a0fe5537ffc07204ade67fc168420d",
+      "bytes": 93936,
+      "sha256": "9f90f73a05a63d46194531dc0ecd9554a9ee8ae2c7c697f80ed4f78d294e4fb6",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -333,8 +333,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90727,
-      "sha256": "bce76f8c1f0a11e328b8d5860095ee531bd77a2b6b37fe3fa7a79861bbb42410",
+      "bytes": 90715,
+      "sha256": "a6e8c39ea7bb0fa2b4cab2c10c104451bf2c3b235c8e2c8ad7482ed1c8680dc6",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -365,5 +365,32 @@
       "namesCut": 10,
       "headerRows": 0
     }
+  },
+  "hero": {
+    "file": "hero.gif",
+    "screen": "main",
+    "run": "47092649237",
+    "commit": "b38e053cac6e89d9e947d728c0d8b2ef6b02a62d",
+    "theme": "dark-modern",
+    "budget": {
+      "minMs": 5000,
+      "maxMs": 24000,
+      "maxBytes": 5000000,
+      "maxWidth": 882
+    },
+    "width": 842,
+    "height": 803,
+    "sequence": [
+      "hero-01-installed",
+      "hero-02-search",
+      "hero-03-browse",
+      "hero-04-installing",
+      "hero-05-updates",
+      "hero-06-update-all"
+    ],
+    "frames": 6,
+    "durationMs": 13500,
+    "bytes": 263700,
+    "sha256": "1bd0ee8ae966f6d16c7a4e826f34c4cd8eba90dc62fa5a2b0414676906a93d96"
   }
 }

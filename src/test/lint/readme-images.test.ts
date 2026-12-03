@@ -1,9 +1,12 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adopt, BUDGET, readmeImageProblems, setAwaiting } from '../../../scripts/check-readme-images.mjs';
-import { MARKETING_STATES, marketingFile } from '../ui/v2/states';
+import { encodePng } from '../../../scripts/crop-png.mjs';
+import { HERO_BUDGET, renderHero } from '../../../scripts/render-hero.mjs';
+import { HERO_SEQUENCE, MARKETING_STATES, marketingFile } from '../ui/v2/states';
 
 /** A PNG header the script reads (the signature and IHDR's width and height), padded to `bytes`. */
 const png = (width: number, height: number, fill = 0, bytes = 64): Buffer => {
@@ -19,6 +22,20 @@ const png = (width: number, height: number, fill = 0, bytes = 64): Buffer => {
 const write = (root: string, file: string, content: string | Buffer): void => {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
+};
+
+/**
+ * A small real hero GIF in `captures/marketing` (UX-P6.3), rendered by render-hero.mjs from three flat frames of run 123 at abc1234, the main
+ * crops' run; `delayMs` sets each frame's delay.
+ */
+const writeHero = (root: string, overrides: Record<string, unknown> = {}, delayMs = 2000): void => {
+    const frames = [0x30, 0x60, 0x90].map((shade, index) => {
+        const file = path.join(root, 'captures', 'hero', `hero-0${index + 1}-frame.dark-modern.842.png`);
+        encodePng(file, 40, 20, Buffer.alloc(40 * 20 * 4, shade));
+        writeFileSync(file.replace(/\.png$/, '.json'), JSON.stringify({ state: `hero-0${index + 1}-frame`, theme: 'dark-modern', run: '123', commit: 'abc1234', dpr: 1, delayMs, ...overrides }));
+        return file;
+    });
+    renderHero(frames, path.join(root, 'captures', 'marketing', 'hero.gif'));
 };
 
 const sidecar = (overrides: Record<string, unknown> = {}) => ({ state: 'main-marketing-browse', from: 'main-browse-details', theme: 'dark-modern', surface: 'main', run: '123', commit: 'abc1234', dpr: 1, width: 842, height: 803, defaultIcons: 0, rows: 10, namesCut: 2, headerRows: 2, ...overrides });
@@ -41,6 +58,7 @@ describe('the README image pool (UX-P6.2)', () => {
         write(root, 'captures/marketing/main-marketing-browse.dark-modern.842.json', JSON.stringify(sidecar()));
         write(root, 'captures/marketing/sidebar-marketing-sections.dark-modern.300.png', png(300, 799, 1));
         write(root, 'captures/marketing/sidebar-marketing-sections.dark-modern.300.json', JSON.stringify(sidecar({ state: 'sidebar-marketing-sections', from: 'sidebar-sections', surface: 'sidebar', width: 300, height: 799, run: '124', commit: 'def5678' })));
+        writeHero(root);
     });
 
     afterEach(() => {
@@ -121,8 +139,8 @@ describe('the README image pool (UX-P6.2)', () => {
         write(root, 'src/webview/shared/tokens.css', ':root { --x: 1px; }\n');
         write(root, 'src/webview/main/New.tsx', 'export {};\n');
         expect(readmeImageProblems(root)).toEqual([
-            'screen main: src/webview/main/New.tsx (added) changed after abc1234; stale: main-marketing-browse.dark-modern.png',
-            'screen main: src/webview/shared/tokens.css changed after abc1234; stale: main-marketing-browse.dark-modern.png',
+            'screen main: src/webview/main/New.tsx (added) changed after abc1234; stale: main-marketing-browse.dark-modern.png, hero.gif',
+            'screen main: src/webview/shared/tokens.css changed after abc1234; stale: main-marketing-browse.dark-modern.png, hero.gif',
             'screen sidebar: src/webview/shared/tokens.css changed after def5678; stale: sidebar-marketing-sections.dark-modern.png',
         ]);
         // A test file is no screen file.
@@ -170,11 +188,77 @@ describe('the README image pool (UX-P6.2)', () => {
         expect(readmeImageProblems(root)).toEqual([]);
     });
 
+    it('adopts the hero GIF unchanged with the main crops and refuses one without its manifest, of a local run, of another run or outside its budget (UX-P6.3)', () => {
+        const manifest = adopt(root, from, clean) as any;
+        expect(manifest.hero).toMatchObject({ file: 'hero.gif', screen: 'main', run: '123', commit: 'abc1234', theme: 'dark-modern', budget: HERO_BUDGET, width: 40, height: 20, frames: 3, durationMs: 6000 });
+        expect(manifest.hero.sequence).toEqual(['hero-01-frame', 'hero-02-frame', 'hero-03-frame']);
+        expect(readFileSync(path.join(root, 'resources/readme/hero.gif'))).toEqual(readFileSync(path.join(root, 'captures/marketing/hero.gif')));
+        expect(manifest.hero.bytes).toBe(readFileSync(path.join(root, 'resources/readme/hero.gif')).length);
+        const heroJson = path.join(root, 'captures/marketing/hero.json');
+        const edit = (change: Record<string, unknown>) => writeFileSync(heroJson, JSON.stringify({ ...JSON.parse(readFileSync(heroJson, 'utf8')), ...change }));
+        rmSync(heroJson);
+        expect(() => adopt(root, from, clean)).toThrow(/no hero\.gif with its hero\.json/);
+        writeHero(root);
+        edit({ run: 'local' });
+        expect(() => adopt(root, from, clean)).toThrow(/hero\.gif: a local run/);
+        writeHero(root);
+        edit({ dpr: 2 });
+        expect(() => adopt(root, from, clean)).toThrow(/hero\.gif: DPR 2/);
+        writeHero(root, { run: '999' });
+        expect(() => adopt(root, from, clean)).toThrow(/hero\.gif: run 999 at abc1234, the main crops are of run 123 at abc1234/);
+        writeHero(root);
+        edit({ frames: 4 });
+        expect(() => adopt(root, from, clean)).toThrow(/hero\.json says 40x20, 4 frames/);
+        writeHero(root, {}, 1500);
+        expect(() => adopt(root, from, clean)).toThrow(/hero\.gif: 40 px, 4500 ms, \d+ bytes, outside the budget/);
+    });
+
+    it('fails a changed, missing, unlisted or out-of-budget hero GIF and one of another run than the main images (UX-P6.3)', () => {
+        adopt(root, from, clean);
+        expect(readmeImageProblems(root)).toEqual([]);
+        const gif = path.join(root, 'resources/readme/hero.gif');
+        const original = readFileSync(gif);
+        const tampered = Buffer.from(original);
+        // A colour of the global table: the structure stays readable, the bytes differ.
+        tampered[14] ^= 0xff;
+        writeFileSync(gif, tampered);
+        expect(readmeImageProblems(root)).toEqual(['resources/readme/hero.gif: sha256 differs from the manifest']);
+        writeFileSync(gif, original);
+        write(root, 'resources/readme/other.gif', original);
+        expect(readmeImageProblems(root)).toEqual(['resources/readme/other.gif: not in the manifest']);
+        rmSync(path.join(root, 'resources/readme/other.gif'));
+        const rewrite = (change: (manifest: any) => void) => {
+            adopt(root, from, clean);
+            const manifest = manifestOf();
+            change(manifest);
+            writeFileSync(path.join(root, 'resources/readme/manifest.json'), JSON.stringify(manifest));
+            return readmeImageProblems(root);
+        };
+        expect(rewrite(manifest => { manifest.hero.durationMs = 7000; })).toEqual([`resources/readme/hero.gif: 40x20, 3 frames, 6000 ms, ${original.length} bytes, the manifest says 40x20, 3 frames, 7000 ms, ${original.length} bytes`]);
+        expect(rewrite(manifest => { manifest.hero.budget = { ...HERO_BUDGET, maxBytes: 1 }; })).toEqual(['resources/readme/hero.gif: the manifest\'s budget differs from render-hero.mjs\'s']);
+        expect(rewrite(manifest => { manifest.hero.run = '999'; })).toEqual(['resources/readme/hero.gif: run 999 at abc1234, the main images are of run 123 at abc1234']);
+        expect(rewrite(manifest => { delete manifest.hero; })).toEqual(['resources/readme/manifest.json: no hero entry', 'resources/readme/hero.gif: not in the manifest']);
+        adopt(root, from, clean);
+        rmSync(gif);
+        expect(readmeImageProblems(root)).toEqual(['resources/readme/hero.gif: missing']);
+        // A GIF outside the budget, read back from the committed file: three 1500 ms frames, with a manifest that describes them exactly.
+        adopt(root, from, clean);
+        writeHero(root, {}, 1500);
+        const short = readFileSync(path.join(root, 'captures/marketing/hero.gif'));
+        writeFileSync(gif, short);
+        const manifest = manifestOf();
+        Object.assign(manifest.hero, { durationMs: 4500, bytes: short.length, sha256: createHash('sha256').update(short).digest('hex') });
+        writeFileSync(path.join(root, 'resources/readme/manifest.json'), JSON.stringify(manifest));
+        expect(readmeImageProblems(root)).toEqual([`resources/readme/hero.gif: 40 px, 4500 ms, ${short.length} bytes, outside the budget (at most 882 px, 5000 to 24000 ms, at most 5000000 bytes)`]);
+    });
+
     it('holds the committed manifest to the marketing pool and reads the repository clean', () => {
         const repo = path.resolve(__dirname, '../../..');
         const manifest = JSON.parse(readFileSync(path.join(repo, 'resources/readme/manifest.json'), 'utf8'));
         const expected = MARKETING_STATES.flatMap(state => state.themes.map(theme => marketingFile(state.name, theme))).sort();
         expect(Object.keys(manifest.images).sort()).toEqual(expected);
+        // UX-P6.3: the hero's frames are HERO_SEQUENCE's, in order.
+        expect(manifest.hero.sequence).toEqual(HERO_SEQUENCE.map(frame => frame.name));
         expect(readmeImageProblems(repo)).toEqual([]);
     });
 });

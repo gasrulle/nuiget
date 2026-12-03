@@ -11,12 +11,18 @@
 // budget, when a PNG is not in the manifest, when a screen group's files changed since its commit (unless `awaiting` names an
 // open tracker row), and when `.vscodeignore` does not exclude `resources/readme/**`. Never edit the manifest by hand: `--await` sets
 // the mark (refusing a screen that is not stale and an item that is missing or done) and `--adopt` clears it (design-advisor follow-up 2).
+//
+// The hero GIF (UX-P6.3, architecture-advisor opening ruling DO 5 and follow-up 1 DO 9) is part of the pool: the capture suite renders it
+// on CI into the same folder (`hero.gif` with its `hero.json`, written by `scripts/render-hero.mjs`), `--adopt` requires and copies it
+// unchanged to `resources/readme/hero.gif` under the manifest's `hero` key, of the `main` screen group's run, and the check reads its
+// size, frames, duration and bytes back from the committed file against `HERO_BUDGET`. A stale `main` group lists it with the PNGs.
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gifInfo, HERO_BUDGET } from './render-hero.mjs';
 
 export const BUDGET = { maxWidth: 882, maxBytes: 262144 };
 
@@ -30,6 +36,7 @@ export const SCREENS = {
 const EXCLUDED = [/\.test\.tsx?$/, /(^|\/)testSupport\.ts$/, /\.bench\.ts$/, /(^|\/)__fixtures__\//, /\.md$/];
 
 const README_DIR = 'resources/readme';
+const HERO = 'hero.gif';
 const MANIFEST = `${README_DIR}/manifest.json`;
 
 const sha256 = buffer => createHash('sha256').update(buffer).digest('hex');
@@ -121,6 +128,46 @@ export function setAwaiting(root, screen, item) {
     return manifest;
 }
 
+/** The hero's problems: its entry and file against the manifest and `HERO_BUDGET`, read back from the committed GIF (UX-P6.3). */
+function heroProblems(root, manifest) {
+    const hero = manifest.hero;
+    if (hero === undefined) {
+        return [`${MANIFEST}: no hero entry`];
+    }
+    const name = `${README_DIR}/${hero.file}`;
+    const file = path.join(root, README_DIR, hero.file);
+    if (!existsSync(file)) {
+        return [`${name}: missing`];
+    }
+    const problems = [];
+    const buffer = readFileSync(file);
+    let info;
+    try {
+        info = gifInfo(buffer);
+    } catch (error) {
+        return [`${name}: ${error instanceof Error ? error.message : String(error)}`];
+    }
+    if (sha256(buffer) !== hero.sha256) {
+        problems.push(`${name}: sha256 differs from the manifest`);
+    }
+    if (info.width !== hero.width || info.height !== hero.height || info.frames !== hero.frames || info.durationMs !== hero.durationMs || info.bytes !== hero.bytes) {
+        problems.push(`${name}: ${info.width}x${info.height}, ${info.frames} frames, ${info.durationMs} ms, ${info.bytes} bytes, the manifest says ${hero.width}x${hero.height}, ${hero.frames} frames, ${hero.durationMs} ms, ${hero.bytes} bytes`);
+    }
+    if (info.width > HERO_BUDGET.maxWidth || info.durationMs < HERO_BUDGET.minMs || info.durationMs > HERO_BUDGET.maxMs || info.bytes > HERO_BUDGET.maxBytes) {
+        problems.push(`${name}: ${info.width} px, ${info.durationMs} ms, ${info.bytes} bytes, outside the budget (at most ${HERO_BUDGET.maxWidth} px, ${HERO_BUDGET.minMs} to ${HERO_BUDGET.maxMs} ms, at most ${HERO_BUDGET.maxBytes} bytes)`);
+    }
+    if (JSON.stringify(hero.budget) !== JSON.stringify(HERO_BUDGET)) {
+        problems.push(`${name}: the manifest's budget differs from render-hero.mjs's`);
+    }
+    const main = manifest.screens?.[hero.screen];
+    if (main === undefined) {
+        problems.push(`${name}: no screen group ${hero.screen}`);
+    } else if (main.run !== hero.run || main.commit !== hero.commit) {
+        problems.push(`${name}: run ${hero.run} at ${hero.commit}, the ${hero.screen} images are of run ${main.run} at ${main.commit}`);
+    }
+    return problems;
+}
+
 /** What the check fails for, one sentence per problem, each naming the image or the path. */
 export function readmeImageProblems(root) {
     const problems = [];
@@ -155,8 +202,9 @@ export function readmeImageProblems(root) {
             problems.push(`${README_DIR}/${name}: no screen group ${image.screen}`);
         }
     }
+    problems.push(...heroProblems(root, manifest));
     for (const file of existsSync(path.join(root, README_DIR)) ? readdirSync(path.join(root, README_DIR)) : []) {
-        if (file.endsWith('.png') && !named.has(file)) {
+        if ((file.endsWith('.png') && !named.has(file)) || (file.endsWith('.gif') && file !== manifest.hero?.file)) {
             problems.push(`${README_DIR}/${file}: not in the manifest`);
         }
     }
@@ -173,7 +221,7 @@ export function readmeImageProblems(root) {
             }
             continue;
         }
-        const images = Object.entries(manifest.images ?? {}).filter(([, image]) => image.screen === screen).map(([name]) => name);
+        const images = [...Object.entries(manifest.images ?? {}).filter(([, image]) => image.screen === screen).map(([name]) => name), ...(manifest.hero?.screen === screen ? [manifest.hero.file] : [])];
         for (const file of changed) {
             problems.push(`screen ${screen}: ${file} changed after ${group.commit}; stale: ${images.join(', ')}`);
         }
@@ -183,6 +231,41 @@ export function readmeImageProblems(root) {
         problems.push('.vscodeignore: no line resources/readme/**');
     }
     return problems;
+}
+
+/**
+ * The hero GIF of `from` and its manifest entry (UX-P6.3): refuses a folder without `hero.gif` or `hero.json`, a local run, a DPR other than
+ * 1, a run or commit other than the main images', a GIF whose own size, frames, duration, bytes or sha256 differ from `hero.json`, and one
+ * outside `HERO_BUDGET`.
+ */
+function adoptableHero(from, main) {
+    const gifPath = path.join(from, HERO);
+    const sidecarPath = path.join(from, 'hero.json');
+    if (!existsSync(gifPath) || !existsSync(sidecarPath)) {
+        throw new Error(`${from}: no hero.gif with its hero.json`);
+    }
+    const sidecar = JSON.parse(readFileSync(sidecarPath, 'utf8'));
+    if (sidecar.run === 'local' || sidecar.commit === 'local') {
+        throw new Error(`${HERO}: a local run, never adopted`);
+    }
+    if (sidecar.dpr !== 1) {
+        throw new Error(`${HERO}: DPR ${sidecar.dpr}, not 1`);
+    }
+    if (main === undefined || String(sidecar.run) !== main.run || sidecar.commit !== main.commit) {
+        throw new Error(`${HERO}: run ${sidecar.run} at ${sidecar.commit}, the main crops are of ${main === undefined ? 'no run' : `run ${main.run} at ${main.commit}`}`);
+    }
+    const buffer = readFileSync(gifPath);
+    const info = gifInfo(buffer);
+    if (info.width !== sidecar.width || info.height !== sidecar.height || info.frames !== sidecar.frames || info.durationMs !== sidecar.durationMs || info.bytes !== sidecar.bytes || sha256(buffer) !== sidecar.sha256) {
+        throw new Error(`${HERO}: ${info.width}x${info.height}, ${info.frames} frames, ${info.durationMs} ms, ${info.bytes} bytes, hero.json says ${sidecar.width}x${sidecar.height}, ${sidecar.frames} frames, ${sidecar.durationMs} ms, ${sidecar.bytes} bytes`);
+    }
+    if (info.width > HERO_BUDGET.maxWidth || info.durationMs < HERO_BUDGET.minMs || info.durationMs > HERO_BUDGET.maxMs || info.bytes > HERO_BUDGET.maxBytes) {
+        throw new Error(`${HERO}: ${info.width} px, ${info.durationMs} ms, ${info.bytes} bytes, outside the budget`);
+    }
+    return {
+        file: HERO, screen: 'main', run: String(sidecar.run), commit: sidecar.commit, theme: sidecar.theme, budget: HERO_BUDGET,
+        width: info.width, height: info.height, sequence: sidecar.sequence, frames: info.frames, durationMs: info.durationMs, bytes: info.bytes, sha256: sidecar.sha256,
+    };
 }
 
 /**
@@ -231,6 +314,7 @@ export function adopt(root, from, git = (args) => execFileSync('git', args, { cw
         };
         pending.push([path.join(from, crop), name]);
     }
+    const hero = adoptableHero(from, screens.main);
     for (const [screen, group] of Object.entries(screens)) {
         const pathspec = [...SCREENS[screen].globs.map(glob => `:(glob)${glob}`), ...['**/*.test.ts', '**/*.test.tsx', '**/testSupport.ts', '**/*.bench.ts', '**/__fixtures__/**', '**/*.md'].map(glob => `:(glob,exclude)${glob}`)];
         try {
@@ -244,7 +328,8 @@ export function adopt(root, from, git = (args) => execFileSync('git', args, { cw
     for (const [source, name] of pending) {
         copyFileSync(source, path.join(root, README_DIR, name));
     }
-    const manifest = { budget: BUDGET, screens, images };
+    copyFileSync(path.join(from, HERO), path.join(root, README_DIR, HERO));
+    const manifest = { budget: BUDGET, screens, images, hero };
     writeFileSync(path.join(root, MANIFEST), JSON.stringify(manifest, null, 2) + '\n');
     return manifest;
 }
@@ -271,7 +356,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         }
         try {
             const manifest = adopt(root, path.resolve(args[1]));
-            console.log(`check-readme-images: adopted ${Object.keys(manifest.images).length} images (${Object.entries(manifest.screens).map(([screen, group]) => `${screen} run ${group.run} at ${group.commit}`).join('; ')})`);
+            console.log(`check-readme-images: adopted ${Object.keys(manifest.images).length} images and ${manifest.hero.file} (${Object.entries(manifest.screens).map(([screen, group]) => `${screen} run ${group.run} at ${group.commit}`).join('; ')})`);
         } catch (error) {
             console.error(`check-readme-images: ${error instanceof Error ? error.message : String(error)}`);
             process.exit(1);
