@@ -586,3 +586,39 @@ export const marketingFile = (name: string, theme: Theme): string => `${name}.${
 /** The crop the capture suite writes for a marketing subject, under `marketing/` beside the run's crops (UX-P6.2). */
 export const marketingCaptureFile = (state: MarketingState, theme: Theme): string => `${state.name}.${theme}.${state.width}.png`;
 
+/**
+ * UX-P6.3 (architecture-advisor follow-up 1 and design-advisor opening ruling of 2026-12-03): the hero GIF's frames, one continuous
+ * walk in one main panel on Gateway, kept apart from `STATES` and `MARKETING_STATES`. Each frame is a settled still of the main panel at
+ * the README body's drawn width in Dark Modern; `delayMs` is how long the GIF holds it (`scripts/render-hero.mjs` refuses one off a
+ * multiple of 10 or outside 1500 to 3000). `focus` is where the focus rests when the frame is shot. No frame runs an operation: the
+ * install frame is a page-scripted busy row, cleared right after its shot. The row's "sources" step has no frame: the dialog names the
+ * fixture workspace's config path (design-advisor opening ruling DO 6).
+ */
+export type HeroStep = 'open' | 'search' | 'install' | 'update all';
+
+export interface HeroFrame {
+    name: string;
+    tier: 'hero';
+    step: HeroStep;
+    delayMs: number;
+    focus: 'none' | 'search' | 'dialog';
+    setup: string;
+}
+
+/** The one package the walk searches for and shows as installing: Gateway references no package of this id. */
+export const HERO_PACKAGE = 'Bogus';
+
+export const HERO_THEME: Theme = 'dark-modern';
+
+export const HERO_SEQUENCE: readonly HeroFrame[] = [
+    { name: 'hero-01-installed', tier: 'hero', step: 'open', delayMs: 2500, focus: 'none', setup: 'Gateway\'s Installed list with one row current and its details' },
+    { name: 'hero-02-search', tier: 'hero', step: 'search', delayMs: 2000, focus: 'search', setup: 'The package\'s id typed, the suggestions open' },
+    { name: 'hero-03-browse', tier: 'hero', step: 'search', delayMs: 2500, focus: 'none', setup: 'Browse results with the package current and its details offering Install' },
+    { name: 'hero-04-installing', tier: 'hero', step: 'install', delayMs: 2000, focus: 'none', setup: 'The package\'s Browse row and the details\' button reading Installing' },
+    { name: 'hero-05-updates', tier: 'hero', step: 'update all', delayMs: 2000, focus: 'none', setup: 'Gateway\'s Updates list with its first row current and its details' },
+    { name: 'hero-06-update-all', tier: 'hero', step: 'update all', delayMs: 2500, focus: 'dialog', setup: 'The Update All confirmation over the Updates list' },
+];
+
+/** The frame the capture suite writes for a hero step, under `hero/` beside the run's crops (UX-P6.3). */
+export const heroCaptureFile = (frame: HeroFrame): string => `${frame.name}.${HERO_THEME}.${MARKETING_PANEL_WIDTH}.png`;
+

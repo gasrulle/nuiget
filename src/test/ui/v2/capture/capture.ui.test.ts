@@ -11,7 +11,7 @@ import { authoritative, BROWSE_ROW, dependencies, details, icons, INSTALLED_ROW,
 import { driverOf, enterSidebarWebview, findByTestId, leaveWebview, openSidebarView, poll, typeHeld, waitForTestIdGone, waitForText } from '../sidebarWebview';
 import { measureExemplar, measureWorkbench, setReduceMotion, setZoomLevel } from '../workbench';
 import { artboardOf } from '../artboards';
-import { type Capture, captureFile, floorCaptures, isReady, type Lane, type Look, marketingCaptureFile, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
+import { type Capture, captureFile, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroFrame, isReady, type Lane, type Look, marketingCaptureFile, MARKETING_PANEL_WIDTH, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
 import { CAPTURE_FACTS, type CropRect, type OccludedBy, type Sidecar, sidecarFile } from '../golden';
 import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, PANE_RING_STATUS, PANE_RING_TESTID, paneRingLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
@@ -375,7 +375,8 @@ return count;`;
 interface BusyRow {
     rowTestId: string;
     status: 'running' | 'queued';
-    kind: 'remove';
+    /** `install` only for the hero walk's Browse row (UX-P6.3, architecture-advisor follow-up 1 DO 3); every named state's row is `remove`. */
+    kind: 'remove' | 'install';
     action: string;
 }
 
@@ -400,6 +401,11 @@ const MAIN_BUSY_ROWS: readonly BusyRow[] = [
 /** `sidebar-installed-busy` (UX-P5.fix-5, design-advisor opening ruling DO 6): FluentValidation running, in the side bar frame. */
 const SIDEBAR_BUSY_ROWS: readonly BusyRow[] = [
     { rowTestId: 'package-row-fluentvalidation', status: 'running', kind: 'remove', action: 'row-action-uninstall' },
+];
+
+/** The hero walk's install frame (UX-P6.3, architecture-advisor follow-up 1 DO 3): the hero package's Browse row, running, kind `install`. */
+const HERO_BUSY_ROWS: readonly BusyRow[] = [
+    { rowTestId: `package-row-${HERO_PACKAGE.toLowerCase()}`, status: 'running', kind: 'install', action: 'row-action-install' },
 ];
 
 /** What a busy row shows (DS-STATE-6): the busy class, `aria-busy` on its option, the spinner in its action slot, no action left, its word. */
@@ -2360,6 +2366,155 @@ async function shootMarketingCell(marketing: MarketingState, theme: Theme): Prom
     }
 }
 
+/** UX-P6.3: the folder the hero walk shoots into, beside `marketing/` under the run's screenshots. */
+const heroDir = (): string => path.join(path.dirname(VSBrowser.instance.getScreenshotsDir()), 'hero');
+
+/** UX-P6.3 (design-advisor opening ruling DO 7): nothing hovered; the focus where the frame says, in the box or in the dialog. */
+const HERO_FOCUSED = (focus: 'search' | 'dialog'): string => `(() => {
+    if (document.querySelector('[role="tab"]:hover, .nuiget-row-option:hover, button:hover') !== null) return false;
+    const active = document.activeElement;
+    if (${focus === 'search'}) {
+        const box = document.querySelector('[data-testid="search-input"]');
+        const popup = document.querySelector('[data-testid="search-suggestions"]');
+        return active === box && box.value === ${JSON.stringify(HERO_PACKAGE)} && popup !== null && popup.querySelector('[role="option"]:not([aria-disabled="true"])') !== null;
+    }
+    const dialog = document.querySelector('[data-testid="confirm-dialog"]');
+    return dialog !== null && active !== null && dialog.contains(active);
+})()`;
+
+/**
+ * UX-P6.3: one hero frame, settled, its pointer parked, its focus where the frame says, cropped at the README body's width into
+ * `hero/` with a sidecar that carries the frame's delay (architecture-advisor follow-up 1 DO 4; design-advisor opening ruling DO 7-8).
+ * A predicate that does not hold throws `not reachable`; nothing is retried.
+ */
+async function shootHeroFrame(frame: HeroFrame): Promise<void> {
+    const file = heroCaptureFile(frame);
+    let facts: MarketingFacts;
+    try {
+        await enterMainWebview();
+        await until(NO_RUNNING_TRANSITION, 'the CSS transitions to end', 30_000);
+        await parkMainPointer();
+        if (frame.focus === 'none') {
+            await script('if (document.activeElement && document.activeElement !== document.body) { document.activeElement.blur(); }');
+            await until(MARKETING_STILL('main'), 'no focus, no focus ring, nothing hovered, the current row and its details kept', 30_000);
+        } else {
+            await until(HERO_FOCUSED(frame.focus), frame.focus === 'search' ? 'the focus in the search box with its suggestions, nothing hovered' : 'the focus in the dialog, nothing hovered', 30_000);
+        }
+        facts = await script<MarketingFacts>(READ_MARKETING_FACTS);
+    } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`[hero] ${frame.name}: not reachable (${reason})`);
+        throw new Error(`${frame.name} is not reachable: ${reason}`, { cause: error });
+    }
+    await leaveWebview();
+    const rect = await webviewRect('nuiget-app');
+    if (rect.width < MARKETING_PANEL_WIDTH - 0.5) {
+        throw new Error(`${file}: the webview is ${rect.width} px wide, narrower than the frame`);
+    }
+    const windowName = `hero-${file.replace(/\.png$/, '')}.window`;
+    await VSBrowser.instance.takeScreenshot(windowName);
+    const dir = VSBrowser.instance.getScreenshotsDir();
+    fs.mkdirSync(heroDir(), { recursive: true });
+    const dpr = await script<number>('return window.devicePixelRatio;');
+    execFileSync(process.execPath, [
+        path.resolve('scripts/crop-png.mjs'),
+        path.join(dir, `${windowName}.png`),
+        String(rect.x), String(rect.y), String(MARKETING_PANEL_WIDTH), String(rect.height),
+        path.join(heroDir(), file),
+        String(dpr),
+    ], { stdio: 'pipe' });
+    const sidecar = {
+        state: frame.name, step: frame.step, focus: frame.focus, delayMs: frame.delayMs, theme: HERO_THEME,
+        run: process.env.GITHUB_RUN_ID ?? 'local', commit: process.env.GITHUB_SHA ?? 'local',
+        vscode: VSBrowser.instance.version, chromium: host.chromium, platform: process.platform, dpr,
+        width: MARKETING_PANEL_WIDTH, height: Math.round(rect.height),
+        defaultIcons: facts.defaultIcons, rows: facts.rows, namesCut: facts.namesCut, headerRows: facts.headerRows,
+    };
+    fs.writeFileSync(path.join(heroDir(), file.replace(/\.png$/, '.json')), JSON.stringify(sidecar, null, 2) + '\n');
+    console.warn(`[hero] ${frame.name}: ${MARKETING_PANEL_WIDTH}x${Math.round(rect.height)}, focus ${frame.focus}, hover none, current ${facts.current}, names cut ${facts.namesCut} of ${facts.rows}, default icons ${facts.defaultIcons} of ${facts.rows}`);
+}
+
+/** The hero frame of a name in `HERO_SEQUENCE`. */
+const heroFrame = (name: string): HeroFrame => {
+    const frame = HERO_SEQUENCE.find(entry => entry.name === name);
+    if (frame === undefined) {
+        throw new Error(`no hero frame ${name}`);
+    }
+    return frame;
+};
+
+/**
+ * UX-P6.3 (architecture-advisor follow-up 1 DO 5; design-advisor opening ruling DO 2-5): the hero walk, one main panel on Gateway, with
+ * existing helpers only. No step runs an operation or confirms: the install frame is the busy page script of kind `install`, ended by its
+ * terminal event right after the shot, and the Update All dialog is left with Cancel. Browse hides the tab strip, so one fresh panel
+ * separates the install frame from the Updates frames (follow-up 1, trigger 3's admitted fallback).
+ */
+async function walkHero(): Promise<void> {
+    const rowTestId = `package-row-${HERO_PACKAGE.toLowerCase()}`;
+    // 1, open: Gateway's Installed list with Newtonsoft.Json current, as `main-installed-details` reaches it.
+    await gatewayInstalled();
+    await scrollListTo('installed-list', 'package-row-newtonsoft.json');
+    await currentDetails('package-row-newtonsoft.json');
+    await until(VERSIONS_LISTED, 'the version select listed, no alert in the details header', 60_000);
+    await shootHeroFrame(heroFrame('hero-01-installed'));
+    // 2, search: the package's id typed, its suggestions open, the focus kept in the box.
+    await enterMainWebview();
+    await typeInSearch(HERO_PACKAGE, 'hero search');
+    const suggestions = await findByTestId('search-suggestions', 60_000);
+    await poll(async () => ((await suggestions.findElements(By.css('[role="option"]:not([aria-disabled="true"])'))).length > 0 ? true : undefined), 'a suggestion', 60_000);
+    await shootHeroFrame(heroFrame('hero-02-search'));
+    // 3, search: Browse results with the package current, its name whole in its row, the details offering Install.
+    await enterMainWebview();
+    await (await findByTestId('search-input')).sendKeys(Key.ENTER);
+    await findByTestId('browse-list', 120_000);
+    await until(`document.querySelector('[data-testid="browse-list"] [data-testid="${rowTestId}"]') !== null && ${BROWSE_ANSWERED}`, `the ${HERO_PACKAGE} Browse row, answered`);
+    await currentDetails(rowTestId);
+    await until(VERSIONS_LISTED, 'the version select listed, no alert in the details header', 60_000);
+    const nameWhole = `(() => { const name = document.querySelector('[data-testid="${rowTestId}"] .nuiget-row-name'); if (!name) return false; const range = document.createRange(); range.selectNodeContents(name); return range.getBoundingClientRect().width <= name.getBoundingClientRect().width + 0.01; })()`;
+    await until(nameWhole, `the ${HERO_PACKAGE} name whole in its row`, 10_000);
+    await until('document.querySelector(\'[data-testid="install-update-button"]\')?.textContent.trim() === "Install"', 'the details\' button reading Install', 30_000);
+    await shootHeroFrame(heroFrame('hero-03-browse'));
+    // 4, install: the row and the details' button read Installing; ended by its terminal event right after the shot.
+    await enterMainWebview();
+    await markBusy('hero', HERO_BUSY_ROWS);
+    try {
+        // A Browse row is comfortable: its busy form is the spinner where its action stood and no status word (DS-STATE-6's "or a 16 px
+        // spinner"); the details' button carries the word. busyRowHolds reads a compact Installed row's word, so the Browse form is written here.
+        const row = `[data-testid="${rowTestId}"]`;
+        await until([
+            `document.querySelector('${row}').classList.contains("nuiget-row--busy")`,
+            `document.querySelector('${row} .nuiget-row-option').getAttribute("aria-busy") === "true"`,
+            `document.querySelector('${row} .nuiget-row-actions .nuiget-spinner svg[data-codicon="loading"]') !== null`,
+            `document.querySelector('${row} [data-testid^="row-action-"]') === null`,
+            'document.querySelector(\'[data-testid="install-update-button"]\')?.textContent.trim() === "Installing"',
+        ].join(' && '), `the ${HERO_PACKAGE} row and the details' button Installing`, 10_000);
+    } catch (error) {
+        // Follow-up 1 trigger 2: the DOM reading goes to the design-advisor, so the failure prints what the row and the button show.
+        const seen = await script<string>(`const row = document.querySelector('[data-testid="${rowTestId}"]'); const option = row && row.querySelector('.nuiget-row-option'); const button = document.querySelector('[data-testid="install-update-button"]'); return JSON.stringify({ rowClass: row ? row.className : null, ariaBusy: option ? option.getAttribute('aria-busy') : null, status: row ? (row.querySelector('.nuiget-row-status')?.textContent ?? null) : null, spinner: row ? row.querySelector('.nuiget-row-actions .nuiget-spinner') !== null : null, actions: row ? [...row.querySelectorAll('[data-testid^="row-action-"]')].map(el => el.dataset.testid) : null, context: row ? row.getAttribute('data-vscode-context') : null, button: button ? button.textContent.trim() : null, buttonDisabled: button ? button.disabled : null });`);
+        console.warn(`[hero] hero-04-installing: not reachable (${seen})`);
+        throw error;
+    }
+    await shootHeroFrame(heroFrame('hero-04-installing'));
+    await enterMainWebview();
+    await clearBusy('hero', HERO_BUSY_ROWS);
+    // 5, update all: Gateway's Updates list with its first row current and its details.
+    await freshMainPanel();
+    await gatewayUpdates();
+    await firstUpdateCurrent();
+    await shootHeroFrame(heroFrame('hero-05-updates'));
+    // 6, update all: the confirmation listing every update, the focus in the dialog; left with Cancel, never confirmed.
+    await enterMainWebview();
+    const label = 'document.querySelector(\'[data-testid="update-all-button"]\')';
+    await until(`${label} !== null && !${label}.disabled && /^Update All \\(\\d+\\)$/.test(${label}.textContent.trim())`, 'Update All with a known count and no selection', 120_000);
+    const count = Number(/\d+/.exec(await script<string>(`return ${label}.textContent.trim();`))?.[0]);
+    await (await findByTestId('update-all-button', 10_000)).click();
+    await findByTestId('confirm-dialog', 10_000);
+    await until(`document.querySelectorAll('[data-testid="confirm-dialog"] .nuiget-dialog-list li').length === ${count}`, `${count} listed updates`, 10_000);
+    await shootHeroFrame(heroFrame('hero-06-update-all'));
+    await enterMainWebview();
+    await cancelDialog();
+}
+
 /**
  * UX-P3.9 push 1 (design-advisor opening ruling, DO 1f): the code point the Extensions view's Refresh title action draws,
  * beside the `refresh` and `sync` code points of the pinned `@vscode/codicons`. Informational; never throws.
@@ -4198,6 +4353,73 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                     });
                 }
             }
+        });
+    }
+
+    if (LANE === 'ui' && LOOK === 'modern') {
+        // UX-P6.3 (architecture-advisor opening ruling and follow-up 1 of 2026-12-03; design-advisor opening ruling): the hero GIF's
+        // frames, one walk in one main panel, then the GIF rendered from them by scripts/render-hero.mjs (on CI into `marketing/`, which
+        // `check-readme-images.mjs --adopt` reads; on a local run into `hero/hero.local.gif`, never judged). After the marketing pool,
+        // before "motion on", which stays last. No operation runs and no dialog is confirmed; the describe's afterEach ends the busy row
+        // and closes a dialog the walk left.
+        describe('hero (UX-P6.3)', () => {
+            let walked = false;
+
+            afterEach(async function () {
+                if (!(this.currentTest?.title ?? '').startsWith('hero walk')) {
+                    return;
+                }
+                this.timeout(60_000);
+                await leaveWebview();
+                await driverOf().actions().clear();
+                await enterMainWebview(30_000);
+                await script<number>(CLEAR_BUSY_SOURCE, 'hero', HERO_BUSY_ROWS.length);
+                await until('document.querySelectorAll(\'.nuiget-row--busy, .nuiget-row-option[aria-busy="true"]\').length === 0', 'no row busy after the hero walk', 10_000);
+                if ((await driverOf().findElements(By.css('[data-testid="confirm-dialog"]'))).length > 0) {
+                    await cancelDialog();
+                }
+                await freshMainPanel();
+                await leaveWebview();
+            });
+
+            it('hero walk', async function () {
+                this.timeout(420_000);
+                fs.rmSync(heroDir(), { recursive: true, force: true });
+                // The row's "sources" step has no frame (design-advisor opening ruling DO 6; architecture-advisor follow-up 1 DO 7).
+                console.warn('[hero] sources: dropped (the dialog names the fixture workspace\'s config path)');
+                await applyTheme(HERO_THEME);
+                const main = STATES.find(state => state.name === 'main-installed-details');
+                if (main === undefined) {
+                    throw new Error('no state main-installed-details');
+                }
+                await applyWidth(main, MARKETING_PANEL_WIDTH);
+                await freshMainPanel();
+                await walkHero();
+                walked = true;
+            });
+
+            it('hero.gif', function () {
+                this.timeout(120_000);
+                if (!walked) {
+                    throw new Error('the hero walk did not complete: no GIF is rendered');
+                }
+                const local = process.env.GITHUB_RUN_ID === undefined;
+                const out = local ? path.join(heroDir(), 'hero.local.gif') : path.join(path.dirname(heroDir()), 'marketing', 'hero.gif');
+                const frames = HERO_SEQUENCE.map(frame => path.join(heroDir(), heroCaptureFile(frame)));
+                let stdout: string;
+                try {
+                    stdout = execFileSync(process.execPath, [path.resolve('scripts/render-hero.mjs'), ...(local ? ['--local'] : []), out, ...frames], { stdio: 'pipe', encoding: 'utf8' });
+                } catch (error) {
+                    const failed = error as { stdout?: string; stderr?: string };
+                    for (const line of `${failed.stdout ?? ''}${failed.stderr ?? ''}`.split(/\r?\n/).filter(line => line !== '')) {
+                        console.warn(line);
+                    }
+                    throw new Error('render-hero.mjs failed: the GIF is outside its budget or a frame was refused', { cause: error });
+                }
+                for (const line of stdout.split(/\r?\n/).filter(line => line !== '')) {
+                    console.warn(line);
+                }
+            });
         });
     }
 
