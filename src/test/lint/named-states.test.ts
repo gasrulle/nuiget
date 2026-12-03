@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STATUS } from '../ui/v2/measure';
-import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, isReady, laneFiles, laneProblems, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, pending as pendingState, screenshotProblems, SIDEBAR_WIDTH, STATES, THEMES } from '../ui/v2/states';
+import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroStep, isReady, laneFiles, laneProblems, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, pending as pendingState, screenshotProblems, SIDEBAR_WIDTH, STATES, THEMES } from '../ui/v2/states';
 
 /**
  * UX-P0.8: the one list of named states (`src/test/ui/v2/states.ts`). A pending state names an item that is still
@@ -259,6 +259,46 @@ describe('the named states (UX-P0.8)', () => {
         // No lane set holds a marketing crop.
         expect(expectedFiles().some(file => file.includes('-marketing-'))).toBe(false);
         expect(laneFiles('macos').some(file => file.includes('-marketing-'))).toBe(false);
+    });
+
+    it('keeps the hero\'s frames apart from the named states and the pool, in the row\'s order, within the GIF\'s timing (UX-P6.3)', () => {
+        const names = HERO_SEQUENCE.map(frame => frame.name);
+        expect(new Set(names).size).toBe(names.length);
+        for (const frame of HERO_SEQUENCE) {
+            expect(frame.name, frame.name).toMatch(/^hero-\d\d-/);
+            expect(STATES.some(state => state.name === frame.name), frame.name).toBe(false);
+            expect(MARKETING_STATES.some(state => state.name === frame.name), frame.name).toBe(false);
+            expect(frame.tier).toBe('hero');
+            expect(frame.delayMs % 10, frame.name).toBe(0);
+            expect(frame.delayMs, frame.name).toBeGreaterThanOrEqual(1500);
+            expect(frame.delayMs, frame.name).toBeLessThanOrEqual(3000);
+            expect(frame.setup.trim(), frame.name).not.toBe('');
+            expect(heroCaptureFile(frame)).toBe(`${frame.name}.dark-modern.${MARKETING_PANEL_WIDTH}.png`);
+        }
+        // The frames are numbered in order, and their steps follow the row's (open, search, install, update all; sources has no frame).
+        expect(names.map(name => Number(/^hero-(\d\d)-/.exec(name)?.[1]))).toEqual(names.map((_, index) => index + 1));
+        const order: readonly HeroStep[] = ['open', 'search', 'install', 'update all'];
+        const steps = HERO_SEQUENCE.map(frame => order.indexOf(frame.step));
+        expect(steps.every((step, index) => step >= 0 && (index === 0 || step >= steps[index - 1]))).toBe(true);
+        expect(new Set(HERO_SEQUENCE.map(frame => frame.step)).size).toBe(order.length);
+        const total = HERO_SEQUENCE.reduce((sum, frame) => sum + frame.delayMs, 0);
+        expect(total).toBeGreaterThanOrEqual(5000);
+        expect(total).toBeLessThanOrEqual(24000);
+        expect(HERO_THEME).toBe('dark-modern');
+        // Gateway references no package of the hero's id, in its project or in the central versions it reads.
+        const id = HERO_PACKAGE.toLowerCase();
+        for (const file of ['src/test/ui/fixtures/dense-workspace/app/Gateway/Gateway.csproj', 'src/test/ui/fixtures/dense-workspace/app/Directory.Packages.props']) {
+            const includes = read(file).split(/\r?\n/).flatMap(line => [...line.matchAll(/Include="([^"]+)"/g)].map(match => match[1].toLowerCase()));
+            expect(includes.length, file).toBeGreaterThan(0);
+            expect(includes, file).not.toContain(id);
+        }
+        expect(STATES.filter(state => (state.tier as string) === 'hero')).toEqual([]);
+        // No lane set holds a hero frame.
+        const lanes = [
+            ...expectedFiles(), ...expectedFiles('classic'), ...laneFiles('macos'), ...laneFiles('macos', undefined, undefined, 'classic'), ...laneFiles('floor'),
+            ...MATRIX_THEMES.flatMap(theme => laneFiles('matrix', theme)),
+        ];
+        expect(lanes.some(file => file.startsWith('hero-'))).toBe(false);
     });
 
     it('fails a lane for a missing, an extra and a pending crop', () => {
