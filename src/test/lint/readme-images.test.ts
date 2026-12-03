@@ -192,6 +192,9 @@ describe('the README image pool (UX-P6.2)', () => {
         const manifest = adopt(root, from, clean) as any;
         expect(manifest.hero).toMatchObject({ file: 'hero.gif', screen: 'main', run: '123', commit: 'abc1234', theme: 'dark-modern', budget: HERO_BUDGET, width: 40, height: 20, frames: 3, durationMs: 6000 });
         expect(manifest.hero.sequence).toEqual(['hero-01-frame', 'hero-02-frame', 'hero-03-frame']);
+        // Design-advisor follow-up 1 DO 2: each source frame's name, delay and sha256, as render-hero.mjs wrote them.
+        expect(manifest.hero.sources).toEqual(JSON.parse(readFileSync(path.join(root, 'captures/marketing/hero.json'), 'utf8')).sources);
+        expect(manifest.hero.sources.map((source: { delayMs: number }) => source.delayMs)).toEqual([2000, 2000, 2000]);
         expect(readFileSync(path.join(root, 'resources/readme/hero.gif'))).toEqual(readFileSync(path.join(root, 'captures/marketing/hero.gif')));
         expect(manifest.hero.bytes).toBe(readFileSync(path.join(root, 'resources/readme/hero.gif')).length);
         const heroJson = path.join(root, 'captures/marketing/hero.json');
