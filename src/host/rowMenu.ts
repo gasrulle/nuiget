@@ -195,7 +195,7 @@ export async function runRowAction(services: HostServices, action: RowAction, re
  * A change of a centrally managed version reaches every project that uses the central entry (ADR-004 tier 3): the
  * user confirms it in the host's modal (`centralChange.ts`, shared with `cpm/confirm`) before anything is submitted.
  * No preview (not CPM, no central entry yet) needs no confirmation; the gate of the operation decides. A preview that
- * fails lets the gate decide too.
+ * fails is said by the host and nothing is submitted (UX-P6.fix-1).
  */
 async function confirmCentralChange(services: HostServices, projectPath: string, packageId: string, version: string | undefined): Promise<boolean> {
     if (version === undefined) {
@@ -207,8 +207,7 @@ async function confirmCentralChange(services: HostServices, projectPath: string,
         if (!(error instanceof CentralPreviewError)) {
             throw error;
         }
-        services.logger.warn(redact(`Central Package Management preview of ${packageId} failed: ${error instanceof Error ? error.message : String(error)}`));
-        return true;
+        return false;
     }
 }
 

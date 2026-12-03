@@ -155,6 +155,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Download counts of a billion or more are shown in billions**
 - **Package details no longer stay without their publish date after a package source failed to answer**
 - **Package badges no longer hide a package's name in a narrow list**
+- **A central version change whose affected projects cannot be listed now shows a warning and changes nothing**
 
 ## [2.0.0] - 2026-10-17
 

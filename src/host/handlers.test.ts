@@ -306,15 +306,57 @@ describe('shared handlers: every request of the protocol', () => {
             expect(modal()).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ detail: expect.stringMatching(/applies to: App, Other\.csproj$/) }), 'Update Central Version');
         });
 
-        it('cpm/confirm answers failed, shows no modal and submits nothing when the preview fails', async () => {
+        it('cpm/confirm answers failed, shows the one host warning and no modal, and submits nothing when the preview fails (UX-P6.fix-1)', async () => {
             const { services, queue } = makeServices();
             const submit = vi.spyOn(queue, 'submit');
             const host = new TestHost(services);
             vi.mocked(services.mutator.previewCpmImpact).mockRejectedValueOnce(new Error('the props file could not be read'));
             await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c4'));
             expect(errorOf(host, 'c4')).toMatchObject({ code: 'failed' });
-            expect(modal()).not.toHaveBeenCalled();
+            // The text alone: no `{ modal: true }`, no button.
+            expect(modal()).toHaveBeenCalledTimes(1);
+            expect(modal().mock.calls[0]).toEqual(['nUIget: The projects that use the central version of Serilog could not be listed: the props file could not be read.']);
             expect(submit).not.toHaveBeenCalled();
+        });
+
+        it('cpm/confirm says a failed preview with an empty reason in the sentence without a reason (UX-P6.fix-1)', async () => {
+            const { services } = makeServices();
+            const host = new TestHost(services);
+            vi.mocked(services.mutator.previewCpmImpact).mockRejectedValueOnce(new Error('.'));
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c10'));
+            expect(errorOf(host, 'c10')).toMatchObject({ code: 'failed' });
+            expect(modal().mock.calls).toEqual([['nUIget: The projects that use the central version of Serilog could not be listed.']]);
+        });
+
+        it('cpm/confirm redacts the reason of a failed preview in the warning and in its answer (UX-P6.fix-1)', async () => {
+            const { services, logger } = makeServices();
+            const host = new TestHost(services);
+            vi.mocked(services.mutator.previewCpmImpact).mockRejectedValueOnce(new Error('GET https://alice:s3cr3t-pw@feed.example.com/v3/index.json could not be read'));
+            await host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c11'));
+            const error = errorOf(host, 'c11');
+            expect(error).toMatchObject({ code: 'failed' });
+            expect(JSON.stringify(error)).not.toContain('s3cr3t-pw');
+            expect(modal()).toHaveBeenCalledTimes(1);
+            expect(String(modal().mock.calls[0][0])).not.toContain('s3cr3t-pw');
+            expect(String(modal().mock.calls[0][0])).toContain('feed.example.com');
+            // The log line carries the same redacted reason.
+            expect(logger.warn).toHaveBeenCalledTimes(1);
+            expect(String(logger.warn.mock.calls[0][0])).toContain('Central Package Management preview of Serilog failed');
+            expect(String(logger.warn.mock.calls[0][0])).not.toContain('s3cr3t-pw');
+        });
+
+        it('cpm/confirm shows no warning for a request cancelled while the preview ran and then failed (UX-P6.fix-1)', async () => {
+            const { services } = makeServices();
+            const host = new TestHost(services);
+            let fail: (error: Error) => void = () => undefined;
+            vi.mocked(services.mutator.previewCpmImpact).mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+            const asked = host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c12'));
+            await vi.waitFor(() => expect(services.mutator.previewCpmImpact).toHaveBeenCalled());
+            await host.receiveRaw(makeCancel('c12'));
+            fail(new Error('the props file could not be read'));
+            await asked;
+            expect(errorOf(host, 'c12')).toMatchObject({ code: 'cancelled' });
+            expect(modal()).not.toHaveBeenCalled();
         });
 
         it('cpm/confirm rejects ALL_PROJECTS', async () => {
