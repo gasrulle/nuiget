@@ -7,285 +7,110 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- **Deprecated Packages** — Deprecated packages are marked in the lists, and the details of a deprecated version say why, show the author's message and offer the suggested alternative, which you can find with one click.
-- **Vulnerabilities on the Updates Tab** — An update row shows when the installed version has a known vulnerability.
-- **Vulnerable Versions in the Version List** — The version list marks the versions with a known vulnerability.
-- **Move between the search box and the lists by keyboard** — Ctrl+Down (Cmd+Down on macOS) in the search box moves to the package list, and Ctrl+Up (Cmd+Up) in a list returns to the box.
-- **Page and type-ahead keys in the package lists** — Page Up and Page Down move a page at a time, and typing the start of a name jumps to it.
-- **Sidebar packages open on their own tab** — Enter or View Package Details on a sidebar package opens the main panel on the Installed or Updates tab of its project with the package selected.
-- **Uninstall from the sidebar's Updates list** — Delete (Cmd+Backspace on macOS) uninstalls the package of an update row.
-- **Uninstall from the Updates list** — Delete (Cmd+Backspace on macOS) on a package in the main panel's Updates list uninstalls it.
-- **Uninstall from the sidebar's search results** — An installed package in the sidebar's search results has an Uninstall button, and Delete removes it from the selected project.
-- **The sidebar names the active package source** — A line above the search box shows the source the lists come from.
-- **Right-click menu on every package row** — Right-click, Shift+F10 or the Menu key opens VS Code's own menu with the row's actions, in the main panel and the side bar.
-- **Works with the .NET 11 SDK** — Installing and updating packages in a Central Package Management project works on the .NET 11 SDK as it does on SDK 10.
-- **Update All stays visible when VS Code always shows header actions** — With VS Code's `workbench.view.alwaysShowHeaderActions` setting on, the Update All button of the sidebar's Updates section is shown without hovering.
-- **Transitive vulnerabilities counted and listed** — The vulnerability count on the Installed tab includes the packages your projects get through their references, for one project or All Projects, and `@vulnerable` lists them, opening the Transitive group while one is vulnerable.
-- **Consolidate Tab** — With All Projects selected, lists the packages your projects reference at different versions and brings them to one version.
-- **Vulnerable and Deprecated Packages in the Sidebar** — The sidebar's package rows mark a known vulnerable or deprecated version, as the main panel does.
-- **Install a Transitive Package Directly** — The details of a transitive package have an Install button that adds it to the project as a direct reference at the version it resolves to.
-- **Package Commands in the Command Palette** — Refresh Packages, Check for Package Updates, Update All Packages, Install Package... and Restore Packages run from the Command Palette on the selected project, or under All Projects on every project or the ones you pick.
-- **Keyboard Shortcut for the Main Panel** — Ctrl+Shift+Alt+P (Cmd+Shift+Alt+P on macOS) opens Manage NuGet Packages from anywhere in VS Code.
-- **Collapse All and Expand All under All Projects** — One button on the Installed and Updates toolbars collapses every project, or expands them all again.
-- **Restore Packages in the Main Panel Header** — A button next to Refresh restores the selected project, or every project under All Projects.
-- **Package Source Mapping in the Details** — When your NuGet configuration maps package sources, the details show which sources a package may come from, and the project picker marks a project where none is left.
-- **Install from the search results** — A search result in the main panel has an Install button, or Uninstall when the package is installed, and Delete uninstalls an installed result after asking.
-
-### Changed
-- **Search results stay on screen while a new search loads**
-- **The version list follows the prerelease setting**
-- **Search results appear sooner, before their icons have loaded**
-- **Vulnerable packages show their highest severity**
-- **Installed packages appear sooner when a project is opened or refreshed**
-- **Screen readers announce when the main panel's package lists, details or README start loading**
-- **Screen readers hear when the side bar's update check starts**
-- **Screen readers hear how an install, update, uninstall or restore ended once, in the view that started it**
-- **A successful install, update or uninstall no longer raises a notification; a package waiting behind another operation reads Queued, and the status bar names what runs**
-- **A hovered package row keeps its version and authors readable in every theme**
-- **The Update All confirmation lists each package and its versions as the package row does**
-- **Screen readers hear a README's headings under the package's own heading, and why a project cannot be picked when installing into several projects**
-- **Loading indicators follow VS Code's timing**
-- **Breaking: Enter on a package in the main panel's Updates list shows its details; Ctrl+Enter (Cmd+Enter) updates it**
-- **Breaking: Enter on a sidebar package opens it in the main panel; Ctrl+Enter (Cmd+Enter) installs or updates it**
-- **The Delete key asks before it uninstalls, with "Do not ask me again" and the `nuiget.confirmUninstall` setting**
-- **The views follow a change of VS Code's Modern UI, density or view header casing without reopening**
-- **A scrolled list shows a shadow along its top edge, as VS Code's own lists do**
-- **The sidebar's search box is ready for typing when the keyboard focus first moves into the sidebar view**
-- **The divider between the package list and the details is a thin line that highlights when you rest the pointer on it**
-- **The Refresh button uses VS Code's refresh icon**
-- **High contrast themes outline the selected and the hovered tab**
-- **The sidebar shows its loading bar in the section that loads, and an empty or failed search says so in place**
-- **The sidebar's Updates section shows a loading bar, a banner for an unsupported project, and one message when updates could not be checked**
-- **The package details and README show a loading bar while they load**
-- **The Updates tab says why an unsupported project's updates cannot be applied**
-- **Buttons, tabs, badges and group headers use Title Case, as VS Code's own do**
-- **A list that could not be loaded, checked or searched says so in one form, with the reason as the source gave it**
-- **Update All shows a count only once the updates are known, and says why it is disabled while they are not**
-- **The sidebar's title bar labels no longer start with "nUIget:"**
-- **The sidebar's search box placeholder fits the box**
-- **Consistent wording in menus, pickers and notifications**
-- **The sidebar's actions menu is VS Code's own**
-- **The sidebar's All Projects updates are one tree with folder and project rows**
-- **Installed packages are listed alphabetically**
-- **Breaking:** nUIget 2.0 requires Visual Studio Code 1.90 or newer; VS Code 1.85 to 1.89 keep nUIget 1.18.9
-- **Package and dialog titles are larger, and text sizes follow VS Code**
-- **Scrollbars and sidebar section headers follow VS Code's Modern UI look**
-- **Icons match VS Code's current set**
-- **The Installed tab's project and section headers are rows of one list, expanded and collapsed with Enter, Left and Right**
-- **Transitive packages are in the Installed list, under a header that Enter, Left and Right expand and collapse**
-- **Package rows match the Extensions view: 72 px, two lines, a larger icon and no line between rows**
-- **Buttons and check boxes look like VS Code's own**
-- **Drop-downs and text boxes look like VS Code's own**
-- **Tabs, toolbars and icon buttons look like VS Code's own**
-- **Section headers and badges look like VS Code's own**
-- **The header of the package manager lines up with VS Code's spacing and dividers**
-- **Narrow package lists keep their tabs and buttons readable**
-- **Packages that cannot be uninstalled say why in the list**
-- **Author names stand out in package lists**
-- **The Installed tab shows where it is loading, and empty or unsupported projects say so in place**
-- **The Updates list is grouped like the Installed list, under a Direct packages header**
-- **Updates for All Projects are one list grouped by project and folder, and the Updates tab shows where it is loading, and when the check failed, in place**
-- **Search results line up with the installed packages, show their description in the regular size and show where they are loading or failed in place**
-- **Quick-search suggestions from several sources are separated as in VS Code's quick open, and a failed quick search says so and can be retried with the Right arrow**
-- **Package details list their facts in aligned columns and count dependencies with badges**
-- **The package details pane has the editor's margins, keeps its title on one line and stays usable however narrow the split**
-- **README headings use VS Code's text sizes, README links are underlined and code stays readable in light themes**
-- **Dialogs dim the page behind them in every theme and match VS Code's dialogs**
-- **Removing a package source asks in a confirmation dialog**
-- **The NuGet sources dialog shows when it is refreshing, empty or could not be read**
-- **Adding a package source checks the URL in place, and Credentials shows whether its fields are open**
-- **Side bar package rows are as compact as VS Code's own tree rows, and a long version gives way before the package name**
-- **Sidebar section titles line up with the package names below them**
-- **The sidebar title bar keeps four buttons, with Refresh and Manage NuGet Packages in its menu**
-- **Filtering the sidebar opens a collapsed section and counts the matches**
-- **Under All Projects, a sidebar project whose packages are still being read says provisional**
-- **Under All Projects, the sidebar's Installed list is one tree of folders and projects that fold with the arrow keys**
-- **Sidebar section headers show their buttons when you point at or move into the section, and no 0 while a list is empty**
-- **In a narrow editor the package details give way to the list**
-- **The Installed tab keeps its progress bar until the package list is complete**
-- **Updating or uninstalling across several projects says how many projects were changed**
-- **Icons and authors under All Projects appear before the list is verified**
-- **Menus show Manage NuGet Packages without the nUIget prefix; the Command Palette still groups the commands under nUIget**
-- **Central version changes are confirmed in VS Code's own dialog**
-- **The version list shows the newest 50 versions, with Show All for the rest**
-
-### Fixed
-- **Keyboard Focus Lost After Uninstalling From the Details Pane**
-- **Keyboard focus returns to the button or package you pressed after VS Code asks about a central version change**
-- **Keyboard focus stays on Refresh while it runs, and clicked section headers show the focus ring**
-- **Packages whose vulnerability data could not be read are no longer shown as having none**
-- **A dialog opened with the mouse in the main panel shows which control has the keyboard focus**
-- **A button clicked in the main panel shows that it has the keyboard focus, and so does a clicked side bar package in VS Code's classic look**
-- **Keyboard focus is no longer lost when the panel narrows and hides the package details**
-- **Keyboard focus stays in the list after a bulk update or uninstall**
-- **Links in the package details show the theme's focus ring**
-- **Showing the side bar no longer takes the focus from the editor**
-- **The sidebar's search box has the focus whenever the view takes it**
-- **An empty project's Updates tab no longer says its package sources could not be checked**
-- **In a narrow package list the bulk buttons are no longer cut off and long versions end in an ellipsis instead of being sliced**
-- **A package of an unsupported project can no longer be installed or updated from the details pane**
-- **Sidebar text stays sharp while the search box has focus**
-- **A package stays marked busy while its operation waits in the queue**
-- **A password with a %VAR% placeholder inside a longer value is stored in clear text so the variable is read**
-- **Scrollbars in the package manager are thin again**
-- **No second scrollbar on the Installed tab in All Projects or with the transitive section expanded**
-- **Update all no longer offers a package whose version could not be resolved**
-- **Tab into a package list lands on its first row, also when more rows arrived above while it loaded**
-- **The search hint is no longer cut off in a narrow editor, except at its narrowest width**
-- **Links in the package details are easier to hit**
-- **Long package names in confirmation lists no longer break mid-word**
-- **Keyboard focus stays in the package list when a restore finishes**
-- **A restore that fails for some projects reports each failure once**
-- **The notification for a failed restore of one project names the project and the reason**
-- **An operation that fails before it starts no longer reports a restore of 0 projects**
-- **Installed packages no longer vanish and return after a save or an operation**
-- **Update rows no longer jump while the update check is still running**
-- **The first-render timing is logged when All Projects is selected**
-- **A package can no longer be acted on twice while its list refreshes after an install, update or uninstall**
-- **A slow vulnerability feed no longer holds back package icons**
-- **Adding a source with an invalid URL returns the focus to the URL field, and the password option says why it cannot be ticked**
-- **Package versions in the side bar are no longer cut to a single stray character**
-- **The keyboard focus stays on Install, Uninstall or a source check box while it works**
-- **Long package names in the side bar no longer leave an extra gap before their badges**
-- **The search hint is no longer cut off in a narrow side bar**
-- **A message's icon lines up with its first line**
-- **Project labels no longer run past the edge of a narrow package list**
-- **A long project message in the package list no longer touches the rows around it**
-- **Tab names stay readable in a narrow package list under All Projects**
-- **Download counts of a billion or more are shown in billions**
-- **Package details no longer stay without their publish date after a package source failed to answer**
-- **Package badges no longer hide a package's name in a narrow list**
-- **A central version change whose affected projects cannot be listed now shows a warning and changes nothing**
-- **The version pick of the right-click menu reaches every version through Show All**
-- **Installing into several projects gives the true reason when a project is left out because its central versions could not be read**
-
 ## [2.0.0] - 2026-10-17
 
 ### Breaking changes
 
-- **nUIget 2.0 replaces the 1.x extension: the 2.0 main panel, sidebar and host are what the package ships**
-- **nUIget 2.0 requires .NET SDK 10 or newer; projects that resolve an older SDK are read-only**
-- **2.0 resets the persisted 1.x state: the selected project and source, the prerelease and restore toggles and the split positions are chosen once more, the cached feed data and the SDK cache are rebuilt, and the 1.x entries are removed from workspace and global storage at the first activation**
-- **The `nuiget.noRestore` setting is no longer migrated to the restore toggle (set the toggle once if it was `true`), and the recent-searches list is gone**
+- **nUIget 2.0 is rebuilt** — The main panel and the sidebar are new, and recent searches, details loaded ahead when you hover a package, and Left and Right between the Details and README tabs are not back. The `nuiget.recentSearchesLimit` setting is gone: remove it from your settings if you set it.
+- **VS Code 1.90 or newer is required** — nUIget 2.0 needs Visual Studio Code 1.90 or newer. On VS Code 1.85 to 1.89, keep nUIget 1.18.9.
+- **.NET SDK 10 or newer is required** — A project whose directory resolves an older SDK is shown read-only: its packages are listed but cannot be installed, updated or uninstalled. Install .NET SDK 10 or newer to change them.
+- **Saved choices start over** — The selected project and source, the prerelease and Restore After Operations choices and the split positions are reset, and cached package data is read again; nUIget removes what 1.x saved the first time 2.0 starts. Choose them once more after the update.
+- **`nuiget.noRestore` is no longer read** — The setting no longer carries over to Restore After Operations. If it was `true`, turn Restore After Operations off once in the main panel header or the sidebar's title bar.
+- **Enter in the main panel's Updates list shows details** — Enter on an update row now shows the package's details. Press Ctrl+Enter (Cmd+Enter on macOS) to update it.
+- **The Azure Artifacts Credential Provider needs its cross-platform plugin** — nUIget runs the cross-platform `CredentialProvider.Microsoft.dll` through `dotnet` and no longer uses the .NET Framework plugin. If you have only the .NET Framework plugin, install the cross-platform one (it is found through `NUGET_NETCORE_PLUGIN_PATHS` or under `~/.nuget/plugins/netcore`).
+- **Enter on a sidebar package opens it in the main panel** — Enter or View Package Details opens the package on its project's Installed or Updates tab, with the package selected. Press Ctrl+Enter (Cmd+Enter on macOS) to install or update it from the sidebar.
 
 ### Added
-- **Update all in the sidebar** — the arrow button of the Updates section header updates every update of the selected project, or of every project under All Projects, after an in-panel confirmation that lists them; centrally managed packages stay out
-- **Install in several projects from a single project** — a search result not installed in the selected project offers Install in projects… when the workspace has more than one project
-- **Quick install from the Browse list and the search box** — Ctrl+Enter (Cmd+Enter) installs a Browse row's version, the highlighted quick-search suggestion's newest version or the version chosen after ArrowRight into the selected project, through the Central Package Management preview where one is needed
-- **2.0 updates of overridden central versions** — a package whose project overrides the central version updates in that project alone
-- **2.0 Central Package Management in the UI** — a centrally managed package updates through a preview of the projects its central version applies to, and uninstalls from its project while the central entry stays; an unresolved version says why in its tooltip
-- **2.0 Central Package Management preview** — the host previews which projects a central version change reaches (cpm/preview) and the sidebar's actions menu confirms it before the edit
-- **2.0 Central Package Management edits** — on a verified .NET SDK 10 the 2.0 host installs and updates centrally managed packages through dotnet package add without --no-restore, previews which projects share the central entry, restores and refreshes them after the edit, refuses an edit while the project or props file has unsaved changes, and keeps the central entry when one project uninstalls
-- **2.0 project evaluation** — `src/core/project` reads what MSBuild evaluates for a project (its target frameworks, each framework's package references and central versions, version overrides and SDK-injected references) into the same rows as the static inspection, once per project and revision, and evaluates again after a failure instead of keeping it, and both 2.0 surfaces show a project's packages from the project files at once and the evaluated list when MSBuild has answered
-- **2.0 sidebar parity** — the sidebar shares its height between the Installed and Updates sections with a sash it remembers, opens a row's actions menu with Shift+F10 or a right-click and the package in the full view with Ctrl+Enter, catches up with the selection when it is shown again, groups All Projects by project and workspace folder with each row acting on its own project, installs a search result into the projects picked under All Projects, and says when no package source could be reached instead of offering an empty version list
-- **2.0 All Projects** — the Installed and Updates tabs group every discovered project under its workspace folder, show unsupported projects with the reason (an SDK below 10 lists its packages read-only), aggregate transitive packages across projects on expand, and install from the details pane into several projects through a picker
-- **2.0 package sources** — the main panel's header selects the package source among the enabled ones, and its NuGet sources dialog (also opened from the sidebar) lists every source with the config file that declares it, enables and disables a source, removes one after a confirmation in the dialog, and adds one to a chosen config file with optional credentials, an HTTP source only when the insecure connection is allowed; removing a source edits the config file that declares it
-- **2.0 package details** — the main panel shows the details of the package selected in any list: its versions with the installed one marked, Install, Update, Downgrade and Uninstall for the selected project, description, license, size, vulnerabilities and dependencies by framework, details from the local package cache marked offline, and the README with highlighted code, copy buttons and images fetched by the extension; switching projects keeps the details read-only until the new project confirms the package
-- **2.0 search** — the main panel searches the package sources from its search box, with suggestions while typing (or a search after a pause when `nuiget.searchDebounceMode` asks for it), results with icons, authors, downloads and Verified and Installed badges in place of the tabs, a warning with Retry when a source could not be searched, and navigation to a package that selects it; the sidebar searches as you type, installs a result with Enter or its row button, and filters its sections with `@installed` and `@updates`
-- **2.0 feed discovery** — `src/core/feeds` finds what each NuGet V3 source offers from its service index (search, registration, flat container, autocomplete, vulnerabilities, README; never nuget.org's gzip-only registration hive), shares one discovery between callers so that one that gives up does not cost the others their answer, keeps a source that does not answer out of use for two minutes while a background monitor re-checks it, reads version lists, nuspecs, package sizes and icons from the flat container (telling a missing icon from a feed that failed), and ranks search results merged from several feeds by how well the id matches
-- **2.0 package icons and README images** — `src/core/feeds` fetches package icons from the flat container of each source and delivers them as `data:` URIs, kept in the persistent cache within its byte budget; a feed that fails no longer leaves a package without its icon for a day, and a caller that gives up does not cancel the icon for another view waiting on it; README images are fetched by the extension over https from public hosts only, with a private source's credential sent only to that source's own server
-- **2.0 package manifests and offline details** — `src/core/feeds` reads a package's nuspec (description, authors, license expression, project URL and dependency groups, including frameworks that need no dependency) and, when no source answers, shows the details of a version restored on this machine from the NuGet global-packages folder, marked as offline
-- **2.0 package search** — `src/core/feeds` searches every selected source, through its search service or the dotnet CLI for local folders and feeds without one, merges the results by package id, ranks them by how well the name matches when several sources answered, and says when a source could not be searched instead of showing an empty result; quick search suggests ids per source and no longer falls back to nuget.org, and a search for an exact package id only reaches the sources that package is mapped to
-- **2.0 versions, details and vulnerabilities** — `src/core/feeds` lists the versions a source publishes, with a listed-only list that leaves unlisted versions out for update suggestions, reads package details from the registration, and checks versions against each source's vulnerability data, which is kept for an hour only when it was read completely, so a feed that failed half-way is read again rather than hiding advisories
-- **2.0 update check and package details** — `src/core/feeds` checks every installed package against all the sources it may come from and offers the newest version among them, never offers an update for an exact pin, says when a source could not be checked instead of reporting no update, fills in icons, authors and vulnerabilities per package, and takes package details from the source the package is mapped to; a configuration without nuget.org never contacts it, and a package mapped to a private feed never has its id sent to nuget.org
-- **2.0 feeds in the Catalog** — both 2.0 surfaces now search, list versions, show details, READMEs and README images, and check updates through the package feeds, each read using the sources, package source mapping and credentials of the project's own `nuget.config` chain; the HTTP connections follow VS Code's proxy settings and are rebuilt when an `http` setting changes, and an answer from a feed that could not be reached is shown but never kept
-- **2.0 source health** — both 2.0 surfaces hear when a package source becomes unreachable or comes back, the source list marks the failed ones, an update check against an unreachable source says so instead of showing an empty list, and the all-projects view fills in icons, authors and vulnerabilities per project as they arrive
-- **2.0 HTTP transport** — `src/core/http` opens every feed connection of the 2.0 core: HTTP/1.1 through the request functions VS Code patches, so proxies from `http.proxy`, the environment or the operating system's configuration (PAC included) and the operating-system certificates apply as they do for other extensions; HTTP/2 only for nuget.org and only without a known proxy, falling back to HTTP/1.1 for good after a failed connection; redirects capped at five and re-checked against the resolved address, compressed responses decoded within a size cap, and every request bounded by its deadline and cancellable
-- **2.0 Updates tab and sidebar Updates section** — the main panel and the sidebar list the updates of the selected project under the prerelease setting, show the rows as they are found, count them only when every source answered, update one package with Enter or its row button and several from the Update all dialog, show a read-only preview instead of updating a centrally managed package, and say that updates could not be checked, with Retry, when a source is unreachable; when the source comes back the updates are checked again
-- **2.0 Installed tab** — the main panel lists the installed packages of the selected project or of every project in All Projects, one section per project, with a transitive dependencies section loaded on expand and a Restore banner when the assets file is missing, a bulk toolbar (Select all, Uninstall selected) over a multi-selectable list, and a confirmation dialog listing exactly the packages that will be uninstalled
-- **2.0 main panel shell** — the main panel shows the selected project, source and prerelease setting in its header (project and prerelease can be changed there, for both surfaces), a refresh button, the unified search box that selects and filters the Installed or Updates tab with `@installed`, `@updates` and `@vulnerable`, and a resizable split between the list and the details; the 2.0 build now produces both stylesheets, and CI checks the contents of the 2.0 package
-- **2.0 dialogs, popovers, tabs and toolbars** — the 2.0 webview primitives gain a modal dialog and a confirmation dialog that keep focus inside, close on Escape and give focus back to where it was, a popover that floats above clipping parents and stays inside the window, tabs and toolbars with one tab stop and arrow-key navigation; a dialog opened from a dialog, or a popover inside one, closes first and alone, and every icon a 2.0 bundle does not use is now left out of it
-- **2.0 sidebar, first slice** — the sidebar lists the installed packages of the selected project with their state (provisional data, unresolved references, centrally managed packages, a project whose .NET SDK is too old), uninstalls a package from its row or with Enter or Delete, shows a spinner on the row until the operation has ended on either surface, keeps the list on screen while it is refreshed, and announces loading and every outcome to screen readers
-- **2.0 webview message bus and store** — `src/webview/shared/bus` and `src/webview/shared/store` connect a 2.0 webview to the host: every request has exactly one outcome and can be cancelled, a late or out-of-date answer is never shown, a list is asked for again when the host says it changed and stays on screen meanwhile, a toggle shows its new value at once and goes back if the host refuses it, and a row is marked busy on both surfaces while an operation on its package runs
-- **2.0 webview primitives** — `src/webview/shared/primitives` holds the building blocks of the 2.0 webviews: a virtualized list with one tab stop whose rows are options, with every row action on the keyboard (Enter, Ctrl+Enter, Delete, Shift+F10) and the pointer buttons kept out of the way of screen readers; a collapsible section header, icon button, badge, spinner, skeleton, progress bar, empty state, a banner that says its severity in words, a keyboard-operable split sash, and the one status region that announces outcomes; each is tested with a screen-reader rule check
-- **2.0 webview tokens and icons** — `src/webview/shared` holds the design tokens of the 2.0 webviews (spacing, radius, row heights, icon sizes, hit target, z-index, motion, em typography and colour aliases, with high-contrast, forced-colours and reduced-motion coverage in one file) and the icon set without inline styles; a lint test keeps colour literals out of every other 2.0 webview file, and the frontend tests check rendered markup with axe
-- **Two-surface harness** — `src/test/harness` drives the real 2.0 composition root with both webview hosts over fake webviews and an in-process fake dotnet that edits the scratch project files, and proves across the sidebar and the main panel: ordering of session changes, invalidation in every order, queue saturation and a throwing operation, project deletion during a request, one shared computation when a subscriber cancels, disposal with pending operations, and a central version change reaching several projects
-- **2.0 composition root** — `src/extension.ts` assembles the 2.0 core and both webview hosts: one dotnet runner with a persisted SDK cache, one query coordinator whose invalidations reach both surfaces unchanged, a session that is reconciled with the sources of the project it keeps or picks whenever projects, sources or the selection change, file watchers for project, props, `nuget.config`, `global.json`, lock and assets files, a status bar item for the operation queue, and a redacting logger for everything the core logs
-- **2.0 build** — `node esbuild.mjs` builds the 2.0 entry points into the three bundles, and `--production --analyze` checks them against size ceilings
-- **2.0 protocol and core contracts** — `src/protocol` and `src/core/contracts.ts` define the typed messages and interfaces of the 2.0 host and webviews; `npm run docs:protocol` generates `docs/protocol.md` from them and CI fails when that file is out of date
-- **2.0 webview hosts** — `src/host` answers every request of the 2.0 panel and sidebar with exactly one response, runs every package operation and forced restore through the operation queue, keeps a queued operation alive when the surface that asked for it closes, and serves both webviews under a Content Security Policy with a per-render script nonce and no remote origin, and every response that is a cached resource carries the generation it was computed for
-- **2.0 catalog** — `src/core/catalog` is the one place the 2.0 panel and sidebar read from: projects, sources, installed and transitive packages are each computed once for both, and the list of installed packages appears from the project files at once and is refined when a full evaluation is available
-- **2.0 credentials** — `src/core/credentials` finds the sign-in for an authenticated source in the environment, in `nuget.config` and through the Azure Artifacts Credential Provider, without a shell and without logging anything secret
-- **2.0 package sources** — `src/core/sources` lists the sources that apply to each project through the dotnet CLI, reads credentials and package source mapping from the `nuget.config` chain, and sends a package id only to the sources that are enabled for the project and that the mapping allows
-- **2.0 project context** — `src/core/project` works out for each project which .NET SDK, which `nuget.config` files and which sources apply to it, marks a project whose SDK is older than .NET 10 as read-only, and notices when one of its input files changes
-- **2.0 project inspection** — `src/core/project` lists the packages a project references without running MSBuild, says for each where its version is declared (project, props file, central, override), limits references to their target frameworks, and reports what it cannot decide as unresolved instead of guessing
-- **2.0 project references** — `src/core/project` reads the project references of a project and orders multi-project operations by them, also for backslash paths on macOS and Linux
-- **2.0 project files** — `src/core/project` reads project and props files, `project.assets.json` and `packages.lock.json` for the 2.0 project model: project discovery and classification, central package versions with conditioned entries marked, and resolved versions per target framework
-- **2.0 operation queue** — `src/core/ops` runs one package operation at a time with five waiting, answers every submission with exactly one outcome, including a refusal when the queue is full and a failure when the operation throws, and reports progress with the operation's id
-- **2.0 package workflows** — `src/core/ops` installs, updates, removes and restores packages through the dotnet runner, reports the project edit and the restore separately, refuses edits on projects below .NET SDK 10 and additions or updates on Central Package Management projects, and redacts command output before it is logged
-- **2.0 redirect guard** — `src/core/http` decides whether a redirect may be followed: no downgrade from HTTPS, no loopback, private or link-local target, also when the address is written as IPv4-mapped IPv6, NAT64 or 6to4, and a credential is forwarded to the same origin only
-- **2.0 query coordinator** — `src/core/queries` computes each resource once per generation however many surfaces ask, never caches a result that an invalidation has overtaken, and reports one invalidation event per tick with the new generation of every key
-- **2.0 dotnet runner** — `src/core/cli` runs `dotnet` without a shell and with a fixed English environment, builds the noun-first `dotnet package` commands of .NET SDK 10, validates every argument, and reports an older SDK as unsupported
-- **2.0 log redaction** — `src/core/logging` removes credentials from text and command lines before they are logged, including tokens in URLs, `Proxy-Authorization` and `Cookie` headers and quoted passwords
-- **2.0 core cache** — `src/core/cache` provides the two-tier cache of the 2.0 core with one table of lifetimes and key shapes; the persistent tier is limited to 8 MiB, and an invalidation that names packages drops only their version lists and metadata
-- **Core versioning module** — NuGet version parsing, comparison and version-spec classification for 2.0; exact pins are never reported as updatable.
-- **2.0 core utilities** — `src/core/util` provides the event emitter, bounded concurrency, file lookup, path normalization and dependency ordering that the 2.0 core modules build on, and coverage of `src/core` now has a floor of 85 % of the lines
-- **2.0 import fences** — ESLint keeps the 2.0 layers apart from each other and from the 1.x code, with a self-pruning allow-list, and `npm run lint` now also covers `scripts/` and the root configuration files
+
+- **Consolidate Tab** — With All Projects selected, the Consolidate tab lists the packages your projects reference at different versions and brings each to one version.
+- **Central Package Management** — nUIget installs, updates and uninstalls centrally managed packages, which the lists mark: a central version change first lists every project it reaches and asks in VS Code's own dialog, and a project that overrides the central version updates alone. Uninstalling from one project keeps the central entry, and an edit is refused while the project file or `Directory.Packages.props` has unsaved changes.
+- **Works with the .NET 11 SDK** — Installing and updating packages in a Central Package Management project works on the .NET 11 SDK as it does on SDK 10.
+- **Deprecated Packages** — Deprecated packages are marked in the main panel and the sidebar, and the details of a deprecated version say why, show the author's message and offer the suggested alternative, which you can find with one click.
+- **Vulnerabilities in Updates, the Version List and the Sidebar** — An update row shows when the installed version has a known vulnerability, the version list marks every vulnerable version, and the sidebar's rows mark a vulnerable version as the main panel does.
+- **Transitive Vulnerabilities Counted and Listed** — The Installed tab's vulnerability count includes the packages your projects get through their references, for one project or All Projects, and `@vulnerable` lists them, opening the Transitive group while one is vulnerable.
+- **Right-Click Menu on Every Package Row** — Right-click, Shift+F10 or the Menu key opens VS Code's own menu with the row's actions, in the main panel and the sidebar: update, pick a version (Show All reaches every version), uninstall or copy the ID.
+- **Package Commands in the Command Palette** — Refresh Packages, Check for Package Updates, Update All Packages, Install Package... and Restore Packages run from the Command Palette on the selected project, or under All Projects on every project or the ones you pick.
+- **Keyboard Shortcut for the Main Panel** — Ctrl+Shift+Alt+P (Cmd+Shift+Alt+P on macOS) opens Manage NuGet Packages from anywhere in VS Code.
+- **Restore Packages in the Main Panel Header** — A button next to Refresh restores the selected project, or every project under All Projects.
+- **Install and Uninstall from More Places** — A search result in the main panel has an Install button, and an installed search result in the main panel or the sidebar has an Uninstall button. Delete (Cmd+Backspace on macOS) uninstalls an installed search result or the package of an update row, after asking.
+- **Install with Ctrl+Enter** — Ctrl+Enter (Cmd+Enter on macOS) installs a search result, the highlighted quick-search suggestion's newest version, or the version picked after the Right arrow, into the selected project.
+- **Install in Projects... from a Single Project** — A search result that is not installed in the selected project offers Install in Projects... when the workspace has more than one project.
+- **Install a Transitive Package Directly** — The details of a transitive package have an Install button that adds it to the project as a direct reference at the version it resolves to.
+- **Collapse All and Expand All under All Projects** — One button on the Installed and Updates toolbars collapses every project, or expands them all again.
+- **More Keys in the Package Lists** — Page Up and Page Down move a page at a time and typing the start of a name jumps to it. Ctrl+Down (Cmd+Down on macOS) in the search box moves to the package list, and Ctrl+Up (Cmd+Up) in a list returns to the box.
+- **Package Source Mapping** — With a package source mapping in your `nuget.config`, a package's ID goes only to the sources it is mapped to, and the details show which sources a package may come from. Install in Projects... marks a project where no source is left.
+- **Proxy Support** — Feed connections follow VS Code's proxy settings, including `http.proxy`, the environment and the system's proxy configuration, use the operating system's certificates, and pick up a change to an `http` setting at once.
+- **Active Package Source in the Sidebar** — A line above the sidebar's search box shows the source the lists come from.
+- **Update All Follows the Header Actions Setting** — With VS Code's `workbench.view.alwaysShowHeaderActions` setting on, the Update All button of the sidebar's Updates section is shown without hovering.
 
 ### Changed
-- **Three-line package cards in the main panel, name-first rows in the sidebar**
-- **Installed rows show icon, authors and Verified mark, SDK and floating badges, under a Direct packages header with the count**
-- **Updates rows show icon, authors and Verified mark with the new version marked, sorted by id; no 0 on the tab; every row of an Update all stays busy until it ends**
-- **Transitive packages: per-framework headers with counts, rows with icon, authors and Verified mark, and a details view with Required by (All Projects too)**
-- **Browse rows show icon, downloads, authors and Verified mark with the description; quick-search suggestions grouped per source with a loading row; the details pane follows the active tab and each tab keeps its own selection**
-- **The main panel header shows the title, the Restore after operations checkbox, an unreachable-source marker with Retry, a Restore Packages button, a busy refresh button and a revalidation bar; the search box has Clear and Filters buttons**
-- **The main panel's list starts at 35 % of the width and keeps the position you drag it to**
+
+- **Installed packages appear at once, marked Provisional until confirmed, and their icons and authors no longer wait for the confirmation**
+- **A package source that cannot be reached is reported with Retry instead of an empty list, and checked again when it comes back**
+- **Each project uses the sources, package source mapping and credentials of its own `nuget.config` files**
+- **nUIget contacts nuget.org only when your configuration lists it, also for quick search**
+- **Updates are checked on every source a package may come from, and an exact version pin is never offered an update**
+- **Operations wait their turn, marked Queued, and the status bar names what runs**
+- **A successful install, update or uninstall no longer raises a notification, and a failed one offers Show Output**
+- **Update All lists each package and its versions before it starts, and shows a count only once the updates are known**
+- **The Delete key asks before it uninstalls, with "Do not ask me again" and the `nuiget.confirmUninstall` setting**
+- **The Installed and Updates tabs are trees of folders, projects and sections that Enter, Left and Right expand and collapse**
+- **Transitive packages are in the Installed list per target framework, and their details show Required by**
+- **Installed packages are listed alphabetically, and updates by package ID**
+- **Each tab keeps its own selection, and the details follow the active tab**
 - **The main panel reopens on the tab you chose last**
-- **The Installed tab shows how many packages have known vulnerabilities**
-- **Details pane: Version, Author(s) with the Verified mark, Downloads, Package size, Date published and Report abuse, dependency groups collapsed with counts, fixed header**
-- **README typography (headings, inline code, tables, blockquotes, lists, rules) and a copy button with an icon and Copied feedback**
-- **Operations notify again: a progress notification for bulk operations, a toast with the outcome, Show output on a partial, failed or rejected operation, the output channel revealed on failure**
-- **A webview that stops working shows Reload and reports the error to the nUIget output channel**
-- **Sidebar rows sorted by package id**
-- **Sidebar project headers carry the project path as tooltip**
-- **Sidebar section headers in the side-bar section colours, rows indented to the section title, All Projects headers in normal case indented by workbench.tree.indent**
-- **High-contrast lines on buttons, tabs and row icons; VS Code check-box and drop-down colours; the page dimmed under a dialog**
-- **Header separator and side-bar-coloured list pane in the main panel; All Projects project headers in normal case**
-- **Not back from 1.x: recent searches, details prefetched on hover, and ArrowLeft/ArrowRight between the Details and README tabs**
-- **Benchmarks live next to the 2.0 modules they measure**
-- **2.0 evaluation of a single-framework project is one msbuild run**
-- **Benchmarks for the 2.0 core (versioning, cache, operation queue, invalidation scopes) with a regenerated baseline**
-- **Benchmarks for the 2.0 transport and feed reads (updates, versions, search, nuspec parsing, relevance) with a regenerated baseline**
-- **resources/invalidated carries per-key generations**
-- **Webview CSP uses a script nonce and admits bundled fonts**
-- **Credential lookup order is environment, nuget.config, then credential provider**
-- **Azure Artifacts Credential Provider runs as the netcore plugin through dotnet (netfx plugin no longer used)**
-- **Refreshed and scoped Copilot instructions, agents, and skills for the current extension architecture**
-- **Added focused GitHub Actions skills and a repository-tailored Technical Writer agent**
-- **Made the Copilot instructions, skills, and agents available to Claude Code**
-- **Pre-approved Claude Code build and test commands and blocked publishing and force-push**
-- **Pointed agent documentation lookups for VS Code, .NET, and NuGet at Context7**
-- **Switched the Context7 MCP configuration to the documented Authorization header**
-- **Updated runtime and development dependencies and removed obsolete type packages and watch-task tooling**
-- **Migrated benchmarks to Vitest 5 with refreshed baselines and CI comparison reporting**
-- **Added the nUIget 2.0 execution plan, architecture decision records, and UX interaction model under docs/**
-- **Added the autonomous run protocol and item tracker for the 2.0 plan**
-- **Applied the P1.1b contract changes and amended ADR-002 to ADR-008 to match**
-- **Added the 2.0 session store and the matching of invalidation scopes to the core**
-- **InvalidationEvent.keys carries per-key generations**
-- **Recorded a .NET SDK 10 probe of package add and remove on Central Package Management projects**
-- **The SDK probe is a script that also records per-framework evaluations, and CI re-runs it on the newest SDK 10**
-- **Recorded the NuGet version conformance table and checked it with property tests**
-- **Split agent gotchas into 1.x and 2.0 sections and added 2.0 layer-boundary instructions**
-- **Added the architecture-advisor agent and the 2.0 execution protocol summary for Claude Code**
-- **Type-checked the extension against Node 18 declarations, the VS Code 1.85 host baseline**
-- **Added Claude Code guard hooks that protect frozen contracts, tests, and commit and push safety during the 2.0 work**
-- **Stopped shipping development configuration files in the extension package and added a package contents check**
-- **Rebuilt the CI pipeline: clean installs, pinned actions, Windows unit tests, end-to-end tests on the minimum supported VS Code, UI tests, and a downloadable package artifact**
-- **Let the end-to-end test runner use its own Mocha 11 so the tests can run on VS Code 1.85**
-- **Type-checked the 2.0 tests and shared test helpers as part of check-types and added a coverage floor for the webviews**
-- **Added a 2.0 section to ARCHITECTURE.md, marked the 1.x sections, and corrected statements that no longer matched the code**
-- **Added the findings ledger for the 2.0 work under docs/plans**
-- **2.0 theme pass**
-- **Ported the extension-host end-to-end suites to the 2.0 entry with noun-first dotnet commands and bounded waits**
-- **`nuiget.recentSearchesLimit` removed**
-- **Deleted the 1.x extension code; the 2.0 entry and sidebar moved to `src/extension.ts` and `src/webview/sidebar`**
-- **Removed the 1.x sections of ARCHITECTURE.md and the 1.x agent gotchas**
+- **Updating or uninstalling across several projects says how many projects were changed**
+- **An unsupported project says why in the list, and the Updates tab says why its updates cannot be applied**
+- **Packages that cannot be uninstalled say why in the list**
+- **A version nUIget cannot determine is marked unresolved and never changed, also by Update All**
+- **Lists, details and the README show where they are loading, empty or failed, in place**
+- **Search results stay on screen while a new search loads, appear before their icons and line up with the installed packages**
+- **Search results from several sources are merged and ranked by how well the name matches**
+- **Quick-search suggestions are grouped per source, and a failed quick search can be retried with the Right arrow**
+- **The version list follows the prerelease setting and shows the newest 50 versions, with Show All for the rest**
+- **Vulnerable packages show their highest severity**
+- **Package details list their facts in aligned columns, count dependencies with badges and have easier links**
+- **The details pane has the editor's margins, keeps its title on one line and gives way to the list in a narrow editor**
+- **README headings, code, tables and links follow VS Code's styles, and code has a copy button**
+- **README images load over HTTPS from public addresses only, and a private source's credentials go only to its own server**
+- **The NuGet sources dialog shows which file declares each source, checks a new source's URL in place and asks before removing one**
+- **Credentials are looked up in the environment, then `nuget.config`, then the Azure Artifacts Credential Provider, and never reach the log**
+- **Package rows match VS Code's Extensions view, with a larger icon, authors, a Verified mark and badges**
+- **Sidebar rows are as compact as VS Code's tree rows, and a long version gives way before the package name**
+- **Buttons, check boxes, drop-downs, text boxes, tabs, toolbars, section headers, badges, icons and list shadows look like VS Code's own**
+- **The views follow VS Code's Modern UI, density and view header casing, also when you change them**
+- **Text sizes follow VS Code, and package and dialog titles are larger**
+- **Colours follow every theme, high contrast themes outline buttons, tabs and row icons, and motion stops when VS Code or the system asks**
+- **The main panel header lines up with VS Code's spacing and dividers, and Refresh shows when it is busy**
+- **The list starts at 35 % of the panel, keeps the width you drag it to, and its divider is a thin line that highlights under the pointer**
+- **Narrow lists keep their tabs, buttons, names and versions readable**
+- **Dialogs dim the page behind them, keep the keyboard focus inside and close with Escape**
+- **Screen readers hear when lists, details, the README and update checks start loading, and how each operation ended, once**
+- **Labels use Title Case, menus and the sidebar's title bar drop the "nUIget:" prefix, and the wording is consistent**
+- **The sidebar's title bar keeps four buttons, with Refresh and Manage NuGet Packages in its menu, which is VS Code's own**
+- **Sidebar section headers line up with the names below, show their buttons when you point at or move into the section, and show no 0 for an empty list**
+- **Under All Projects, the sidebar's Installed and Updates lists are trees of folders and projects that fold with the arrow keys**
+- **Filtering the sidebar opens a collapsed section and counts the matches**
+- **The sidebar's search box placeholder fits the box**
+- **A view that stops working offers Reload and logs the error in the nUIget output channel**
 
 ### Fixed
 
-- **Long NuGet prerelease versions and package IDs remain intact during CLI search and installation**
+- **Packages whose vulnerability data could not be read are no longer shown as having none**
+- **Long prerelease versions and package IDs stay intact when searching and installing through the dotnet CLI**
+- **Installed packages no longer vanish and return after a save or an operation**
+- **A package can no longer be acted on twice while its list refreshes after an install, update or uninstall**
+- **Showing the sidebar no longer takes the focus from the editor, and its search box takes the focus when you move into the view**
+- **Keyboard focus is no longer lost after an uninstall, a bulk update or a restore**
+- **Keyboard focus stays on Refresh, Install, Uninstall or a source check box while it works**
+- **A clicked button, section header or package and a link in the details show the focus ring**
+- **Update rows no longer jump while the update check is still running**
+- **Package icons no longer wait for a slow vulnerability feed or stay missing after a feed failed**
+- **No second scrollbar on the Installed tab under All Projects or with transitive packages expanded**
+- **A password with a %VAR% placeholder inside a longer value is stored in clear text so the variable is read**
+- **The notification for a failed restore of one project names the project and the reason**
+- **Download counts of a billion or more are shown in billions**
+- **Package details keep their publish date after a package source failed to answer**
 
 ## [1.18.9] - 2026-10-10
 

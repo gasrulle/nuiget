@@ -94,9 +94,13 @@ jobs:
       # README images match their manifest, their budget and the screen files they were captured from
       # (scripts/check-readme-images.mjs, UX-P6.2); the README's settings and commands tables are the ones the manifest writes
       # (scripts/gen-readme-tables.mjs --check), and the README meets the listing rules LST-1..4 and LST-6 (scripts/check-readme.mjs,
-      # UX-P6.4a), reported while row P6.4b of docs/plans/STATUS-ux.md is open and hard once it is done.
+      # UX-P6.4a). The CHANGELOG is written for users: no plan, finding, rule or ADR id, source path or internal name in the 2.0
+      # sections, its headings in order, and the 1.x sections byte-identical to origin/main (scripts/check-changelog.mjs, UX-P6.6);
+      # the checkout is shallow, so origin/main is fetched first.
       - name: Check the docs
-        run: npm run docs:check && npm run check:matrix && node scripts/check-design-tokens.mjs && node scripts/check-readme-images.mjs && node scripts/gen-readme-tables.mjs --check && node scripts/check-readme.mjs --pending P6.4b
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          npm run docs:check && npm run check:matrix && node scripts/check-design-tokens.mjs && node scripts/check-readme-images.mjs && node scripts/gen-readme-tables.mjs --check && node scripts/check-readme.mjs && node scripts/check-changelog.mjs
 
   test:
     name: Test (${{ matrix.os }})
