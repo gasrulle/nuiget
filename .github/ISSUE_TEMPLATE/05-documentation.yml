@@ -8,22 +8,6 @@ body:
       value: |
         Thanks for helping improve the documentation!
 
-        > **Agent routing hints** (for automated resolution):
-        > Documentation files:
-        >
-        > | Document | Path | Purpose |
-        > |----------|------|---------|
-        > | README | `README.md` | User-facing feature docs, troubleshooting, installation |
-        > | Architecture | `ARCHITECTURE.md` | Technical architecture, component interactions, data flows |
-        > | Changelog | `CHANGELOG.md` | Version history and release notes |
-        > | Agent instructions | `.github/copilot-instructions.md` | Coding agent guidelines and known gotchas |
-        > | Instruction files | `.github/instructions/*.instructions.md` | Domain-specific Copilot instruction files |
-        >
-        > When fixing documentation:
-        > - Follow `markdown.instructions.md` for formatting standards
-        > - Follow `update-docs-on-code-change.instructions.md` for which docs to update
-        > - Check `ARCHITECTURE.md` as the single source of truth for technical details
-
   - type: checkboxes
     id: prerequisites
     attributes:
