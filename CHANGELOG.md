@@ -157,6 +157,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Package badges no longer hide a package's name in a narrow list**
 - **A central version change whose affected projects cannot be listed now shows a warning and changes nothing**
 - **The version pick of the right-click menu reaches every version through Show All**
+- **Installing into several projects gives the true reason when a project is left out because its central versions could not be read**
 
 ## [2.0.0] - 2026-10-17
 
