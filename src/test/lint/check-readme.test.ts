@@ -105,6 +105,22 @@ describe('check-readme (UX-P6.4a)', () => {
         expect(findingsOf('a'.repeat(1000))).toEqual([]);
     });
 
+    it('i: the internal word "surface" fails as a whole word in any case; a longer word that holds it passes (UX-P6.fix-8)', () => {
+        expect(findingsOf('An installed search result of one project on both surfaces.')).toEqual(['README.md:1: LST-6 "surfaces" is developer-only']);
+        expect(findingsOf('Surface settings.')).toEqual(['README.md:1: LST-6 "Surface" is developer-only']);
+        expect(findingsOf('The error surfaced once and may resurface.')).toEqual([]);
+    });
+
+    it('j: a line inside a fenced code block over 100 characters fails; 100, a fence line and a line outside a fence pass (UX-P6.fix-8)', () => {
+        const long = `<add key="Feed" value="https://${'a'.repeat(101 - '<add key="Feed" value="https://'.length - '" />'.length)}" />`;
+        expect(long).toHaveLength(101);
+        expect(findingsOf('```xml', long, '```')).toEqual(['README.md:2: LST-4 a line of a fenced code block is 101 characters, over 100']);
+        expect(findingsOf('~~~', long, '~~~')).toHaveLength(1);
+        expect(findingsOf('```xml', long.slice(1), '```')).toEqual([]);
+        expect(findingsOf(long)).toEqual([]);
+        expect(findingsOf(`\`\`\`${'x'.repeat(120)}`, 'short', '```')).toEqual([]);
+    });
+
     it('--pending: an open row passes with the findings listed, a done row is the bare check, an unknown row fails', () => {
         const tracker = ['| ID | Phase | Item | Status | Commit | Date | Notes |', '|---|---|---|---|---|---|---|', '| P6.4b | P6 | README | open |  |  |  |', '| P0.1 | P0 | Probe | done | abc |  |  |'].join('\n');
         const findings = ['README.md:1: LST-6 x'];
