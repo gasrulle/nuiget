@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks README.md, the Marketplace's Details tab, against the listing rules of the Design System (UX-P6.4a; LST-1..4, LST-6):
 // no developer-only heading, word or plan id, the internal word "surface" included (LST-6); every relative link resolves in the tree
-// (LST-1); no line inside a fenced code block over 100 characters (LST-4); every image is absolute HTTPS,
+// (LST-1); no line inside a fenced code block over 100 characters (LST-4); no Action cell of a Key and Action table holds a sentence
+// break, code spans and straight-quoted texts taken out (LST-4, UX-P6.fix-9); every image is absolute HTTPS,
 // no inline SVG, no `data:` source and no SVG from a host vsce does not trust (LST-1, LST-4); an image of raw.githubusercontent.com is
 // pinned to a full commit SHA or a version tag, and for this repository names a file of the tree (LST-2); the settings and commands
 // tables follow the manifest, each row described (LST-3, through the docs:check functions); the file stays within MAX_BYTES (LST-4).
@@ -41,6 +42,54 @@ export const FORBIDDEN_WORDS = [/vitest/i, /extester/i, /esbuild/i, /docs\/plans
 
 /** The longest line inside a fenced code block: a longer one scrolls the block sideways at the 882 px body (LST-4, UX-P6.fix-8). */
 export const MAX_FENCED_LINE = 100;
+
+/** A sentence break in a keyboard table's Action cell: a period, white space and the whole word after it (LST-4, UX-P6.fix-9). */
+const SENTENCE_BREAK = /\.\s+[A-Z][A-Za-z]*/;
+
+/** The cells of a table row, split on unescaped `|`. */
+const rowCells = text => text.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim());
+
+/**
+ * The findings of every table whose header row's cells are exactly Key and Action (LST-4, UX-P6.fix-9): an Action cell is a fragment,
+ * so it holds no sentence break once its code spans and straight-quoted texts are taken out (a quoted product sentence is no hit).
+ * `lines` is the README split into lines; tables inside a fenced block are not read.
+ */
+export function keyTableFindings(lines) {
+    const findings = [];
+    let fenced = false;
+    let inTable = false;
+    lines.forEach((text, index) => {
+        if (/^\s*(```|~~~)/.test(text)) {
+            fenced = !fenced;
+            inTable = false;
+            return;
+        }
+        if (fenced) {
+            return;
+        }
+        const trimmed = text.trim();
+        if (!trimmed.startsWith('|')) {
+            inTable = false;
+            return;
+        }
+        if (!inTable) {
+            const header = rowCells(trimmed);
+            const delimiter = rowCells(lines[index + 1] ?? '');
+            inTable = header.length === 2 && header[0] === 'Key' && header[1] === 'Action' && delimiter.length === 2
+                && delimiter.every(cell => /^:?-+:?$/.test(cell));
+            return;
+        }
+        if (/^\|?\s*:?-+:?\s*\|/.test(trimmed)) {
+            return;
+        }
+        const action = (rowCells(trimmed)[1] ?? '').replace(/`[^`]*`/g, 'code').replace(/"[^"]*"/g, 'quote');
+        const match = SENTENCE_BREAK.exec(action);
+        if (match) {
+            findings.push({ line: index + 1, text: `README.md:${index + 1}: LST-4 the Action cell of a keyboard table holds a sentence break ("${match[0]}")` });
+        }
+    });
+    return findings;
+}
 
 /** Plan, finding, rule and ADR ids (LST-6), case-sensitive, outside link and image destinations. */
 const IDS = [/UX-P\d/, /\bP\d+\.(?:\d|fix)/, /\b[NVXHWD][1-9]\d{0,2}\b/, /\bDS-[A-Z]+-\d+/, /\bADR-\d+/, /\bLST-\d/];
@@ -119,6 +168,7 @@ export function readmeFindings(readme, manifest, exists) {
     const lines = readme.split(/\r?\n/);
     const repository = repositoryOf(manifest);
     const findings = [];
+    const keyTables = keyTableFindings(lines);
     let fenced = false;
     lines.forEach((text, index) => {
         const line = index + 1;
@@ -128,6 +178,7 @@ export function readmeFindings(readme, manifest, exists) {
         } else if (fenced && text.length > MAX_FENCED_LINE) {
             findings.push(`${at} LST-4 a line of a fenced code block is ${text.length} characters, over ${MAX_FENCED_LINE}`);
         }
+        findings.push(...keyTables.filter(finding => finding.line === line).map(finding => finding.text));
         const heading = fenced ? null : /^\s{0,3}#{1,6}\s+(.*)$/.exec(text);
         if (heading) {
             for (const word of FORBIDDEN_HEADINGS) {

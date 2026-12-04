@@ -135,11 +135,11 @@ Other ways in:
 | Typing | Jump to the next package or group whose name starts with the typed text |
 | `Ctrl+↓` (`Cmd+↓` on macOS) in the search box | Move to the package list |
 | `Ctrl+↑` (`Cmd+↑` on macOS) in a list | Return to the search box |
-| `Enter` | Main panel: show the details (Installed, Updates, Consolidate, transitive packages and search results). Sidebar: open the package in the main panel, on its own tab. On a group row: expand or collapse it |
+| `Enter` | Main panel: show the package's details; sidebar: open the package in the main panel, on its own tab; on a group row: expand or collapse it |
 | `→` | On a collapsed group row: expand it; on an expanded one: move to its first row |
 | `←` | On an expanded group row: collapse it; on a package row or a collapsed group row: move to its group row |
 | `Ctrl+Enter` (`Cmd+Enter` on macOS) | Install the search result into the selected project, or update the package (Updates); a centrally managed change first lists the projects it reaches (main panel) or opens the actions menu (sidebar) |
-| `Delete` (`Cmd+Backspace` on macOS) | Uninstall (Installed and Updates, and an installed search result of one project in the main panel and the sidebar; under All Projects a search result says to use the actions menu). Asks first, with "Do not ask me again" (`nuiget.confirmUninstall`) |
+| `Delete` (`Cmd+Backspace` on macOS) | Uninstall the package, after a confirmation with "Do not ask me again" (`nuiget.confirmUninstall`); under All Projects a search result says to use the actions menu |
 | `Space` | Main panel: select the row for a bulk action, or clear it |
 | `Shift+F10` / Menu key | Open the row's actions menu |
 
@@ -179,10 +179,10 @@ For an `http:` or `https:` source, nUIget looks for credentials in three places,
 1. Environment variables.
    - `ARTIFACTS_CREDENTIALPROVIDER_EXTERNAL_FEED_ENDPOINTS` (or `VSS_NUGET_EXTERNAL_FEED_ENDPOINTS`): JSON with an `endpointCredentials` list. The first entry with a password whose `endpoint` is the source URL, or a path above or below it, is used.
    - `ARTIFACTS_CREDENTIALPROVIDER_ACCESSTOKEN` (or `VSS_NUGET_ACCESSTOKEN`): a token, used for Azure Artifacts sources only.
-2. `nuget.config`. The `<packageSourceCredentials>` entry of the source's name:
+2. `nuget.config`. The `<packageSourceCredentials>` entry named after the source:
    - `ClearTextPassword`: `%VARIABLE%` placeholders in it and in `Username` are replaced from the environment. When a variable is not set, the entry is skipped.
    - `Password`: the encrypted form. On Windows nUIget decrypts it with DPAPI for the current user. Elsewhere, or when decryption fails, nUIget goes on to the next step.
-3. Azure Artifacts Credential Provider. Only for Azure Artifacts sources and for hosts listed in `ARTIFACTS_CREDENTIALPROVIDER_HOSTS` (or `NUGET_CREDENTIALPROVIDER_VSTS_HOSTS`, separated by semicolons).
+3. Azure Artifacts Credential Provider. Only for Azure Artifacts sources and for hosts listed, separated by semicolons, in `ARTIFACTS_CREDENTIALPROVIDER_HOSTS` (or `NUGET_CREDENTIALPROVIDER_VSTS_HOSTS`).
    - nUIget uses the cross-platform plugin `CredentialProvider.Microsoft.dll`: the first one found in `NUGET_NETCORE_PLUGIN_PATHS` (or `NUGET_PLUGIN_PATHS`), else `~/.nuget/plugins/netcore/CredentialProvider.Microsoft/CredentialProvider.Microsoft.dll`.
    - It runs through `dotnet`, non-interactively, for at most 10 seconds.
 
@@ -219,9 +219,9 @@ See [Microsoft's security best practices](https://learn.microsoft.com/en-us/nuge
 | A banner says "Some package sources could not be checked" (or searched) | A source did not answer. Check the network or VPN, and the source's URL and credentials in the sources dialog, then click Retry. nUIget also re-checks unreachable sources in the background. |
 | Packages or versions look stale | Run `nUIget: Clear NuGet HTTP Cache`. |
 | A private feed returns nothing | Add credentials for it (see Package Sources and Private Feeds). |
-| An error says "Could not start dotnet" | Install the .NET SDK and make `dotnet` available on PATH, or point `DOTNET_ROOT` at the installation directory. |
+| An error starts with "Could not start" | Install the .NET SDK and make `dotnet` available on PATH, or point `DOTNET_ROOT` at the installation directory. |
 | A project shows "requires .NET SDK 10 or newer" and is read-only | The SDK its directory resolves (for example through `global.json`) is older than 10. Install SDK 10 or change `global.json`; after installing an SDK, run `nUIget: Clear SDK Version Cache`. |
-| "Unsupported project" | nUIget manages SDK-style projects with `PackageReference`. `packages.config` and non-SDK-style projects are listed as unsupported. |
+| A project shows "Unsupported project" and no packages | nUIget manages SDK-style projects with `PackageReference`. `packages.config` and non-SDK-style projects are listed as unsupported. |
 | An install or update is refused because of unsaved changes | Save or close the project file or `Directory.Packages.props` in the editor. |
 | A version shows "unresolved" | nUIget could not determine the version from the project files. Edit that reference by hand. |
 | Transitive packages are missing | Expand Transitive Packages and click Restore in the banner above the list; the project has not been restored. |
