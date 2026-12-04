@@ -1261,7 +1261,9 @@
               "refuterSeverity": "minor"
             }
           ],
-          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))"
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))",
+          "disposition": "fixed",
+          "evidence": "re-run 47351761100: no longer standing (UX-P6.fix-9 put the Enter and Delete cells in the fragment form, two lines each; screen 13, 0 standing)"
         },
         {
           "id": "listing-readme-dark-modern-13-of-19#D3",
@@ -1336,7 +1338,9 @@
               "refuterSeverity": "minor"
             }
           ],
-          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))"
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))",
+          "disposition": "fixed",
+          "evidence": "re-run 47351761100: no longer standing (UX-P6.fix-9 put the Enter and Delete cells in the fragment form, two lines each; screen 13, 0 standing)"
         }
       ],
       "refuted": [
@@ -1463,6 +1467,161 @@
           "rule": "L4",
           "verdict": "refuted",
           "reason": "The crop shows \"The SDK its directory resolves (for example through global.json) is older than 10. Install SDK 10 or change global.json; ...\"; that sentence is an object relative clause with \"that\" left out, which is standard English, and the transitive \"resolves\" needs no \"to\", so I see no spelling or grammar error, only terse wording that no L4 rule cites.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    },
+    {
+      "runId": "47351761100",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "0894774e (UX-P6.fix-9 change-commit push run)",
+      "look": "modern",
+      "workflow": "wf_3777d0d6-1b8",
+      "mode": "listing",
+      "note": "The re-judge of follow-up 6 DO 6: only the Dark Modern screen that holds the Enter to Delete rows of the Package Lists table, found from the [listing] screen lines (screen 13, headings \"Package Lists\") and by opening it: screen 13 holds every row of the table. One call, one state, session model, the sha256 matched. The optional edits of UX-P6.fix-9 (screens 15 and 17) are not re-judged (follow-up 6 DO 6).",
+      "captures": {
+        "listing-readme-dark-modern-13-of-19": {
+          "png": "captures/47351761100/listing/readme.dark-modern.13.png",
+          "sha256": "4b440bbfdfbb0bbfe1d4fa6994bb226ab7c0e3ca9ca7b4eaeb034bd6b991fb16"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 6,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 5,
+        "singleJudge": 1,
+        "incomplete": 0
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D1",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[geometry] The Key column of the keyboard table is held to about 210 px while the Action column has spare width, so the platform variant wraps mid-parenthesis ('Ctrl+Enter (Cmd+Enter on' / 'macOS)', 'Delete (Cmd+Backspace on' / 'macOS)', and the '(Cmd+↓ on macOS) in the search box' and '(Cmd+↑ on macOS) in a list' cells). The key and its qualifier no longer read as one unit, unlike the one-line key cells above them ('Home / End', 'Page Up / Page Down').",
+          "severity": "minor",
+          "box": [
+            44,
+            212,
+            212,
+            367
+          ],
+          "rule": "L2",
+          "lenses": [
+            "geometry"
+          ],
+          "members": [
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Key column of the keyboard table is held to about 210 px while the Action column has spare width, so the platform variant wraps mid-parenthesis ('Ctrl+Enter (Cmd+Enter on' / 'macOS)', 'Delete (Cmd+Backspace on' / 'macOS)', and the '(Cmd+↓ on macOS) in the search box' and '(Cmd+↑ on macOS) in a list' cells). The key and its qualifier no longer read as one unit, unlike the one-line key cells above them ('Home / End', 'Page Up / Page Down').",
+              "severity": "minor",
+              "box": [
+                44,
+                212,
+                212,
+                367
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Key column about 210 px wide beside an Action column of about 660 px with spare room. The platform qualifier wraps mid-parenthesis ('Ctrl+Enter (Cmd+Enter on' / 'macOS)', 'Delete (Cmd+Backspace on' / 'macOS)', and the Ctrl+↓ and Ctrl+↑ cells), so the key and its variant do not read as one unit, unlike the one-line Home / End and Page Up / Page Down cells.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "native-1",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Action cells for Enter, Ctrl+Enter and Delete each join two or three clauses with semicolons and wrap to two lines (for example 'Main panel: show the package's details; sidebar: open the package in the main panel, on its own tab; on a group row: expand or collapse it'), so these rows are harder to scan than the one-clause rows above them. The wording is correct but longer than L2's 'short at the reference width' asks for.",
+          "severity": "minor",
+          "box": [
+            265,
+            330,
+            652,
+            242
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "In the crop the Enter, arrow, Ctrl+Enter and Delete Action cells each run to two lines at the 882 px body, which is short at the reference width. Each clause names a different surface or row behaviour, so none can be cut without losing information, and no rule asks for one clause per table cell. 'Harder to scan' is a matter of taste, and the log reads 'tables 7/7, overflow-x 0'.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-2",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "Several Action cells hold two or three conditional clauses joined by semicolons ('Main panel: ...; sidebar: ...; on a group row: ...' for Enter, the Ctrl+Enter and Delete rows). Each one runs to two lines, so a reader has to parse the cell instead of scanning the single action that the shorter rows above give ('Move a page of rows', 'Jump to the first or last row').",
+          "severity": "minor",
+          "box": [
+            256,
+            324,
+            670,
+            255
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "Same cells as native-1. The crop shows two-line Action cells, which are short at the 882 px body. The semicolon clauses carry distinct per-surface behaviours, so the wording is not longer than needed, and no hard measurement or rule demands single-clause cells ('tables 7/7, overflow-x 0').",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Enter row's Action cell packs three colon-labelled clauses joined by semicolons ('Main panel: ...; sidebar: ...; on a group row: ...') into one two-line cell. Unlike the one-clause fragments in the rows above it, the cell reads as a spec note rather than a scannable key description.",
+          "severity": "minor",
+          "box": [
+            263,
+            330,
+            636,
+            42
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The Enter cell reads 'Main panel: show the package's details; sidebar: open the package in the main panel, on its own tab; on a group row: expand or collapse it', two lines of plain user wording. Each labelled clause is a behaviour the reader needs, so it does not read as developer content, and calling it a 'spec note' is a matter of taste.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-2",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Ctrl+Enter row's Action cell uses internal phrasing a Marketplace reader cannot parse ('a centrally managed change first lists the projects it reaches (main panel) or opens the actions menu (sidebar)'), with two parenthetical surface tags after a semicolon. It is longer than needed next to the short fragments in the same table.",
+          "severity": "minor",
+          "box": [
+            263,
+            475,
+            656,
+            42
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows a readable two-line sentence. 'Centrally managed change', '(main panel)' and '(sidebar)' are user-facing terms for the two places the user acts, not internal names, so L4's developer-content test is not met and no shorter wording with the same information is evident.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-3",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Delete row's Action cell drops a raw setting id in inline code ('(nuiget.confirmUninstall)') into a keyboard table. It then ends with an unclear clause ('under All Projects a search result says to use the actions menu'), so the wording is longer and less plain than the other rows.",
+          "severity": "minor",
+          "box": [
+            263,
+            530,
+            620,
+            42
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows 'nuiget.confirmUninstall' in inline code. That is the user-facing setting a reader can look up, not a build, plan, path or internal id under L4. The closing clause is plain if terse, and the cell is two lines at the 882 px body, so nothing visible makes it a wording defect.",
           "method": "crop",
           "refuterSeverity": "minor"
         }
