@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks README.md, the Marketplace's Details tab, against the listing rules of the Design System (UX-P6.4a; LST-1..4, LST-6):
-// no developer-only heading, word or plan id (LST-6); every relative link resolves in the tree (LST-1); every image is absolute HTTPS,
+// no developer-only heading, word or plan id, the internal word "surface" included (LST-6); every relative link resolves in the tree
+// (LST-1); no line inside a fenced code block over 100 characters (LST-4); every image is absolute HTTPS,
 // no inline SVG, no `data:` source and no SVG from a host vsce does not trust (LST-1, LST-4); an image of raw.githubusercontent.com is
 // pinned to a full commit SHA or a version tag, and for this repository names a file of the tree (LST-2); the settings and commands
 // tables follow the manifest, each row described (LST-3, through the docs:check functions); the file stays within MAX_BYTES (LST-4).
@@ -32,8 +33,14 @@ export const TRUSTED_SVG_HOSTS = [
 /** Words a heading of the shipped README never holds (LST-6); whole words, any case. In body text they may be the user's own words. */
 export const FORBIDDEN_HEADINGS = ['Development', 'Contributing', 'Architecture', 'Testing'];
 
-/** Developer-only words, anywhere in the file, code spans included (LST-6): case-insensitive tool names, then exact paths. */
-export const FORBIDDEN_WORDS = [/vitest/i, /extester/i, /esbuild/i, /docs\/plans/, /CLAUDE\.md/, /ARCHITECTURE\.md/];
+/**
+ * Developer-only words, anywhere in the file, code spans included (LST-6): case-insensitive tool names, exact paths, then the
+ * repository's internal word for the main panel and the sidebar as a whole word in any case (UX-P6.fix-8).
+ */
+export const FORBIDDEN_WORDS = [/vitest/i, /extester/i, /esbuild/i, /docs\/plans/, /CLAUDE\.md/, /ARCHITECTURE\.md/, /\bsurfaces?\b/i];
+
+/** The longest line inside a fenced code block: a longer one scrolls the block sideways at the 882 px body (LST-4, UX-P6.fix-8). */
+export const MAX_FENCED_LINE = 100;
 
 /** Plan, finding, rule and ADR ids (LST-6), case-sensitive, outside link and image destinations. */
 const IDS = [/UX-P\d/, /\bP\d+\.(?:\d|fix)/, /\b[NVXHWD][1-9]\d{0,2}\b/, /\bDS-[A-Z]+-\d+/, /\bADR-\d+/, /\bLST-\d/];
@@ -118,6 +125,8 @@ export function readmeFindings(readme, manifest, exists) {
         const at = `README.md:${line}:`;
         if (/^\s*(```|~~~)/.test(text)) {
             fenced = !fenced;
+        } else if (fenced && text.length > MAX_FENCED_LINE) {
+            findings.push(`${at} LST-4 a line of a fenced code block is ${text.length} characters, over ${MAX_FENCED_LINE}`);
         }
         const heading = fenced ? null : /^\s{0,3}#{1,6}\s+(.*)$/.exec(text);
         if (heading) {

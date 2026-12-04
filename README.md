@@ -52,12 +52,12 @@ Work across every project of the workspace from one view.
 
 ## Also Included
 
-- The sources dialog enables, disables, adds and removes package sources; a source that cannot be reached is a banner with Retry, never an empty list.
+- The sources dialog enables, disables, adds and removes package sources, and tells you when a source cannot be reached instead of showing an empty list.
 - Feed requests use VS Code's proxy support, so `http.proxy` and `http.proxySupport` apply.
-- Restore After Operations is on by default; turn it off in the main panel header or the sidebar's title bar.
+- Restore After Operations is on by default, and you can turn it off in the main panel header or the sidebar's title bar.
 - Changes to project files, `Directory.Packages.props`, `nuget.config` and the restore output refresh the lists.
-- The installed list appears at once, marked Provisional, and is replaced by the list MSBuild evaluates.
-- One operation runs at a time and the others wait, marked Queued, while the status bar names what runs; a single install, update or uninstall is confirmed in place, a bulk operation shows a progress notification, and a failure is a notification with Show Output.
+- The installed list appears at once, marked Provisional until nUIget has confirmed it.
+- One operation runs at a time, and the others wait, marked Queued.
 - The main panel and the sidebar share the selected project, source, prerelease and restore choices.
 - Every action has a key, screen readers hear what happens, colours follow the theme, and motion stops when the system or VS Code asks.
 
@@ -138,8 +138,8 @@ Other ways in:
 | `Enter` | Main panel: show the details (Installed, Updates, Consolidate, transitive packages and search results). Sidebar: open the package in the main panel, on its own tab. On a group row: expand or collapse it |
 | `→` | On a collapsed group row: expand it; on an expanded one: move to its first row |
 | `←` | On an expanded group row: collapse it; on a package row or a collapsed group row: move to its group row |
-| `Ctrl+Enter` (`Cmd+Enter` on macOS) | Install the search result into the selected project, or update the package (Updates); a centrally managed change shows the projects it reaches first (main panel) or opens the actions menu (sidebar) |
-| `Delete` (`Cmd+Backspace` on macOS) | Uninstall (Installed and Updates, and an installed search result of one project on both surfaces; under All Projects a search result says to use the actions menu). Asks first, with "Do not ask me again" (`nuiget.confirmUninstall`) |
+| `Ctrl+Enter` (`Cmd+Enter` on macOS) | Install the search result into the selected project, or update the package (Updates); a centrally managed change first lists the projects it reaches (main panel) or opens the actions menu (sidebar) |
+| `Delete` (`Cmd+Backspace` on macOS) | Uninstall (Installed and Updates, and an installed search result of one project in the main panel and the sidebar; under All Projects a search result says to use the actions menu). Asks first, with "Do not ask me again" (`nuiget.confirmUninstall`) |
 | `Space` | Main panel: select the row for a bulk action, or clear it |
 | `Shift+F10` / Menu key | Open the row's actions menu |
 
@@ -167,7 +167,7 @@ An `http:` source needs the Allow an insecure (HTTP) connection option, which .N
 <configuration>
   <packageSources>
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="MyPrivateFeed" value="https://pkgs.dev.azure.com/myorg/_packaging/myfeed/nuget/v3/index.json" />
+    <add key="MyPrivateFeed" value="https://nuget.example.com/myfeed/v3/index.json" />
   </packageSources>
 </configuration>
 ```
@@ -181,7 +181,7 @@ For an `http:` or `https:` source, nUIget looks for credentials in three places,
    - `ARTIFACTS_CREDENTIALPROVIDER_ACCESSTOKEN` (or `VSS_NUGET_ACCESSTOKEN`): a token, used for Azure Artifacts sources only.
 2. `nuget.config`. The `<packageSourceCredentials>` entry of the source's name:
    - `ClearTextPassword`: `%VARIABLE%` placeholders in it and in `Username` are replaced from the environment. When a variable is not set, the entry is skipped.
-   - `Password`: the encrypted form. On Windows nUIget decrypts it with DPAPI for the current user, with the entropy `NuGet` that NuGet itself uses. Elsewhere, or when decryption fails, nUIget goes on to the next step.
+   - `Password`: the encrypted form. On Windows nUIget decrypts it with DPAPI for the current user. Elsewhere, or when decryption fails, nUIget goes on to the next step.
 3. Azure Artifacts Credential Provider. Only for Azure Artifacts sources and for hosts listed in `ARTIFACTS_CREDENTIALPROVIDER_HOSTS` (or `NUGET_CREDENTIALPROVIDER_VSTS_HOSTS`, separated by semicolons).
    - nUIget uses the cross-platform plugin `CredentialProvider.Microsoft.dll`: the first one found in `NUGET_NETCORE_PLUGIN_PATHS` (or `NUGET_PLUGIN_PATHS`), else `~/.nuget/plugins/netcore/CredentialProvider.Microsoft/CredentialProvider.Microsoft.dll`.
    - It runs through `dotnet`, non-interactively, for at most 10 seconds.
@@ -219,7 +219,7 @@ See [Microsoft's security best practices](https://learn.microsoft.com/en-us/nuge
 | A banner says "Some package sources could not be checked" (or searched) | A source did not answer. Check the network or VPN, and the source's URL and credentials in the sources dialog, then click Retry. nUIget also re-checks unreachable sources in the background. |
 | Packages or versions look stale | Run `nUIget: Clear NuGet HTTP Cache`. |
 | A private feed returns nothing | Add credentials for it (see Package Sources and Private Feeds). |
-| `Could not start "dotnet"` | Install the .NET SDK and make `dotnet` available on PATH, or point `DOTNET_ROOT` at the installation directory. |
+| An error says "Could not start dotnet" | Install the .NET SDK and make `dotnet` available on PATH, or point `DOTNET_ROOT` at the installation directory. |
 | A project shows "requires .NET SDK 10 or newer" and is read-only | The SDK its directory resolves (for example through `global.json`) is older than 10. Install SDK 10 or change `global.json`; after installing an SDK, run `nUIget: Clear SDK Version Cache`. |
 | "Unsupported project" | nUIget manages SDK-style projects with `PackageReference`. `packages.config` and non-SDK-style projects are listed as unsupported. |
 | An install or update is refused because of unsaved changes | Save or close the project file or `Directory.Packages.props` in the editor. |
