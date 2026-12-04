@@ -842,7 +842,10 @@ builds it into `dist/webview.js` and, because the entry imports `../shared/token
   focused Restore keeps the focus while the restore runs; when the banner leaves with the focus on it, `useRestoreBannerFocus`
   hands the focus to the Transitive group row (`focusListRow`, UX-P4.fix-16). Both leaves, that banner and the details pane's
   Uninstall (`useUninstallFocus`, by `restoreFocus` from the pane, UX-P5.fix-34), run through `useLeaveFocus`
-  (`src/webview/main/useLeaveFocus.ts`). The banner's Restore and the header's Restore Packages
+  (`src/webview/main/useLeaveFocus.ts`). A central change loses no element: the webview's focused element goes to `<body>` when VS Code's modal takes the
+  focus, so `useCentralChangeFocus` (`src/webview/main/features/updates/`, called once in `MainShell.tsx` with `useCentralChange`'s
+  `asking`) keeps the control active when the ask opens and, once the ask has ended and the document has the focus, gives it back through
+  `restoreFocus` (the control, else the nearest list's active row), never through `useLeaveFocus` (UX-P6.fix-7). The banner's Restore and the header's Restore Packages
   (`RestoreButton`) start a restore through one hook, `useRestore`, which leaves out a project whose restore is queued or running (UX-P5.8); the group's 2 px progress bar, empty state
   and inline error stand there too (`transitive-progress`, `transitive-empty`, `transitive-error`). The tab's own cells follow the same order: one bar for both loads (`installed-progress`), banners and the empty state above the tree; under All Projects a project's action-less sentence is a message leaf of its group (`ListboxGroups.isMessage`) and its error a banner above the tree. In All Projects the main panel asks the
   aggregate once the projects' lists answered, without a click (the side bar only when the group is opened); the group row
