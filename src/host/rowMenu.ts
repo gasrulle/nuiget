@@ -107,7 +107,7 @@ export async function runRowAction(services: HostServices, action: RowAction, re
                 void vscode.window.showWarningMessage('nUIget: No package source could be reached for this package.');
                 return undefined;
             }
-            return pickVersion(request.packageId, versions.slice(0, 50), request.installedVersion);
+            return pickVersion(request.packageId, versions, request.installedVersion);
         }
         return fallback;
     };

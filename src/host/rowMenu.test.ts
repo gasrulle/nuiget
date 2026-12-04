@@ -73,6 +73,14 @@ describe('the row menu commands (UX-P2.9a)', () => {
         expect(handlers.submitFromHost).toHaveBeenCalledTimes(4);
     });
 
+    it('a version pick is given every version the catalog lists, with the row\'s installed version (UX-P6.fix-4)', async () => {
+        const { commands, services } = setUp();
+        const versions = Array.from({ length: 60 }, (_, index) => `9.${59 - index}.0`);
+        vi.mocked(services.catalog.versions).mockResolvedValueOnce({ versions, sourcesUnavailable: false } as never);
+        await commands.get('nuiget.row.changeVersion')?.(row());
+        expect(pickers.pickVersion).toHaveBeenCalledWith('Serilog', versions, '1.0.0');
+    });
+
     it('a central row confirms in a modal naming the projects; Cancel submits nothing', async () => {
         const { commands } = setUp({ fromVersion: '1.0.0', centralPropsPath: '/w/Directory.Packages.props', affectedProjects: [A] });
         const ask = vi.mocked(vscode.window.showWarningMessage);
