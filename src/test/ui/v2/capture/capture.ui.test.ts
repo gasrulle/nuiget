@@ -4426,11 +4426,12 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
     if (LANE === 'ui' && LOOK === 'modern') {
         // UX-P6.fix-2 (UX-P5.11b's note DO 13 b; the P5.11 review's design 3): where the focus is after VS Code's central-change modal
         // (ExTester's custom dialog style) is dismissed with Escape, opened from the details button and from the Updates row's action on
-        // Catalog, the dense workspace's one project under Central Package Management. A reading with no status. Never Confirm, never
+        // Catalog, the dense workspace's one project under Central Package Management. Never Confirm, never
         // Ctrl+Enter: the row must be central (it asks before it writes), and the central files are compared before and after. After the
         // hero, before "motion on", which stays last; the describe's afterEach closes a row menu and dismisses a modal left open, removes
-        // the focus recorder and goes back to Gateway. UX-P6.fix-7 Step 1 adds the recorder, the readings while the modal is open and of
-        // the outer webview frame, and the actions menu's path in a case of its own (both advisors' rulings of 2026-12-04).
+        // the focus recorder and goes back to Gateway. UX-P6.fix-7 adds the recorder, the reading of the outer webview frame and the
+        // actions menu's path in a case of its own (Step 1), and makes the details button's and the Updates row action's lines hard (Step
+        // 3); the actions menu's lines stay informational (both advisors' rulings of 2026-12-04).
         describe('focus after the central modal (UX-P6.fix-2)', () => {
             const CENTRAL_FILES = ['src/test/ui/fixtures/dense-workspace/app/Directory.Packages.props', 'src/test/ui/fixtures/dense-workspace/app/Catalog/Catalog.csproj'].map(file => path.resolve(file));
             const MODAL = '.monaco-dialog-box';
@@ -4652,10 +4653,15 @@ return { hasFocus: document.hasFocus(), active: !a || a === document.body ? 'bod
              * that brings no modal is printed as `not read (<evidence>)` and the opener ends with nothing left open (architecture-advisor
              * ruling of 2026-12-03, DO 4): the central-flag, wrong-modal and files-changed checks stay throws. `pressedSelector` names the
              * pressed node for the recorder. Since UX-P6.fix-7 Step 1 each opener prints its outer frame at the close and one `events` line
-             * from the recorder; only with `whileOpen` (the actions menu opener) does it also read the webview and its outer frame while the
-             * modal is open. The pointer openers enter no frame between the press and the Escape (architecture-advisor follow-up 3).
+             * from the recorder. The pointer openers enter no frame between the press and the Escape (architecture-advisor follow-ups 3 and 4):
+             * on the runs whose probe read the webview while the modal was open, one opener per run stayed unfocused after the close. The
+             * menu opener's one entry is the return to the webview after its item click, where `read` reads the pressed control.
+             * UX-P6.fix-7 Step 3: with `expected` (the two pointer openers, from the constants, never from the `pressed` reading) the line
+             * ends in ` (hard)` and the opener returns a failure unless the top document's active element is the main panel's frame with the
+             * focus and the webview, at its first focused moment within 5 s, holds the expected element; a `not read` line is a failure too.
+             * The failure is returned after the opener's cleanup, so the next opener is still read; the case throws them after both.
              */
-            const read = async (opener: string, pressedSelector: string, open: () => Promise<string | undefined>, atTimeout?: () => Promise<string>, whileOpen = false): Promise<void> => {
+            const read = async (opener: string, pressedSelector: string, open: () => Promise<string | undefined>, atTimeout?: () => Promise<string>, expected?: { kind: string; testid: string }): Promise<string | undefined> => {
                 const frame = await mainOuterFrame();
                 // Held Ctrl/Cmd+Shift from the palette would make a row click a Ctrl+click (UX-P3.fix-11): released before each opener.
                 await driverOf().actions().clear();
@@ -4691,9 +4697,10 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                     await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000).catch(() => console.warn(`${PROBE} ${opener}: not read (${line}; ask still open)`));
                     await printEvents(opener);
                 };
+                const notReadFailure = expected === undefined ? undefined : `${PROBE} ${opener}: not read, not ${expected.kind} {${expected.testid}}`;
                 if (unpressed !== undefined) {
                     await notRead(unpressed);
-                    return;
+                    return notReadFailure;
                 }
                 let modal;
                 try {
@@ -4701,22 +4708,11 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                 } catch (error) {
                     // The menu opener adds what tells an inert click from a command that returned with no modal (UX-P6.fix-7 follow-up 2).
                     await notRead(`no central modal (${firstLine(error)})${atTimeout === undefined ? '' : `; ${await atTimeout()}`}`);
-                    return;
+                    return notReadFailure;
                 }
                 const message = ((await modal.getAttribute('textContent')) ?? '').replace(/\s+/g, ' ').trim();
                 if (!message.includes('Update the central version of Newtonsoft.Json')) {
                     notReachable(`${opener}: the modal is not the central confirmation ("${message.slice(0, 120)}")`);
-                }
-                // While the modal is open: the webview and its outer frame, read by frame switches alone, for the menu opener only. The
-                // pointer openers enter no frame between the press and the Escape (architecture-advisor follow-up 3 of 2026-12-04): one
-                // pointer opener per run stayed unfocused after the close on the two runs that read them, none on the two runs before.
-                let openReadings = '';
-                if (whileOpen) {
-                    const outerWhileOpen = await readOuter(frame);
-                    await enterMainWebview();
-                    await mark('modal seen');
-                    const inner = await script<Inner>(READ_INNER);
-                    openReadings = `; webview while open ${describeInner(inner)}; outer while open ${outerWhileOpen}`;
                 }
                 await dismissModals(opener);
                 // The top document: which element holds the focus once the modal is gone, and whether it is the main panel's frame.
@@ -4734,24 +4730,30 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                     const inner = await script<Inner>(READ_INNER);
                     return inner.hasFocus ? inner : undefined;
                 }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
-                console.warn(`${PROBE} ${opener} (pressed ${pressed}): top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}${openReadings}; outer at close ${outerAtClose}`);
+                console.warn(`${PROBE} ${opener} (pressed ${pressed}): top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}; outer at close ${outerAtClose}${expected === undefined ? '' : ' (hard)'}`);
                 // The ask ends with the modal's answer: the details button is back from "being checked" before the next opener.
                 await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000);
                 await mark('ask ended');
                 await printEvents(opener);
+                const held = top.main && top.hasFocus && settled.within && settled.inner.hasFocus && settled.inner.kind === expected?.kind && settled.inner.testid === expected.testid;
+                return expected === undefined || held ? undefined : `${PROBE} ${opener}: ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}, top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; not ${expected.kind} {${expected.testid}}, hasFocus true`;
             };
 
             it('focus after the central modal (UX-P6.fix-2)', async function () {
                 this.timeout(300_000);
                 await guarded(async () => {
                     await openCatalogUpdates();
-                    await read('details button', BUTTON_SELECTOR, async () => {
+                    const failures: string[] = [];
+                    const details = await read('details button', BUTTON_SELECTOR, async () => {
                         await currentDetails(ROW);
                         await until('(() => { const b = document.querySelector(\'[data-testid="install-update-button"]\'); return b !== null && !b.disabled && b.getAttribute("aria-disabled") !== "true"; })()', 'the details button enabled', 60_000);
                         await (await findByTestId('install-update-button', 10_000)).click();
                         return undefined;
-                    });
-                    await read('Updates row action', OPTION_SELECTOR, async () => {
+                    }, undefined, { kind: 'button', testid: 'install-update-button' });
+                    if (details !== undefined) {
+                        failures.push(details);
+                    }
+                    const row = await read('Updates row action', OPTION_SELECTOR, async () => {
                         // Run 47206546115 opened no modal from the action on Linux, cause not established: the row is scrolled to the top of
                         // the list and focused first, so its action shows (focus-within) and the action's mousedown, which focuses the row
                         // (`keepFocusOnOption`), has nothing to move. A wait before the press that times out is a `not read` line.
@@ -4766,7 +4768,13 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                         }
                         await action.click();
                         return undefined;
-                    });
+                    }, undefined, { kind: 'treeitem', testid: ROW });
+                    if (row !== undefined) {
+                        failures.push(row);
+                    }
+                    if (failures.length > 0) {
+                        throw new Error(failures.join('\n'));
+                    }
                 });
             });
 
@@ -4877,7 +4885,7 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                         const why = await pressMenuItem();
                         await enterMainWebview();
                         return why;
-                    }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`, true);
+                    }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`);
                 });
             });
         });
