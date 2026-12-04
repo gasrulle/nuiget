@@ -622,3 +622,16 @@ export const HERO_SEQUENCE: readonly HeroFrame[] = [
 /** The frame the capture suite writes for a hero step, under `hero/` beside the run's crops (UX-P6.3). */
 export const heroCaptureFile = (frame: HeroFrame): string => `${frame.name}.${HERO_THEME}.${MARKETING_PANEL_WIDTH}.png`;
 
+
+/**
+ * UX-P6.5 (design-advisor opening ruling of 2026-12-04): the README preview, nUIget's own Details tab in the Extensions view (VS Code's
+ * renderer of the Marketplace page), cut into screens of the README webview's height in Dark Modern and Light Modern. Kept apart from
+ * `STATES`, the pool and the hero: no golden, diff, axe or ARIA; the capture suite writes `listing/readme.<theme>.<nn>.png`.
+ */
+export const LISTING_THEMES: readonly Theme[] = ['dark-modern', 'light-modern'];
+
+/** A screen of the preview, numbered from 01 (UX-P6.5). */
+export const listingCaptureFile = (theme: Theme, screen: number): string => `readme.${theme}.${String(screen).padStart(2, '0')}.png`;
+
+/** The judge's state name of a screen, which says how many screens the page has (UX-P6.5, DO 12). */
+export const listingStateName = (theme: Theme, screen: number, total: number): string => `listing-readme-${theme}-${String(screen).padStart(2, '0')}-of-${String(total).padStart(2, '0')}`;
