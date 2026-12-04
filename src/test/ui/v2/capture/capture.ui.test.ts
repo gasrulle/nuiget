@@ -3,15 +3,15 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { ActivityBar, By, EditorView, Key, VSBrowser } from 'vscode-extension-tester';
-import { selectTheme, setPanelWidth, setSidebarWidth, webviewRect, windowSize } from '../layout';
+import { selectTheme, setPanelWidth, setPartWidth, setSidebarWidth, webviewRect, windowSize } from '../layout';
 import { type ArtboardSpec, cellList, DIALOG_FRINGE_STATES, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, formatLine, type Layout, type LookMeasure, measureLines, outerScrollVerdict, pixelRuleLines, RAMP, type SpecLook, thumbVerdict, TOLERANCES, type WorkbenchHeights, ZOOM_STATUS } from '../measure';
 import { COLLECT_TEXT_LINES, fringeLine, fringeVerdict, hostGuard, type HostReading, type LineVerdict, summarize, type TextLine } from '../fringe';
 import { chooseProject, chooseProjectCommitted, enterMainWebview, openMainPanel, optionFor, untilProjects } from '../mainWebview';
 import { authoritative, BROWSE_ROW, dependencies, details, icons, INSTALLED_ROW, installedRowOf, type PerfChain, perfComplete, perfLines, perfRecorder, type PerfResult, PROVISIONAL, READ_PERF, REVALIDATING, SETTLED, STOP_PERF } from '../perf';
 import { driverOf, enterSidebarWebview, findByTestId, leaveWebview, openSidebarView, poll, typeHeld, waitForTestIdGone, waitForText } from '../sidebarWebview';
-import { measureExemplar, measureWorkbench, setReduceMotion, setZoomLevel } from '../workbench';
+import { measureExemplar, measureWorkbench, runLooked, setReduceMotion, setZoomLevel, sideBarShown } from '../workbench';
 import { artboardOf } from '../artboards';
-import { type Capture, captureFile, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroFrame, isReady, type Lane, type Look, marketingCaptureFile, MARKETING_PANEL_WIDTH, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
+import { type Capture, captureFile, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroFrame, isReady, type Lane, LISTING_THEMES, listingCaptureFile, listingStateName, type Look, marketingCaptureFile, MARKETING_PANEL_WIDTH, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
 import { CAPTURE_FACTS, type CropRect, type OccludedBy, type Sidecar, sidecarFile } from '../golden';
 import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, PANE_RING_STATUS, PANE_RING_TESTID, paneRingLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
@@ -4607,6 +4607,285 @@ return { hasFocus: document.hasFocus(), kind: a.getAttribute('role') || a.tagNam
                     throw failure;
                 }
             });
+        });
+    }
+
+    if (LANE === 'ui' && LOOK === 'modern') {
+        // UX-P6.5 (design-advisor opening ruling of 2026-12-04): the README preview, nUIget's own Details tab in the Extensions view, cut
+        // into screens of the README webview's height in Dark Modern and Light Modern under `listing/`. Hard: the extension and page are
+        // nUIget's own README (identity), no image is broken, the pinned images draw 1:1, the rendered structure equals the file's
+        // (LST-4), and the value line, the three badges and the hero's top lie in the first screen (rubric L1); the hero's visible height
+        // is printed with no status. No golden, diff, axe or ARIA. After the central-modal probe, before "motion on", which stays last.
+        describe('listing (UX-P6.5)', () => {
+            const manifest = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { publisher: string; name: string };
+            const extensionId = `${manifest.publisher}.${manifest.name}`.toLowerCase();
+            const SEARCH_BOX = '.extensions-viewlet .suggest-input-container textarea';
+
+            /** The README file's own counts and image URLs, which the rendered page must equal (LST-4). */
+            const expected = (() => {
+                const lines = fs.readFileSync(path.resolve('README.md'), 'utf8').split(/\r?\n/);
+                let fenced = false;
+                let headings = 0;
+                let fences = 0;
+                let tables = 0;
+                lines.forEach((line, index) => {
+                    if (/^\s*(```|~~~)/.test(line)) {
+                        fenced = !fenced;
+                        fences++;
+                        return;
+                    }
+                    if (fenced) {
+                        return;
+                    }
+                    if (/^#{1,6}\s/.test(line)) {
+                        headings++;
+                    }
+                    if (line.trim().startsWith('|') && /^\s*\|[\s:|-]+\|\s*$/.test(lines[index + 1] ?? '')) {
+                        tables++;
+                    }
+                });
+                const images = lines.flatMap(line => [...line.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)>?\s*\)/g)].map(match => match[1]));
+                return { headings, tables, codeBlocks: fences / 2, images };
+            })();
+
+            /** The README webview's content frame: the one `iframe.webview` whose inner document shows the README's title. */
+            const enterReadme = async (timeoutMs = 60_000): Promise<void> => {
+                const driver = driverOf();
+                await poll(async () => {
+                    await driver.switchTo().defaultContent();
+                    for (const outer of await driver.findElements(By.css('.extension-editor ~ * iframe.webview, iframe.webview'))) {
+                        await driver.switchTo().frame(outer);
+                        const inner = await driver.findElements(By.css('iframe#active-frame'));
+                        if (inner.length > 0) {
+                            await driver.switchTo().frame(inner[0]);
+                            if ((await driver.findElements(By.css('[data-testid="nuiget-app"], [data-testid="nuiget-sidebar"]'))).length === 0 && (await driver.findElements(By.css('h1'))).length > 0) {
+                                return true;
+                            }
+                        }
+                        await driver.switchTo().defaultContent();
+                    }
+                    return undefined;
+                }, 'the README webview of the extension editor', timeoutMs);
+            };
+
+            /** The README webview's outer frame in the top document, for the crop (`x`, `y`, `width`, `height` in CSS px). */
+            const readmeFrameRect = async (): Promise<{ x: number; y: number; width: number; height: number }> => {
+                await leaveWebview();
+                return script<{ x: number; y: number; width: number; height: number }>(`const frames = [...document.querySelectorAll('iframe.webview')].filter(f => { const r = f.getBoundingClientRect(); const e = document.querySelector('.extension-editor'); if (!e) return false; const b = e.getBoundingClientRect(); return r.width > 0 && r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1; });
+if (frames.length !== 1) throw new Error(frames.length + ' webview frames inside the extension editor');
+const r = frames[0].getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height };`);
+            };
+
+            /** The primary side bar as the test found it (design-advisor follow-up 1 of 2026-12-04, DO 2): hidden for the shots, restored after. */
+            const TOGGLE = 'Toggle Primary Side Bar Visibility';
+            const sideBarWidth = (): Promise<number> => script<number>('const part = document.getElementById("workbench.parts.sidebar"); return part ? Math.round(part.getBoundingClientRect().width) : 0;');
+            let start: { shown: boolean; width: number } | undefined;
+
+            afterEach(async function () {
+                this.timeout(120_000);
+                await leaveWebview();
+                await driverOf().actions().clear();
+                // The side bar first, with its own proof: a later describe reaches its views through it (DO 7).
+                await new EditorView().closeAllEditors().catch(() => undefined);
+                await driverOf().actions().clear();
+                if (start !== undefined && start.shown) {
+                    if (!(await sideBarShown())) {
+                        await runLooked(TOGGLE, label => label.includes(TOGGLE));
+                        await poll(async () => ((await sideBarShown()) ? true : undefined), 'the side bar shown again', 10_000);
+                    }
+                    if (Math.abs((await sideBarWidth()) - start.width) > 1) {
+                        await setPartWidth('sidebar', start.width);
+                    }
+                    const width = await sideBarWidth();
+                    console.warn(`[listing] restored: side bar shown ${width}`);
+                    if (!(await sideBarShown()) || Math.abs(width - start.width) > 1) {
+                        throw new Error(`[listing] the side bar was not restored: shown ${await sideBarShown()}, width ${width} (start ${start.width})`);
+                    }
+                }
+                start = undefined;
+                const steps: Array<[string, () => Promise<void>]> = [
+                    ['the Extensions filter', async () => {
+                        const boxes = await driverOf().findElements(By.css(SEARCH_BOX));
+                        if (boxes.length > 0) {
+                            await boxes[0].sendKeys(Key.chord(process.platform === 'darwin' ? Key.COMMAND : Key.CONTROL, 'a'), Key.BACK_SPACE);
+                        }
+                    }],
+                    ['the held keys', async () => driverOf().actions().clear()],
+                    ['the theme', async () => applyTheme('dark-modern')],
+                ];
+                for (const [what, step] of steps) {
+                    await step().catch(error => console.warn(`[listing] restore of ${what}: ${error instanceof Error ? error.message : String(error)}`));
+                }
+                await leaveWebview();
+            });
+
+            for (const theme of LISTING_THEMES) {
+                it(`listing readme.${theme}`, async function () {
+                    this.timeout(420_000);
+                    const driver = driverOf();
+                    let pageFacts: { innerHeight: number; scrollHeight: number };
+                    try {
+                        await applyTheme(theme);
+                        await leaveWebview();
+                        await driver.actions().clear();
+                        start = { shown: await sideBarShown(), width: await sideBarWidth() };
+                        console.warn(`[listing] ${theme}: side bar at start ${start.shown ? 'shown' : 'hidden'} ${start.width}`);
+                        const control = await poll(async () => new ActivityBar().getViewControl('Extensions'), 'the Extensions view control', 20_000);
+                        await control.openView();
+                        const box = await poll(async () => (await driver.findElements(By.css(SEARCH_BOX)))[0], 'the Extensions search box', 20_000);
+                        await box.sendKeys(Key.chord(process.platform === 'darwin' ? Key.COMMAND : Key.CONTROL, 'a'), Key.BACK_SPACE, `@installed ${manifest.name}`);
+                        // The row of this extension: its icon is served from the installed extension's own folder.
+                        const row = await poll(async () => {
+                            for (const candidate of await driver.findElements(By.css('.extension-list-item'))) {
+                                const icon = await candidate.findElements(By.css('img.icon'));
+                                const src = icon.length > 0 ? (await icon[0].getAttribute('src')) ?? '' : '';
+                                if (src.toLowerCase().includes(`/${extensionId}-`)) {
+                                    return candidate;
+                                }
+                            }
+                            return undefined;
+                        }, `the Extensions row of ${extensionId}`, 60_000);
+                        await row.click();
+                        await poll(async () => ((await driver.findElements(By.css('.extension-editor .header'))).length > 0 ? true : undefined), 'the extension editor', 30_000);
+                        const details = await poll(async () => {
+                            for (const label of await driver.findElements(By.css('.extension-editor .navbar .action-label'))) {
+                                if (((await label.getAttribute('textContent')) ?? '').trim().toLowerCase() === 'details') {
+                                    return label;
+                                }
+                            }
+                            return undefined;
+                        }, 'the Details tab of the extension editor', 20_000);
+                        if (!((await details.getAttribute('class')) ?? '').includes('checked')) {
+                            await details.click();
+                        }
+                        const identity = await script<{ id: string; name: string }>(`const e = document.querySelector('.extension-editor .header'); const img = e.querySelector('img.icon') || document.querySelector('.extension-list-item img.icon');
+const m = /\\/extensions\\/([^/]+?)-\\d+\\.\\d+\\.\\d+[^/]*\\//.exec((img && img.getAttribute('src')) || ''); return { id: m ? m[1].toLowerCase() : 'unknown', name: (e.querySelector('.name') || {}).textContent || '' };`);
+                        console.warn(`[listing] ${theme}: extension ${identity.id} "${identity.name.trim()}"`);
+                        if (identity.id !== extensionId) {
+                            throw new Error(`the extension editor shows ${identity.id}, not ${extensionId}`);
+                        }
+                        // Hidden after the row was clicked (the row lives in the side bar): the README webview is about 0.711 of the editor
+                        // part and needs 882 px, which the 1440 window gives only without the side bar (follow-up 1, DO 3 and 4).
+                        if (start.shown) {
+                            await runLooked(TOGGLE, label => label.includes(TOGGLE));
+                            await leaveWebview();
+                            await driver.actions().clear();
+                            await poll(async () => ((await sideBarShown()) ? undefined : true), 'the side bar hidden', 10_000);
+                        }
+                        let lastWidth = -1;
+                        const widths = await poll(async () => {
+                            const rect = await readmeFrameRect();
+                            const editor = await script<number>('return Math.round(document.getElementById("workbench.parts.editor").getBoundingClientRect().width);');
+                            const settled = Math.round(rect.width) === lastWidth;
+                            lastWidth = Math.round(rect.width);
+                            return settled && rect.width >= 882 ? { editor, webview: Math.round(rect.width) } : undefined;
+                        }, 'the README webview at 882 px or more, settled', 20_000);
+                        console.warn(`[listing] ${theme}: side bar hidden, editor ${widths.editor}, webview ${widths.webview}`);
+                        await enterReadme();
+                        await until('[...document.images].length > 0 && [...document.images].every(image => image.complete)', 'every README image complete', 60_000);
+                        pageFacts = await script<{ innerHeight: number; scrollHeight: number }>('window.scrollTo(0, 0); return { innerHeight: window.innerHeight, scrollHeight: document.documentElement.scrollHeight };');
+                    } catch (error) {
+                        const reason = error instanceof Error ? error.message.split('\n')[0] : String(error);
+                        console.warn(`[listing] ${theme}: not reachable (${reason})`);
+                        throw new Error(`listing readme.${theme} is not reachable: ${reason}`, { cause: error });
+                    }
+                    const failures: string[] = [];
+                    // Identity: the images the page renders are the file's, in order, and the title is nUIget's.
+                    const page = await script<{ h1: string; srcs: string[]; loaded: number; broken: number; dpr: number; body: number; scaled: string[]; counts: { headings: number; tables: number; codeBlocks: number; images: number }; overflowX: number }>(`
+const images = [...document.images];
+const pinned = images.filter(image => (image.getAttribute('src') || '').startsWith('https://raw.githubusercontent.com/'));
+return {
+    h1: (document.querySelector('h1') || {}).textContent || '',
+    srcs: images.map(image => image.getAttribute('src') || ''),
+    loaded: images.filter(image => image.complete && image.naturalWidth > 0).length,
+    broken: images.filter(image => image.naturalWidth === 0).length,
+    dpr: window.devicePixelRatio,
+    // The content width the Details body caps at 882 (max-width 882px, its 20 px side padding outside it).
+    body: Math.round((document.body.clientWidth - parseFloat(getComputedStyle(document.body).paddingLeft) - parseFloat(getComputedStyle(document.body).paddingRight)) * 10) / 10,
+    scaled: pinned.filter(image => Math.abs(image.getBoundingClientRect().width - image.naturalWidth) > 0.5).map(image => (image.getAttribute('src') || '').replace(/.*\\//, '') + ' ' + Math.round(image.getBoundingClientRect().width * 10) / 10 + ' of ' + image.naturalWidth),
+    counts: { headings: document.querySelectorAll('h1, h2, h3, h4, h5, h6').length, tables: document.querySelectorAll('table').length, codeBlocks: document.querySelectorAll('pre').length, images: images.length },
+    overflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+};`);
+                    const identityHolds = page.h1.trim() === 'nUIget' && JSON.stringify(page.srcs) === JSON.stringify(expected.images);
+                    console.warn(`[listing] ${theme}: identity h1 "${page.h1.trim()}", images ${identityHolds ? 'as README.md' : `differ (${page.srcs.length} rendered, ${expected.images.length} in README.md)`}`);
+                    if (!identityHolds) {
+                        failures.push(`identity: the page is not this tree's README.md`);
+                    }
+                    console.warn(`[listing] ${theme}: images ${page.loaded}/${page.srcs.length}, broken ${page.broken}`);
+                    if (page.broken > 0 || page.loaded !== page.srcs.length) {
+                        failures.push(`${page.broken} broken image(s)`);
+                    }
+                    console.warn(`[listing] ${theme}: dpr ${page.dpr}, body ${page.body}, scaled ${page.scaled.length}${page.scaled.length > 0 ? ` (${page.scaled.join('; ')})` : ''}`);
+                    if (page.scaled.length > 0 || page.body !== 882 || (process.env.GITHUB_RUN_ID !== undefined && page.dpr !== 1)) {
+                        failures.push(`scaled ${page.scaled.length}, body ${page.body}, dpr ${page.dpr}`);
+                    }
+                    const pair = (rendered: number, source: number): string => `${rendered}/${source}`;
+                    console.warn(`[listing] ${theme}: headings ${pair(page.counts.headings, expected.headings)}, tables ${pair(page.counts.tables, expected.tables)}, code blocks ${pair(page.counts.codeBlocks, expected.codeBlocks)}, images ${pair(page.counts.images, expected.images.length)}, overflow-x ${page.overflowX}`);
+                    if (page.counts.headings !== expected.headings || page.counts.tables !== expected.tables || page.counts.codeBlocks !== expected.codeBlocks || page.counts.images !== expected.images.length || page.overflowX > 0) {
+                        failures.push('the rendered structure differs from README.md (LST-4)');
+                    }
+                    // The first screen (rubric L1): the value line, the three badges and the hero's top above the fold.
+                    const first = await script<{ viewport: number; value: [number, number]; badges: Array<[number, number]>; heroTop: number; heroVisible: number; heroHeight: number }>(`
+window.scrollTo(0, 0);
+const box = el => { const r = el.getBoundingClientRect(); return [Math.round(r.top * 10) / 10, Math.round(r.bottom * 10) / 10]; };
+const h1 = document.querySelector('h1');
+let value = h1 ? h1.nextElementSibling : null;
+while (value && value.tagName !== 'P') value = value.nextElementSibling;
+const badges = [...document.images].filter(image => (image.getAttribute('src') || '').startsWith('https://img.shields.io/'));
+const hero = [...document.images].find(image => (image.getAttribute('src') || '').endsWith('/hero.gif'));
+const hr = hero ? hero.getBoundingClientRect() : { top: -1, bottom: -1, height: 0 };
+return { viewport: window.innerHeight, value: value ? box(value) : [-1, -1], badges: badges.map(box), heroTop: Math.round(hr.top * 10) / 10, heroVisible: Math.max(0, Math.round(Math.min(hr.bottom, window.innerHeight) - Math.max(hr.top, 0))), heroHeight: Math.round(hr.height) };`);
+                    const badgeSpan = first.badges.length === 0 ? 'none' : `${Math.min(...first.badges.map(b => b[0]))}..${Math.max(...first.badges.map(b => b[1]))}`;
+                    console.warn(`[listing] first screen ${theme}: viewport ${first.viewport}, value line ${first.value[0]}..${first.value[1]}, badges ${badgeSpan} (${first.badges.length}), hero top ${first.heroTop}, hero visible ${first.heroVisible} of ${first.heroHeight}`);
+                    if (first.value[0] < 0 || first.value[1] > first.viewport || first.badges.length !== 3 || first.badges.some(b => b[1] > first.viewport) || first.heroTop < 0 || first.heroTop >= first.viewport) {
+                        failures.push('the first screen does not hold the value line, the three badges and the hero\'s top (rubric L1)');
+                    }
+                    // The screens: the content frame's own document scrolled a viewport at a time, the README frame cropped from the window.
+                    await parkPointerOutsideReadme();
+                    const total = Math.ceil(pageFacts.scrollHeight / pageFacts.innerHeight);
+                    const dir = VSBrowser.instance.getScreenshotsDir();
+                    const outDir = path.join(path.dirname(dir), 'listing');
+                    fs.mkdirSync(outDir, { recursive: true });
+                    for (let screen = 1; screen <= total; screen++) {
+                        await enterReadme();
+                        const at = await script<{ scrollTop: number; headings: string[]; images: string[] }>(`
+window.scrollTo(0, Math.min((arguments[0] - 1) * window.innerHeight, document.documentElement.scrollHeight - window.innerHeight));
+const inScreen = el => { const t = el.getBoundingClientRect().top; return t >= 0 && t < window.innerHeight; };
+return { scrollTop: Math.round(window.scrollY), headings: [...document.querySelectorAll('h1, h2, h3')].filter(inScreen).map(h => h.textContent.trim()), images: [...document.images].filter(inScreen).map(image => (image.getAttribute('src') || '').replace(/[?#].*$/, '').replace(/.*\\//, '')) };`, screen);
+                        const rect = await readmeFrameRect();
+                        const file = listingCaptureFile(theme, screen);
+                        const windowName = `listing-${file.replace(/\.png$/, '')}.window`;
+                        await VSBrowser.instance.takeScreenshot(windowName);
+                        const dpr = await script<number>('return window.devicePixelRatio;');
+                        execFileSync(process.execPath, [
+                            path.resolve('scripts/crop-png.mjs'),
+                            path.join(dir, `${windowName}.png`),
+                            String(rect.x), String(rect.y), String(rect.width), String(rect.height),
+                            path.join(outDir, file),
+                            String(dpr),
+                        ], { stdio: 'pipe' });
+                        fs.writeFileSync(path.join(outDir, file.replace(/\.png$/, '.json')), JSON.stringify({
+                            state: listingStateName(theme, screen, total), theme, screen, of: total,
+                            run: process.env.GITHUB_RUN_ID ?? 'local', commit: process.env.GITHUB_SHA ?? 'local',
+                            vscode: VSBrowser.instance.version, chromium: host.chromium, platform: process.platform, dpr,
+                            scrollTop: at.scrollTop, viewport: pageFacts.innerHeight, webview: Math.round(rect.width), width: Math.round(rect.width), height: Math.round(rect.height),
+                        }, null, 2) + '\n');
+                        const nn = (n: number): string => String(n).padStart(2, '0');
+                        console.warn(`[listing] screen ${theme} ${nn(screen)}/${nn(total)}: scrollTop ${at.scrollTop}, headings "${at.headings.join('", "')}", images ${at.images.join(', ') || 'none'}`);
+                    }
+                    await leaveWebview();
+                    if (failures.length > 0) {
+                        throw new Error(`[listing] ${theme}: ${failures.join('; ')}`);
+                    }
+                });
+            }
+
+            /** Rests the pointer on the extension editor's header, off the README webview, so no link of the page shows its hover. */
+            async function parkPointerOutsideReadme(): Promise<void> {
+                await leaveWebview();
+                const header = await driverOf().findElement(By.css('.extension-editor .header'));
+                await driverOf().actions().move({ origin: header, x: 0, y: 0 }).perform();
+            }
         });
     }
 

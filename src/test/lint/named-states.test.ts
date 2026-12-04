@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STATUS } from '../ui/v2/measure';
-import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroStep, isReady, laneFiles, laneProblems, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, pending as pendingState, screenshotProblems, SIDEBAR_WIDTH, STATES, THEMES } from '../ui/v2/states';
+import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroStep, isReady, laneFiles, laneProblems, LISTING_THEMES, listingCaptureFile, listingStateName, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, pending as pendingState, screenshotProblems, SIDEBAR_WIDTH, STATES, THEMES } from '../ui/v2/states';
 
 /**
  * UX-P0.8: the one list of named states (`src/test/ui/v2/states.ts`). A pending state names an item that is still
@@ -259,6 +259,19 @@ describe('the named states (UX-P0.8)', () => {
         // No lane set holds a marketing crop.
         expect(expectedFiles().some(file => file.includes('-marketing-'))).toBe(false);
         expect(laneFiles('macos').some(file => file.includes('-marketing-'))).toBe(false);
+    });
+
+    it('keeps the README preview\'s screens apart from every lane set, numbered from 01 (UX-P6.5)', () => {
+        expect(LISTING_THEMES).toEqual(['dark-modern', 'light-modern']);
+        expect(listingCaptureFile('dark-modern', 1)).toBe('readme.dark-modern.01.png');
+        expect(listingCaptureFile('light-modern', 12)).toBe('readme.light-modern.12.png');
+        expect(listingStateName('dark-modern', 7, 16)).toBe('listing-readme-dark-modern-07-of-16');
+        const lanes = [
+            ...expectedFiles(), ...expectedFiles('classic'), ...laneFiles('macos'), ...laneFiles('macos', undefined, undefined, 'classic'), ...laneFiles('floor'),
+            ...MATRIX_THEMES.flatMap(theme => laneFiles('matrix', theme)),
+        ];
+        expect(lanes.filter(file => file.startsWith('readme.') || file.includes('listing'))).toEqual([]);
+        expect(STATES.some(state => state.name.startsWith('listing-'))).toBe(false);
     });
 
     it('keeps the hero\'s frames apart from the named states and the pool, in the row\'s order, within the GIF\'s timing (UX-P6.3)', () => {

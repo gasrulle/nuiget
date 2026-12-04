@@ -1,7 +1,7 @@
 import { ActivityBar, By, EditorView, Key, Workbench } from 'vscode-extension-tester';
 import { setPartWidth } from './layout';
 import { type LookMeasure, MEASURE_LOOK, MEASURE_WIDGETS, WORKBENCH_WIDGETS, type WidgetMeasure, type WorkbenchWidget } from './measure';
-import { driverOf, poll } from './sidebarWebview';
+import { driverOf, leaveWebview, poll } from './sidebarWebview';
 
 /** Ctrl, or Cmd on macOS: select all in the Extensions search box. */
 const MODIFIER = process.platform === 'darwin' ? Key.COMMAND : Key.CONTROL;
@@ -404,3 +404,31 @@ export async function setZoomLevel(level: number): Promise<void> {
     await driver.switchTo().defaultContent();
     await new EditorView().closeAllEditors().catch(() => undefined);
 }
+
+// The SB14 describe of sidebar.ui.test.ts keeps its own copies: importing these there turned its activity-bar case red (UX-P6.5).
+/**
+ * Runs the first of the palette's top five rows whose label matches `matches`, then releases the keys ExTester's prompt leaves held
+ * (UX-P3.fix-11); throws when no row matches. Used by the README preview (UX-P6.5).
+ */
+export async function runLooked(words: string, matches: (label: string) => boolean): Promise<string> {
+    await leaveWebview();
+    const prompt = await new Workbench().openCommandPrompt();
+    await prompt.setText(`>${words}`);
+    const chosen = await poll(async () => {
+        for (const pick of (await prompt.getQuickPicks()).slice(0, 5)) {
+            const label = await pick.getLabel();
+            if (matches(label)) {
+                return label;
+            }
+        }
+        return undefined;
+    }, `a palette row for "${words}"`, 10_000);
+    await prompt.selectQuickPick(chosen);
+    await leaveWebview();
+    await driverOf().actions().clear();
+    return chosen;
+}
+
+/** Whether the primary side bar part is shown, read from the top document. */
+export const sideBarShown = (): Promise<boolean> => driverOf().executeScript<boolean>(
+    'const part = document.querySelector(".part.sidebar"); return Boolean(part) && getComputedStyle(part).display !== "none" && part.getBoundingClientRect().width > 0;');
