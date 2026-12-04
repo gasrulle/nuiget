@@ -328,7 +328,7 @@
             "native",
             "geometry"
           ],
-          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5))",
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
           "rulingSeverity": "minor (the design-advisor re-rated it from major: the section form is ruled by UX-P6.4b DO 4; the bullets are fixed)",
           "members": [
             {
@@ -367,7 +367,9 @@
               "method": "crop",
               "refuterSeverity": "major"
             }
-          ]
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: the ruled part (the three-line queue bullet, the two mechanism bullets) no longer stands; the heading and benefit-sentence part stands as that run's 09#D1, accepted-as-design"
         },
         {
           "id": "listing-readme-dark-modern-11-of-19#D1",
@@ -655,7 +657,7 @@
             "native",
             "states"
           ],
-          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5))",
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
           "members": [
             {
               "id": "native-1",
@@ -693,7 +695,9 @@
               "method": "crop",
               "refuterSeverity": "minor"
             }
-          ]
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: 'surfaces' is gone (README.md:142, now on screen 13); the cell's length stands as that run's 13#D3, fix ordered"
         },
         {
           "id": "listing-readme-dark-modern-15-of-19#D1",
@@ -711,7 +715,7 @@
             "native",
             "geometry"
           ],
-          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5))",
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
           "members": [
             {
               "id": "native-1",
@@ -749,7 +753,9 @@
               "method": "crop",
               "refuterSeverity": "minor"
             }
-          ]
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: no longer standing"
         },
         {
           "id": "listing-readme-dark-modern-17-of-19#D1",
@@ -767,7 +773,7 @@
             "native",
             "states"
           ],
-          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5))",
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
           "members": [
             {
               "id": "native-1",
@@ -805,7 +811,9 @@
               "method": "crop",
               "refuterSeverity": "minor"
             }
-          ]
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: no longer standing"
         }
       ],
       "refuted": [
@@ -936,6 +944,525 @@
           "rule": "L1",
           "verdict": "refuted",
           "reason": "The box [44,298,288,308] lies inside the 985x606 PNG and does show ellipsised names in the hero's narrow list column. But L1 asks only for the value line, the hero and the badges on the first screen, and the hard listing lines say all are there: 'value line 84.8..106.8, badges 119.8..139.8 (3), hero top 159.8, hero visible 446 of 803', 'badges 3, placeholder 0'. The cut names are the product's own name ellipsis inside an arbitrary frame of the hero GIF, and package names are live content under rubric §6. The details pane beside the list still shows clearly what the product does.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    },
+    {
+      "runId": "47326979382",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "cd909cef (UX-P6.fix-8 change-commit push run)",
+      "look": "modern",
+      "workflow": "wf_2a779cc5-5bb",
+      "mode": "listing",
+      "note": "The re-judge of follow-up 5 DO 6: only the Dark Modern screens that hold the four edited places of UX-P6.fix-8, found from the [listing] screen lines and by opening them: 09 (Also Included), 13 (README.md:141 and :142; the shorter Also Included moved the Delete row up from screen 14), 15 (README.md:170 and :184), 17 (README.md:222). Screen 14 holds none of them. One call, session model, every sha256 matched.",
+      "captures": {
+        "listing-readme-dark-modern-09-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.09.png",
+          "sha256": "ff8416748ef5b2fa73a3759114888f98654dee69cbe2608481f2b603ef8f65ce"
+        },
+        "listing-readme-dark-modern-13-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.13.png",
+          "sha256": "7660b19da0ec2ba014dc88d37984396a4bd3ac00cd02f03c7381490b103db037"
+        },
+        "listing-readme-dark-modern-15-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.15.png",
+          "sha256": "92e1ee3be6c43c853a846d4496bcf3792103b5c0fd3f746f21e62f709ff5d1ff"
+        },
+        "listing-readme-dark-modern-17-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.17.png",
+          "sha256": "22585003db799e9e26a2119c4c0cfb26978d64f6c38332b3140b4822dce72501"
+        }
+      },
+      "panel": {
+        "states": 4,
+        "candidates": 19,
+        "standing": 3,
+        "blocking": 0,
+        "refuted": 7,
+        "singleJudge": 4,
+        "incomplete": 0
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D4",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[native] The Key column puts prose inside the key cell ('(Cmd+↓ on macOS) in the search box', '(Cmd+↑ on macOS) in a list'), which wraps each cell to two lines and buries the key chips in text. The other rows show only key chips, so the column no longer scans as a list of keys.",
+          "severity": "minor",
+          "box": [
+            54,
+            218,
+            170,
+            100
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native"
+          ],
+          "members": [
+            {
+              "id": "native-4",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Key column puts prose inside the key cell ('(Cmd+↓ on macOS) in the search box', '(Cmd+↑ on macOS) in a list'), which wraps each cell to two lines and buries the key chips in text. The other rows show only key chips, so the column no longer scans as a list of keys.",
+              "severity": "minor",
+              "box": [
+                54,
+                218,
+                170,
+                100
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Ctrl+↓ and Ctrl+↑ Key cells wrapping to two lines with the prose '(Cmd+↓ on macOS) in the search box' and '... in a list', so these key chips sit inside running text.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-15-of-19#D1",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "[states] List item 2 reads \"nuget.config. The <packageSourceCredentials> entry of the source's name:\", a garbled fragment (an entry is not \"of\" a name; it should say the entry named after the source), against the listing rule of correct, plain copy.",
+          "severity": "minor",
+          "box": [
+            66,
+            358,
+            548,
+            20
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-15-of-19",
+              "finding": "List item 2 reads \"nuget.config. The <packageSourceCredentials> entry of the source's name:\", a garbled fragment (an entry is not \"of\" a name; it should say the entry named after the source), against the listing rule of correct, plain copy.",
+              "severity": "minor",
+              "box": [
+                66,
+                358,
+                548,
+                20
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows \"nuget.config. The <packageSourceCredentials> entry of the source's name:\" as an awkward fragment: the entry is named after the source, it is not \"of\" its name. This is a wording slip under L4, minor by §8.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-15-of-19#D2",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "[states] In list item 3, \"separated by semicolons\" sits inside the parenthesis after NUGET_CREDENTIALPROVIDER_VSTS_HOSTS, so it reads as if only the alternative variable takes a semicolon-separated list, not ARTIFACTS_CREDENTIALPROVIDER_HOSTS as well; the wording is ambiguous.",
+          "severity": "minor",
+          "box": [
+            84,
+            493,
+            758,
+            20
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-2",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-15-of-19",
+              "finding": "In list item 3, \"separated by semicolons\" sits inside the parenthesis after NUGET_CREDENTIALPROVIDER_VSTS_HOSTS, so it reads as if only the alternative variable takes a semicolon-separated list, not ARTIFACTS_CREDENTIALPROVIDER_HOSTS as well; the wording is ambiguous.",
+              "severity": "minor",
+              "box": [
+                84,
+                493,
+                758,
+                20
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows \"ARTIFACTS_CREDENTIALPROVIDER_HOSTS (or NUGET_CREDENTIALPROVIDER_VSTS_HOSTS, separated by semicolons).\" With the clause inside the parenthesis, it reads as if it applies only to the alternative variable. This is an L4 punctuation and wording ambiguity, minor.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-17-of-19#D1",
+          "state": "listing-readme-dark-modern-17-of-19",
+          "finding": "[states] The Issue cell \"\\\"Unsupported project\\\"\" is a bare quoted string, while every other Issue cell in the same table is a short sentence naming what the user sees (A banner says..., An error says..., A version shows \"unresolved\"), so the column's framing and punctuation are inconsistent.",
+          "severity": "minor",
+          "box": [
+            54,
+            465,
+            146,
+            19
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-2",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-17-of-19",
+              "finding": "The Issue cell \"\\\"Unsupported project\\\"\" is a bare quoted string, while every other Issue cell in the same table is a short sentence naming what the user sees (A banner says..., An error says..., A version shows \"unresolved\"), so the column's framing and punctuation are inconsistent.",
+              "severity": "minor",
+              "box": [
+                54,
+                465,
+                146,
+                19
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Issue cell as only the quoted string \"Unsupported project\", while the neighbouring Issue cells in the same table are clauses that say what the user sees (\"A project shows ...\", \"An error says ...\", \"A version shows ...\"); the row breaks the column's framing, a wording-level L4 inconsistency.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "id": "listing-readme-dark-modern-09-of-19#D1",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "[native] The section heading 'Also Included' names a catch-all, not a user benefit, unlike the benefit headings above it ('Search and Install', 'Know What You Install', 'Keep Packages Up to Date', 'Manage Every Project Together'), and the section that follows is a bare list with no one-sentence benefit or image. | [geometry] The \"Also Included\" section (heading plus an 8-bullet list) has a heading that names no user benefit and opens with no one-sentence benefit line, so it reads as a catch-all list rather than the benefit-heading pattern L2 asks of each section; the Requirements section below is fine for L5.",
+          "severity": "minor",
+          "box": [
+            44,
+            178,
+            872,
+            262
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native",
+            "geometry"
+          ],
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-09-of-19",
+              "finding": "The section heading 'Also Included' names a catch-all, not a user benefit, unlike the benefit headings above it ('Search and Install', 'Know What You Install', 'Keep Packages Up to Date', 'Manage Every Project Together'), and the section that follows is a bare list with no one-sentence benefit or image.",
+              "severity": "minor",
+              "box": [
+                44,
+                180,
+                132,
+                22
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the heading 'Also Included' at x 44, y 180. It names a catch-all, where the headings before it name user benefits (L2). The defect is in the heading's wording, and the section works as a supplementary list, so it is minor.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-09-of-19",
+              "finding": "The \"Also Included\" section (heading plus an 8-bullet list) has a heading that names no user benefit and opens with no one-sentence benefit line, so it reads as a catch-all list rather than the benefit-heading pattern L2 asks of each section; the Requirements section below is fine for L5.",
+              "severity": "minor",
+              "box": [
+                44,
+                178,
+                872,
+                262
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the same defect as native-1: the 'Also Included' heading is followed straight away by an 8-bullet list, with no benefit sentence and no image. The heading's wording is the one L2 issue; the layout around it holds, and the listing lines report 'headings 24/24, overflow-x 0'.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "disposition": "accepted-as-design",
+          "evidence": "docs/design/DECISIONS.md, 2026-12-04 \"The README's judged form (UX-P6.5)\": Also Included is a list of one-sentence bullets without an image or a benefit sentence",
+          "ruling": "docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)"
+        },
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D1",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[native] The Enter row's Action cell mixes full sentences ending in a period ('...search results).', '...on its own tab.') with a closing fragment that has none ('On a group row: expand or collapse it'), so punctuation is inconsistent inside one cell and against the one-fragment cells above it ('Move to the previous or next row'). | [native] The Delete row's Action cell ends a period-terminated sentence ('Uninstall (...).') with an unterminated one ('Asks first, with \"Do not ask me again\" (nuget.confirmUninstall)'), the same mixed sentence and fragment punctuation as the Enter row. | [states] The Enter row's Action cell mixes punctuation: its first two sentences end with a period, but the last one (\"On a group row: expand or collapse it\") has none. Every other cell in this table is a single fragment with no period.",
+          "severity": "minor",
+          "box": [
+            248,
+            330,
+            668,
+            40
+          ],
+          "rule": "L4",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Enter row's Action cell mixes full sentences ending in a period ('...search results).', '...on its own tab.') with a closing fragment that has none ('On a group row: expand or collapse it'), so punctuation is inconsistent inside one cell and against the one-fragment cells above it ('Move to the previous or next row').",
+              "severity": "minor",
+              "box": [
+                248,
+                330,
+                668,
+                40
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Enter Action cell ending '...search results).' and '...on its own tab.' with periods, then 'On a group row: expand or collapse it' with none, while the one-line cells above have no period; no listing measurement covers punctuation.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "native-2",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Delete row's Action cell ends a period-terminated sentence ('Uninstall (...).') with an unterminated one ('Asks first, with \"Do not ask me again\" (nuget.confirmUninstall)'), the same mixed sentence and fragment punctuation as the Enter row.",
+              "severity": "minor",
+              "box": [
+                248,
+                530,
+                660,
+                64
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Delete Action cell with '...use the actions menu).' ending in a period and 'Asks first, with \"Do not ask me again\" (nuget.confirmUninstall)' ending without one. This is the same mixed sentence and fragment punctuation as the Enter row.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Enter row's Action cell mixes punctuation: its first two sentences end with a period, but the last one (\"On a group row: expand or collapse it\") has none. Every other cell in this table is a single fragment with no period.",
+              "severity": "minor",
+              "box": [
+                249,
+                331,
+                667,
+                30
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Enter cell's first two sentences ending in periods and the last one, 'On a group row: expand or collapse it', ending without one: the same punctuation inconsistency native-1 names.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))"
+        },
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D3",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[native] The Enter, Ctrl+Enter and Delete Action cells are multi-clause paragraphs of two to three wrapped lines with nested parentheses and semicolons. In a key-reference table every other row is a short one-line fragment, so these rows break the table's scan rhythm at the reference width. | [geometry] In the Package Lists keyboard table, the Action cell of the Delete row packs a three-line run of sentences with two parenthetical asides and an inline setting id, while the other rows are one-line actions; the table stops being scannable at this row. | [states] The Delete row's Action cell is a nested parenthetical (\"Uninstall (Installed and Updates, and an installed search result of one project ...; under All Projects a search result says to use the actions menu)\"). It is followed by a sentence that ends without a period (\"Asks first, with \\\"Do not ask me again\\\" (nuiget.confirmUninstall)\"). The wording is longer and harder to scan than the one-line fragments in the rows above, and its punctuation is inconsistent.",
+          "severity": "minor",
+          "box": [
+            44,
+            330,
+            882,
+            271
+          ],
+          "rule": "L2, L4",
+          "lenses": [
+            "native",
+            "geometry",
+            "states"
+          ],
+          "members": [
+            {
+              "id": "native-3",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Enter, Ctrl+Enter and Delete Action cells are multi-clause paragraphs of two to three wrapped lines with nested parentheses and semicolons. In a key-reference table every other row is a short one-line fragment, so these rows break the table's scan rhythm at the reference width.",
+              "severity": "minor",
+              "box": [
+                248,
+                330,
+                668,
+                264
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Enter, Ctrl+Enter and Delete Action cells as two-to-three-line multi-clause paragraphs with semicolons and nested parentheses, set against the one-line fragments of the other rows. That works against L2's short-paragraph rule; nothing measured contradicts it ('overflow-x 0' concerns overflow only).",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "In the Package Lists keyboard table, the Action cell of the Delete row packs a three-line run of sentences with two parenthetical asides and an inline setting id, while the other rows are one-line actions; the table stops being scannable at this row.",
+              "severity": "minor",
+              "box": [
+                44,
+                524,
+                882,
+                77
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Delete row's Action cell as three wrapped lines with two parenthetical asides and the inline setting id nuget.confirmUninstall, denser than the surrounding rows. This is the same verbose-cell scan defect, though not every other row is a single line (the Enter, ← and Ctrl+Enter rows also wrap).",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "states-2",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Delete row's Action cell is a nested parenthetical (\"Uninstall (Installed and Updates, and an installed search result of one project ...; under All Projects a search result says to use the actions menu)\"). It is followed by a sentence that ends without a period (\"Asks first, with \\\"Do not ask me again\\\" (nuiget.confirmUninstall)\"). The wording is longer and harder to scan than the one-line fragments in the rows above, and its punctuation is inconsistent.",
+              "severity": "minor",
+              "box": [
+                249,
+                531,
+                656,
+                62
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Delete cell's nested parenthetical 'Uninstall (Installed and Updates, ...; under All Projects ...)' running across three lines, which is the main point of this finding (verbose cell, hard to scan). Its punctuation point repeats D1.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))"
+        }
+      ],
+      "refuted": [
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "The first Requirements bullet calls the editor 'Visual Studio Code' and then 'VS Code' in the same sentence, and '(VS Code 1.85 to 1.89 keep nUIget 1.18.9)' reads as if the editor keeps the extension, instead of telling the user to stay on nUIget 1.18.9; the requirement should be stated plainly, as L5 asks.",
+          "severity": "minor",
+          "box": [
+            84,
+            496,
+            502,
+            18
+          ],
+          "rule": "L5",
+          "verdict": "refuted",
+          "reason": "The crop reads 'Visual Studio Code 1.90 or newer (VS Code 1.85 to 1.89 keep nUIget 1.18.9).' This states the editor floor plainly and accurately (VS Code itself keeps the last compatible version). Writing the full product name and then its short form is normal practice, so no L5 defect is visible.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-2",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "The Central Package Management bullet's 'a change of a central version first lists every project it reaches' is hard to follow and does not say the user is shown the affected projects before the change is made. It is correct but needs rewording.",
+          "severity": "minor",
+          "box": [
+            84,
+            99,
+            816,
+            40
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop reads 'a change of a central version first lists every project it reaches'. 'First lists' does say the affected projects are shown before the change, so the finding's claim is not borne out, and the rest is taste with no rule to cite (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-3",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Ctrl+Enter row's Action cell uses internal wording that a Marketplace reader cannot follow (\"a centrally managed change first lists the projects it reaches (main panel) or opens the actions menu (sidebar)\"). Its two clauses are joined by a semicolon. The plain one-line fragments in the rows above show the shorter form expected.",
+          "severity": "minor",
+          "box": [
+            249,
+            476,
+            652,
+            38
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "In the crop, the Ctrl+Enter cell's wording ('centrally managed change', 'main panel', 'actions menu', 'sidebar') names features users see and NuGet's own central package management. It is not developer content as L4 defines it (build, test, plan ids, file paths, internal names), so the internal-wording claim does not hold. Its length is already covered by D3.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "native-1",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "The 'How Credentials Are Resolved' section reads as a dense reference spec rather than scannable listing copy: a three-level nested list of long inline-code environment variable names and multi-line sentences (e.g. 'or a path above or below it, is used'), where L2 asks for short paragraphs and table form for configuration-like items.",
+          "severity": "minor",
+          "box": [
+            44,
+            150,
+            890,
+            454
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "The crop shows a reference subsection (screen 15 of 19, under \"Package Sources and Private Feeds\") that opens with a one-sentence lead-in and then an ordered three-step list of short items. L2 asks for tables only for settings and commands, and the log measures \"tables 7/7\". Environment variable names are not settings, so the finding is taste with no rule (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "The 'How Credentials Are Resolved' block is a three-level nested list packed with 13 inline code spans (environment variable names, a config element, a plugin DLL path). Its heading names a mechanism rather than a user benefit, and no one-sentence summary comes before the detail, so at 985 px it reads as a wall of reference text, not a scannable section as L2 asks (headings that name benefits, short paragraphs).",
+          "severity": "minor",
+          "box": [
+            44,
+            150,
+            880,
+            456
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "The crop contradicts the finding's central claim: the one-sentence summary \"For an http: or https: source, nUIget looks for credentials in three places, in this order, and uses the first it finds:\" sits directly under the heading. The items are short and numbered. L2's benefit-heading and one-image test applies to feature sections, not to this reference subsection, and \"wall of text\" is a matter of taste (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-3",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "The Password bullet and the Azure Artifacts Credential Provider bullets describe how the code works inside (DPAPI decryption for the current user, the plugin probe order and full plugin path, a 10-second non-interactive budget). This is reference detail at implementation depth on a Marketplace page, where a sentence or two about what the user has to set would do.",
+          "severity": "minor",
+          "box": [
+            104,
+            425,
+            720,
+            180
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows facts a user acts on in a private-feed reference section. The DPAPI note says when a stored password works, the plugin paths say where to install the provider, and the 10-second limit explains a skipped source. None of it is developer content as L4 defines it (build, test, plan ids, internal names), and \"less depth would do\" is taste with no rule (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-17-of-19",
+          "finding": "In the Troubleshooting table's \"requires .NET SDK 10\" row, the Solution cell opens with the ungrammatical clause \"The SDK its directory resolves (for example through global.json) is older than 10\" (it is missing \"that\" and \"to\"), which falls short of rubric §8 L4's correct-spelling and professional-copy standard.",
+          "severity": "minor",
+          "box": [
+            318,
+            374,
+            592,
+            66
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows \"The SDK its directory resolves (for example through global.json) is older than 10. Install SDK 10 or change global.json; ...\"; that sentence is an object relative clause with \"that\" left out, which is standard English, and the transitive \"resolves\" needs no \"to\", so I see no spelling or grammar error, only terse wording that no L4 rule cites.",
           "method": "crop",
           "refuterSeverity": "minor"
         }
