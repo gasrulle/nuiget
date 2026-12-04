@@ -121,6 +121,37 @@ describe('check-readme (UX-P6.4a)', () => {
         expect(findingsOf(`\`\`\`${'x'.repeat(120)}`, 'short', '```')).toEqual([]);
     });
 
+    it('k: an Action cell of a Key and Action table that holds a sentence break fails; quoted text, code spans and other tables pass (UX-P6.fix-9)', () => {
+        const KEYS = ['| Key | Action |', '|-----|--------|'];
+        // A sentence break in the second Key and Action table of the document.
+        expect(findingsOf(...KEYS, '| `Tab` | Take the suggestion |', '', 'Text.', '', ...KEYS, '| `Enter` | Main panel: show the details. Sidebar: open it |')).toEqual([
+            'README.md:9: LST-4 the Action cell of a keyboard table holds a sentence break (". Sidebar")',
+        ]);
+        // A quoted text and a break outside the quotes (the Delete cell's earlier shape).
+        expect(findingsOf(...KEYS, '| `Delete` | Uninstall (Installed and Updates). Asks first, with "Do not ask me again" (`nuiget.confirmUninstall`) |')).toEqual([
+            'README.md:3: LST-4 the Action cell of a keyboard table holds a sentence break (". Asks")',
+        ]);
+        expect(findingsOf(
+            ...KEYS,
+            '| `→` | Main panel: list the versions; on the row "The suggestions could not be loaded. Press → to retry.", ask again |',
+            '| `Enter` | Run `a. B` in the box |',
+            '| `Delete` | Uninstall the package, after a confirmation (`nuiget.confirmUninstall`); under All Projects use the menu |',
+            '',
+            '| Issue | Solution |',
+            '|-------|----------|',
+            '| A problem | Do this. Then that. |',
+            '',
+            '| Key | Action | Notes |',
+            '|-----|--------|-------|',
+            '| `Enter` | Open it. Then close it. | None |',
+            '',
+            '```',
+            ...KEYS,
+            '| `Enter` | Open it. Then close it. |',
+            '```',
+        )).toEqual([]);
+    });
+
     it('--pending: an open row passes with the findings listed, a done row is the bare check, an unknown row fails', () => {
         const tracker = ['| ID | Phase | Item | Status | Commit | Date | Notes |', '|---|---|---|---|---|---|---|', '| P6.4b | P6 | README | open |  |  |  |', '| P0.1 | P0 | Probe | done | abc |  |  |'].join('\n');
         const findings = ['README.md:1: LST-6 x'];
