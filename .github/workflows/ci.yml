@@ -92,9 +92,11 @@ jobs:
       # cites tests that exist (scripts/check-regression-matrix.mjs, plan item P10.0a); tokens.css follows the design
       # reference and every Design System rule has a measurement line (scripts/check-design-tokens.mjs, UX-P1.5); the
       # README images match their manifest, their budget and the screen files they were captured from
-      # (scripts/check-readme-images.mjs, UX-P6.2).
+      # (scripts/check-readme-images.mjs, UX-P6.2); the README's settings and commands tables are the ones the manifest writes
+      # (scripts/gen-readme-tables.mjs --check), and the README meets the listing rules LST-1..4 and LST-6 (scripts/check-readme.mjs,
+      # UX-P6.4a), reported while row P6.4b of docs/plans/STATUS-ux.md is open and hard once it is done.
       - name: Check the docs
-        run: npm run docs:check && npm run check:matrix && node scripts/check-design-tokens.mjs && node scripts/check-readme-images.mjs
+        run: npm run docs:check && npm run check:matrix && node scripts/check-design-tokens.mjs && node scripts/check-readme-images.mjs && node scripts/gen-readme-tables.mjs --check && node scripts/check-readme.mjs --pending P6.4b
 
   test:
     name: Test (${{ matrix.os }})
