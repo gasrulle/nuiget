@@ -160,7 +160,7 @@ Version and Install Version..., or, when the package is installed in the project
 Installed row offers Change Version... and Uninstall; an Updates row offers Update to Latest Version (not for a
 floating or range version), Update to Version... and Uninstall; every package row offers Copy Package ID and View Package
 Details (from the sidebar it opens the main panel at the row; on a main-panel transitive or Consolidate row, which carry the
-read-only transitive context, it searches Browse for the id). Items act on the row's project (under All Projects, the project of the row's
+read-only transitive context, it searches Browse for the id). A version pick (Install Version..., Change Version..., Update to Version... and the Command Palette's Install Package...) lists the newest 50 versions and, in list order, the installed version beyond them, marked (installed); when versions are left out its last item, Show All, lists every version in the same pick. Items act on the row's project (under All Projects, the project of the row's
 group). A command started from the menu marks its row busy on both surfaces from the moment it is queued.
 
 Keyboard: every pointer action is reachable by keyboard, and each list names its keys in a visually hidden sentence

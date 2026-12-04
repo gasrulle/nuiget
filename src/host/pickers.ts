@@ -49,16 +49,44 @@ export async function pickSource(sources: NuGetSource[], current: string): Promi
     return selected?.value;
 }
 
+/** The versions a version pick lists before its Show All item: the details pane's bound (UX-P5.fix-42, DECISIONS 2026-12-01). */
+const VERSION_BOUND = 50;
+
 export async function pickVersion(packageId: string, versions: string[], installedVersion?: string): Promise<string | undefined> {
     if (versions.length === 0) {
         void vscode.window.showInformationMessage(`nUIget: No versions of ${packageId} were found.`);
         return undefined;
     }
-    const selected = await vscode.window.showQuickPick(
-        versions.map(v => ({ label: v, description: v === installedVersion ? '(installed)' : '' })),
-        { placeHolder: `Select version for ${packageId}`, title: `nUIget — ${packageId} Versions` },
-    );
-    return selected?.label;
+    type VersionItem = vscode.QuickPickItem & { version?: string };
+    const itemOf = (version: string): VersionItem => ({ label: version, description: version === installedVersion ? '(installed)' : '', version });
+    const all = versions.map(itemOf);
+    // The newest VERSION_BOUND, then the installed version beyond them in list order; when versions are left out, a last item widens
+    // the same pick to every version (design-advisor opening ruling of UX-P6.fix-4, DECISIONS 2026-12-04).
+    const shown = all.filter((item, index) => index < VERSION_BOUND || item.version === installedVersion);
+    const showAll: VersionItem = { label: 'Show All', alwaysShow: true };
+    const bounded = shown.length < all.length;
+    return new Promise(resolve => {
+        const picker = vscode.window.createQuickPick<VersionItem>();
+        picker.items = bounded ? [...shown, { label: '', kind: vscode.QuickPickItemKind.Separator }, showAll] : all;
+        picker.placeholder = `Select version for ${packageId}`;
+        picker.title = `nUIget — ${packageId} Versions`;
+        picker.onDidAccept(() => {
+            const selected = picker.selectedItems[0];
+            if (selected === showAll) {
+                // The same pick lists every version; the first version that was not listed before is the active one.
+                picker.items = all;
+                const firstNew = all.find(item => !shown.includes(item));
+                if (firstNew !== undefined) {
+                    picker.activeItems = [firstNew];
+                }
+                return;
+            }
+            resolve(selected?.version);
+            picker.dispose();
+        });
+        picker.onDidHide(() => { resolve(undefined); picker.dispose(); });
+        picker.show();
+    });
 }
 
 export async function pickProjectsForInstall(packageId: string, projects: Project[], installedIn: Map<string, string>): Promise<string[] | undefined> {

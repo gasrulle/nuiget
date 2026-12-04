@@ -71,12 +71,86 @@ describe('pickVersion', () => {
         await expect(pickVersion('Serilog', [])).resolves.toBeUndefined();
         expect(information).toHaveBeenCalledWith('nUIget: No versions of Serilog were found.');
         expect(showQuickPick).not.toHaveBeenCalled();
+        expect(createQuickPick).not.toHaveBeenCalled();
     });
 
     it('marks the installed version and answers the version chosen', async () => {
-        showQuickPick.mockImplementationOnce(async items => (items as Item[])[0]);
+        const picker = acceptNextQuickPick(items => items[0]);
         await expect(pickVersion('Serilog', ['3.1.1', '3.0.0'], '3.0.0')).resolves.toBe('3.1.1');
-        expect(shownItems().map(item => item.description)).toEqual(['', '(installed)']);
+        expect(picker.items().map(item => item.description)).toEqual(['', '(installed)']);
+    });
+
+    /** Versions newest first: `9.<n>.0` for n from count - 1 down to 0. */
+    const versionsOf = (count: number): string[] => Array.from({ length: count }, (_, index) => `9.${count - 1 - index}.0`);
+
+    /** The next `createQuickPick`, shown without an answer: the case accepts and hides it itself, as a user would. */
+    function holdNextQuickPick() {
+        const create = createQuickPick.getMockImplementation()!;
+        let picker: { items: Item[]; activeItems: Item[]; selectedItems: Item[]; dispose: ReturnType<typeof vi.fn>; onDidAccept: ReturnType<typeof vi.fn>; onDidHide: ReturnType<typeof vi.fn> } | undefined;
+        createQuickPick.mockImplementationOnce(() => {
+            const created = create() as unknown as NonNullable<typeof picker> & { show: () => void };
+            created.show = () => undefined;
+            picker = created;
+            return created as never;
+        });
+        const held = () => {
+            if (picker === undefined) {
+                throw new Error('no quick pick was created');
+            }
+            return picker;
+        };
+        return {
+            items: () => held().items,
+            active: () => held().activeItems,
+            disposed: () => held().dispose.mock.calls.length > 0,
+            accept: (item: Item) => {
+                held().selectedItems = [item];
+                (held().onDidAccept.mock.calls[0][0] as () => void)();
+            },
+            hide: () => (held().onDidHide.mock.calls[0][0] as () => void)(),
+        };
+    }
+
+    it('lists 50 versions or fewer whole, with no Show All item and no separator (UX-P6.fix-4)', async () => {
+        const picker = acceptNextQuickPick(items => items[0]);
+        await expect(pickVersion('Serilog', versionsOf(50))).resolves.toBe('9.49.0');
+        expect(picker.items()).toHaveLength(50);
+        expect(picker.items().some(item => item.kind === vscode.QuickPickItemKind.Separator || item.label === 'Show All')).toBe(false);
+    });
+
+    it('lists the newest 50, then the installed version beyond them marked, then a separator and Show All, always shown (UX-P6.fix-4)', async () => {
+        const versions = versionsOf(60);
+        const picker = acceptNextQuickPick(() => undefined);
+        await expect(pickVersion('Serilog', versions, versions[55])).resolves.toBeUndefined();
+        const items = picker.items();
+        expect(items).toHaveLength(53);
+        expect(items.slice(0, 50).map(item => item.label)).toEqual(versions.slice(0, 50));
+        expect(items[50]).toMatchObject({ label: versions[55], description: '(installed)' });
+        expect(items[51].kind).toBe(vscode.QuickPickItemKind.Separator);
+        expect(items[52]).toMatchObject({ label: 'Show All', alwaysShow: true });
+        expect(items[52].description).toBeUndefined();
+    });
+
+    it('Show All lists every version in the same pick, answers nothing yet, and the version chosen next is the answer (UX-P6.fix-4)', async () => {
+        const versions = versionsOf(60);
+        const picker = holdNextQuickPick();
+        const answer = pickVersion('Serilog', versions, versions[55]);
+        picker.accept(picker.items().at(-1)!);
+        expect(picker.disposed()).toBe(false);
+        expect(picker.items().map(item => item.label)).toEqual(versions);
+        expect(picker.items().filter(item => item.description === '(installed)').map(item => item.label)).toEqual([versions[55]]);
+        expect(picker.active().map(item => item.label)).toEqual([versions[50]]);
+        picker.accept(picker.items()[57]);
+        await expect(answer).resolves.toBe(versions[57]);
+        expect(picker.disposed()).toBe(true);
+    });
+
+    it('hiding the pick after Show All answers nothing (UX-P6.fix-4)', async () => {
+        const picker = holdNextQuickPick();
+        const answer = pickVersion('Serilog', versionsOf(60));
+        picker.accept(picker.items().at(-1)!);
+        picker.hide();
+        await expect(answer).resolves.toBeUndefined();
     });
 });
 
