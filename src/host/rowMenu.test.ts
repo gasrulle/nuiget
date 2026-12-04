@@ -184,6 +184,46 @@ describe('the row menu commands (UX-P2.9a)', () => {
         expect(handlers.operations.bulkInstall).not.toHaveBeenCalled();
     });
 
+    it('an All Projects install says why a target whose preview failed is left out, apart from a target with a central entry (UX-P6.fix-5)', async () => {
+        const { commands, services } = setUp();
+        const [B, C, D] = ['/w/B.csproj', '/w/C.csproj', '/w/D.csproj'];
+        pickers.pickProjectsForInstall.mockResolvedValueOnce([A, B, C, D]);
+        vi.mocked(services.catalog.projects).mockResolvedValue({ value: [{ name: 'A', path: A }, { name: 'B', path: B }, { name: 'C', path: C }, { name: 'D', path: D }] } as never);
+        vi.mocked(services.contextFor).mockImplementation(async projectPath => ({ projectPath }) as never);
+        vi.mocked(services.mutator.previewCpmImpact).mockImplementation(async (context: unknown) => {
+            const target = (context as { projectPath: string }).projectPath;
+            if (target === B || target === D) {
+                throw new Error('Directory.Packages.props could not be parsed.');
+            }
+            return (target === C ? { affectedProjects: [C] } : undefined) as never;
+        });
+        await commands.get('nuiget.row.installLatest')?.(row({ webviewSection: 'browseRow', projectPath: ALL_PROJECTS }));
+        // The target with a central entry keeps its sentence; the two whose preview failed are named once, with the true reason.
+        expect(vscode.window.showInformationMessage).toHaveBeenCalledWith('nUIget: Not installed in C: Serilog has a central entry there. Install it from the project to see the preview.');
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledTimes(1);
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith('nUIget: Not installed in B, D. The projects that use the central version of Serilog could not be listed: Directory.Packages.props could not be parsed.');
+        expect(handlers.operations.install).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ projectPath: A }));
+        expect(handlers.operations.bulkInstall).not.toHaveBeenCalled();
+    });
+
+    it('an All Projects install whose only failure has no reason says the sentence without one, and no central-entry sentence (UX-P6.fix-5)', async () => {
+        const { commands, services } = setUp();
+        const B = '/w/B.csproj';
+        pickers.pickProjectsForInstall.mockResolvedValueOnce([A, B]);
+        vi.mocked(services.catalog.projects).mockResolvedValue({ value: [{ name: 'A', path: A }, { name: 'B', path: B }] } as never);
+        vi.mocked(services.contextFor).mockImplementation(async projectPath => ({ projectPath }) as never);
+        vi.mocked(services.mutator.previewCpmImpact).mockImplementation(async (context: unknown) => {
+            if ((context as { projectPath: string }).projectPath === B) {
+                throw new Error('');
+            }
+            return undefined as never;
+        });
+        await commands.get('nuiget.row.installLatest')?.(row({ webviewSection: 'browseRow', projectPath: ALL_PROJECTS }));
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith('nUIget: Not installed in B. The projects that use the central version of Serilog could not be listed.');
+        expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
+        expect(handlers.operations.install).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ projectPath: A }));
+    });
+
     it('an All Projects browse row picks its projects; any other row needs a project', async () => {
         const { commands } = setUp();
         await commands.get('nuiget.row.installLatest')?.(row({ webviewSection: 'browseRow', projectPath: ALL_PROJECTS }));

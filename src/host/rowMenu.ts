@@ -213,8 +213,8 @@ async function confirmCentralChange(services: HostServices, projectPath: string,
 
 /**
  * A bulk install shows no preview, so it leaves out every target where the package has a central entry, or where
- * the preview could not be taken, and says which (N76): installing there changes the central version for every
- * project that uses it, which the single install from that project shows first. Without a version the mutator
+ * the preview could not be taken, and says which and why (N76, UX-P6.fix-5): installing there changes the central version
+ * for every project that uses it, which the single install from that project shows first. Without a version the mutator
  * refuses each CPM target on its own.
  */
 async function withoutCentralEntries(services: HostServices, targets: string[], projects: ReadonlyArray<{ name: string; path: string }>, packageId: string, version: string | undefined): Promise<string[]> {
@@ -222,20 +222,29 @@ async function withoutCentralEntries(services: HostServices, targets: string[], 
         return targets;
     }
     const kept: string[] = [];
-    const left: string[] = [];
+    const central: string[] = [];
+    // A target whose preview failed is left out for that reason, never said to have a central entry (UX-P6.fix-5): one warning per
+    // distinct reason, naming its projects, in UX-P6.fix-1's sentence.
+    const failed = new Map<string, string[]>();
     for (const target of targets) {
-        let preview;
         try {
-            preview = await services.mutator.previewCpmImpact(await services.contextFor(target), packageId, version);
+            const preview = await services.mutator.previewCpmImpact(await services.contextFor(target), packageId, version);
+            (preview === undefined ? kept : central).push(target);
         } catch (error) {
-            services.logger.warn(redact(`Central Package Management preview of ${packageId} failed: ${error instanceof Error ? error.message : String(error)}`));
-            preview = null;
+            const reason = redact(error instanceof Error ? error.message : String(error));
+            services.logger.warn(`Central Package Management preview of ${packageId} failed: ${reason}`);
+            const key = reason.trim().replace(/\.+$/, '');
+            failed.set(key, [...failed.get(key) ?? [], target]);
         }
-        (preview === undefined ? kept : left).push(target);
     }
-    if (left.length > 0) {
-        const names = left.map(target => projects.find(project => project.path === target)?.name ?? path.basename(target));
-        void vscode.window.showInformationMessage(`nUIget: Not installed in ${names.join(', ')}: ${packageId} has a central entry there. Install it from the project to see the preview.`);
+    const nameOf = (target: string): string => projects.find(project => project.path === target)?.name ?? path.basename(target);
+    if (central.length > 0) {
+        void vscode.window.showInformationMessage(`nUIget: Not installed in ${central.map(nameOf).join(', ')}: ${packageId} has a central entry there. Install it from the project to see the preview.`);
+    }
+    for (const [reason, left] of failed) {
+        void vscode.window.showWarningMessage(reason === ''
+            ? `nUIget: Not installed in ${left.map(nameOf).join(', ')}. The projects that use the central version of ${packageId} could not be listed.`
+            : `nUIget: Not installed in ${left.map(nameOf).join(', ')}. The projects that use the central version of ${packageId} could not be listed: ${reason}.`);
     }
     return kept;
 }
