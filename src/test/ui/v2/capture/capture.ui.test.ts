@@ -4619,6 +4619,8 @@ return { hasFocus: document.hasFocus(), kind: a.getAttribute('role') || a.tagNam
         describe('listing (UX-P6.5)', () => {
             const manifest = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { publisher: string; name: string };
             const extensionId = `${manifest.publisher}.${manifest.name}`.toLowerCase();
+            /** The page every README badge links to, in the lower case the README writes; an image linked here is a badge (UX-P6.fix-6). */
+            const MARKETPLACE_PAGE = `https://marketplace.visualstudio.com/items?itemName=${extensionId}`;
             const SEARCH_BOX = '.extensions-viewlet .suggest-input-container textarea';
 
             /** The README file's own counts and image URLs, which the rendered page must equal (LST-4). */
@@ -4824,21 +4826,34 @@ return {
                     if (page.counts.headings !== expected.headings || page.counts.tables !== expected.tables || page.counts.codeBlocks !== expected.codeBlocks || page.counts.images !== expected.images.length || page.overflowX > 0) {
                         failures.push('the rendered structure differs from README.md (LST-4)');
                     }
-                    // The first screen (rubric L1): the value line, the three badges and the hero's top above the fold.
-                    const first = await script<{ viewport: number; value: [number, number]; badges: Array<[number, number]>; heroTop: number; heroVisible: number; heroHeight: number }>(`
+                    // The first screen (rubric L1): the value line, the three badges and the hero's top above the fold. A badge is an
+                    // image linked to the Marketplace page, whatever its host (UX-P6.fix-6, design-advisor opening ruling DO 2).
+                    const first = await script<{ viewport: number; value: [number, number]; badges: Array<[number, number]>; badgeSrcs: string[]; heroTop: number; heroVisible: number; heroHeight: number }>(`
 window.scrollTo(0, 0);
 const box = el => { const r = el.getBoundingClientRect(); return [Math.round(r.top * 10) / 10, Math.round(r.bottom * 10) / 10]; };
 const h1 = document.querySelector('h1');
 let value = h1 ? h1.nextElementSibling : null;
 while (value && value.tagName !== 'P') value = value.nextElementSibling;
-const badges = [...document.images].filter(image => (image.getAttribute('src') || '').startsWith('https://img.shields.io/'));
+const page = arguments[0];
+const badges = [...document.images].filter(image => { const link = image.closest('a'); return link !== null && link.getAttribute('href') === page; });
 const hero = [...document.images].find(image => (image.getAttribute('src') || '').endsWith('/hero.gif'));
 const hr = hero ? hero.getBoundingClientRect() : { top: -1, bottom: -1, height: 0 };
-return { viewport: window.innerHeight, value: value ? box(value) : [-1, -1], badges: badges.map(box), heroTop: Math.round(hr.top * 10) / 10, heroVisible: Math.max(0, Math.round(Math.min(hr.bottom, window.innerHeight) - Math.max(hr.top, 0))), heroHeight: Math.round(hr.height) };`);
+return { viewport: window.innerHeight, value: value ? box(value) : [-1, -1], badges: badges.map(box), badgeSrcs: badges.map(image => image.getAttribute('src') || ''), heroTop: Math.round(hr.top * 10) / 10, heroVisible: Math.max(0, Math.round(Math.min(hr.bottom, window.innerHeight) - Math.max(hr.top, 0))), heroHeight: Math.round(hr.height) };`, MARKETPLACE_PAGE);
                     const badgeSpan = first.badges.length === 0 ? 'none' : `${Math.min(...first.badges.map(b => b[0]))}..${Math.max(...first.badges.map(b => b[1]))}`;
                     console.warn(`[listing] first screen ${theme}: viewport ${first.viewport}, value line ${first.value[0]}..${first.value[1]}, badges ${badgeSpan} (${first.badges.length}), hero top ${first.heroTop}, hero visible ${first.heroVisible} of ${first.heroHeight}`);
                     if (first.value[0] < 0 || first.value[1] > first.viewport || first.badges.length !== 3 || first.badges.some(b => b[1] > first.viewport) || first.heroTop < 0 || first.heroTop >= first.viewport) {
                         failures.push('the first screen does not hold the value line, the three badges and the hero\'s top (rubric L1)');
+                    }
+                    // Every badge shows a value (rubric L1, L4; UX-P6.fix-6): its SVG is read from the test process, its text holds no
+                    // placeholder word and its value holds a digit or a star. An HTTP 200 and a loaded image prove neither.
+                    const readings = await Promise.all(first.badgeSrcs.map(readBadge));
+                    readings.forEach((reading, index) => {
+                        console.warn(`[listing] ${theme}: badge ${index + 1} "${reading.title}"${reading.placeholder === undefined ? '' : ` placeholder (${reading.placeholder})`}`);
+                    });
+                    const placeholders = readings.filter(reading => reading.placeholder !== undefined).length;
+                    console.warn(`[listing] ${theme}: badges ${readings.length}, placeholder ${placeholders}`);
+                    if (placeholders > 0) {
+                        failures.push(`${placeholders} badge(s) show a placeholder, not a value (rubric L1, L4)`);
                     }
                     // The screens: the content frame's own document scrolled a viewport at a time, the README frame cropped from the window.
                     await parkPointerOutsideReadme();
@@ -4878,6 +4893,39 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
                         throw new Error(`[listing] ${theme}: ${failures.join('; ')}`);
                     }
                 });
+            }
+
+            /**
+             * One README badge read as the Marketplace page would show it (UX-P6.fix-6, design-advisor opening ruling DO 4): its SVG
+             * fetched once, with no retry; `placeholder` names why it shows no value, `undefined` when it shows one.
+             */
+            async function readBadge(src: string): Promise<{ title: string; placeholder?: string }> {
+                const decode = (text: string): string => text
+                    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+                    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+                    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, '\'').replace(/&amp;/g, '&')
+                    .trim();
+                let response: Response;
+                let body: string;
+                try {
+                    response = await fetch(src, { redirect: 'follow', signal: AbortSignal.timeout(15_000) });
+                    body = await response.text();
+                } catch (error) {
+                    return { title: '', placeholder: (error instanceof Error ? error.message : String(error)).split('\n')[0] };
+                }
+                const title = decode(/<title[^>]*>([^<]*)<\/title>/i.exec(body)?.[1] ?? '');
+                const texts = [...body.matchAll(/<text[^>]*>([^<]*)<\/text>/gi)].map(match => decode(match[1])).filter(text => text.length > 0);
+                const colon = title.indexOf(': ');
+                const value = colon >= 0 ? title.slice(colon + 2).trim() : (texts[texts.length - 1] ?? '');
+                const type = response.headers.get('content-type') ?? '';
+                const word = ['retired', 'not found', 'invalid', 'inaccessible', 'unknown'].find(candidate => `${title} ${texts.join(' ')}`.toLowerCase().includes(candidate));
+                const placeholder = !response.ok ? `HTTP ${response.status}`
+                    : !type.startsWith('image/svg+xml') ? `content type ${type || 'none'}`
+                        : title.length === 0 || value.length === 0 ? 'no value'
+                            : word !== undefined ? word
+                                : !/[0-9★☆]/.test(value) ? 'no value'
+                                    : undefined;
+                return { title, placeholder };
             }
 
             /** Rests the pointer on the extension editor's header, off the README webview, so no link of the page shows its hover. */
