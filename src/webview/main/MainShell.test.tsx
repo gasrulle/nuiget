@@ -145,6 +145,42 @@ describe('main panel shell', () => {
         expect(detailsWithBrowse?.central.ask).toBe(list?.central.ask);
     });
 
+    it('gives the focus back to the control that asked a central change once the ask ends and the document has the focus (UX-P6.fix-7)', async () => {
+        const host = createFakeHost();
+        const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        try {
+            render(
+                <StoreProvider bus={host.bus}>
+                    <MainShell
+                        installed={view => (
+                            <button type="button" data-testid="asker" onClick={() => view.central.ask({ kind: 'update', projectPath: A, packageId: 'Newtonsoft.Json', toVersion: '13.0.3' })}>Update</button>
+                        )}
+                    />
+                </StoreProvider>,
+            );
+            await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1)));
+            const asker = screen.getByTestId('asker');
+            act(() => asker.focus());
+            act(() => asker.click());
+            expect(host.requests('cpm/confirm')).toHaveLength(1);
+            // VS Code's modal takes the focus: the webview's focused element goes to <body> and the document loses the focus.
+            act(() => {
+                asker.blur();
+                hasFocus.mockReturnValue(false);
+            });
+            await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: false }));
+            expect(document.activeElement).toBe(document.body);
+            act(() => {
+                hasFocus.mockReturnValue(true);
+                window.dispatchEvent(new FocusEvent('focus'));
+            });
+            expect(asker).toHaveFocus();
+            expect(host.requests('ops/update')).toHaveLength(0);
+        } finally {
+            hasFocus.mockRestore();
+        }
+    });
+
     it('the Updates tab shows no 0', async () => {
         const { host } = await mountReady();
         const row = (id: string) => ({ id, installedVersion: '1.0.0', latestVersion: '2.0.0' });
