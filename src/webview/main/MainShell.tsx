@@ -14,6 +14,7 @@ import type { ViewStateStore } from '../shared/viewState';
 import { useInstallAction, type InstallAction } from './features/details/useInstallAction';
 import { useSearchTyping } from './features/search/useSearchTyping';
 import { useCentralChange, type CentralChange } from './features/updates/useCentralChange';
+import { useCentralChangeFocus } from './features/updates/useCentralChangeFocus';
 import { UninstallConfirmDialog, useUninstallConfirm, type UninstallConfirm } from '../shared/installed/uninstallConfirm';
 import { SourcesControl } from './features/sources/SourcesControl';
 import { RestoreButton } from './features/installed/RestoreButton';
@@ -110,6 +111,8 @@ export function MainShell({ installed, updates, consolidate, browse, details, vi
     const { announce, live, searchRef } = useShellChrome();
     // One central change and one install action for the whole panel, handed to the features (X53, N77).
     const central = useCentralChange(announce);
+    // The control that started a central ask gets the focus back once VS Code's modal is gone (UX-P6.fix-7).
+    useCentralChangeFocus(central.asking);
     const installAction = useInstallAction(announce, central);
     const uninstall = useUninstallConfirm(announce);
     const listPaneId = `${useId()}-list`;

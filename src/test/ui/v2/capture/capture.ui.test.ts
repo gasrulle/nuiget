@@ -4654,7 +4654,7 @@ return { hasFocus: document.hasFocus(), active: !a || a === document.body ? 'bod
              * pressed node for the recorder. Since UX-P6.fix-7 Step 1 each opener also prints the webview and its outer frame while the
              * modal is open and at its close, and one `events` line from the recorder.
              */
-            const read = async (opener: string, pressedSelector: string, open: () => Promise<string | undefined>): Promise<void> => {
+            const read = async (opener: string, pressedSelector: string, open: () => Promise<string | undefined>, atTimeout?: () => Promise<string>): Promise<void> => {
                 const frame = await mainOuterFrame();
                 // Held Ctrl/Cmd+Shift from the palette would make a row click a Ctrl+click (UX-P3.fix-11): released before each opener.
                 await driverOf().actions().clear();
@@ -4698,7 +4698,8 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                 try {
                     modal = await poll(async () => (await driverOf().findElements(By.css(MODAL)))[0], `${opener}: the central modal`, 60_000);
                 } catch (error) {
-                    await notRead(`no central modal (${firstLine(error)})`);
+                    // The menu opener adds what tells an inert click from a command that returned with no modal (UX-P6.fix-7 follow-up 2).
+                    await notRead(`no central modal (${firstLine(error)})${atTimeout === undefined ? '' : `; ${await atTimeout()}`}`);
                     return;
                 }
                 const message = ((await modal.getAttribute('textContent')) ?? '').replace(/\s+/g, ' ').trim();
@@ -4832,11 +4833,23 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
 
                     // The item: "Update to Latest Version" on the central row, matched by its exact title, clicked only when it is one item.
                     // The opener ends in the main webview's frame on every path, as the other openers do.
+                    // UX-P6.fix-7 follow-up 2 (both advisors): the row context's latestVersion before the click, and whether the menu is
+                    // still open right after it and when the modal wait times out, so an inert click and a host command that returned with
+                    // no modal read apart. Reads only: no click, key or retry is added.
+                    let itemEvidence = 'latestVersion not read; menu open right after the click not read';
+                    const menuOpen = async (): Promise<boolean> => {
+                        await leaveWebview();
+                        return (await driverOf().findElements(By.css(MENU))).length > 0;
+                    };
                     const pressMenuItem = async (): Promise<string | undefined> => {
                         const menu = await openMenu();
                         if ('why' in menu) {
                             return menu.why;
                         }
+                        await enterMainWebview();
+                        const rowContext = await script<string>(`return document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]')?.getAttribute('data-vscode-context') ?? '';`);
+                        await leaveWebview();
+                        const latestVersion = /"latestVersion":\s*"([^"]*)"/.exec(rowContext)?.[1];
                         const items = [];
                         for (const label of await driverOf().findElements(By.css(`${MENU} .action-label`))) {
                             if (((await label.getAttribute('textContent')) ?? '').trim() === updateTitle) {
@@ -4850,13 +4863,14 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                             return `labels ${menu.labels.join(', ')}; ${items.length} items titled "${updateTitle}"; context flags ${flags}`;
                         }
                         await items[0].click();
+                        itemEvidence = `latestVersion ${latestVersion ?? 'absent'}; menu open right after the click ${await menuOpen()}`;
                         return undefined;
                     };
                     await read('actions menu', OPTION_SELECTOR, async () => {
                         const why = await pressMenuItem();
                         await enterMainWebview();
                         return why;
-                    });
+                    }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`);
                 });
             });
         });

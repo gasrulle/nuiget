@@ -115,7 +115,8 @@
         "src/webview/shared/updates/sentence.ts": "e4d17522a6e2529403ff210b8df55fe7ab32a97a35897e141f1915e1c46d63d0",
         "src/webview/shared/updates/updateAll.ts": "e33c3777a7fa6458f1a2b92056a20bf603ee15f70e69d204cd6108de180a34be",
         "src/webview/shared/viewState.ts": "96b0f5964b0db29b4f4d97a37989bc770671c50cb43f0e7193470ec7646dc877"
-      }
+      },
+      "awaiting": "UX-P6.fix-7"
     },
     "sidebar": {
       "run": "47092649237",
