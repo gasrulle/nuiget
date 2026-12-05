@@ -1,18 +1,27 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { openRowMenu } from '../../../shared/primitives/rowMenu';
 import { expectFocusOnListTabStop } from '../../../shared/primitives/testSupport';
 import { useCentralChangeFocus } from './useCentralChangeFocus';
 
-/** The Updates list with the central row, the details pane's button and one more control; `asking` is the central ask's state. */
-function Harness({ asking, disabled = false }: { asking: boolean; disabled?: boolean }): React.JSX.Element {
+/**
+ * The Updates list with the central row (its wrapper carries the row menu's context, as `Row` renders it), the details pane's
+ * button and one more control; `asking` is the central ask's state, `rowGone` takes the row out of the list (the list's tab stop moves on).
+ */
+function Harness({ asking, disabled = false, rowGone = false }: { asking: boolean; disabled?: boolean; rowGone?: boolean }): React.JSX.Element {
     useCentralChangeFocus(asking);
     return (
         <>
             <p data-testid="text">Text</p>
             <div role="tree" aria-label="Updates" data-testid="updates-list">
-                <div role="presentation" data-testid="package-row-newtonsoft.json">
-                    <div role="treeitem" aria-selected="false" tabIndex={0} data-testid="row-option">Newtonsoft.Json</div>
+                {!rowGone && (
+                    <div role="presentation" className="nuiget-row" data-vscode-context="{}" data-testid="package-row-newtonsoft.json">
+                        <div role="treeitem" aria-selected="false" tabIndex={0} data-testid="row-option"><span data-testid="row-name">Newtonsoft.Json</span></div>
+                    </div>
+                )}
+                <div role="presentation" data-testid="package-row-serilog">
+                    <div role="treeitem" aria-selected="false" tabIndex={rowGone ? 0 : -1} data-testid="other-option">Serilog</div>
                 </div>
             </div>
             <div className="nuiget-main-details">
@@ -133,5 +142,108 @@ describe('useCentralChangeFocus (UX-P6.fix-7)', () => {
         frameGains(hasFocus);
         expect(focus).not.toHaveBeenCalled();
         expect(document.activeElement).toBe(document.body);
+    });
+
+    /** A right-click on the row's name: the row takes the focus, then the `contextmenu` the webview's host reads as the menu's open. */
+    const rightClick = (): void => {
+        act(() => {
+            screen.getByTestId('row-option').focus();
+            fireEvent.contextMenu(screen.getByTestId('row-name'));
+        });
+    };
+
+    it('the actions menu by a right-click: the menu\'s row at the next window focus (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        rightClick();
+        frameLoses(hasFocus);
+        frameGains(hasFocus);
+        expect(screen.getByTestId('row-option')).toHaveFocus();
+    });
+
+    it('the actions menu by Shift+F10 through openRowMenu: the same row (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        act(() => {
+            screen.getByTestId('row-option').focus();
+            openRowMenu(document.activeElement);
+        });
+        frameLoses(hasFocus);
+        frameGains(hasFocus);
+        expect(screen.getByTestId('row-option')).toHaveFocus();
+    });
+
+    it('two focused moments after the menu (a picker, then the central modal): the row each time (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        rightClick();
+        frameLoses(hasFocus);
+        frameGains(hasFocus);
+        expect(screen.getByTestId('row-option')).toHaveFocus();
+        frameLoses(hasFocus);
+        frameGains(hasFocus);
+        expect(screen.getByTestId('row-option')).toHaveFocus();
+    });
+
+    it('the document without the focus: no focus() until the window\'s focus (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        rightClick();
+        frameLoses(hasFocus);
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        act(() => {
+            window.dispatchEvent(new FocusEvent('focus'));
+        });
+        expect(focus).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(document.body);
+        frameGains(hasFocus);
+        expect(screen.getByTestId('row-option')).toHaveFocus();
+    });
+
+    it('a pointer press after the menu: nothing moves (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        rightClick();
+        frameLoses(hasFocus);
+        fireEvent.pointerDown(screen.getByTestId('text'));
+        frameGains(hasFocus);
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('a key press after the menu: nothing moves (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        rightClick();
+        frameLoses(hasFocus);
+        fireEvent.keyDown(document.body, { key: 'a' });
+        frameGains(hasFocus);
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('the focus on another element at the settle: nothing moves and nothing is owed after (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        rightClick();
+        frameLoses(hasFocus);
+        act(() => screen.getByTestId('elsewhere').focus());
+        frameGains(hasFocus);
+        expect(screen.getByTestId('elsewhere')).toHaveFocus();
+        frameLoses(hasFocus);
+        frameGains(hasFocus);
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('a contextmenu outside a row: nothing is owed (UX-P7.fix-1)', () => {
+        render(<Harness asking={false} />);
+        act(() => {
+            screen.getByTestId('elsewhere').focus();
+            fireEvent.contextMenu(screen.getByTestId('text'));
+        });
+        frameLoses(hasFocus);
+        frameGains(hasFocus);
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('the menu\'s row gone before the focused moment: the list\'s tab stop, never <body> (UX-P7.fix-1)', () => {
+        const { rerender } = render(<Harness asking={false} />);
+        rightClick();
+        frameLoses(hasFocus);
+        rerender(<Harness asking={false} rowGone />);
+        frameGains(hasFocus);
+        expect(document.activeElement).not.toBe(document.body);
+        expect(screen.getByTestId('other-option')).toHaveFocus();
     });
 });
