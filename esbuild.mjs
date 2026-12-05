@@ -16,16 +16,14 @@ const ENTRIES = {
     sidebar: 'src/webview/sidebar/index.tsx',
 };
 
-// Minified JavaScript size limits in bytes, keyed by output file: Math.ceil(measured * 1.1), the ratchet of the P3.6
-// ruling. Measured with `node esbuild.mjs --production --analyze` at 5e56cf8 with the UX-P0.5b targets applied:
-// 297018 (extension), 557964 (webview), 340483 (sidebar). Checked in CI by the build steps of the E2E and Build &
-// Package jobs; a crossing is a stop-and-ask with the metafile's top inputs, never a raise without a new
-// measurement. CSS output is not measured.
-// UX-P5.fix-43 (architecture-advisor ruling of 2026-12-01): webview.js raised by its measured overrun rounded up to 1,024 B (629,218
-// against 629,121); the P5 raises total 18,432 of 32,768 B.
-// UX-P7.fix-1 (architecture-advisor opening ruling of 2026-12-05, DO 5; the P7 budget rule): webview.js raised by its measured
-// overrun after the ruled trim, rounded up to 1,024 B (630,306 against 630,145; 630,438 before the trim); 19,456 of 32,768 B used.
-const BUNDLE_CEILINGS = { 'dist/extension.js': 326_720, 'dist/webview.js': 631_169, 'dist/sidebar.js': 376_580 };
+// Minified JavaScript size limits in bytes, keyed by output file. Reset at UX-P7.3 (architecture-advisor opening ruling of
+// 2026-12-05, clause (r)): each ceiling is Math.ceil((measured + 8,192) / 1,024) * 1,024, measured with
+// `node esbuild.mjs --production --analyze` on the tree of 98e6a26e plus UX-P7.3's push A (no product byte changed since):
+// 311,629 (extension), 630,306 (webview), 374,413 (sidebar). The UX-P0.5b ceilings (Math.ceil(measured * 1.1) at 5e56cf8)
+// and the P5 and P7 raises (19,456 of the 32,768 B the budget rule allowed; UX-P5.fix-43, UX-P7.fix-1) are closed by this
+// reset. Checked in CI by the build steps of the E2E and Build & Package jobs; a crossing is a stop-and-ask with the measured
+// delta and the metafile's top inputs, never a raise without a new measurement. CSS output is not measured.
+const BUNDLE_CEILINGS = { 'dist/extension.js': 320_512, 'dist/webview.js': 638_976, 'dist/sidebar.js': 382_976 };
 
 const ANALYSIS_DIR = 'out/esbuild';
 
