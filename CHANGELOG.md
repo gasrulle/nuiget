@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **With a Windows high contrast theme a selected package's focus ring stays visible and unselected tabs show no box**
+- **Package icons no longer stay missing after several packages without an icon**
 
 ## [2.0.0] - 2026-10-17
 
