@@ -836,6 +836,10 @@ const REACH: Record<string, Reach> = {
             await holdTab('installed-tab', 'document.querySelector(\'[data-testid="package-row-serilog"] .nuiget-row-option\')?.getAttribute("aria-disabled") === "true" && document.querySelector(\'[data-testid="package-row-serilog"] .nuiget-row-version\')?.textContent === "unresolved"', 'main-installed-unresolved', 'the unresolved row');
             await until('document.querySelector(\'[data-testid="package-row-serilog"] .nuiget-row-option\')?.getAttribute("aria-disabled") === "true" && document.querySelector(\'[data-testid="package-row-serilog"] .nuiget-row-version\')?.textContent === "unresolved"', 'the unresolved row');
             await until('document.querySelector(\'[data-testid="package-row-newtonsoft.json"] .nuiget-row-authors\') !== null', 'the other row\'s authors');
+            // The Updates tab's count comes from `updates/get`, answered by the feeds after the list: the shot preceded it on run
+            // 47528170680 (266 px, the badge) and followed it on 47540037350 (0 px). The reach waits for it, as
+            // `main-installed-error`'s does since UX-P3.2 (UX-P7.fix-2; UX-P7.fix-1's note, design follow-up 1 DO 3).
+            await until('/[0-9]/.test(document.querySelector(\'[data-testid="updates-tab"]\')?.textContent ?? "")', 'the Updates tab\'s count');
         },
     },
     'main-installed-all': {
@@ -852,7 +856,7 @@ const REACH: Record<string, Reach> = {
             // UX-P2.fix-6: the pin is renewed on every probe; rows above the folder that grow as their data arrives move it
             // past the rendered window between a single pin and the leaf (the light-theme cell, floor and macOS lanes).
             // UX-P3.1b: every truth on one probe (the pin, the three markers, nothing unsettled), re-checked before the collector.
-            await settleOrReport('main-installed-all', INSTALLED_ALL_SETTLED());
+            await settleAndPrint('main-installed-all', INSTALLED_ALL_SETTLED());
         },
         settled: () => INSTALLED_ALL_SETTLED(),
     },
@@ -1089,7 +1093,7 @@ const REACH: Record<string, Reach> = {
             // The fan-out settled: the tab's count and the level-1 groups, the two workspace folders (UX-P3.1b, as main-installed-all).
             await until('/\\d/.test(document.querySelector(\'[data-testid="updates-tab"]\').textContent) && Number(document.querySelector(\'[data-testid="updates-list"] [data-testid^="group-row-"] [role="treeitem"]\')?.getAttribute("aria-setsize")) >= 2', 'the settled fan-out');
             // The window is pinned at the Tools folder with its markers and nothing unsettled, on one probe (as main-installed-all).
-            await settleOrReport('main-updates-all', UPDATES_ALL_SETTLED());
+            await settleAndPrint('main-updates-all', UPDATES_ALL_SETTLED());
         },
         settled: () => UPDATES_ALL_SETTLED(),
     },
@@ -1999,7 +2003,7 @@ const REACH: Record<string, Reach> = {
             // `sidebar-all-projects` (a chrome probe state, its golden kept) with its tree pinned at the Tools folder: the
             // Empty and Unsupported leaves rendered (UX-P3.7d hand-off; a new cell, never a re-pin).
             await REACH['sidebar-all-projects'].reach();
-            await settleOrReport('sidebar-all-projects-tools', SIDEBAR_INSTALLED_TOOLS_SETTLED(), LEAF_FACTS);
+            await settleAndPrint('sidebar-all-projects-tools', SIDEBAR_INSTALLED_TOOLS_SETTLED());
             console.warn(`[reach] sidebar-all-projects-tools: ${await script<string>(PIN_FACTS('sidebar-installed-list', 'group-row-folder-tools'))}`);
             await parkSidebarPointer();
         },
@@ -2691,22 +2695,6 @@ const AXE_SOURCE = fs.readFileSync(path.resolve('node_modules/axe-core/axe.min.j
  * no busy element; each visible tab with its count (the slice is `ready`); every comfortable row with its authors (its
  * metadata arrived). The snapshot reads counts and marks that arrive after the crop.
  */
-/** UX-P2.fix-6: what the tree holds when the Unsupported project's leaf never came (the tab, the pin, the project's group row). */
-const LEAF_FACTS = `
-const list = document.querySelector('[data-testid="installed-list"]');
-if (list === null) return 'no installed-list';
-const box = list.getBoundingClientRect();
-const at = el => { if (el === null) return 'absent'; const rect = el.getBoundingClientRect(); return Math.round(rect.top) + '–' + Math.round(rect.bottom); };
-const project = list.querySelector('[data-testid^="group-row-project-unsupported"]');
-const item = project === null ? null : project.querySelector('[role="treeitem"]');
-const rows = list.querySelectorAll('[data-index]').length;
-return 'tab "' + (document.querySelector('[data-testid="installed-tab"]')?.textContent ?? '') + '", clip y ' + Math.round(box.top) + '–' + Math.round(box.bottom)
-    + ', scrollTop ' + Math.round(list.scrollTop) + ' of ' + list.scrollHeight + ', rendered ' + rows
-    + ', tools folder y ' + at(list.querySelector('[data-testid="group-row-folder-tools"]'))
-    + ', Unsupported group row y ' + at(project) + (item === null ? '' : ' expanded ' + item.getAttribute('aria-expanded') + ', busy ' + (project.querySelector('.nuiget-spinner') !== null))
-    + ', unsupported cells ' + [...document.querySelectorAll('[data-testid^="installed-unsupported"]')].map(el => el.dataset.testid).join(' ');
-`;
-
 const UNSETTLED = `
 const clauses = [];
 if (document.querySelector('[aria-busy="true"]')) clauses.push('a busy element');
@@ -2721,6 +2709,30 @@ if (document.querySelector('[data-testid="installed-tab"][data-pending]')) claus
 // UX-P5.4 (DO 6): the side bar's lite metadata has not settled yet.
 if (document.querySelector('[data-testid="sidebar-settle"][data-pending]')) clauses.push('sidebar pending');
 return clauses.join('; ');
+`;
+
+/**
+ * UX-P2.fix-6: what the tree holds when the Unsupported project's leaf never came (the tab, the pin, the project's group row);
+ * since UX-P7.fix-2 also the three markers `main-installed-all` settles on and the `unsettled` clause, as the Consolidate facts
+ * print it, so a settle timeout can be classed from its log (UX-P7.0b's note, architecture DO 7 a).
+ */
+const LEAF_FACTS = `
+const unsettled = (() => { ${UNSETTLED} })();
+const list = document.querySelector('[data-testid="installed-list"]');
+if (list === null) return 'no installed-list, unsettled "' + unsettled + '"';
+const box = list.getBoundingClientRect();
+const at = el => { if (el === null) return 'absent'; const rect = el.getBoundingClientRect(); return Math.round(rect.top) + '–' + Math.round(rect.bottom); };
+const project = list.querySelector('[data-testid^="group-row-project-unsupported"]');
+const item = project === null ? null : project.querySelector('[role="treeitem"]');
+const rows = list.querySelectorAll('[data-index]').length;
+return 'tab "' + (document.querySelector('[data-testid="installed-tab"]')?.textContent ?? '') + '", clip y ' + Math.round(box.top) + '–' + Math.round(box.bottom)
+    + ', scrollTop ' + Math.round(list.scrollTop) + ' of ' + list.scrollHeight + ', rendered ' + rows
+    + ', tools folder y ' + at(list.querySelector('[data-testid="group-row-folder-tools"]'))
+    + ', Unsupported group row y ' + at(project) + (item === null ? '' : ' expanded ' + item.getAttribute('aria-expanded') + ', busy ' + (project.querySelector('.nuiget-spinner') !== null))
+    + ', unsupported cells ' + [...document.querySelectorAll('[data-testid^="installed-unsupported"]')].map(el => el.dataset.testid).join(' ')
+    + ', markers ' + ['installed-provisional-unsupported.csproj', 'installed-unsupported-unsupported.csproj', 'installed-empty-empty.csproj']
+        .map(id => id + ' ' + (document.querySelector('[data-testid="' + id + '"]') === null ? 'absent' : 'present')).join(', ')
+    + ', unsettled "' + unsettled + '"';
 `;
 
 /**
@@ -2840,6 +2852,16 @@ async function settleOrReport(state: string, predicate: string, facts = LEAF_FAC
         console.warn(`[reach] ${state}: ${await script<string>(facts)}`);
         throw error;
     }
+}
+
+/**
+ * `settleOrReport` for the All Projects states with `LEAF_FACTS`, which also prints the facts once the state settled, as a
+ * `[reach] <state> settled: …` line: the one reading of the facts on a green run, so their markers and `unsettled` clause are
+ * seen before a timeout needs them (UX-P7.fix-2).
+ */
+async function settleAndPrint(state: string, predicate: string): Promise<void> {
+    await settleOrReport(state, predicate, LEAF_FACTS);
+    console.warn(`[reach] ${state} settled: ${await script<string>(LEAF_FACTS)}`);
 }
 
 /** The settle wait's budget: bounded and never fatal. */
