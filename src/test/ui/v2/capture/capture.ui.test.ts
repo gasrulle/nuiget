@@ -14,6 +14,7 @@ import { artboardOf } from '../artboards';
 import { type Capture, captureFile, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroFrame, isReady, type Lane, LISTING_THEMES, listingCaptureFile, listingStateName, type Look, marketingCaptureFile, MARKETING_PANEL_WIDTH, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
 import { CAPTURE_FACTS, type CropRect, type OccludedBy, type Sidecar, sidecarFile } from '../golden';
+import { contrastRatio, parseCssColor } from '../contrast';
 import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, PANE_RING_STATUS, PANE_RING_TESTID, paneRingLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
 
 /**
@@ -5249,6 +5250,265 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
                 const header = await driverOf().findElement(By.css('.extension-editor .header'));
                 await driverOf().actions().move({ origin: header, x: 0, y: 0 }).perform();
             }
+        });
+    }
+
+    // UX-P7.0a (design-advisor opening ruling of 2026-12-05): forced colours rendered once. A nested describe in the `ui` lane's
+    // Modern UI pass (dark-modern, after the walks, the theme dump and the README preview, before "motion on") and in the
+    // dark-high-contrast matrix shard's part 2 (before "zoom"). The emulation is set per webview frame target over CDP
+    // (`Target.attachToTarget`, then `Emulation.setEmulatedMedia` through `Target.sendMessageToTarget`), never on the page, so the
+    // workbench's own media stays as it is; the describe's own afterEach clears it through the same sessions, on every frame target
+    // still listed, and proves the restore. The readings are used colours on painted elements, compared by identity with the system colour resolved in
+    // the same document, and one pixel each in an evidence PNG under `forced/` (no golden, no `[diff]`); informational, pending
+    // UX-P7.0a, until a follow-up ruling on the CI lines. Focus moves only by the reach's keys, a click in a search box and the
+    // list key the walks use; never Enter, Ctrl+Enter, Delete or Space on a row, and no check box click.
+    if ((LANE === 'ui' && LOOK === 'modern') || (LANE === 'matrix' && SHARD_THEME === 'dark-high-contrast' && SHARD_PART === '2')) {
+        describe('forced colours (UX-P7.0a)', () => {
+            const FORCED_THEME: Theme = LANE === 'matrix' ? 'dark-high-contrast' : 'dark-modern';
+            const MATCH = 'return matchMedia("(forced-colors: active)").matches;';
+            type Cdp = { sendAndGetDevToolsCommand(cmd: string, params?: object): Promise<Record<string, unknown>> };
+            const cdp = (): Cdp => driverOf() as unknown as Cdp;
+
+            /** The webview frame targets (`iframe`, `vscode-webview://…`) listed now: a reopened panel is a new target. */
+            const frameTargets = async (): Promise<Array<{ targetId: string; url: string }>> => {
+                await leaveWebview();
+                const listed = await cdp().sendAndGetDevToolsCommand('Target.getTargets', {});
+                return (listed.targetInfos as Array<{ type: string; url: string; targetId: string }>)
+                    .filter(target => target.type === 'iframe' && target.url.startsWith('vscode-webview://'));
+            };
+
+            /**
+             * The CDP session of each webview frame target that took the emulation. An override belongs to the session that set it, so it
+             * is cleared through the same session; the session is never detached, because ChromeDriver reads a `detachedFromTarget` as
+             * the frame going away and then finds no webview (a local run, the advisor follow-up's reading). A cleared session is inert,
+             * and it ends with its frame.
+             */
+            const sessions = new Map<string, string>();
+            const send = async (sessionId: string, features: Array<{ name: string; value: string }>): Promise<void> => {
+                await cdp().sendAndGetDevToolsCommand('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id: 1, method: 'Emulation.setEmulatedMedia', params: { features } }) });
+            };
+            /** Sets forced colours on every webview frame target listed now; returns how many frames took it. */
+            const emulate = async (): Promise<number> => {
+                for (const target of await frameTargets()) {
+                    const { sessionId } = await cdp().sendAndGetDevToolsCommand('Target.attachToTarget', { targetId: target.targetId, flatten: false });
+                    sessions.set(target.targetId, String(sessionId));
+                    await send(String(sessionId), [{ name: 'forced-colors', value: 'active' }]);
+                }
+                return sessions.size;
+            };
+            /** Clears the emulation through each session that set it, for every frame target still listed; returns how many were cleared. */
+            const clearEmulation = async (): Promise<number> => {
+                const listed = new Set((await frameTargets()).map(target => target.targetId));
+                let cleared = 0;
+                for (const [targetId, sessionId] of sessions) {
+                    if (listed.has(targetId)) {
+                        await send(sessionId, []);
+                        cleared++;
+                    }
+                }
+                sessions.clear();
+                return cleared;
+            };
+
+            /** `forced-colors: active` in the top document and both webviews (the panel and the side bar opened for it). */
+            const forcedIn = async (): Promise<{ top: boolean; main: boolean; sidebar: boolean }> => {
+                await leaveWebview();
+                const top = await script<boolean>(MATCH);
+                await enterMainWebview(30_000);
+                const main = await script<boolean>(MATCH);
+                await leaveWebview();
+                await openSidebarView();
+                await enterSidebarWebview();
+                const sidebar = await script<boolean>(MATCH);
+                await leaveWebview();
+                return { top, main, sidebar };
+            };
+            const line = (what: string, at: { top: boolean; main: boolean; sidebar: boolean }): string => `[forced-render] ${what}: top ${at.top} main ${at.main} sidebar ${at.sidebar}`;
+
+            /**
+             * Runs in a webview: the system colours resolved by one probe element (appended, read, removed), the used colours of the
+             * painted elements of the design ruling's table, the control reading (a row name's colour) and each reading's sample point
+             * in CSS px of the frame's viewport. `arguments[0]` is the surface.
+             */
+            const READ_FORCED = `const surface = arguments[0];
+const probe = document.createElement('span');
+document.body.appendChild(probe);
+const palette = {};
+for (const key of ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'ButtonBorder', 'ButtonFace', 'ButtonText', 'Field', 'FieldText', 'GrayText', 'LinkText']) {
+    probe.style.color = key;
+    palette[key] = getComputedStyle(probe).color;
+}
+probe.remove();
+const rows = [];
+const read = (token, keyword, el, property, point) => {
+    if (!el) { rows.push({ token, keyword, painted: false }); return; }
+    const box = el.getBoundingClientRect();
+    rows.push({ token, keyword, painted: true, property, value: getComputedStyle(el)[property], x: point(box).x, y: point(box).y, state: (el.getAttribute('aria-selected') === 'true' ? 'selected ' : '') + (el.getAttribute('aria-current') === 'true' ? 'current ' : '') + (el === document.activeElement ? 'focused' : '') });
+};
+const border = box => ({ x: box.left + 0.5, y: box.top + box.height / 2 });
+const fill = box => ({ x: box.left + 3, y: box.top + 3 });
+const outlineAt = el => box => { const s = getComputedStyle(el); const width = parseFloat(s.outlineWidth) || 1; const offset = parseFloat(s.outlineOffset) || 0; return { x: box.left - offset - width / 2, y: box.top + box.height / 2 }; };
+const main = surface === 'main';
+const checkbox = main ? document.querySelector('.nuiget-main-header .nuiget-checkbox-input') : null;
+const select = main ? document.querySelector('.nuiget-main-header .nuiget-select-input') : null;
+const field = document.querySelector(main ? '[data-testid="search-input"]' : '[data-testid="sidebar-search-input"]');
+const focusedRow = document.activeElement && document.activeElement.classList.contains('nuiget-row-option') ? document.activeElement : null;
+const check = main && focusedRow ? focusedRow.querySelector('.nuiget-row-check') : null;
+const tab = main ? document.querySelector('.nuiget-tab[aria-selected="true"]') : null;
+read('checkbox-border', 'ButtonBorder', checkbox, 'borderLeftColor', border);
+read('dropdown-border', 'ButtonBorder', select, 'borderLeftColor', border);
+read('dropdown-bg', 'Canvas', select, 'backgroundColor', fill);
+read('dropdown-fg', 'CanvasText', select, 'color', fill);
+read('input-border', 'ButtonBorder', field && field !== document.activeElement ? field : null, 'borderLeftColor', border);
+read('checkbox-select-border', 'HighlightText', check && focusedRow.getAttribute('aria-selected') === 'true' ? check : null, 'borderLeftColor', border);
+read('tab-indicator', 'CanvasText', tab, 'borderBottomColor', box => ({ x: box.left + box.width / 2, y: box.bottom - 0.5 }));
+read('list-focus-outline', 'CanvasText', focusedRow, 'outlineColor', focusedRow ? outlineAt(focusedRow) : border);
+read('list-active-bg', 'Highlight', focusedRow, 'backgroundColor', box => ({ x: box.left + box.width * 0.6, y: box.bottom - 3 }));
+read('checkbox-bg', 'Field', checkbox, 'backgroundColor', fill);
+const nameEl = focusedRow ? focusedRow.querySelector('.nuiget-row-name') : document.querySelector('.nuiget-row-name');
+return { palette, rows, body: getComputedStyle(document.body).backgroundColor, control: nameEl ? getComputedStyle(nameEl).color : 'none', fieldFocused: field !== null && field === document.activeElement, fieldOutline: field ? getComputedStyle(field).outlineColor : 'none', fieldBorder: field ? getComputedStyle(field).borderLeftColor : 'none' };`;
+            type Reading = { token: string; keyword: string; painted: boolean; property?: string; value?: string; x?: number; y?: number; state?: string };
+            type Read = { palette: Record<string, string>; rows: Reading[]; body: string; control: string; fieldFocused: boolean; fieldOutline: string; fieldBorder: string };
+            const rgbOf = (value: string): number[] => (/rgba?\(([^)]+)\)/.exec(value)?.[1] ?? '').split(',').map(part => Number.parseFloat(part));
+            /** The contrast ratio of two used colours by the tested formula of `contrast.ts`; `n/a` for a colour it cannot parse. */
+            const ratio = (a: string, b: string): string => {
+                const [first, second] = [parseCssColor(a), parseCssColor(b)];
+                return first === null || second === null ? 'n/a' : contrastRatio(first, second).toFixed(2);
+            };
+            const PENDING = '(pending P7.0a)';
+
+            /** Crops the surface's webview into `forced/<state>.<theme>.<width>.png` and returns the PNG and its device pixel ratio. */
+            const shootForced = async (surface: 'main' | 'sidebar', state: string, width: number): Promise<{ png: string; dpr: number }> => {
+                await leaveWebview();
+                await driverOf().actions().move({ x: 1, y: 1 }).perform();
+                const rect = await webviewRect(surface === 'main' ? 'nuiget-app' : 'nuiget-sidebar');
+                const file = `${state}.${FORCED_THEME}.${width}.png`;
+                const windowName = `forced-${file.replace(/\.png$/, '')}.window`;
+                await VSBrowser.instance.takeScreenshot(windowName);
+                const dir = VSBrowser.instance.getScreenshotsDir();
+                const outDir = path.join(path.dirname(dir), 'forced');
+                fs.mkdirSync(outDir, { recursive: true });
+                if (surface === 'main') {
+                    await enterMainWebview(30_000);
+                } else {
+                    await enterSidebarWebview();
+                }
+                const dpr = await script<number>('return window.devicePixelRatio;');
+                const png = path.join(outDir, file);
+                execFileSync(process.execPath, [
+                    path.resolve('scripts/crop-png.mjs'),
+                    path.join(dir, `${windowName}.png`),
+                    String(rect.x), String(rect.y), String(rect.width), String(rect.height),
+                    png,
+                    String(dpr),
+                ], { stdio: 'pipe' });
+                console.warn(`[forced-render] ${surface} shot ${path.join('forced', file)}: iframe.webview ${rect.x},${rect.y} ${rect.width}x${rect.height} (dpr ${dpr}) ${PENDING}`);
+                return { png, dpr };
+            };
+
+            /** Prints the palette, one line per table row (with its pixel), the pairs and the control reading of a surface. */
+            const printReading = (surface: 'main' | 'sidebar', reading: Read, shot: { png: string; dpr: number } | undefined): void => {
+                const at = `[forced-render] ${FORCED_THEME} ${surface}`;
+                console.warn(`${at} palette: ${Object.entries(reading.palette).map(([key, value]) => `${key} ${value}`).join(', ')} ${PENDING}`);
+                for (const row of reading.rows) {
+                    if (!row.painted) {
+                        console.warn(`${at} ${row.token}: n/p ${PENDING}`);
+                        continue;
+                    }
+                    const expect = reading.palette[row.keyword] ?? 'none';
+                    // A text colour has no fill to sample: its line says so instead of a pixel that would read the background.
+                    let pixel = row.property === 'color' ? 'text, not sampled' : 'not shot';
+                    if (row.property !== 'color' && shot !== undefined && row.x !== undefined && row.y !== undefined) {
+                        const rgba = pixelAt(shot.png, row.x * shot.dpr, row.y * shot.dpr);
+                        pixel = `${Math.round(row.x)},${Math.round(row.y)} rgb(${rgba.slice(0, 3).join(', ')})`;
+                    }
+                    const same = row.value === expect && (!pixel.includes('rgb(') || pixel.endsWith(`rgb(${rgbOf(expect).slice(0, 3).join(', ')})`));
+                    console.warn(`${at} ${row.token}: ${row.property} ${row.value}${row.state ? ` [${row.state.trim()}]` : ''} | expect ${row.keyword} ${expect} | pixel ${pixel} | same ${same ? 'yes' : 'no'} ${PENDING}`);
+                }
+                const find = (token: string): Reading | undefined => reading.rows.find(row => row.token === token && row.painted);
+                const pair = (name: string, fg: string | undefined, bg: string | undefined, keywords: [string, string]): void => {
+                    if (fg === undefined || bg === undefined) {
+                        console.warn(`${at} pair ${name}: n/p ${PENDING}`);
+                        return;
+                    }
+                    const cannot = reading.palette[keywords[0]] === reading.palette[keywords[1]];
+                    console.warn(`${at} pair ${name}: ${fg} on ${bg} distinct ${fg === bg ? 'no' : 'yes'} ratio ${ratio(fg, bg)}${cannot ? ' palette cannot tell' : ''} ${PENDING}`);
+                };
+                pair('checkbox-bg/bg', find('checkbox-bg')?.value, reading.body, ['Field', 'Canvas']);
+                const row = find('list-focus-outline');
+                const banded = row?.state !== undefined && /selected|current/.test(row.state);
+                if (banded) {
+                    pair('list-focus-outline/list-active-bg', row?.value, find('list-active-bg')?.value, ['CanvasText', 'Highlight']);
+                } else {
+                    console.warn(`${at} pair list-focus-outline/list-active-bg: n/p (the focused row is ${row?.state?.trim() || 'absent'}, neither selected nor current) ${PENDING}`);
+                }
+                console.warn(`${at} control: row name color ${reading.control} ${PENDING}`);
+            };
+
+            afterEach(async function () {
+                this.timeout(120_000);
+                await driverOf().actions().clear();
+                const cleared = await clearEmulation().catch(error => {
+                    console.warn(`[forced-render] restore: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`);
+                    return -1;
+                });
+                const after = await forcedIn();
+                console.warn(`${line('restored', after)} (frames ${cleared})`);
+                await enterMainWebview(30_000);
+                await chooseFixtureProject('Gateway.csproj');
+                await parkMainPointer();
+                await leaveWebview();
+                if (after.top || after.main || after.sidebar) {
+                    throw new Error(`[forced-render] the emulation was not cleared: ${line('restored', after)}`);
+                }
+            });
+
+            it(`forced colours rendered, ${FORCED_THEME} (UX-P7.0a)`, async function () {
+                this.timeout(300_000);
+                await driverOf().actions().clear();
+                await applyTheme(FORCED_THEME);
+                await applyWidth(stateNamed('main-installed-focus'), PANEL_WIDTH);
+                await freshMainPanel();
+                await gatewayInstalled();
+                await leaveWebview();
+                await openSidebarView();
+                const before = await forcedIn();
+                console.warn(line('before', before));
+                if (before.top || before.main || before.sidebar) {
+                    throw new Error(`[forced-render] forced colours already active: ${line('before', before)}`);
+                }
+                const frames = await emulate();
+                const active = await forcedIn();
+                console.warn(`${line('active', active)} (frames ${frames})`);
+                if (!active.main || !active.sidebar) {
+                    throw new Error(`[forced-render] the emulation did not reach both webviews: ${line('active', active)}`);
+                }
+                // The main panel: the reach's focused row (Tab into the list, two ArrowDown), the header's controls, the selected tab.
+                await enterMainWebview(30_000);
+                await REACH['main-installed-focus'].reach();
+                const mainRow = await script<Read>(READ_FORCED, 'main');
+                const mainShot = await shootForced('main', 'main-installed-focus', PANEL_WIDTH);
+                printReading('main', mainRow, mainShot);
+                // The search box focused by a click: its ring against its border and the page (the pair focus/bg).
+                await (await findByTestId('search-input', 30_000)).click();
+                const mainField = await script<Read>(READ_FORCED, 'main');
+                console.warn(`[forced-render] ${FORCED_THEME} main pair focus/bg: ${mainField.fieldOutline} on ${mainField.body} distinct ${mainField.fieldOutline === mainField.body ? 'no' : 'yes'} ratio ${ratio(mainField.fieldOutline, mainField.body)}; border ${mainField.fieldBorder}, ring≠border ${mainField.fieldOutline === mainField.fieldBorder ? 'no' : 'yes'}; focused ${mainField.fieldFocused}${mainField.palette.Highlight === mainField.palette.Canvas ? ' palette cannot tell' : ''} ${PENDING}`);
+                // The side bar: the sections' reach, its search box unfocused, then the list reached from the box by the walks' key.
+                await leaveWebview();
+                await applyWidth(stateNamed('sidebar-sections'), SIDEBAR_WIDTH);
+                await sidebarSections();
+                await enterSidebarWebview();
+                const box = await findByTestId('sidebar-search-input', 30_000);
+                await box.click();
+                const sideField = await script<Read>(READ_FORCED, 'sidebar');
+                console.warn(`[forced-render] ${FORCED_THEME} sidebar pair focus/bg: ${sideField.fieldOutline} on ${sideField.body} distinct ${sideField.fieldOutline === sideField.body ? 'no' : 'yes'} ratio ${ratio(sideField.fieldOutline, sideField.body)}; border ${sideField.fieldBorder}, ring≠border ${sideField.fieldOutline === sideField.fieldBorder ? 'no' : 'yes'}; focused ${sideField.fieldFocused}${sideField.palette.Highlight === sideField.palette.Canvas ? ' palette cannot tell' : ''} ${PENDING}`);
+                await (await driverOf().switchTo().activeElement()).sendKeys(Key.chord(MODIFIER, Key.ARROW_DOWN));
+                await until('document.activeElement !== null && document.activeElement.classList.contains("nuiget-row-option")', 'a side bar row focused', 10_000).catch(() => console.warn(`[forced-render] ${FORCED_THEME} sidebar: no row took the focus from the box ${PENDING}`));
+                const sideRow = await script<Read>(READ_FORCED, 'sidebar');
+                const sideShot = await shootForced('sidebar', 'sidebar-sections', SIDEBAR_WIDTH);
+                printReading('sidebar', sideRow, sideShot);
+                await leaveWebview();
+            });
         });
     }
 
