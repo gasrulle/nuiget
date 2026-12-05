@@ -4666,8 +4666,8 @@ return { hasFocus: document.hasFocus(), active: !a || a === document.body ? 'bod
              * When no focused moment comes within 5 s, the probe hops the focus from the outer webview document into the content frame and
              * judges that reading, labelled `after the frame hop`, with the top document read after it (it proves the main panel's half only).
              * The failure is returned after the opener's cleanup, so the next opener is still read; the case throws them after both.
-             * UX-P7.fix-1 push B (design-advisor opening ruling of 2026-12-05, DO 5): `hop` gives an informational opener (the actions
-             * menu) the same frame hop, so its reading is judged as the hard lines will be once it flips.
+             * UX-P7.fix-1 push B (design-advisor opening ruling of 2026-12-05, DO 5): `hop` gives an informational opener the same frame
+             * hop; since push C the actions menu's opener is hard too, with its `expected` row.
              */
             const read = async (opener: string, pressedSelector: string, open: () => Promise<string | undefined>, atTimeout?: () => Promise<string>, expected?: { kind: string; testid: string }, hop = expected !== undefined): Promise<string | undefined> => {
                 const frame = await mainOuterFrame();
@@ -4889,7 +4889,9 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
             // informationally, Linux only (the menu is HTML there, as the `[menu]` reach of UX-P2.9b reads it). First a control: the
             // menu opened and closed by Escape with no item; then the one menu-item click of the suite, "Update to Latest Version" on the
             // central row only, matched by its exact title from package.json, and the modal left by Escape. Every wait that is not one of
-            // the three throws (central flag, wrong modal, files written) ends as a `not read` line.
+            // the three throws (central flag, wrong modal, files written) ends as a `not read` line. Since UX-P7.fix-1 push C the item's
+            // line is hard (the row whose menu ran, at the first focused moment or after the frame hop); the menu-only control stays
+            // informational (the workbench's residue, P7.3 (o)), and a hard `not read` line is a failure.
             it('focus after the central modal: actions menu (UX-P6.fix-7)', async function () {
                 this.timeout(300_000);
                 if (process.platform !== 'linux') {
@@ -4938,11 +4940,16 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                         itemEvidence = `latestVersion ${latestVersion ?? 'absent'}; menu open right after the click ${await menuOpen()}`;
                         return undefined;
                     };
-                    await read('actions menu', OPTION_SELECTOR, async () => {
+                    // UX-P7.fix-1 push C (design-advisor opening ruling of 2026-12-05, DO 6): hard in the pointer lines' form, the frame hop
+                    // included: the row whose menu ran, the list's tab stop, at the first focused moment or after the hop.
+                    const menu = await read('actions menu', OPTION_SELECTOR, async () => {
                         const why = await pressMenuItem();
                         await enterMainWebview();
                         return why;
-                    }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`, undefined, true);
+                    }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`, { kind: 'treeitem', testid: ROW });
+                    if (menu !== undefined) {
+                        throw new Error(menu);
+                    }
                 });
             });
 
