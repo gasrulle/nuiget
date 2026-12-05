@@ -21,10 +21,13 @@ export const ICON_FOUND_TTL_MS = Number.POSITIVE_INFINITY;
 /** A miss is retried after a day — a feed may start serving icons later. */
 export const ICON_MISS_TTL_MS = 24 * 60 * 60 * 1000;
 /**
- * Consecutive "not found" answers (404, 410) per source before that source is skipped until `reset()`. Failures and
- * unusable answers never count; any other answer of the source clears its count (P9.1).
+ * Consecutive "not found" answers (404, 410) per source before that source is skipped for `ICON_SOURCE_SUPPRESS_MS` (or
+ * until `reset()`). Failures and unusable answers never count; any other answer of the source clears its count (P9.1). A
+ * source that delivered an icon, a cached one included, is never counted or skipped (UX-P7.1, DP3).
  */
 export const ICON_SOURCE_MISS_THRESHOLD = 5;
+/** How long a source stays skipped after its threshold miss; then it is asked again and its count starts over (UX-P7.1). */
+export const ICON_SOURCE_SUPPRESS_MS = 10 * 60_000;
 /** Largest icon body accepted (a details-panel icon is a few KB; this guards against HTML/login pages). */
 export const MAX_ICON_BYTES = 256 * 1024;
 
@@ -130,6 +133,10 @@ function isConcreteVersion(version: string): boolean {
 
 export class DefaultIconResolver implements IconResolver {
     private readonly consecutiveMisses = new Map<string, number>();
+    /** The instant each suppressed source is asked again. */
+    private readonly suppressedUntil = new Map<string, number>();
+    /** Sources that delivered an icon, a cached one included: never counted, never suppressed. */
+    private readonly delivered = new Set<string>();
     /** One resolution per package version and source set, shared by every caller until all of them have given up. */
     private readonly inFlight = new Map<string, Flight>();
 
@@ -137,6 +144,7 @@ export class DefaultIconResolver implements IconResolver {
         private readonly flat: FlatContainerClient,
         private readonly cache: IconCache,
         private readonly policy: OutboundPolicy,
+        private readonly now: () => number = Date.now,
     ) {}
 
     /** Resolve the icon for one package version: cache, then each allowed source in order. */
@@ -153,6 +161,7 @@ export class DefaultIconResolver implements IconResolver {
         for (const source of allowed) {
             const cached = this.cache.get(iconCacheKey(packageId, version, source.source.url));
             if (typeof cached === 'string') {
+                this.markDelivered(source.source.url);
                 return Promise.resolve(cached);
             }
             if (cached === undefined) {
@@ -182,11 +191,47 @@ export class DefaultIconResolver implements IconResolver {
     /** Forget circuit-breaker state so every source is probed again (manual refresh, source changes). */
     reset(): void {
         this.consecutiveMisses.clear();
+        this.suppressedUntil.clear();
+        this.delivered.clear();
     }
 
-    /** True when `sourceUrl` is currently skipped because it kept answering without an icon. */
+    /**
+     * True when `sourceUrl` is currently skipped because it kept answering without an icon: never for a source that delivered
+     * one, and only until its window ends.
+     */
     isSourceSuppressed(sourceUrl: string): boolean {
-        return (this.consecutiveMisses.get(sourceUrl) ?? 0) >= ICON_SOURCE_MISS_THRESHOLD;
+        if (this.delivered.has(sourceUrl)) {
+            return false;
+        }
+        const until = this.suppressedUntil.get(sourceUrl);
+        return until !== undefined && this.now() < until;
+    }
+
+    /** A source that delivered an icon is never counted or suppressed again (until `reset()`). */
+    private markDelivered(sourceUrl: string): void {
+        this.delivered.add(sourceUrl);
+        this.consecutiveMisses.delete(sourceUrl);
+        this.suppressedUntil.delete(sourceUrl);
+    }
+
+    /**
+     * One "not found" answer of an unmarked source. A miss after the window ended starts the count again; the miss that reaches
+     * the threshold opens the window, and a miss during the window does not extend it.
+     */
+    private recordMiss(sourceUrl: string): void {
+        if (this.delivered.has(sourceUrl)) {
+            return;
+        }
+        const until = this.suppressedUntil.get(sourceUrl);
+        if (until !== undefined && this.now() >= until) {
+            this.suppressedUntil.delete(sourceUrl);
+            this.consecutiveMisses.delete(sourceUrl);
+        }
+        const count = (this.consecutiveMisses.get(sourceUrl) ?? 0) + 1;
+        this.consecutiveMisses.set(sourceUrl, count);
+        if (count >= ICON_SOURCE_MISS_THRESHOLD && !this.suppressedUntil.has(sourceUrl)) {
+            this.suppressedUntil.set(sourceUrl, this.now() + ICON_SOURCE_SUPPRESS_MS);
+        }
     }
 
     private async resolveFromSources(sources: ResolvedSource[], packageId: string, version: string, signal: AbortSignal): Promise<string | undefined> {
@@ -214,11 +259,15 @@ export class DefaultIconResolver implements IconResolver {
             const dataUri = response.kind === 'found' ? toDataUri(response) : undefined;
             const key = iconCacheKey(packageId, version, sourceUrl);
             // Only "the feed has no icon for this version" counts towards skipping the source; an answer that is no
-            // usable icon (a body that is not an image, a login page) shows the feed is there and clears the count.
-            if (response.kind === 'missing' && response.unusable !== true) {
-                this.consecutiveMisses.set(sourceUrl, (this.consecutiveMisses.get(sourceUrl) ?? 0) + 1);
+            // usable icon (a body that is not an image, a login page) shows the feed is there and clears the count. A
+            // delivered icon marks the source for good and lifts a window it is in (an answer that arrived late).
+            if (dataUri !== undefined) {
+                this.markDelivered(sourceUrl);
+            } else if (response.kind === 'missing' && response.unusable !== true) {
+                this.recordMiss(sourceUrl);
             } else {
                 this.consecutiveMisses.delete(sourceUrl);
+                this.suppressedUntil.delete(sourceUrl);
             }
             if (dataUri !== undefined) {
                 this.cache.set(key, dataUri, ICON_FOUND_TTL_MS);

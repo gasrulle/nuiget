@@ -5,6 +5,7 @@ import {
     ICON_FOUND_TTL_MS,
     ICON_MISS_TTL_MS,
     ICON_SOURCE_MISS_THRESHOLD,
+    ICON_SOURCE_SUPPRESS_MS,
     MAX_ICON_BYTES,
     MemoryIconCache,
     TieredCacheIconCache,
@@ -370,11 +371,131 @@ describe('DefaultIconResolver', () => {
         await misses('d', ICON_SOURCE_MISS_THRESHOLD - 1);
         expect(resolver.isSourceSuppressed(A.source.url)).toBe(false);
 
-        // Without an answer in between, the threshold still skips the source until reset().
+        // A delivered an icon above, so it is never suppressed (UX-P7.1). The same clears on a source that never delivered one (B):
+        // an unusable answer and a body that is no image each clear its count, a late unusable answer lifts an open window, and
+        // without an answer in between the threshold still skips it, until reset().
         await misses('e', 1);
-        expect(resolver.isSourceSuppressed(A.source.url)).toBe(true);
-        resolver.reset();
         expect(resolver.isSourceSuppressed(A.source.url)).toBe(false);
+        const missesB = async (prefix: string, count: number): Promise<void> => {
+            flat.icon.mockImplementation(async () => ({ kind: 'missing' }));
+            for (let i = 0; i < count; i++) {
+                await resolver.icon([B], `${prefix}${i}`, '1.0.0');
+            }
+        };
+        await missesB('f', ICON_SOURCE_MISS_THRESHOLD - 1);
+        flat.icon.mockImplementation(async () => ({ kind: 'missing', unusable: true }));
+        await resolver.icon([B], 'UnusableB', '1.0.0');
+        await missesB('g', ICON_SOURCE_MISS_THRESHOLD - 1);
+        expect(resolver.isSourceSuppressed(B.source.url)).toBe(false);
+        flat.icon.mockImplementation(async () => asFetch({ contentType: 'application/octet-stream', body: Buffer.from('<html></html>') }));
+        await resolver.icon([B], 'NotAnImageB', '1.0.0');
+        await missesB('h', ICON_SOURCE_MISS_THRESHOLD - 1);
+        expect(resolver.isSourceSuppressed(B.source.url)).toBe(false);
+
+        let release: (fetch: IconFetch) => void = () => undefined;
+        const held = new Promise<IconFetch>(resolve => {
+            release = resolve;
+        });
+        flat.icon.mockImplementation(async (_src: ResolvedSource, packageId: string) => (packageId === 'SlowB' ? held : { kind: 'missing' }));
+        const late = resolver.icon([B], 'SlowB', '1.0.0');
+        await resolver.icon([B], 'i0', '1.0.0');
+        expect(resolver.isSourceSuppressed(B.source.url)).toBe(true);
+        release({ kind: 'missing', unusable: true });
+        await expect(late).resolves.toBeUndefined();
+        expect(resolver.isSourceSuppressed(B.source.url)).toBe(false);
+
+        await missesB('j', ICON_SOURCE_MISS_THRESHOLD);
+        expect(resolver.isSourceSuppressed(B.source.url)).toBe(true);
+        resolver.reset();
+        expect(resolver.isSourceSuppressed(B.source.url)).toBe(false);
+    });
+
+    it('breaker expires', async () => {
+        let now = 0;
+        const cache = new MemoryIconCache();
+        const flat = flatAnswering({ [A.source.url]: { kind: 'missing' } });
+        const resolver = new DefaultIconResolver(flat, cache, allowAll, () => now);
+
+        for (let i = 0; i < ICON_SOURCE_MISS_THRESHOLD; i++) {
+            await resolver.icon([A], 'Pkg', `1.0.${i}`);
+        }
+        expect(resolver.isSourceSuppressed(A.source.url)).toBe(true);
+        await expect(resolver.icon([A], 'Pkg', '6.0.0')).resolves.toBeUndefined();
+        expect(flat.icon).toHaveBeenCalledTimes(ICON_SOURCE_MISS_THRESHOLD);
+        // A skip while suppressed caches nothing: the version is asked once the window ends.
+        expect(cache.get(iconCacheKey('Pkg', '6.0.0', A.source.url))).toBeUndefined();
+
+        now = ICON_SOURCE_SUPPRESS_MS - 1;
+        await resolver.icon([A], 'Pkg', '6.0.1');
+        expect(flat.icon).toHaveBeenCalledTimes(ICON_SOURCE_MISS_THRESHOLD);
+        expect(resolver.isSourceSuppressed(A.source.url)).toBe(true);
+
+        now = ICON_SOURCE_SUPPRESS_MS;
+        expect(resolver.isSourceSuppressed(A.source.url)).toBe(false);
+        await resolver.icon([A], 'Pkg', '6.0.0');
+        expect(flat.icon).toHaveBeenCalledTimes(ICON_SOURCE_MISS_THRESHOLD + 1);
+        // The count starts over at the bound: the first ask after it and three more do not suppress, the fifth does.
+        for (let i = 1; i < ICON_SOURCE_MISS_THRESHOLD - 1; i++) {
+            await resolver.icon([A], 'Pkg', `7.0.${i}`);
+            expect(resolver.isSourceSuppressed(A.source.url)).toBe(false);
+        }
+        await resolver.icon([A], 'Pkg', '8.0.0');
+        expect(resolver.isSourceSuppressed(A.source.url)).toBe(true);
+        expect(flat.icon).toHaveBeenCalledTimes(2 * ICON_SOURCE_MISS_THRESHOLD);
+    });
+
+    it('breaker never silences a source that answered found', async () => {
+        const icon = asFetch({ contentType: 'image/png', body: PNG });
+
+        // (i) an icon, then more misses than the threshold: never suppressed, every ask fetched.
+        const flat = flatAnswering({ [A.source.url]: icon });
+        const resolver = new DefaultIconResolver(flat, new MemoryIconCache(), allowAll, () => 0);
+        await expect(resolver.icon([A], 'Found', '1.0.0')).resolves.toContain('data:image/png;base64,');
+        flat.icon.mockImplementation(async () => ({ kind: 'missing' }));
+        for (let i = 0; i < ICON_SOURCE_MISS_THRESHOLD + 2; i++) {
+            await resolver.icon([A], `Private${i}`, '1.0.0');
+            expect(resolver.isSourceSuppressed(A.source.url)).toBe(false);
+        }
+        expect(flat.icon).toHaveBeenCalledTimes(ICON_SOURCE_MISS_THRESHOLD + 3);
+
+        // (ii) a fresh resolver on a cache that holds a found icon for A: the cached hit marks the source too.
+        const cache = new MemoryIconCache();
+        cache.set(iconCacheKey('Cached', '1.0.0', A.source.url), 'data:image/png;base64,AAAA', ICON_FOUND_TTL_MS);
+        const warm = flatAnswering({ [A.source.url]: { kind: 'missing' } });
+        const fresh = new DefaultIconResolver(warm, cache, allowAll, () => 0);
+        await expect(fresh.icon([A], 'Cached', '1.0.0')).resolves.toBe('data:image/png;base64,AAAA');
+        expect(warm.icon).not.toHaveBeenCalled();
+        for (let i = 0; i < ICON_SOURCE_MISS_THRESHOLD + 1; i++) {
+            await fresh.icon([A], `Private${i}`, '1.0.0');
+        }
+        expect(fresh.isSourceSuppressed(A.source.url)).toBe(false);
+        expect(warm.icon).toHaveBeenCalledTimes(ICON_SOURCE_MISS_THRESHOLD + 1);
+
+        // (iii) a suppressed source whose icon arrives late is no longer suppressed.
+        let release: (fetch: IconFetch) => void = () => undefined;
+        const held = new Promise<IconFetch>(resolve => {
+            release = resolve;
+        });
+        const slow = fakeFlat(async (_src, packageId) => (packageId === 'Slow' ? held : { kind: 'missing' }));
+        const late = new DefaultIconResolver(slow, new MemoryIconCache(), allowAll, () => 0);
+        const pending = late.icon([A], 'Slow', '1.0.0');
+        for (let i = 0; i < ICON_SOURCE_MISS_THRESHOLD; i++) {
+            await late.icon([A], `Private${i}`, '1.0.0');
+        }
+        expect(late.isSourceSuppressed(A.source.url)).toBe(true);
+        release(icon);
+        await expect(pending).resolves.toContain('data:image/png;base64,');
+        expect(late.isSourceSuppressed(A.source.url)).toBe(false);
+
+        // (iv) a `found` whose body is no image confers nothing: the threshold still suppresses after it.
+        const html = flatAnswering({ [A.source.url]: asFetch({ contentType: 'application/octet-stream', body: Buffer.from('<html></html>') }) });
+        const login = new DefaultIconResolver(html, new MemoryIconCache(), allowAll, () => 0);
+        await expect(login.icon([A], 'NotAnImage', '1.0.0')).resolves.toBeUndefined();
+        html.icon.mockImplementation(async () => ({ kind: 'missing' }));
+        for (let i = 0; i < ICON_SOURCE_MISS_THRESHOLD; i++) {
+            await login.icon([A], `Private${i}`, '1.0.0');
+        }
+        expect(login.isSourceSuppressed(A.source.url)).toBe(true);
     });
 
     it('a caller that gives up does not leave a caller of the same resolution without the icon', async () => {
