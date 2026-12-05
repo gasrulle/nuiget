@@ -5260,9 +5260,13 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
     // the describe's own afterEach clears it through the same sessions, on every frame target still listed, and proves the restore.
     // Hard (follow-up 1 DO 2): the used colour of each painted control equals the system colour its token names, resolved in the same
     // document (`used yes`); the pixel of the evidence PNG under `forced/` is printed beside it and never asserted (no golden). The
-    // pairs, the palette, the control reading and the readings of follow-up 1 DO 5 to 10 are informational (closing commit). Focus
-    // moves only by the reach's keys, clicks on a row or a search box, the walks' list key, and the bulk reach's Ctrl/Cmd+click; never
-    // Enter, Ctrl+Enter, Delete, a row check box or a toolbar button.
+    // pairs, the palette, the control reading and the readings of follow-up 1 DO 5 to 10 are informational (closing commit). UX-P7.0b
+    // (design-advisor opening ruling of 2026-12-05, DO 16, 18 A, 19): hard too are the ring on the selection band (HighlightText, solid,
+    // on the Highlight band) of the side bar's clicked row, the main panel's current row and its bulk-marked row; the side bar ring's
+    // identity on the row after one ArrowDown (focused, unselected, focus-visible); and an unselected tab's box drawing nothing (style
+    // `none`, width 0px). A missed reach fails as not measurable. Focus moves only by the reach's keys, clicks on a row or a search
+    // box, the walks' list key, the arrows after a click, and the bulk reach's Ctrl/Cmd+click; never Enter, Ctrl+Enter, Delete, a row
+    // check box or a toolbar button.
     if ((LANE === 'ui' && LOOK === 'modern') || (LANE === 'matrix' && SHARD_THEME === 'dark-high-contrast' && SHARD_PART === '2')) {
         describe('forced colours (UX-P7.0a)', () => {
             const FORCED_THEME: Theme = LANE === 'matrix' ? 'dark-high-contrast' : 'dark-modern';
@@ -5430,10 +5434,14 @@ return { row: true, active: nameOf(a), focused: row === a, palette, selected: ro
                 return { text: `${px},${py} ${rgb}`, rgb };
             };
 
-            /** The tokens whose `used` identity is hard per surface (follow-up 1 DO 2); a row outline only in the state the ruling names. */
+            /**
+             * The tokens whose `used` identity is hard per surface (follow-up 1 DO 2); a row outline only in the state the ruling names. The
+             * side bar's ring is hard on the row after one ArrowDown (UX-P7.0b, opening ruling DO 18 A); the reading from the search box
+             * stays and is never hard.
+             */
             const HARD: Record<'main' | 'sidebar', readonly string[]> = {
                 main: ['checkbox-border', 'dropdown-border', 'dropdown-bg', 'dropdown-fg', 'input-border', 'tab-indicator', 'checkbox-bg', 'list-focus-outline'],
-                sidebar: ['input-border', 'list-focus-outline'],
+                sidebar: ['input-border'],
             };
 
             /** Prints the palette, one line per painted control (used and pixel verdicts), the control reading; returns the hard failures. */
@@ -5463,8 +5471,9 @@ return { row: true, active: nameOf(a), focused: row === a, palette, selected: ro
                     const isRow = row.token === 'list-focus-outline';
                     const rowState = isRow ? ` [${row.selected ? 'selected ' : ''}${row.focused ? 'focused' : ''}, focus-visible ${row.fv ? 'yes' : 'no'}]` : '';
                     // The ring is hard on an unselected focused row (main), and on one that also matches :focus-visible (sidebar).
-                    const ruled = HARD[surface].includes(row.token) && (!isRow || (!row.selected && row.focused === true && (surface === 'main' || row.fv === true)));
-                    console.warn(`${at} ${row.token}: ${row.property} ${row.value}${row.style ? ` style ${row.style}` : ''}${rowState} | expect ${row.keyword} ${expect} | used ${used ? 'yes' : 'no'} | pixel ${pixel} ${ruled ? '(hard)' : isRow ? `(not hard: the row is ${row.selected ? 'selected' : row.focused !== true ? 'not focused' : 'not focus-visible'})` : ''}`.trimEnd());
+                    const ruled = HARD[surface].includes(row.token) && (!isRow || (!row.selected && row.focused === true));
+                    const notHard = surface === 'sidebar' ? '(not hard: reached from the search box)' : `(not hard: the row is ${row.selected ? 'selected' : 'not focused'})`;
+                    console.warn(`${at} ${row.token}: ${row.property} ${row.value}${row.style ? ` style ${row.style}` : ''}${rowState} | expect ${row.keyword} ${expect} | used ${used ? 'yes' : 'no'} | pixel ${pixel} ${ruled ? '(hard)' : isRow ? notHard : ''}`.trimEnd());
                     if (ruled && !used) {
                         failures.push(`${FORCED_THEME} ${surface} ${row.token}: used ${row.value}, not ${row.keyword} ${expect}`);
                     }
@@ -5486,19 +5495,28 @@ return { row: true, active: nameOf(a), focused: row === a, palette, selected: ro
             /**
              * The ring on the selection band (UX-P7.0b, design-advisor opening ruling DO 9, 10): a selected, current or bulk-marked row's
              * outline, style and band, `used yes` when the outline is the resolved HighlightText, solid, on the resolved Highlight band.
-             * `palette cannot tell` when HighlightText resolves equal to CanvasText or Highlight in that document.
+             * `palette cannot tell` when HighlightText resolves equal to CanvasText or Highlight in that document. Hard (DO 16): returns the
+             * failure, a missing row or an undecidable palette failing as not measurable.
              */
-            const printPair = async (surface: 'main' | 'sidebar', what: string, band: 'list-active-bg' | 'list-inactive-bg', testId?: string): Promise<void> => {
+            const printPair = async (surface: 'main' | 'sidebar', what: string, band: 'list-active-bg' | 'list-inactive-bg', testId?: string): Promise<string | null> => {
                 const read = await script<RowRead>(READ_ROW, testId ?? '');
                 const at = `[forced-render] ${FORCED_THEME} ${surface}`;
+                const name = `${FORCED_THEME} ${surface} ${what} pair list-focus-selection-outline/${band}`;
                 if (!read.row) {
-                    console.warn(`${at} ${what} pair list-focus-selection-outline/${band}: no row ${testId === undefined ? 'focused' : `{${testId}}`} (active ${read.active}) (pending P7.0b)`);
-                    return;
+                    console.warn(`${at} ${what} pair list-focus-selection-outline/${band}: not measurable: no row ${testId === undefined ? 'focused' : `{${testId}}`} (active ${read.active}) (hard)`);
+                    return `${name}: not measurable (no row)`;
                 }
                 const { palette } = read;
                 const cannot = palette.HighlightText === palette.CanvasText || palette.HighlightText === palette.Highlight;
                 const used = read.outline === palette.HighlightText && read.style === 'solid' && read.band === palette.Highlight;
-                console.warn(`${at} ${what} pair list-focus-selection-outline/${band}: ${read.outline} style ${read.style} on ${read.band} ${stateOf(read)} (active ${read.active}); outline ${keywordOf(read.outline, palette)}, band ${keywordOf(read.band, palette)} | used ${cannot ? 'palette cannot tell' : used ? 'yes' : 'no'} (pending P7.0b)`);
+                console.warn(`${at} ${what} pair list-focus-selection-outline/${band}: ${read.outline} style ${read.style} on ${read.band} ${stateOf(read)} (active ${read.active}); outline ${keywordOf(read.outline, palette)}, band ${keywordOf(read.band, palette)} | used ${cannot ? 'palette cannot tell' : used ? 'yes' : 'no'} (hard)`);
+                return cannot ? `${name}: not measurable (palette cannot tell)` : used ? null : `${name}: outline ${read.outline} style ${read.style} on ${read.band}, not HighlightText solid on Highlight`;
+            };
+            /** Collects a hard line's failure. */
+            const hardLine = (failures: string[], failure: string | null): void => {
+                if (failure !== null) {
+                    failures.push(failure);
+                }
             };
 
             /** The field's ring, focused by a click: the token's computed text against the painted outline (follow-up 1 DO 6). */
@@ -5570,10 +5588,15 @@ return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPr
                 // line beside it (DO 13, informational).
                 const tabBox = await script<{ color: string; style: string; width: string; x: number; y: number; line: { color: string; style: string; width: string; x: number; y: number } } | null>('const t = document.querySelector(\'.nuiget-tab:not([aria-selected="true"])\'); if (!t) return null; const s = getComputedStyle(t, "::before"); const own = getComputedStyle(t); const b = t.getBoundingClientRect(); return { color: s.borderLeftColor, style: s.borderLeftStyle, width: s.borderLeftWidth, x: b.left + 1, y: b.top + b.height / 2, line: { color: own.borderBottomColor, style: own.borderBottomStyle, width: own.borderBottomWidth, x: b.left + b.width / 2, y: b.bottom - 1 } };');
                 if (tabBox === null) {
-                    console.warn(`[forced-render] ${FORCED_THEME} main tab-box: no unselected tab (pending P7.0b)`);
+                    console.warn(`[forced-render] ${FORCED_THEME} main tab-box: not measurable: no unselected tab (hard)`);
+                    failures.push(`${FORCED_THEME} main tab-box: not measurable (no unselected tab)`);
                 } else {
+                    // Hard (DO 19) on the computed style and width, never the pixel.
                     const drawn = !(tabBox.style === 'none' && tabBox.width === '0px');
-                    console.warn(`[forced-render] ${FORCED_THEME} main tab-box: ${tabBox.style} ${tabBox.width} ${tabBox.color} drawn ${drawn ? 'yes' : 'no'} | pixel ${pixelText(mainShot, tabBox.x, tabBox.y).text} (pending P7.0b)`);
+                    console.warn(`[forced-render] ${FORCED_THEME} main tab-box: ${tabBox.style} ${tabBox.width} ${tabBox.color} drawn ${drawn ? 'yes' : 'no'} | pixel ${pixelText(mainShot, tabBox.x, tabBox.y).text} (hard)`);
+                    if (drawn) {
+                        failures.push(`${FORCED_THEME} main tab-box: drawn (${tabBox.style} ${tabBox.width} ${tabBox.color})`);
+                    }
                     console.warn(`[forced-render] ${FORCED_THEME} main tab-line: ${tabBox.line.style} ${tabBox.line.width} ${tabBox.line.color} | pixel ${pixelText(mainShot, tabBox.line.x, tabBox.line.y).text}`);
                 }
                 // The search box focused by a click: its ring against its border and the page, and the token behind it.
@@ -5582,7 +5605,7 @@ return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPr
                 // The current row: a row clicked as the details reach does (follow-up 1 DO 8).
                 await scrollListTo('installed-list', 'package-row-newtonsoft.json');
                 await currentDetails('package-row-newtonsoft.json');
-                await printPair('main', 'current row', 'list-active-bg');
+                hardLine(failures, await printPair('main', 'current row', 'list-active-bg'));
                 // A row marked for a bulk action by the bulk reach's step, then unmarked (follow-up 1 DO 9).
                 await scrollListTo('installed-list', 'package-row-serilog');
                 await toggleIntoSelection('package-row-serilog');
@@ -5591,7 +5614,7 @@ const c = o ? o.querySelector('.nuiget-row-check') : null; const p = document.cr
 return { border: c ? getComputedStyle(c).borderLeftColor : 'none', check: c !== null, highlightText };`);
                 console.warn(`[forced-render] ${FORCED_THEME} main checkbox-select-border: ${marked.check ? `borderLeftColor ${marked.border} | expect HighlightText ${marked.highlightText} | used ${marked.border === marked.highlightText ? 'yes' : 'no'}` : 'no row check'}`);
                 // The marked row's ring on its band, before the unmark (UX-P7.0b DO 9).
-                await printPair('main', 'marked row', 'list-inactive-bg', 'package-row-serilog');
+                hardLine(failures, await printPair('main', 'marked row', 'list-inactive-bg', 'package-row-serilog'));
                 // Unmarked by the same Ctrl/Cmd+click, without the marking helper's wait for the mark.
                 await driverOf().actions().keyDown(MODIFIER).click(await optionOf('package-row-serilog')).keyUp(MODIFIER).perform();
                 await until('document.querySelector(\'[data-testid="package-row-serilog"] .nuiget-row-option\').getAttribute("aria-selected") !== "true"', 'Serilog unmarked', 10_000)
@@ -5614,12 +5637,20 @@ return { border: c ? getComputedStyle(c).borderLeftColor : 'none', check: c !== 
                 // the next row is focused and, the arrows moving no selection, unselected: its ring's identity (UX-P7.0b DO 11).
                 await (await driverOf().findElement(By.css('[data-testid="sidebar-installed-list"] [data-testid="package-row-serilog"] .nuiget-row-option'))).click();
                 await (await driverOf().switchTo().activeElement()).sendKeys(Key.ARROW_DOWN);
+                // Hard (DO 18 A): a row that is not focused, unselected and focus-visible fails as not measurable, never a vacuous pass.
                 const next = await script<RowRead>(READ_ROW, '');
+                const reached = next.row && !next.selected && !next.current && next.fv === true;
+                const nextUsed = next.outline === next.palette.CanvasText;
                 console.warn(next.row
-                    ? `[forced-render] ${FORCED_THEME} sidebar after ArrowDown list-focus-outline: outlineColor ${next.outline} style ${next.style} ${stateOf(next)} (active ${next.active}) | expect CanvasText ${next.palette.CanvasText} | used ${next.outline === next.palette.CanvasText ? 'yes' : 'no'} (pending P7.0b)`
-                    : `[forced-render] ${FORCED_THEME} sidebar after ArrowDown list-focus-outline: no row focused (active ${next.active}) (pending P7.0b)`);
+                    ? `[forced-render] ${FORCED_THEME} sidebar after ArrowDown list-focus-outline: outlineColor ${next.outline} style ${next.style} ${stateOf(next)} (active ${next.active}) | expect CanvasText ${next.palette.CanvasText} | used ${nextUsed ? 'yes' : 'no'}${reached ? '' : ' | not measurable'} (hard)`
+                    : `[forced-render] ${FORCED_THEME} sidebar after ArrowDown list-focus-outline: not measurable: no row focused (active ${next.active}) (hard)`);
+                if (!reached) {
+                    failures.push(`${FORCED_THEME} sidebar after ArrowDown list-focus-outline: not measurable (${next.row ? stateOf(next) : 'no row focused'})`);
+                } else if (!nextUsed) {
+                    failures.push(`${FORCED_THEME} sidebar after ArrowDown list-focus-outline: used ${next.outline}, not CanvasText ${next.palette.CanvasText}`);
+                }
                 await (await driverOf().switchTo().activeElement()).sendKeys(Key.ARROW_UP);
-                await printPair('sidebar', 'clicked row, ArrowDown, ArrowUp', 'list-active-bg');
+                hardLine(failures, await printPair('sidebar', 'clicked row, ArrowDown, ArrowUp', 'list-active-bg'));
                 await leaveWebview();
                 if (failures.length > 0) {
                     throw new Error(`hard measurement red: [forced-render] ${failures.join('; ')}`);
