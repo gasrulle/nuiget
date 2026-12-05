@@ -5253,19 +5253,21 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
         });
     }
 
-    // UX-P7.0a (design-advisor opening ruling of 2026-12-05): forced colours rendered once. A nested describe in the `ui` lane's
-    // Modern UI pass (dark-modern, after the walks, the theme dump and the README preview, before "motion on") and in the
-    // dark-high-contrast matrix shard's part 2 (before "zoom"). The emulation is set per webview frame target over CDP
-    // (`Target.attachToTarget`, then `Emulation.setEmulatedMedia` through `Target.sendMessageToTarget`), never on the page, so the
-    // workbench's own media stays as it is; the describe's own afterEach clears it through the same sessions, on every frame target
-    // still listed, and proves the restore. The readings are used colours on painted elements, compared by identity with the system colour resolved in
-    // the same document, and one pixel each in an evidence PNG under `forced/` (no golden, no `[diff]`); informational, pending
-    // UX-P7.0a, until a follow-up ruling on the CI lines. Focus moves only by the reach's keys, a click in a search box and the
-    // list key the walks use; never Enter, Ctrl+Enter, Delete or Space on a row, and no check box click.
+    // UX-P7.0a (design-advisor opening ruling and follow-up 1 of 2026-12-05): forced colours rendered once. A nested describe in the
+    // `ui` lane's Modern UI pass (dark-modern, after the walks, the theme dump and the README preview, before "motion on") and in the
+    // dark-high-contrast matrix shard's part 2. The emulation is set per webview frame target over CDP (`Target.attachToTarget`, then
+    // `Emulation.setEmulatedMedia` through `Target.sendMessageToTarget`), never on the page, so the workbench's own media stays as it is;
+    // the describe's own afterEach clears it through the same sessions, on every frame target still listed, and proves the restore.
+    // Hard (follow-up 1 DO 2): the used colour of each painted control equals the system colour its token names, resolved in the same
+    // document (`used yes`); the pixel of the evidence PNG under `forced/` is printed beside it and never asserted (no golden). The
+    // pairs, the palette and the control reading are informational; the readings of follow-up 1 DO 5 to 10 are pending UX-P7.0a. Focus
+    // moves only by the reach's keys, clicks on a row or a search box, the walks' list key, and the bulk reach's Ctrl/Cmd+click; never
+    // Enter, Ctrl+Enter, Delete, a row check box or a toolbar button.
     if ((LANE === 'ui' && LOOK === 'modern') || (LANE === 'matrix' && SHARD_THEME === 'dark-high-contrast' && SHARD_PART === '2')) {
         describe('forced colours (UX-P7.0a)', () => {
             const FORCED_THEME: Theme = LANE === 'matrix' ? 'dark-high-contrast' : 'dark-modern';
             const MATCH = 'return matchMedia("(forced-colors: active)").matches;';
+            const PENDING = '(pending P7.0a)';
             type Cdp = { sendAndGetDevToolsCommand(cmd: string, params?: object): Promise<Record<string, unknown>> };
             const cdp = (): Cdp => driverOf() as unknown as Cdp;
 
@@ -5279,9 +5281,8 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
 
             /**
              * The CDP session of each webview frame target that took the emulation. An override belongs to the session that set it, so it
-             * is cleared through the same session; the session is never detached, because ChromeDriver reads a `detachedFromTarget` as
-             * the frame going away and then finds no webview (a local run, the advisor follow-up's reading). A cleared session is inert,
-             * and it ends with its frame.
+             * is cleared through the same session; the session is never detached, because ChromeDriver reads a `detachedFromTarget` as the
+             * frame going away and then finds no webview (follow-up 1: a ruled deviation). A cleared session is inert and ends with its frame.
              */
             const sessions = new Map<string, string>();
             const send = async (sessionId: string, features: Array<{ name: string; value: string }>): Promise<void> => {
@@ -5296,7 +5297,8 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
                 }
                 return sessions.size;
             };
-            /** Clears the emulation through each session that set it, for every frame target still listed; returns how many were cleared. */
+            /** Clears the emulation through each session that set it, for the frame targets still listed (a panel reopened since is a new
+             * target that never took it); returns how many were cleared. */
             const clearEmulation = async (): Promise<number> => {
                 const listed = new Set((await frameTargets()).map(target => target.targetId));
                 let cleared = 0;
@@ -5325,12 +5327,15 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
             };
             const line = (what: string, at: { top: boolean; main: boolean; sidebar: boolean }): string => `[forced-render] ${what}: top ${at.top} main ${at.main} sidebar ${at.sidebar}`;
 
+            /** A page-script helper: an element's role-or-tag, nearest test id and classes, for naming the active element. */
+            const NAME = 'const nameOf = el => { if (!el || el === document.body) return "body"; const owner = el.closest("[data-testid]"); return (el.getAttribute("role") || el.tagName.toLowerCase()) + (owner ? " {" + owner.getAttribute("data-testid") + "}" : "") + (el.className && typeof el.className === "string" ? " ." + el.className.trim().split(/\\s+/)[0] : ""); };\n';
+
             /**
-             * Runs in a webview: the system colours resolved by one probe element (appended, read, removed), the used colours of the
-             * painted elements of the design ruling's table, the control reading (a row name's colour) and each reading's sample point
-             * in CSS px of the frame's viewport. `arguments[0]` is the surface.
+             * Runs in a webview: the system colours resolved by one probe element (appended, read, removed), the used colours of the painted
+             * controls of the opening ruling's table with each one's sample point at the line's own edge pixel (follow-up 1 DO 1), and the
+             * focused row's state. `arguments[0]` is the surface.
              */
-            const READ_FORCED = `const surface = arguments[0];
+            const READ_FORCED = `${NAME}const surface = arguments[0];
 const probe = document.createElement('span');
 document.body.appendChild(probe);
 const palette = {};
@@ -5340,42 +5345,50 @@ for (const key of ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'Button
 }
 probe.remove();
 const rows = [];
-const read = (token, keyword, el, property, point) => {
+const read = (token, keyword, el, property, style, point) => {
     if (!el) { rows.push({ token, keyword, painted: false }); return; }
     const box = el.getBoundingClientRect();
-    rows.push({ token, keyword, painted: true, property, value: getComputedStyle(el)[property], x: point(box).x, y: point(box).y, state: (el.getAttribute('aria-selected') === 'true' ? 'selected ' : '') + (el.getAttribute('aria-current') === 'true' ? 'current ' : '') + (el === document.activeElement ? 'focused' : '') });
+    const at = point(box);
+    rows.push({ token, keyword, painted: true, property, value: getComputedStyle(el)[property], style: style ? getComputedStyle(el)[style] : '', x: at.x, y: at.y,
+        selected: el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-current') === 'true', focused: el === document.activeElement, fv: el.matches(':focus-visible') });
 };
-const border = box => ({ x: box.left + 0.5, y: box.top + box.height / 2 });
+const border = box => ({ x: box.left, y: box.top + box.height / 2 });
 const fill = box => ({ x: box.left + 3, y: box.top + 3 });
-const outlineAt = el => box => { const s = getComputedStyle(el); const width = parseFloat(s.outlineWidth) || 1; const offset = parseFloat(s.outlineOffset) || 0; return { x: box.left - offset - width / 2, y: box.top + box.height / 2 }; };
+const outlineAt = el => box => { const s = getComputedStyle(el); const width = parseFloat(s.outlineWidth) || 1; const offset = parseFloat(s.outlineOffset) || 0; return { x: box.left - offset - width, y: box.top + box.height / 2 }; };
 const main = surface === 'main';
 const checkbox = main ? document.querySelector('.nuiget-main-header .nuiget-checkbox-input') : null;
 const select = main ? document.querySelector('.nuiget-main-header .nuiget-select-input') : null;
 const field = document.querySelector(main ? '[data-testid="search-input"]' : '[data-testid="sidebar-search-input"]');
-const focusedRow = document.activeElement && document.activeElement.classList.contains('nuiget-row-option') ? document.activeElement : null;
-const check = main && focusedRow ? focusedRow.querySelector('.nuiget-row-check') : null;
+const active = document.activeElement;
+const focusedRow = active && active.classList.contains('nuiget-row-option') ? active : null;
 const tab = main ? document.querySelector('.nuiget-tab[aria-selected="true"]') : null;
-read('checkbox-border', 'ButtonBorder', checkbox, 'borderLeftColor', border);
-read('dropdown-border', 'ButtonBorder', select, 'borderLeftColor', border);
-read('dropdown-bg', 'Canvas', select, 'backgroundColor', fill);
-read('dropdown-fg', 'CanvasText', select, 'color', fill);
-read('input-border', 'ButtonBorder', field && field !== document.activeElement ? field : null, 'borderLeftColor', border);
-read('checkbox-select-border', 'HighlightText', check && focusedRow.getAttribute('aria-selected') === 'true' ? check : null, 'borderLeftColor', border);
-read('tab-indicator', 'CanvasText', tab, 'borderBottomColor', box => ({ x: box.left + box.width / 2, y: box.bottom - 0.5 }));
-read('list-focus-outline', 'CanvasText', focusedRow, 'outlineColor', focusedRow ? outlineAt(focusedRow) : border);
-read('list-active-bg', 'Highlight', focusedRow, 'backgroundColor', box => ({ x: box.left + box.width * 0.6, y: box.bottom - 3 }));
-read('checkbox-bg', 'Field', checkbox, 'backgroundColor', fill);
+read('checkbox-border', 'ButtonBorder', checkbox, 'borderLeftColor', 'borderLeftStyle', border);
+read('dropdown-border', 'ButtonBorder', select, 'borderLeftColor', 'borderLeftStyle', border);
+read('dropdown-bg', 'Canvas', select, 'backgroundColor', '', fill);
+read('dropdown-fg', 'CanvasText', select, 'color', '', fill);
+read('input-border', 'ButtonBorder', field && field !== active ? field : null, 'borderLeftColor', 'borderLeftStyle', border);
+read('tab-indicator', 'CanvasText', tab, 'borderBottomColor', 'borderBottomStyle', box => ({ x: box.left + box.width / 2, y: box.bottom - 1 }));
+read('list-focus-outline', 'CanvasText', focusedRow, 'outlineColor', 'outlineStyle', focusedRow ? outlineAt(focusedRow) : border);
+read('checkbox-bg', 'Field', checkbox, 'backgroundColor', '', fill);
 const nameEl = focusedRow ? focusedRow.querySelector('.nuiget-row-name') : document.querySelector('.nuiget-row-name');
-return { palette, rows, body: getComputedStyle(document.body).backgroundColor, control: nameEl ? getComputedStyle(nameEl).color : 'none', fieldFocused: field !== null && field === document.activeElement, fieldOutline: field ? getComputedStyle(field).outlineColor : 'none', fieldBorder: field ? getComputedStyle(field).borderLeftColor : 'none' };`;
-            type Reading = { token: string; keyword: string; painted: boolean; property?: string; value?: string; x?: number; y?: number; state?: string };
-            type Read = { palette: Record<string, string>; rows: Reading[]; body: string; control: string; fieldFocused: boolean; fieldOutline: string; fieldBorder: string };
+return { palette, rows, body: getComputedStyle(document.body).backgroundColor, control: nameEl ? getComputedStyle(nameEl).color : 'none', active: nameOf(active) };`;
+
+            /** Runs in a webview: the focused row's ring and band, its state and `:focus-visible` (follow-up 1 DO 5, 8, 10). */
+            const READ_ROW = `${NAME}const a = document.activeElement;
+const row = a && a.classList.contains('nuiget-row-option') ? a : null;
+if (!row) return { row: false, active: nameOf(a) };
+const s = getComputedStyle(row);
+return { row: true, active: nameOf(a), selected: row.getAttribute('aria-selected') === 'true', current: row.getAttribute('aria-current') === 'true', fv: row.matches(':focus-visible'), outline: s.outlineColor, style: s.outlineStyle, band: s.backgroundColor };`;
+            type RowRead = { row: boolean; active: string; selected?: boolean; current?: boolean; fv?: boolean; outline?: string; style?: string; band?: string };
+
+            type Reading = { token: string; keyword: string; painted: boolean; property?: string; value?: string; style?: string; x?: number; y?: number; selected?: boolean; focused?: boolean; fv?: boolean };
+            type Read = { palette: Record<string, string>; rows: Reading[]; body: string; control: string; active: string };
             const rgbOf = (value: string): number[] => (/rgba?\(([^)]+)\)/.exec(value)?.[1] ?? '').split(',').map(part => Number.parseFloat(part));
             /** The contrast ratio of two used colours by the tested formula of `contrast.ts`; `n/a` for a colour it cannot parse. */
             const ratio = (a: string, b: string): string => {
                 const [first, second] = [parseCssColor(a), parseCssColor(b)];
                 return first === null || second === null ? 'n/a' : contrastRatio(first, second).toFixed(2);
             };
-            const PENDING = '(pending P7.0a)';
 
             /** Crops the surface's webview into `forced/<state>.<theme>.<width>.png` and returns the PNG and its device pixel ratio. */
             const shootForced = async (surface: 'main' | 'sidebar', state: string, width: number): Promise<{ png: string; dpr: number }> => {
@@ -5402,48 +5415,89 @@ return { palette, rows, body: getComputedStyle(document.body).backgroundColor, c
                     png,
                     String(dpr),
                 ], { stdio: 'pipe' });
-                console.warn(`[forced-render] ${surface} shot ${path.join('forced', file)}: iframe.webview ${rect.x},${rect.y} ${rect.width}x${rect.height} (dpr ${dpr}) ${PENDING}`);
+                console.warn(`[forced-render] ${surface} shot ${path.join('forced', file)}: iframe.webview ${rect.x},${rect.y} ${rect.width}x${rect.height} (dpr ${dpr})`);
                 return { png, dpr };
             };
+            const pixelText = (shot: { png: string; dpr: number }, x: number, y: number): { text: string; rgb: string } => {
+                const [px, py] = [Math.floor(x * shot.dpr), Math.floor(y * shot.dpr)];
+                const rgb = `rgb(${pixelAt(shot.png, px, py).slice(0, 3).join(', ')})`;
+                return { text: `${px},${py} ${rgb}`, rgb };
+            };
 
-            /** Prints the palette, one line per table row (with its pixel), the pairs and the control reading of a surface. */
-            const printReading = (surface: 'main' | 'sidebar', reading: Read, shot: { png: string; dpr: number } | undefined): void => {
+            /** The tokens whose `used` identity is hard per surface (follow-up 1 DO 2); a row outline only in the state the ruling names. */
+            const HARD: Record<'main' | 'sidebar', readonly string[]> = {
+                main: ['checkbox-border', 'dropdown-border', 'dropdown-bg', 'dropdown-fg', 'input-border', 'tab-indicator', 'checkbox-bg', 'list-focus-outline'],
+                sidebar: ['input-border', 'list-focus-outline'],
+            };
+
+            /** Prints the palette, one line per painted control (used and pixel verdicts), the control reading; returns the hard failures. */
+            const printReading = (surface: 'main' | 'sidebar', reading: Read, shot: { png: string; dpr: number }): string[] => {
                 const at = `[forced-render] ${FORCED_THEME} ${surface}`;
-                console.warn(`${at} palette: ${Object.entries(reading.palette).map(([key, value]) => `${key} ${value}`).join(', ')} ${PENDING}`);
+                const failures: string[] = [];
+                console.warn(`${at} palette: ${Object.entries(reading.palette).map(([key, value]) => `${key} ${value}`).join(', ')}`);
+                console.warn(`${at} active: ${reading.active} ${PENDING}`);
                 for (const row of reading.rows) {
                     if (!row.painted) {
-                        console.warn(`${at} ${row.token}: n/p ${PENDING}`);
+                        // A hard control with nothing painted fails as not measurable, never a vacuous pass.
+                        const hard = HARD[surface].includes(row.token);
+                        console.warn(`${at} ${row.token}: ${hard ? 'not measurable (hard)' : 'n/p'}`);
+                        if (hard) {
+                            failures.push(`${FORCED_THEME} ${surface} ${row.token}: not measurable (nothing painted)`);
+                        }
                         continue;
                     }
                     const expect = reading.palette[row.keyword] ?? 'none';
+                    const used = row.value === expect;
                     // A text colour has no fill to sample: its line says so instead of a pixel that would read the background.
-                    let pixel = row.property === 'color' ? 'text, not sampled' : 'not shot';
-                    if (row.property !== 'color' && shot !== undefined && row.x !== undefined && row.y !== undefined) {
-                        const rgba = pixelAt(shot.png, row.x * shot.dpr, row.y * shot.dpr);
-                        pixel = `${Math.round(row.x)},${Math.round(row.y)} rgb(${rgba.slice(0, 3).join(', ')})`;
+                    let pixel = 'text, not sampled';
+                    if (row.property !== 'color' && row.x !== undefined && row.y !== undefined) {
+                        const sample = pixelText(shot, row.x, row.y);
+                        pixel = `${sample.text} ${sample.rgb === `rgb(${rgbOf(expect).slice(0, 3).join(', ')})` ? 'yes' : 'no'}`;
                     }
-                    const same = row.value === expect && (!pixel.includes('rgb(') || pixel.endsWith(`rgb(${rgbOf(expect).slice(0, 3).join(', ')})`));
-                    console.warn(`${at} ${row.token}: ${row.property} ${row.value}${row.state ? ` [${row.state.trim()}]` : ''} | expect ${row.keyword} ${expect} | pixel ${pixel} | same ${same ? 'yes' : 'no'} ${PENDING}`);
-                }
-                const find = (token: string): Reading | undefined => reading.rows.find(row => row.token === token && row.painted);
-                const pair = (name: string, fg: string | undefined, bg: string | undefined, keywords: [string, string]): void => {
-                    if (fg === undefined || bg === undefined) {
-                        console.warn(`${at} pair ${name}: n/p ${PENDING}`);
-                        return;
+                    const isRow = row.token === 'list-focus-outline';
+                    const rowState = isRow ? ` [${row.selected ? 'selected ' : ''}${row.focused ? 'focused' : ''}, focus-visible ${row.fv ? 'yes' : 'no'}]` : '';
+                    // The ring is hard on an unselected focused row (main), and on one that also matches :focus-visible (sidebar).
+                    const ruled = HARD[surface].includes(row.token) && (!isRow || (!row.selected && row.focused === true && (surface === 'main' || row.fv === true)));
+                    console.warn(`${at} ${row.token}: ${row.property} ${row.value}${row.style ? ` style ${row.style}` : ''}${rowState} | expect ${row.keyword} ${expect} | used ${used ? 'yes' : 'no'} | pixel ${pixel} ${ruled ? '(hard)' : isRow ? `(not hard: the row is ${row.selected ? 'selected' : row.focused !== true ? 'not focused' : 'not focus-visible'})` : ''}`.trimEnd());
+                    if (ruled && !used) {
+                        failures.push(`${FORCED_THEME} ${surface} ${row.token}: used ${row.value}, not ${row.keyword} ${expect}`);
                     }
-                    const cannot = reading.palette[keywords[0]] === reading.palette[keywords[1]];
-                    console.warn(`${at} pair ${name}: ${fg} on ${bg} distinct ${fg === bg ? 'no' : 'yes'} ratio ${ratio(fg, bg)}${cannot ? ' palette cannot tell' : ''} ${PENDING}`);
-                };
-                pair('checkbox-bg/bg', find('checkbox-bg')?.value, reading.body, ['Field', 'Canvas']);
-                const row = find('list-focus-outline');
-                const banded = row?.state !== undefined && /selected|current/.test(row.state);
-                if (banded) {
-                    pair('list-focus-outline/list-active-bg', row?.value, find('list-active-bg')?.value, ['CanvasText', 'Highlight']);
-                } else {
-                    console.warn(`${at} pair list-focus-outline/list-active-bg: n/p (the focused row is ${row?.state?.trim() || 'absent'}, neither selected nor current) ${PENDING}`);
                 }
-                console.warn(`${at} control: row name color ${reading.control} ${PENDING}`);
+                const ring = reading.rows.find(row => row.token === 'checkbox-bg' && row.painted);
+                if (ring?.value !== undefined) {
+                    const cannot = reading.palette.Field === reading.palette.Canvas;
+                    console.warn(`${at} pair checkbox-bg/bg: ${ring.value} on ${reading.body} distinct ${ring.value === reading.body ? 'no' : 'yes'} ratio ${ratio(ring.value, reading.body)}${cannot ? ' palette cannot tell' : ''}`);
+                }
+                console.warn(`${at} control: row name color ${reading.control}`);
+                return failures;
             };
+
+            /** One row's ring and band (follow-up 1 DO 8 and 10): the pair line with its state, style and :focus-visible. */
+            const printRow = async (surface: 'main' | 'sidebar', what: string): Promise<RowRead> => {
+                const read = await script<RowRead>(READ_ROW);
+                const at = `[forced-render] ${FORCED_THEME} ${surface}`;
+                if (!read.row) {
+                    console.warn(`${at} ${what}: no row focused (active ${read.active}) ${PENDING}`);
+                    return read;
+                }
+                const palette = await script<Record<string, string>>('const p = document.createElement("span"); document.body.appendChild(p); const out = {}; for (const k of ["CanvasText", "Highlight", "HighlightText"]) { p.style.color = k; out[k] = getComputedStyle(p).color; } p.remove(); return out;');
+                console.warn(`${at} ${what} pair list-focus-outline/list-active-bg: ${read.outline} style ${read.style} on ${read.band} [${read.selected ? 'selected ' : ''}${read.current ? 'current ' : ''}focused, focus-visible ${read.fv ? 'yes' : 'no'}] (active ${read.active}); outline ${read.outline === palette.CanvasText ? 'CanvasText' : read.outline === palette.Highlight ? 'Highlight' : read.outline === palette.HighlightText ? 'HighlightText' : 'other'}, band ${read.band === palette.Highlight ? 'Highlight' : 'other'} distinct ${read.outline === read.band ? 'no' : 'yes'} ${PENDING}`);
+                return read;
+            };
+
+            /** The field's ring, focused by a click: the token's computed text against the painted outline (follow-up 1 DO 6). */
+            const printField = async (surface: 'main' | 'sidebar'): Promise<void> => {
+                const field = await script<{ token: string; ring: string; outline: string; style: string; border: string; body: string; focused: boolean; highlight: string; canvas: string }>(`const f = document.querySelector(arguments[0]);
+const s = getComputedStyle(f); const p = document.createElement('span'); document.body.appendChild(p);
+p.style.color = 'Highlight'; const highlight = getComputedStyle(p).color; p.style.color = 'Canvas'; const canvas = getComputedStyle(p).color; p.remove();
+return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPropertyValue('--nuiget-text-field-ring').trim(), outline: s.outlineColor, style: s.outlineStyle, border: s.borderLeftColor, body: getComputedStyle(document.body).backgroundColor, focused: f === document.activeElement, highlight, canvas };`, surface === 'main' ? '[data-testid="search-input"]' : '[data-testid="sidebar-search-input"]');
+                const at = `[forced-render] ${FORCED_THEME} ${surface}`;
+                console.warn(`${at} pair focus/bg: ${field.outline} on ${field.body} distinct ${field.outline === field.body ? 'no' : 'yes'} ratio ${ratio(field.outline, field.body)}; border ${field.border}, ring≠border ${field.outline === field.border ? 'no' : 'yes'}; focused ${field.focused}${field.highlight === field.canvas ? ' palette cannot tell' : ''}`);
+                console.warn(`${at} field ring: token "${field.token}"${field.ring ? ` ring "${field.ring}"` : ''} painted ${field.outline} style ${field.style} ${PENDING}`);
+            };
+
+            /** The row marked for a bulk action in the main panel's Installed list, if any (follow-up 1 DO 9). */
+            const MARKED = 'return [...document.querySelectorAll(\'[data-testid="installed-list"] .nuiget-row-option[aria-selected="true"]\')].map(o => (o.closest("[data-testid]") || o).getAttribute("data-testid"));';
 
             afterEach(async function () {
                 this.timeout(120_000);
@@ -5453,18 +5507,24 @@ return { palette, rows, body: getComputedStyle(document.body).backgroundColor, c
                     return -1;
                 });
                 const after = await forcedIn();
+                // The count is the frame targets still listed that took the emulation; a panel reopened since never took it.
                 console.warn(`${line('restored', after)} (frames ${cleared})`);
                 await enterMainWebview(30_000);
+                const marked = await script<string[]>(MARKED);
                 await chooseFixtureProject('Gateway.csproj');
                 await parkMainPointer();
                 await leaveWebview();
                 if (after.top || after.main || after.sidebar) {
                     throw new Error(`[forced-render] the emulation was not cleared: ${line('restored', after)}`);
                 }
+                if (marked.length > 0) {
+                    throw new Error(`[forced-render] a row is still marked for a bulk action: ${marked.join(', ')}`);
+                }
             });
 
             it(`forced colours rendered, ${FORCED_THEME} (UX-P7.0a)`, async function () {
                 this.timeout(300_000);
+                const failures: string[] = [];
                 await driverOf().actions().clear();
                 await applyTheme(FORCED_THEME);
                 await applyWidth(stateNamed('main-installed-focus'), PANEL_WIDTH);
@@ -5488,26 +5548,53 @@ return { palette, rows, body: getComputedStyle(document.body).backgroundColor, c
                 await REACH['main-installed-focus'].reach();
                 const mainRow = await script<Read>(READ_FORCED, 'main');
                 const mainShot = await shootForced('main', 'main-installed-focus', PANEL_WIDTH);
-                printReading('main', mainRow, mainShot);
-                // The search box focused by a click: its ring against its border and the page (the pair focus/bg).
+                failures.push(...printReading('main', mainRow, mainShot));
+                // An unselected tab's ::before box (follow-up 1 DO 7).
+                const tabBox = await script<{ color: string; style: string; x: number; y: number } | null>('const t = document.querySelector(\'.nuiget-tab:not([aria-selected="true"])\'); if (!t) return null; const s = getComputedStyle(t, "::before"); const b = t.getBoundingClientRect(); return { color: s.borderLeftColor, style: s.borderLeftStyle, x: b.left, y: b.top + b.height / 2 };');
+                console.warn(tabBox === null
+                    ? `[forced-render] ${FORCED_THEME} main tab-box: no unselected tab ${PENDING}`
+                    : `[forced-render] ${FORCED_THEME} main tab-box: ${tabBox.style} ${tabBox.color} | pixel ${pixelText(mainShot, tabBox.x, tabBox.y).text} ${PENDING}`);
+                // The search box focused by a click: its ring against its border and the page, and the token behind it.
                 await (await findByTestId('search-input', 30_000)).click();
-                const mainField = await script<Read>(READ_FORCED, 'main');
-                console.warn(`[forced-render] ${FORCED_THEME} main pair focus/bg: ${mainField.fieldOutline} on ${mainField.body} distinct ${mainField.fieldOutline === mainField.body ? 'no' : 'yes'} ratio ${ratio(mainField.fieldOutline, mainField.body)}; border ${mainField.fieldBorder}, ring≠border ${mainField.fieldOutline === mainField.fieldBorder ? 'no' : 'yes'}; focused ${mainField.fieldFocused}${mainField.palette.Highlight === mainField.palette.Canvas ? ' palette cannot tell' : ''} ${PENDING}`);
-                // The side bar: the sections' reach, its search box unfocused, then the list reached from the box by the walks' key.
+                await printField('main');
+                // The current row: a row clicked as the details reach does (follow-up 1 DO 8).
+                await scrollListTo('installed-list', 'package-row-newtonsoft.json');
+                await currentDetails('package-row-newtonsoft.json');
+                await printRow('main', 'current row');
+                // A row marked for a bulk action by the bulk reach's step, then unmarked (follow-up 1 DO 9).
+                await scrollListTo('installed-list', 'package-row-serilog');
+                await toggleIntoSelection('package-row-serilog');
+                const marked = await script<{ border: string; check: boolean; highlightText: string }>(`const o = document.querySelector('[data-testid="package-row-serilog"] .nuiget-row-option');
+const c = o ? o.querySelector('.nuiget-row-check') : null; const p = document.createElement('span'); document.body.appendChild(p); p.style.color = 'HighlightText'; const highlightText = getComputedStyle(p).color; p.remove();
+return { border: c ? getComputedStyle(c).borderLeftColor : 'none', check: c !== null, highlightText };`);
+                console.warn(`[forced-render] ${FORCED_THEME} main checkbox-select-border: ${marked.check ? `borderLeftColor ${marked.border} | expect HighlightText ${marked.highlightText} | used ${marked.border === marked.highlightText ? 'yes' : 'no'}` : 'no row check'} ${PENDING}`);
+                // Unmarked by the same Ctrl/Cmd+click, without the marking helper's wait for the mark.
+                await driverOf().actions().keyDown(MODIFIER).click(await optionOf('package-row-serilog')).keyUp(MODIFIER).perform();
+                await until('document.querySelector(\'[data-testid="package-row-serilog"] .nuiget-row-option\').getAttribute("aria-selected") !== "true"', 'Serilog unmarked', 10_000)
+                    .catch(() => console.warn(`[forced-render] ${FORCED_THEME} main: Serilog still marked ${PENDING}`));
+                const left = await script<string[]>(MARKED);
+                console.warn(`[forced-render] ${FORCED_THEME} main bulk cleared ${left.length === 0 ? 'yes' : `no (${left.join(', ')})`} ${PENDING}`);
+                // The side bar: the sections' reach, its search box focused by a click, then the list reached from the box by the walks' key.
                 await leaveWebview();
                 await applyWidth(stateNamed('sidebar-sections'), SIDEBAR_WIDTH);
                 await sidebarSections();
                 await enterSidebarWebview();
-                const box = await findByTestId('sidebar-search-input', 30_000);
-                await box.click();
-                const sideField = await script<Read>(READ_FORCED, 'sidebar');
-                console.warn(`[forced-render] ${FORCED_THEME} sidebar pair focus/bg: ${sideField.fieldOutline} on ${sideField.body} distinct ${sideField.fieldOutline === sideField.body ? 'no' : 'yes'} ratio ${ratio(sideField.fieldOutline, sideField.body)}; border ${sideField.fieldBorder}, ring≠border ${sideField.fieldOutline === sideField.fieldBorder ? 'no' : 'yes'}; focused ${sideField.fieldFocused}${sideField.palette.Highlight === sideField.palette.Canvas ? ' palette cannot tell' : ''} ${PENDING}`);
+                await (await findByTestId('sidebar-search-input', 30_000)).click();
+                await printField('sidebar');
                 await (await driverOf().switchTo().activeElement()).sendKeys(Key.chord(MODIFIER, Key.ARROW_DOWN));
                 await until('document.activeElement !== null && document.activeElement.classList.contains("nuiget-row-option")', 'a side bar row focused', 10_000).catch(() => console.warn(`[forced-render] ${FORCED_THEME} sidebar: no row took the focus from the box ${PENDING}`));
                 const sideRow = await script<Read>(READ_FORCED, 'sidebar');
                 const sideShot = await shootForced('sidebar', 'sidebar-sections', SIDEBAR_WIDTH);
-                printReading('sidebar', sideRow, sideShot);
+                failures.push(...printReading('sidebar', sideRow, sideShot));
+                // A side bar row clicked as the DS-FOCUS-3 probe does, then ArrowDown and ArrowUp (follow-up 1 DO 10).
+                await (await driverOf().findElement(By.css('[data-testid="sidebar-installed-list"] [data-testid="package-row-serilog"] .nuiget-row-option'))).click();
+                await (await driverOf().switchTo().activeElement()).sendKeys(Key.ARROW_DOWN);
+                await (await driverOf().switchTo().activeElement()).sendKeys(Key.ARROW_UP);
+                await printRow('sidebar', 'clicked row, ArrowDown, ArrowUp');
                 await leaveWebview();
+                if (failures.length > 0) {
+                    throw new Error(`hard measurement red: [forced-render] ${failures.join('; ')}`);
+                }
             });
         });
     }
