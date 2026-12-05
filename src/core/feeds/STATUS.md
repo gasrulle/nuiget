@@ -75,7 +75,7 @@ run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 4751414
 
 ## Done (untested)
 
-- The closing push's run.
+- Nothing. The closing push's run 47516480104 on ffcf45fe is green on every job (recorded in UX-P7.fix-1's first commit).
 
 ## Not started
 

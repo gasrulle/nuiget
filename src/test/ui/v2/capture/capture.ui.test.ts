@@ -4520,6 +4520,7 @@ const onFocusIn = event => push('focusin', event.target, event.relatedTarget);
 const onFocusOut = event => push('focusout', event.target, event.relatedTarget);
 const onFocus = event => push('window focus', event.target === window ? undefined : event.target);
 const onBlur = event => push('window blur', event.target === window ? undefined : event.target);
+const onMenu = event => push('contextmenu', event.target);
 const onMessage = event => {
     const data = event.data;
     if (data && typeof data === 'object' && (data.kind !== undefined || data.type !== undefined)) push('message ' + (data.kind === undefined ? '-' : data.kind) + ' ' + (data.type === undefined ? '-' : data.type));
@@ -4529,6 +4530,7 @@ document.addEventListener('focusout', onFocusOut, true);
 window.addEventListener('focus', onFocus);
 window.addEventListener('blur', onBlur);
 window.addEventListener('message', onMessage);
+document.addEventListener('contextmenu', onMenu, true);
 window.__nuigetFocusProbe = {
     mark: (label, selector) => {
         if (selector !== undefined) state.selector = selector;
@@ -4549,6 +4551,7 @@ window.__nuigetFocusProbe = {
         window.removeEventListener('focus', onFocus);
         window.removeEventListener('blur', onBlur);
         window.removeEventListener('message', onMessage);
+        document.removeEventListener('contextmenu', onMenu, true);
         if (state.observer) state.observer.disconnect();
         delete window.__nuigetFocusProbe;
     },
@@ -4813,6 +4816,73 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                 });
             });
 
+            /** Right-clicks the central row in the main panel. */
+            const rightClick = async (): Promise<void> => {
+                await scrollListTo('updates-list', ROW);
+                await driverOf().actions().contextClick(await optionOf(ROW, 10_000)).perform();
+            };
+            /**
+             * Opens a row menu by `press` (the central row's right-click by default) and waits for it; returns the labels, or why the
+             * menu did not open. `enter` is the webview the press is made in (UX-P7.fix-1 push A reads the side bar's too).
+             */
+            const openMenu = async (press: () => Promise<void> = rightClick, enter: () => Promise<void> = enterMainWebview): Promise<{ labels: string[] } | { why: string }> => {
+                // The central flag stays a throw: read before the waits that end as a `not read` line.
+                await enterMainWebview();
+                await assertCentral();
+                await enter();
+                try {
+                    await press();
+                    await until('document.body.classList.contains("vscode-context-menu-visible")', 'the row menu visible', 15_000);
+                    await mark('menu open');
+                    await leaveWebview();
+                    const labels = await poll(async () => {
+                        const found = await script<string[]>(`return [...document.querySelectorAll('${MENU} .action-label')].map(label => label.textContent.trim()).filter(Boolean);`);
+                        return found.length > 0 ? found : undefined;
+                    }, 'the labels of the row menu', 15_000);
+                    return { labels };
+                } catch (error) {
+                    // A menu that opened before a later wait failed is closed, so the next reading starts with none open.
+                    await dismissMenus('the row menu').catch(() => undefined);
+                    return { why: `the row menu: ${firstLine(error)}` };
+                }
+            };
+
+            /**
+             * A control: a row menu opened by `press` and closed by Escape with no item, read with the recorder installed in the
+             * webview `enter` names. The main panel's outer frame is read when `frame` is given. UX-P7.fix-1 push A (architecture-advisor
+             * opening ruling of 2026-12-05, DO 1): the recorder logs the `contextmenu` event's target; the Shift+F10 and side bar
+             * controls read the same, informationally.
+             */
+            const menuOnly = async (opener: string, enter: () => Promise<void>, pressedSelector: string, press?: () => Promise<void>, frame?: Awaited<ReturnType<typeof mainOuterFrame>>): Promise<void> => {
+                await enter();
+                await script<boolean>(INSTALL_RECORDER);
+                await mark('before press', pressedSelector);
+                const control = await openMenu(press, enter);
+                if ('why' in control) {
+                    console.warn(`${PROBE} ${opener}: not read (${control.why})`);
+                } else {
+                    let closed = true;
+                    await dismissMenus(opener).catch(error => {
+                        closed = false;
+                        console.warn(`${PROBE} ${opener}: not read (labels ${control.labels.join(', ')}; ${firstLine(error)})`);
+                    });
+                    if (closed) {
+                        const top = await script<string>('const a = document.activeElement; return (!a || a === document.body ? "body" : a.tagName.toLowerCase()) + ", hasFocus " + document.hasFocus();');
+                        const outer = frame === undefined ? undefined : await readOuter(frame);
+                        await enter();
+                        await mark('menu closed');
+                        const atClose = await script<Inner>(READ_INNER);
+                        const settled = await poll(async () => {
+                            const inner = await script<Inner>(READ_INNER);
+                            return inner.hasFocus ? inner : undefined;
+                        }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
+                        console.warn(`${PROBE} ${opener} (labels ${control.labels.join(', ')}): top ${top}; ${outer === undefined ? '' : `outer at close ${outer}; `}webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}`);
+                    }
+                }
+                await enter();
+                await printEvents(opener);
+            };
+
             // UX-P6.fix-7 Step 1 (design 9 b; both advisors' rulings of 2026-12-04): the actions menu's path to the same modal, read
             // informationally, Linux only (the menu is HTML there, as the `[menu]` reach of UX-P2.9b reads it). First a control: the
             // menu opened and closed by Escape with no item; then the one menu-item click of the suite, "Update to Latest Version" on the
@@ -4828,58 +4898,8 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                 const updateTitle = manifest.contributes.commands.find(entry => entry.command === 'nuiget.row.updateLatest')?.title ?? 'nuiget.row.updateLatest';
                 await guarded(async () => {
                     await openCatalogUpdates();
-                    /** Right-clicks the central row and waits for its menu; returns the labels, or why the menu did not open. */
-                    const openMenu = async (): Promise<{ labels: string[] } | { why: string }> => {
-                        // The central flag stays a throw: read before the waits that end as a `not read` line.
-                        await enterMainWebview();
-                        await assertCentral();
-                        try {
-                            await scrollListTo('updates-list', ROW);
-                            await driverOf().actions().contextClick(await optionOf(ROW, 10_000)).perform();
-                            await until('document.body.classList.contains("vscode-context-menu-visible")', 'the row menu visible', 15_000);
-                            await mark('menu open');
-                            await leaveWebview();
-                            const labels = await poll(async () => {
-                                const found = await script<string[]>(`return [...document.querySelectorAll('${MENU} .action-label')].map(label => label.textContent.trim()).filter(Boolean);`);
-                                return found.length > 0 ? found : undefined;
-                            }, 'the labels of the row menu', 15_000);
-                            return { labels };
-                        } catch (error) {
-                            // A menu that opened before a later wait failed is closed, so the next reading starts with none open.
-                            await dismissMenus('the row menu').catch(() => undefined);
-                            return { why: `the row menu: ${firstLine(error)}` };
-                        }
-                    };
-
                     // The control: the menu alone, closed by Escape with no item.
-                    const frame = await mainOuterFrame();
-                    await enterMainWebview();
-                    await script<boolean>(INSTALL_RECORDER);
-                    await mark('before press', OPTION_SELECTOR);
-                    const control = await openMenu();
-                    if ('why' in control) {
-                        console.warn(`${PROBE} actions menu, menu only: not read (${control.why})`);
-                    } else {
-                        let closed = true;
-                        await dismissMenus('actions menu, menu only').catch(error => {
-                            closed = false;
-                            console.warn(`${PROBE} actions menu, menu only: not read (labels ${control.labels.join(', ')}; ${firstLine(error)})`);
-                        });
-                        if (closed) {
-                            const top = await script<string>('const a = document.activeElement; return (!a || a === document.body ? "body" : a.tagName.toLowerCase()) + ", hasFocus " + document.hasFocus();');
-                            const outer = await readOuter(frame);
-                            await enterMainWebview();
-                            await mark('menu closed');
-                            const atClose = await script<Inner>(READ_INNER);
-                            const settled = await poll(async () => {
-                                const inner = await script<Inner>(READ_INNER);
-                                return inner.hasFocus ? inner : undefined;
-                            }, 'actions menu, menu only: the webview focused', 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
-                            console.warn(`${PROBE} actions menu, menu only (labels ${control.labels.join(', ')}): top ${top}; outer at close ${outer}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}`);
-                        }
-                    }
-                    await enterMainWebview();
-                    await printEvents('actions menu, menu only');
+                    await menuOnly('actions menu, menu only', enterMainWebview, OPTION_SELECTOR, undefined, await mainOuterFrame());
 
                     // The item: "Update to Latest Version" on the central row, matched by its exact title, clicked only when it is one item.
                     // The opener ends in the main webview's frame on every path, as the other openers do.
@@ -4921,6 +4941,53 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                         await enterMainWebview();
                         return why;
                     }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`);
+                });
+            });
+
+            // UX-P7.fix-1 push A (architecture-advisor opening ruling of 2026-12-05, DO 1 b and c; design-advisor opening ruling DO 8):
+            // two more menus closed by Escape with no item, read informationally, Linux only, after the item reading so that reading
+            // stays comparable with its before-readings: the main panel's row menu opened by Shift+F10 (a click on the row first, as the
+            // `[menu]` reach does), and the side bar's, a right-click on its first Updates row. The side bar's document outlives the
+            // case: its own afterEach closes the menus and removes the recorder there, with its own timeout.
+            describe('menus closed with no item (UX-P7.fix-1)', () => {
+                const SIDE_ROW = '[data-testid="sidebar-updates-list"] .nuiget-row-option';
+                afterEach(async function () {
+                    this.timeout(60_000);
+                    await dismissMenus('side bar restore').catch(() => undefined);
+                    await enterSidebarWebview(30_000).then(async () => script<boolean>(REMOVE_RECORDER)).catch(error => console.warn(`${PROBE} restore: side bar ${firstLine(error)}`));
+                    await leaveWebview();
+                });
+
+                it('focus after a menu closed with no item: Shift+F10 and the side bar (UX-P7.fix-1)', async function () {
+                    this.timeout(300_000);
+                    if (process.platform !== 'linux') {
+                        console.warn(`${PROBE} actions menu, Shift+F10 and side bar: not read on ${process.platform}`);
+                        return;
+                    }
+                    await guarded(async () => {
+                        await openCatalogUpdates();
+                        await menuOnly('actions menu, Shift+F10, menu only', enterMainWebview, OPTION_SELECTOR, async () => {
+                            await scrollListTo('updates-list', ROW);
+                            await (await optionOf(ROW, 10_000)).click();
+                            await (await driverOf().switchTo().activeElement()).sendKeys(Key.chord(Key.SHIFT, Key.F10));
+                        }, await mainOuterFrame());
+                        const enterSide = async (): Promise<void> => {
+                            await leaveWebview();
+                            await enterSidebarWebview();
+                        };
+                        try {
+                            await leaveWebview();
+                            await openSidebarView();
+                            await enterSidebarWebview();
+                            await poll(async () => ((await driverOf().findElements(By.css(SIDE_ROW))).length > 0 ? true : undefined), 'an update row in the side bar', 30_000);
+                            await menuOnly('actions menu, side bar, menu only', enterSide, SIDE_ROW, async () => {
+                                await driverOf().actions().contextClick(await driverOf().findElement(By.css(SIDE_ROW))).perform();
+                            });
+                        } catch (error) {
+                            console.warn(`${PROBE} actions menu, side bar, menu only: not read (${firstLine(error)})`);
+                        }
+                        await leaveWebview();
+                    });
                 });
             });
         });
