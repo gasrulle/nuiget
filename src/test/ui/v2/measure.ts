@@ -231,10 +231,11 @@ export const BANNER_MARK_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-ALIGN-2 `banner-list` (UX-P5.fix-41, design-advisor opening ruling of 2026-11-30): every cell of a state outside
- * `BANNER_MARK_STATES` prints how many banners it shows (target 0), on every lane and in both looks. Pending on UX-P7.3, which
- * flips it after reading the P5 gate's `tier=B` lanes (an outage banner and a lane-only banner are the two cases to read).
+ * `BANNER_MARK_STATES` prints how many banners it shows (target 0), on every lane and in both looks. Hard since UX-P7.3, dispatch
+ * 47505663418 (with the P5 gate's 46784018641 and the P6 gate's 47440490023): every `banner-list` line of the 49 lane logs read 0,
+ * none `not measurable` (both advisors' opening rulings of 2026-12-05). A non-zero line is a stop-and-ask, never a rerun.
  */
-export const BANNER_LIST_STATUS: RuleStatus = { pending: 'P7.3' };
+export const BANNER_LIST_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-GRID-2a `dialog-body` (UX-P5.fix-40, design-advisor opening ruling of 2026-11-30, DO 1): a banner that is a block of the
