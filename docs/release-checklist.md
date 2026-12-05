@@ -20,7 +20,7 @@ Filled in the release commit (P7.5), from that commit's gates and its CI run; em
 | `node esbuild.mjs --production --analyze` | the three sizes against their ceilings |
 | `npm run package:vsix`, `npm run check:vsix` | exit 0 and OK |
 | CI on the release pull request | green; its `vsix` and `vsix-pre-release` artifacts listed |
-| README images | pinned as the open step of "Owner", step 3, decides |
+| README images | every image URL pinned to the adopting commit's full SHA (`node scripts/check-readme.mjs` → 0) |
 | Release pull request | `labs/ux` → `main`, its link |
 
 ## Manual checks before publishing — the only ones
@@ -51,12 +51,13 @@ GitHub → Settings → Rules → Rulesets → `main` → Require status checks 
   review threads to be resolved and dismisses stale reviews on push. Keep `labs/ux` and its `labs/ux-*-done` tags.
 - Branch later work from `main` after the merge, never from `labs/ux`, or its pull request shows every UX commit again.
 
-### 3. README images on the tag (open)
+### 3. README images stay on the adopting commit
 
-D41 pins the README's images to the release tag. Not settled: a README pinned to `v2.0.0` before the tag exists makes
-the capture suite's README preview (`[listing] … broken 0`) red on every CI run until the tag is made, the release pull
-request's run included. Where the pin goes is decided before UX-P7.5 by the planning session's row for it (UX-P7.2's
-note, "Rows awaiting placement"); follow that row. Until then the README pins the commit that holds the image pool.
+The release pull request keeps the README's images pinned to the full SHA of the `labs/ux` commit that adopted the image
+pool (D41 as amended on 2026-12-05). A squash merge puts no `labs/ux` commit on `main`, so that commit stays reachable
+only through the kept `labs/ux` branch and its `labs/ux-*-done` tags: keep both after the merge (do not delete the
+branch when GitHub offers it). A pin to `v2.0.0` is never written before the tag exists: the capture suite's README
+preview reads it as broken (`[listing] … broken 0` red). The optional re-pin to the tag is step 8's, after publishing.
 
 ### 4. Tag the merged commit
 
@@ -108,6 +109,8 @@ it.
 
 ### 8. After publishing
 
+- Optional: re-pin the README's image URLs from the adopting commit's SHA to `v2.0.0` on `main`, only once the tag
+  exists, in a change of its own; the published listing keeps the SHA-pinned images until the next release.
 - The `## [2.0.0]` CHANGELOG section is published and freezes. `scripts/check-changelog.mjs` holds the 1.x sections
   byte-identical to `origin/main` and stops its content rules at the first `## [1.` heading (`firstLegacy`); after the
   publication that boundary moves to the published `## [2.0.0]` heading, together with the gotcha row "A CHANGELOG

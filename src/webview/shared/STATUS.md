@@ -87,7 +87,7 @@ holds a bundle back.
 | Workspace-folder caption | helpers shared, loop ×4 | `allProjects/folderGroups.tsx` (`groupByFolder`, `projectGroupIds`); the folder-row loop, its id fallback and the collapse toggle per list; folder rows uppercase in the main panel, normal case in the sidebar (residual) |
 | Search input rule | shared | `search/SearchBox.tsx`, `search/search.css` |
 | All Projects project header case | shared | `SectionHeader` `level`, `primitives.css:781-786` |
-| `CentralUpdateDialog` mounts | one (UX-P3.1a) | `MainShell.tsx:269` |
+| `CentralUpdateDialog` mounts | none: removed at UX-P5.11b (one mount from UX-P3.1a; central changes confirm through `cpm/confirm`, `useCentralChange`) | — |
 | `useInstallAction` instances | one | `MainShell.tsx:106` |
 | `ui/reportError` reporter | ×2 (outside §8.4) | `main/index.tsx:22-33`, `sidebar/index.tsx:19-29` (residual) |
 

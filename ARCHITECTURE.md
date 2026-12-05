@@ -1158,7 +1158,13 @@ after its project pick and names the projects it left out. The Updates tab is `A
   once, and the operation's invalidation names only the packages that went), since P4.9b `updates converge across
   surfaces` (one computation for both surfaces, both ask again after an update) and `sources unreachable shows
   banner not empty`, and since P5.5 `prerelease toggle re-checks updates` (a toggle on either surface makes both
-  ask under the new flag, and back). Later items add theirs here (P5.6 to P5.9, P6.4).
+  ask under the new flag, and back). The UX plan added: a queued menu operation marking its row busy and a
+  row-menu outcome naming its surface (UX-P2.9b, UX-P4.fix-11), sidebar Enter opening the row's own tab (UX-P4.2b), N86,
+  X7, N73, a surface that joins a running computation getting its provisional rows (UX-P5.0a), a central update reaching
+  both projects authoritative, `consolidate to the lower version in use` (UX-P5.fix-18), a late All Projects chunk
+  discarded, enrichment and the Browse rows before it (UX-P5.9a), the vulnerability load's deadline and re-ask
+  (UX-P5.fix-13), the empty project's update list (UX-P3.fix-23), `package/sourceMapping` through the real host
+  (UX-P6.fix-3) and rule 7; `scenarios.test.ts` is the list.
 
 ### Coexistence of 1.x and 2.0
 
@@ -1185,7 +1191,7 @@ These parts are the current truth for the build, test and release pipeline.
   bench:save` rewrites `benchmarks/baseline.json` and `npm run bench:compare` compares a run with it. The CI
   job `Benchmark (informational)` compares on its own hardware and never fails the pipeline.
 - **Bundle size.** `node esbuild.mjs --production --analyze` fails when a bundle exceeds its ceiling. Metafiles go
-  to `out/esbuild/`. The ceilings are the sizes measured at UX-P0.5b (`node20`/`chrome122`) plus 10 %. They are
+  to `out/esbuild/`. The ceilings are the sizes measured at UX-P7.3 (`node20`/`chrome122`) plus 8,192 B, rounded up to 1,024 B. They are
   checked only under `--production --analyze`, which CI runs in the `E2E` build step (sizes in the job summary) and
   the `Build & Package` job.
 - **Dotnet timings.** `npm run perf:baseline` (`scripts/perf-baseline.mjs`) times the `dotnet` commands the 2.0
