@@ -369,7 +369,7 @@
             }
           ],
           "disposition": "fixed",
-          "evidence": "re-run 47326979382: the ruled part (the three-line queue bullet, the two mechanism bullets) no longer stands; the heading and benefit-sentence part stands as that run's 09#D1, accepted-as-design"
+          "evidence": "re-run 47326979382: the ruled part (the three-line queue bullet, the two mechanism bullets) no longer stands; the heading and benefit-sentence part stands as that run's 09#D1, accepted-as-design; fixed by UX-P6.fix-8"
         },
         {
           "id": "listing-readme-dark-modern-11-of-19#D1",
@@ -697,7 +697,7 @@
             }
           ],
           "disposition": "fixed",
-          "evidence": "re-run 47326979382: 'surfaces' is gone (README.md:142, now on screen 13); the cell's length stands as that run's 13#D3, fix ordered"
+          "evidence": "re-run 47326979382: 'surfaces' is gone (README.md:142, now on screen 13); the cell's length stands as that run's 13#D3, fix ordered; fixed by UX-P6.fix-8"
         },
         {
           "id": "listing-readme-dark-modern-15-of-19#D1",
@@ -755,7 +755,7 @@
             }
           ],
           "disposition": "fixed",
-          "evidence": "re-run 47326979382: no longer standing"
+          "evidence": "re-run 47326979382: no longer standing; fixed by UX-P6.fix-8"
         },
         {
           "id": "listing-readme-dark-modern-17-of-19#D1",
@@ -813,7 +813,7 @@
             }
           ],
           "disposition": "fixed",
-          "evidence": "re-run 47326979382: no longer standing"
+          "evidence": "re-run 47326979382: no longer standing; fixed by UX-P6.fix-8"
         }
       ],
       "refuted": [

@@ -29,6 +29,9 @@ cite the ids. Created by plan item P0.13 on 2026-10-12 from three sources:
 - **Counts** are given with the command that produces them (N23); a count without a command is a claim, not
   evidence.
 - A new finding gets the next free `N` id, a row in section 1 and an entry in section 4.
+- **Section 8** records what the UX plan cut, narrowed or left as a known limit at its closure (UX-P7.3), each with
+  what the user gets instead, what holds it and the trigger that places a row; a later item that picks one up updates
+  its row.
 - **The UX research's findings live in the research report.** The rows of `X1`–`X82`, `V6`–`V71`, `A1`–`A21`,
   `G1`–`G21`, `W1`–`W14` and `H1`–`H95` (id, severity, finding, evidence, verification) are Appendix A of
   `docs/research/2026-10-23-ux-research.md`; that appendix is their section, as section 4 is for `N`. The report is a
@@ -590,8 +593,37 @@ their status there. A candidate is picked up by a new item, which gives it the n
 | MATRIX-HOLES | `scripts/check-regression-matrix.mjs` flags no gap row whose title already exists and checks no row's kind against its suite's directory | `docs/plans/STATUS.md:1251` | `:1011` | post-release backlog (UX-P0.29 added 12 gap rows, so the first hole is no longer moot; read against the tree at UX-P7.3: still open) |
 | DEP-SWEEP | `msw` and the integration setup's devDependencies have no importer left | `docs/plans/STATUS.md:1016`, `:1030`, `:4426` | `:1012` | post-release backlog (noted by UX-P0.4; dev-only, never in the VSIX; read against the tree at UX-P7.3: still open) |
 | CACHED-FIDELITY | `cachedFidelity` stays in the frozen contract; deleting it is a contract item | `docs/plans/2026-10-11-nuiget-2.0-execution-plan.md:526` | `:1013` | post-release backlog (a ⚑ contract item behind the sentinel; read against the tree at UX-P7.3: still open) |
-| PR-TEMPLATE | The pull-request template names only deleted 1.x files | `docs/plans/STATUS.md:4534` | `:1014` | post-release backlog |
+| PR-TEMPLATE | The pull-request template names only deleted 1.x files | `docs/plans/STATUS.md:4534` | `:1014` | closed (UX-P7.3: `.github/pull_request_template.md` rewritten for the 2.0 tree, its areas, gates and security checks) |
 | WINDOWS-SDK-SERIAL | The real-SDK test files (`PackageWorkflows.test.ts`, the DPAPI tests of `NuGetConfigReader.test.ts`) load the Windows Test job's parallel workers until other files' default budgets fire: three tests starved so far (N84, N89, N90), each fixed by a budget of its own; N91 is a slow-VM case (every real-SDK process 8–30× slower on the whole job) that serialising would not cure | `docs/plans/handoff/P0.fix-1.md` (UX-P0.fix-1, architecture-advisor ruling) | — | post-release backlog (serialising those files on Windows is a `vitest.config.mts` change no plan row names; read against the tree at UX-P7.3: still open) |
+
+## 8. Cut features, narrowed features and known limits (UX-P7.3)
+
+A11's doc fallback is not applied: the features it guards shipped (UX-P5.8 the header's Restore Packages, RESTORE-HEADER;
+UX-P5.9a and UX-P5.9b Browse rows first and its announcements, MB16 and MB19), so no interaction-model section was made to
+agree with a cut. One row per record: what was cut, narrowed or left as a known limit at the plan's closure, what the user
+gets instead, what holds it, and the trigger that places a row. None of them is a hard case; none is in `README.md` or
+`CHANGELOG.md`.
+
+| Record | What the user gets instead | Held by | Trigger that places a row |
+|---|---|---|---|
+| Cut: an update row naming the advisory it fixes (2026-11-27) | The row's own vulnerability mark and the details pane's advisories of the installed version | UX-P5.2b's note, design DO (i); `PackageUpdate` would need the target version's advisory knowledge, a contract change outside P5 | A contract row that adds the target's advisories to `PackageUpdate` |
+| Cut: a deprecated `latestVersion` marked as such in an update row (2026-11-27) | The installed version's Deprecated badge; the details pane of the target version | UX-P5.2b's note, design DO (ii); `PackageUpdate` has no field | The same contract row |
+| Not placed: View Package Details on a Consolidate row selecting the row in its tab | The item searches Browse for the id, as on a transitive row (ADR-013's last Consequence) | UX-P5.3c's note, design DO 13; a `contributes` change (a universal stop-and-ask trigger) | An item that changes the `webview/context` contribution |
+| Narrowed, not cut: MB16, a bounded version list (c) | The details pane's select lists the newest 50 versions plus the installed, chosen or in-use ones, then Show All (UX-P5.fix-42); the actions menu's version pick the same (UX-P6.fix-4) | `docs/design/DECISIONS.md` rows of 2026-12-01 ("The version list bound is its own item", "Version list bound") and 2026-12-04 ("Version pick escape") | None: both halves closed |
+| Narrowed: MI10, Collapse All / Expand All | One toggle under All Projects, on the Installed and Updates tabs; a single project's Installed toolbar has none. The plan's words "the Installed and All Projects Updates toolbars" close with this wording | Matrix R397, R399; design ruling C2 of UX-P5.8; `AllProjectsView.test.tsx` | None |
+| Known limit: a transient 404 on the registration leaf and index (f) | Since UX-P5.fix-45 it is classed `missing`, so the nuspec answer after it is still cached as complete and the details show no publish date until the cache expires | `src/core/feeds/registration.ts`; ADR-009 d.8; the gotcha row "Live content that moves a box or a count" | A second "Date published" loss in a details cell's `[aria]` line places a row |
+| Known limit: the mapped-nowhere header note and the picker note (j) | Both render; no capture shows them | jsdom tests alone (`docs/design/DECISIONS.md` 2026-12-01 "Not mapped and unknown render nothing", DS-STATE-1; matrix R438, R439) | A capture state for either is its own ⚑-design row |
+| Known limit: the project picker re-asks every target's mapping as its target list grows (j) | Correct notes; up to N(N+1)/2 configuration reads for N targets | UX-P5.10b's note; cost, not correctness | A row if a large solution shows the cost |
+| Accepted: an install into a central entry is confirmed under the update's sentence (j) | VS Code's modal says "Update the central version of <id>?" for an install too | `docs/design/DECISIONS.md` 2026-12-02 ("A central change without a preview entry, and the install under the update's sentence"); a `kind` on `cpm/confirm` would be a contract row | A contract row adding `kind` |
+| Not built: the picker dialog from a Browse row under All Projects (j) | The row's action opens the actions menu (Install <id> <version>... or Uninstall <id>...) | UX-P5.fix-43's A1; `docs/design/DECISIONS.md` 2026-12-01 ("Main Browse row action") | A feature row |
+| Known limit: the macOS lane's Modern job near its 45-minute wire (n) | The lane runs; a slow VM is N95 (rerun once) | The gotcha row "A red CI run is not always a code failure" (N95); UX-P4.fix-25's two-part form | A `UI macOS (modern)` job that crosses the wire: the job split in two by surface, never a raised limit |
+| Known limit: VS Code's `native` dialog style for the central modal (o) | The same modal in the OS's dialog; CI reads the custom style only | UX-P6.fix-2's note 9 c; Shift+F10's item path and the native style held by unit tests only (UX-P7.fix-1) | A reading on the native style that differs |
+| Known limit: the outer frame keeps the focus after VS Code's custom modal (o) | In 3 of 7 CI runs nothing in the main panel is focused until its document regains the focus (A6): runs 47368747919 line 8518, 47377086289 line 8520, 47400023784 line 8519; custom dialog style, CI only | UX-P6.fix-7's note (architecture follow-up 1 DO 11); a claim of the focus at the ask's end changes the UX-P3.8 rule and needs both advisors; the general class (any workbench layer that takes the focus from a webview: the palette, other modals, both surfaces) collides with the predicates that require `activeElement === body` (`capture.ui.test.ts:2240`) | Whether a user sees it, read in the release checklist's manual checks; the side bar's menu path is UX-P7.fix-3 |
+| Post-2.0: a DPR 2 README pool (p) | The pool and the hero are DPR 1 native, drawn 1:1; a high-density screen upscales them | `docs/design/DECISIONS.md` 2026-12-04 ("The README preview and the DPR 2 half of H65"); UX-P6.5's opening DO 15 | Its own lane and a re-ruled pool row, after 2.0 |
+| Known limit: Light 2026 follows `list.focusAndSelectionOutline` (z) | The selection band's ring follows the theme (#0069cc to #005fb8); DS-FOCUS-2's helper and the DS-FOCUS-3 probe move with it | UX-P7.0b's note; no exemplar reading of that key | A theme change that the helper does not follow |
+| Known limit: `list-focus-outline`'s forced value (z) | The ring paints the system colour the token names | The rendered identity clause alone (`sidebar after ArrowDown list-focus-outline`); no curated pair since UX-P7.0b's re-key | A red identity line |
+| Known limit: `LIVE_ICONS`'s stale reason text (z) | Unchanged masks; 68 sidecars carry the old text | `src/test/ui/v2/states.ts` | Post-2.0 (a re-adoption of every masked cell) |
+| Known limit: `main-installed-all` not settling on `UI macOS (classic)` (z) | First occurrence: the lane's Extensions gallery timed out and its artifact upload failed with `ENOTFOUND` (dispatch 47505663418 attempt 1, job 145629244327) | UX-P7.0b's note | A second occurrence places a row or a signature |
 
 ## 9. Status of the UX research's findings (UX-P7.3)
 
