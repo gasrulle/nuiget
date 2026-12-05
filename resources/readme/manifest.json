@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "47502486649",
-      "commit": "34b50582012d7cbd8cc39920ce6babcf41ebf276",
+      "run": "47514141752",
+      "commit": "253b3fa83219712689ba8a6727ca8c77632eb055",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -119,8 +119,8 @@
       }
     },
     "sidebar": {
-      "run": "47502486649",
-      "commit": "34b50582012d7cbd8cc39920ce6babcf41ebf276",
+      "run": "47514141752",
+      "commit": "253b3fa83219712689ba8a6727ca8c77632eb055",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
@@ -217,8 +217,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 115882,
-      "sha256": "c76eea702ba80a008fbb839024b1bb61e5871e74b478e77e003ef157e1130778",
+      "bytes": 115883,
+      "sha256": "17aeed0326dafa4065a635ee47cccbf8356feed4c23f8ad5525de6b4d10674cf",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -282,8 +282,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 103625,
-      "sha256": "16c57edb5f3a5bcf4000a45cd34e25f7b81b1d20fa36170cc9b85d416876cac2",
+      "bytes": 103627,
+      "sha256": "6a91eab503548cbfaac4542c0c5ce0f2772b6c1e6c8bc0e2b3db3c12cc3521e0",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -295,8 +295,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 120846,
-      "sha256": "33ca77c075ce68a258155009c1a23413fe3a8e3848dde8be86eee943f70a4090",
+      "bytes": 120849,
+      "sha256": "eb11df0b6044f3e2ebd79f2df0b01ec6f2ed5747884e27fe69ed28a4749c9944",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -308,8 +308,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 116952,
-      "sha256": "cd413e0f1693f512cbc5fc86081f0ac401f915673bfb7042b389dfb6aae25660",
+      "bytes": 116944,
+      "sha256": "1e182c35c9f2bb032da3c70784961dbf54477e1006a0ee5b3f5f45c7c87d74d6",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -334,8 +334,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90721,
-      "sha256": "4320c177e213149ea76a688276991e445def0c1ec646bbd1b187e065c3d1d24c",
+      "bytes": 90692,
+      "sha256": "7d35ca874f51d3136cfb4c999e16f212e7ca903591e064bb27556bc891b140a8",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -370,8 +370,8 @@
   "hero": {
     "file": "hero.gif",
     "screen": "main",
-    "run": "47502486649",
-    "commit": "34b50582012d7cbd8cc39920ce6babcf41ebf276",
+    "run": "47514141752",
+    "commit": "253b3fa83219712689ba8a6727ca8c77632eb055",
     "theme": "dark-modern",
     "budget": {
       "minMs": 5000,
@@ -393,27 +393,27 @@
       {
         "name": "hero-01-installed",
         "delayMs": 2500,
-        "sha256": "d017542cdbbd95e54f11b99183549fb90b9ecd0159167299f3dcc3f42dbf2f9e"
+        "sha256": "6042c8819f209e483cf395f541829148c1e9cbcf0bf29e40dc4860da9d325bb1"
       },
       {
         "name": "hero-02-search",
         "delayMs": 2000,
-        "sha256": "0f3a1785150eef75fd9f526a3e42949ed1fc8b21832fb78eb94e1898e794ee05"
+        "sha256": "c2ed57d3a6845244593a03a71004a22ce2b3a1e473a52553449dc23eeaf1c8c9"
       },
       {
         "name": "hero-03-browse",
         "delayMs": 2500,
-        "sha256": "3445593ba177270a6a30f921ba8d103d65db1c592cb396ae017b68eac9a6bc09"
+        "sha256": "7bc8d97138a9994f1a143c44c521bcc2bbdce4af27e9a2ebb840ac6b98debd5a"
       },
       {
         "name": "hero-04-installing",
         "delayMs": 2000,
-        "sha256": "87c5e00c612f41846b93919dea7c660477daafd89f5e4fe3bf4556478a08955d"
+        "sha256": "c6d48c51657190370de6bc7eb303172018f9b2094d9deb93eb29e54efec5e9f7"
       },
       {
         "name": "hero-05-updates",
         "delayMs": 2000,
-        "sha256": "d75c75a7de92e3a5989c9eff5f008423f7a0fe5537ffc07204ade67fc168420d"
+        "sha256": "e1a9c171fe08a71ab933249a474e4f1756b3a116f4d711ec24345f2531827d21"
       },
       {
         "name": "hero-06-update-all",
