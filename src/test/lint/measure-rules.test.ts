@@ -212,8 +212,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // UX-P5.fix-14: a source row's leading check box on its name's first line, hard since its push 2.
         // UX-P5.fix-29: a banner's glyph on its sentence's first line, hard since its push 2 on the cells that showed a banner in the
         // reading run; the facts clause keeps DS-ALIGN-1's exception as its own scope's, so the banner clause reads the details cells without facts.
-        // UX-P5.fix-41 (design-advisor opening ruling of 2026-11-30, DO 5): `banner-list`, every state outside the banner list, pending on UX-P7.3.
-        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS, 'lead-mark': 'hard', 'banner-mark': 'hard', 'banner-list': { pending: 'P7.3' } });
+        // UX-P5.fix-41 (design-advisor opening ruling of 2026-11-30, DO 5): `banner-list`, every state outside the banner list, hard since UX-P7.3.
+        expect(scopes('DS-ALIGN-2')).toEqual({ details: ALIGN_2_STATUS, 'lead-mark': 'hard', 'banner-mark': 'hard', 'banner-list': 'hard' });
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.scopeStates?.['banner-mark']).toEqual(BANNER_MARK_STATES);
         expect(BANNER_MARK_STATES).toHaveLength(24);
         expect(RULES.find(rule => rule.id === 'DS-ALIGN-2')?.exceptStates).toBeUndefined();
@@ -2339,10 +2339,10 @@ describe('UX-P3.10: the state-cell clauses, hard since push E (design-advisor op
 
     it('reads every state outside the banner list for a banner: none passes, one fails, absent facts are not measurable (DS-ALIGN-2 banner-list, UX-P5.fix-41)', () => {
         const name = 'DS-ALIGN-2@main-installed-single/banner-list';
-        expect(BANNER_LIST_STATUS).toEqual({ pending: 'P7.3' });
+        expect(BANNER_LIST_STATUS).toBe('hard');
         expect(lineOf('main-installed-single', layout(), name)).toMatchObject({ pass: false, value: 'not measurable (no banner facts)' });
         expect(lineOf('main-installed-single', withCells({ bannerMarks: [] }), name))
-            .toMatchObject({ pass: true, status: { pending: 'P7.3' }, value: '0 banners outside the banner list (target 0)' });
+            .toMatchObject({ pass: true, status: 'hard', value: '0 banners outside the banner list (target 0)' });
         const one = lineOf('main-installed-single', withCells({ bannerMarks: [{ delta: 0.6, lines: 1, action: null }] }), name);
         expect(one).toMatchObject({ pass: false, value: expect.stringMatching(/^1 banners outside the banner list \(target 0\): /) });
         expect(one?.value).toContain('1 banners (0 wrapped');
