@@ -5260,14 +5260,13 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
     // the describe's own afterEach clears it through the same sessions, on every frame target still listed, and proves the restore.
     // Hard (follow-up 1 DO 2): the used colour of each painted control equals the system colour its token names, resolved in the same
     // document (`used yes`); the pixel of the evidence PNG under `forced/` is printed beside it and never asserted (no golden). The
-    // pairs, the palette and the control reading are informational; the readings of follow-up 1 DO 5 to 10 are pending UX-P7.0a. Focus
+    // pairs, the palette, the control reading and the readings of follow-up 1 DO 5 to 10 are informational (closing commit). Focus
     // moves only by the reach's keys, clicks on a row or a search box, the walks' list key, and the bulk reach's Ctrl/Cmd+click; never
     // Enter, Ctrl+Enter, Delete, a row check box or a toolbar button.
     if ((LANE === 'ui' && LOOK === 'modern') || (LANE === 'matrix' && SHARD_THEME === 'dark-high-contrast' && SHARD_PART === '2')) {
         describe('forced colours (UX-P7.0a)', () => {
             const FORCED_THEME: Theme = LANE === 'matrix' ? 'dark-high-contrast' : 'dark-modern';
             const MATCH = 'return matchMedia("(forced-colors: active)").matches;';
-            const PENDING = '(pending P7.0a)';
             type Cdp = { sendAndGetDevToolsCommand(cmd: string, params?: object): Promise<Record<string, unknown>> };
             const cdp = (): Cdp => driverOf() as unknown as Cdp;
 
@@ -5435,7 +5434,7 @@ return { row: true, active: nameOf(a), selected: row.getAttribute('aria-selected
                 const at = `[forced-render] ${FORCED_THEME} ${surface}`;
                 const failures: string[] = [];
                 console.warn(`${at} palette: ${Object.entries(reading.palette).map(([key, value]) => `${key} ${value}`).join(', ')}`);
-                console.warn(`${at} active: ${reading.active} ${PENDING}`);
+                console.warn(`${at} active: ${reading.active}`);
                 for (const row of reading.rows) {
                     if (!row.painted) {
                         // A hard control with nothing painted fails as not measurable, never a vacuous pass.
@@ -5477,11 +5476,11 @@ return { row: true, active: nameOf(a), selected: row.getAttribute('aria-selected
                 const read = await script<RowRead>(READ_ROW);
                 const at = `[forced-render] ${FORCED_THEME} ${surface}`;
                 if (!read.row) {
-                    console.warn(`${at} ${what}: no row focused (active ${read.active}) ${PENDING}`);
+                    console.warn(`${at} ${what}: no row focused (active ${read.active})`);
                     return read;
                 }
                 const palette = await script<Record<string, string>>('const p = document.createElement("span"); document.body.appendChild(p); const out = {}; for (const k of ["CanvasText", "Highlight", "HighlightText"]) { p.style.color = k; out[k] = getComputedStyle(p).color; } p.remove(); return out;');
-                console.warn(`${at} ${what} pair list-focus-outline/list-active-bg: ${read.outline} style ${read.style} on ${read.band} [${read.selected ? 'selected ' : ''}${read.current ? 'current ' : ''}focused, focus-visible ${read.fv ? 'yes' : 'no'}] (active ${read.active}); outline ${read.outline === palette.CanvasText ? 'CanvasText' : read.outline === palette.Highlight ? 'Highlight' : read.outline === palette.HighlightText ? 'HighlightText' : 'other'}, band ${read.band === palette.Highlight ? 'Highlight' : 'other'} distinct ${read.outline === read.band ? 'no' : 'yes'} ${PENDING}`);
+                console.warn(`${at} ${what} pair list-focus-outline/list-active-bg: ${read.outline} style ${read.style} on ${read.band} [${read.selected ? 'selected ' : ''}${read.current ? 'current ' : ''}focused, focus-visible ${read.fv ? 'yes' : 'no'}] (active ${read.active}); outline ${read.outline === palette.CanvasText ? 'CanvasText' : read.outline === palette.Highlight ? 'Highlight' : read.outline === palette.HighlightText ? 'HighlightText' : 'other'}, band ${read.band === palette.Highlight ? 'Highlight' : 'other'} distinct ${read.outline === read.band ? 'no' : 'yes'}`);
                 return read;
             };
 
@@ -5493,7 +5492,7 @@ p.style.color = 'Highlight'; const highlight = getComputedStyle(p).color; p.styl
 return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPropertyValue('--nuiget-text-field-ring').trim(), outline: s.outlineColor, style: s.outlineStyle, border: s.borderLeftColor, body: getComputedStyle(document.body).backgroundColor, focused: f === document.activeElement, highlight, canvas };`, surface === 'main' ? '[data-testid="search-input"]' : '[data-testid="sidebar-search-input"]');
                 const at = `[forced-render] ${FORCED_THEME} ${surface}`;
                 console.warn(`${at} pair focus/bg: ${field.outline} on ${field.body} distinct ${field.outline === field.body ? 'no' : 'yes'} ratio ${ratio(field.outline, field.body)}; border ${field.border}, ring≠border ${field.outline === field.border ? 'no' : 'yes'}; focused ${field.focused}${field.highlight === field.canvas ? ' palette cannot tell' : ''}`);
-                console.warn(`${at} field ring: token "${field.token}"${field.ring ? ` ring "${field.ring}"` : ''} painted ${field.outline} style ${field.style} ${PENDING}`);
+                console.warn(`${at} field ring: token "${field.token}"${field.ring ? ` ring "${field.ring}"` : ''} painted ${field.outline} style ${field.style}`);
             };
 
             /** The row marked for a bulk action in the main panel's Installed list, if any (follow-up 1 DO 9). */
@@ -5552,8 +5551,8 @@ return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPr
                 // An unselected tab's ::before box (follow-up 1 DO 7).
                 const tabBox = await script<{ color: string; style: string; x: number; y: number } | null>('const t = document.querySelector(\'.nuiget-tab:not([aria-selected="true"])\'); if (!t) return null; const s = getComputedStyle(t, "::before"); const b = t.getBoundingClientRect(); return { color: s.borderLeftColor, style: s.borderLeftStyle, x: b.left, y: b.top + b.height / 2 };');
                 console.warn(tabBox === null
-                    ? `[forced-render] ${FORCED_THEME} main tab-box: no unselected tab ${PENDING}`
-                    : `[forced-render] ${FORCED_THEME} main tab-box: ${tabBox.style} ${tabBox.color} | pixel ${pixelText(mainShot, tabBox.x, tabBox.y).text} ${PENDING}`);
+                    ? `[forced-render] ${FORCED_THEME} main tab-box: no unselected tab`
+                    : `[forced-render] ${FORCED_THEME} main tab-box: ${tabBox.style} ${tabBox.color} | pixel ${pixelText(mainShot, tabBox.x, tabBox.y).text}`);
                 // The search box focused by a click: its ring against its border and the page, and the token behind it.
                 await (await findByTestId('search-input', 30_000)).click();
                 await printField('main');
@@ -5567,13 +5566,13 @@ return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPr
                 const marked = await script<{ border: string; check: boolean; highlightText: string }>(`const o = document.querySelector('[data-testid="package-row-serilog"] .nuiget-row-option');
 const c = o ? o.querySelector('.nuiget-row-check') : null; const p = document.createElement('span'); document.body.appendChild(p); p.style.color = 'HighlightText'; const highlightText = getComputedStyle(p).color; p.remove();
 return { border: c ? getComputedStyle(c).borderLeftColor : 'none', check: c !== null, highlightText };`);
-                console.warn(`[forced-render] ${FORCED_THEME} main checkbox-select-border: ${marked.check ? `borderLeftColor ${marked.border} | expect HighlightText ${marked.highlightText} | used ${marked.border === marked.highlightText ? 'yes' : 'no'}` : 'no row check'} ${PENDING}`);
+                console.warn(`[forced-render] ${FORCED_THEME} main checkbox-select-border: ${marked.check ? `borderLeftColor ${marked.border} | expect HighlightText ${marked.highlightText} | used ${marked.border === marked.highlightText ? 'yes' : 'no'}` : 'no row check'}`);
                 // Unmarked by the same Ctrl/Cmd+click, without the marking helper's wait for the mark.
                 await driverOf().actions().keyDown(MODIFIER).click(await optionOf('package-row-serilog')).keyUp(MODIFIER).perform();
                 await until('document.querySelector(\'[data-testid="package-row-serilog"] .nuiget-row-option\').getAttribute("aria-selected") !== "true"', 'Serilog unmarked', 10_000)
-                    .catch(() => console.warn(`[forced-render] ${FORCED_THEME} main: Serilog still marked ${PENDING}`));
+                    .catch(() => console.warn(`[forced-render] ${FORCED_THEME} main: Serilog still marked`));
                 const left = await script<string[]>(MARKED);
-                console.warn(`[forced-render] ${FORCED_THEME} main bulk cleared ${left.length === 0 ? 'yes' : `no (${left.join(', ')})`} ${PENDING}`);
+                console.warn(`[forced-render] ${FORCED_THEME} main bulk cleared ${left.length === 0 ? 'yes' : `no (${left.join(', ')})`}`);
                 // The side bar: the sections' reach, its search box focused by a click, then the list reached from the box by the walks' key.
                 await leaveWebview();
                 await applyWidth(stateNamed('sidebar-sections'), SIDEBAR_WIDTH);
@@ -5582,7 +5581,7 @@ return { border: c ? getComputedStyle(c).borderLeftColor : 'none', check: c !== 
                 await (await findByTestId('sidebar-search-input', 30_000)).click();
                 await printField('sidebar');
                 await (await driverOf().switchTo().activeElement()).sendKeys(Key.chord(MODIFIER, Key.ARROW_DOWN));
-                await until('document.activeElement !== null && document.activeElement.classList.contains("nuiget-row-option")', 'a side bar row focused', 10_000).catch(() => console.warn(`[forced-render] ${FORCED_THEME} sidebar: no row took the focus from the box ${PENDING}`));
+                await until('document.activeElement !== null && document.activeElement.classList.contains("nuiget-row-option")', 'a side bar row focused', 10_000).catch(() => console.warn(`[forced-render] ${FORCED_THEME} sidebar: no row took the focus from the box`));
                 const sideRow = await script<Read>(READ_FORCED, 'sidebar');
                 const sideShot = await shootForced('sidebar', 'sidebar-sections', SIDEBAR_WIDTH);
                 failures.push(...printReading('sidebar', sideRow, sideShot));
