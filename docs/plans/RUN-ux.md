@@ -39,7 +39,9 @@ Read docs/plans/RUN-ux.md and follow it exactly until a stop condition is reache
   and pushed one at a time; each phase boundary is tagged with TAGS.
 - `main` is protected. A session never pushes to `main`, never merges or closes a pull request, never enables
   auto-merge, never uses `--admin`, `--force` or `--no-verify`. The only pull request is the release one at the end
-  (plan P7.5), which the owner squash-merges and publishes.
+  (plan P7.5), which the owner squash-merges and publishes (2026-12-05: the merge is his click or the planning session's
+  on his instruction, the publish the planning session's `publish.yml` run; ADR-000 D9 as amended by UX-P7.4c; a worker
+  still opens the pull request and stops).
 - `main` keeps moving (Dependabot): the session merges BASE into BRANCH at its start (§2); conflicts are resolved as
   part of the current item and verified by the full gate list.
 - The owner has opted in to the session running exactly the SAVED WORKFLOWS by name, with the arguments of §4, without
@@ -287,12 +289,16 @@ Stop, write the report in §8, and end the turn when any of these holds:
 - **A design decision awaits a pick:** a design-advisor ruling names a fork for a round. Since 2026-11-20 the planning
   session picks under the owner's delegation and records the pick in `docs/design/DECISIONS.md` as delegated (rounds 1
   and 2 precede the plan; nothing else asks the owner for taste). Publishing, merging, `main`, the rulesets, the settings
-  files and money stay the owner's.
+  files and money stay the owner's (2026-12-05: for the 2.0.0 release he delegated the publish, the tag and the GitHub
+  release to the planning session, and the merge to it or his own click, ADR-000 D9 as amended by UX-P7.4c; the rulesets,
+  the settings files and money stay his; a worker never does any of them).
 - **The next row the work depends on is an owner-action row** (a row added for a patch the session wrote).
   P0.0 does not stop the session: rows that do not need it continue, and P0.28 waits.
 - P2.11 re-based the plan above 150 % of its total: the owner cuts features.
 - The release pull request is open (P7.5): the owner replaces the `main` ruleset's required check `E2E (1.85.0)` with
-  `E2E (1.90.0)` (the floor raise, plan D54), then merges and publishes.
+  `E2E (1.90.0)` (the floor raise, plan D54), then merges and publishes (2026-12-05: the swap is his, or the planning
+  session's in the browser pane on his instruction; the merge his click or the planning session's; the publish the
+  planning session's `publish.yml` run; ADR-000 D9 as amended by UX-P7.4c; the worker stops here either way).
 - A permission prompt was denied, a toolchain check failed, or a `main` merge needs the owner (§2.2).
 - The session's context was compacted twice (re-read this file and the tracker after each compaction; after the
   second, finish the current item, land it, and stop so a fresh session continues).
@@ -332,4 +338,5 @@ alternatives, or the release PR to merge.
   `phase-review` by name without asking; the session never runs any other workflow and never edits one (the owner's files; a
   correction goes to the owner as a patch).
 - Progress is visible at any time in `docs/plans/STATUS-ux.md` on `labs/ux`. Publishing, force-push, pushes to
-  `main`, merging and closing pull requests stay with the owner.
+  `main`, merging and closing pull requests stay with the owner (2026-12-05: for the 2.0.0 release the publish, the tag
+  and the GitHub release are the planning session's on his instruction, ADR-000 D9 as amended by UX-P7.4c; never a worker's).
