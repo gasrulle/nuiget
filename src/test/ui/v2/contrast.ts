@@ -134,7 +134,7 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
     { fg: 'dropdown-border', bg: 'dropdown-bg', kind: 'non-text', exempt: DROPDOWN_BORDER_PARITY },
     { fg: 'input-error-border', bg: 'widget-bg', kind: 'non-text', exempt: { reason: 'workbench parity (D22, H49): inputValidation.errorBorder of the two dark default themes reads below 3:1 (2.57 / 2.90 over the editor background)', themes: ['dark-2026', 'dark-modern'] } },
     { fg: 'button-secondary-fg', bg: 'button-secondary-bg', over: 'bg', kind: 'text' },
-    { fg: 'list-focus-outline', bg: 'list-active-bg', kind: 'non-text', exempt: { reason: 'workbench parity (D22, H49): the focused selected row rings in focusBorder/list.focusOutline on list.activeSelectionBackground at 2.65 (Dark Modern) and 2.58 (Dark 2026)', themes: ['dark-2026', 'dark-modern'] } },
+    { fg: 'list-focus-selection-outline', bg: 'list-active-bg', kind: 'non-text', exempt: { reason: 'workbench parity (D22, H49): the focused selected row rings in focusBorder/list.focusOutline on list.activeSelectionBackground at 2.65 (Dark Modern) and 2.58 (Dark 2026)', themes: ['dark-2026', 'dark-modern'] } },
     { fg: 'input-border', bg: 'input-bg', kind: 'non-text', exempt: INPUT_BORDER_PARITY },
     { fg: 'input-border', bg: 'bg', kind: 'non-text', exempt: INPUT_BORDER_PARITY },
 ];
@@ -182,7 +182,6 @@ export type ForcedPairPending = { pair: string; item: string } | { pair: string;
 export const FORCED_PAIRS_PENDING: readonly ForcedPairPending[] = [
     { pair: 'checkbox-bg/bg', reason: 'two backgrounds: the box\'s boundary is checkbox-border, ButtonBorder on Canvas', decision: '2026-11-21 Forced-colours values and the three ruled pairs (UX-P4.fix-24)' },
     { pair: 'focus/bg', reason: 'the ring covers a field\'s border at offset -1 (DS-FOCUS-1); only Highlight keeps it distinct from ButtonBorder', decision: '2026-11-21 Forced-colours values and the three ruled pairs (UX-P4.fix-24)' },
-    { pair: 'list-focus-outline/list-active-bg', reason: 'one token on Canvas and on Highlight: listed where the ring is the only focus mark; the band marks the selected row', decision: '2026-11-21 Forced-colours values and the three ruled pairs (UX-P4.fix-24)' },
 ];
 
 /** The backgrounds of the pairings CSS Color 4 §6.2 lists; GrayText is expected to be readable over each of them. */
