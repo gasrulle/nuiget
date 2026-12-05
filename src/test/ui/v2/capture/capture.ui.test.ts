@@ -4464,21 +4464,30 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
             const OPTION_SELECTOR = `[data-testid="${ROW}"] .nuiget-row-option`;
             const PROBE = '[probe] focus after the central modal:';
 
-            /** The main panel's outer webview frame in the top document, as a WebElement the top document's reading compares with. */
-            const mainOuterFrame = async () => {
+            /**
+             * The outer webview frame in the top document whose content frame holds the root `rootTestId`, as a WebElement the top
+             * document's reading compares with. UX-P7.fix-3 push A (architecture-advisor opening ruling of 2026-12-06, DO 2): the side
+             * bar's frame is found the same way as the main panel's.
+             */
+            const outerFrameOf = async (rootTestId: string, name: string) => {
                 const driver = driverOf();
                 await driver.switchTo().defaultContent();
                 for (const outer of await driver.findElements(By.css('iframe.webview'))) {
                     await driver.switchTo().frame(outer);
                     const inner = await driver.findElements(By.css('iframe#active-frame'));
-                    const main = inner.length > 0 && await driver.switchTo().frame(inner[0]).then(async () => (await driver.findElements(By.css('[data-testid="nuiget-app"]'))).length > 0);
+                    const found = inner.length > 0 && await driver.switchTo().frame(inner[0]).then(async () => (await driver.findElements(By.css(`[data-testid="${rootTestId}"]`))).length > 0);
                     await driver.switchTo().defaultContent();
-                    if (main) {
+                    if (found) {
                         return outer;
                     }
                 }
-                return notReachable('the main panel\'s webview frame in the top document');
+                return notReachable(`${name} webview frame in the top document`);
             };
+            /** The main panel's outer webview frame in the top document. */
+            const mainOuterFrame = async () => outerFrameOf('nuiget-app', 'the main panel\'s');
+            /** The side bar's outer webview frame in the top document (UX-P7.fix-3). */
+            const sidebarOuterFrame = async () => outerFrameOf('nuiget-sidebar', 'the side bar\'s');
+            type OuterFrame = Awaited<ReturnType<typeof outerFrameOf>>;
 
             /** Dismisses every central modal from the top document by Escape on the dialog, never by a button. */
             const dismissModals = async (what: string): Promise<void> => {
@@ -4594,7 +4603,7 @@ return { hasFocus: document.hasFocus(), kind: !a || a === document.body ? 'body'
             const describeInner = (inner: Inner): string => `${inner.kind}${inner.testid ? ` {${inner.testid}}` : ''}, hasFocus ${inner.hasFocus}`;
 
             /** The outer webview document (the frame that holds `iframe#active-frame`): its active element and `hasFocus()`. Frame switches only. */
-            const readOuter = async (frame: Awaited<ReturnType<typeof mainOuterFrame>>): Promise<string> => {
+            const readOuter = async (frame: OuterFrame): Promise<string> => {
                 const driver = driverOf();
                 await driver.switchTo().defaultContent();
                 await driver.switchTo().frame(frame);
@@ -4603,6 +4612,46 @@ return { hasFocus: document.hasFocus(), active: !a || a === document.body ? 'bod
                 await driver.switchTo().defaultContent();
                 return `${outer.active}, hasFocus ${outer.hasFocus}`;
             };
+
+            type Top = { hasFocus: boolean; main: boolean; element: string };
+            /** The top document: which element holds the focus, and whether it is the outer webview frame `frame` (`main`). */
+            const readTopOf = async (frame: OuterFrame): Promise<Top> => script<Top>(`const a = document.activeElement;
+const part = a && a.closest ? a.closest('.part') : null;
+const name = !a || a === document.body ? 'body' : a.tagName.toLowerCase() + (typeof a.className === 'string' && a.className.trim() !== '' ? '.' + a.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
+return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name + (part ? ' in ' + (part.id || part.className.split(/\\s+/).slice(0, 2).join('.')) : '') };`, frame);
+            type Hopped = { inner?: Inner; top?: Top; why?: string };
+            /**
+             * UX-P6.fix-7 (both advisors' rulings on red run 47400023784): VS Code does not always return the focus into a webview's
+             * document after its own modal or menu. When no focused moment came within 5 s, the probe gives the content frame the
+             * focus from the outer document `frame` (its content window's focus call: no key, no pointer, no element) and reads the
+             * document `enter` enters and the top document again. Such a reading proves the webview's half only. The suite's one content
+             * window focus call, shared by `read` and, since UX-P7.fix-3 push A (architecture-advisor opening ruling of
+             * 2026-12-06, DO 2), the side bar's menu-only control. Called in the webview the recorder runs in; ends there.
+             */
+            const frameHop = async (opener: string, frame: OuterFrame, enter: () => Promise<void>): Promise<Hopped> => {
+                await mark('focus hop');
+                const driver = driverOf();
+                await driver.switchTo().defaultContent();
+                await driver.switchTo().frame(frame);
+                const why = await script<string>('const f = document.getElementById("active-frame"); if (!f) return "no iframe#active-frame"; if (!f.contentWindow) return "no contentWindow"; f.contentWindow.focus(); return "";');
+                await driver.switchTo().defaultContent();
+                let hopped: Hopped;
+                if (why !== '') {
+                    hopped = { why };
+                } else {
+                    const topAfter = await readTopOf(frame);
+                    await enter();
+                    const inner = await poll(async () => {
+                        const read = await script<Inner>(READ_INNER);
+                        return read.hasFocus ? read : undefined;
+                    }, `${opener}: the webview focused after the frame hop`, 5_000).catch(async () => script<Inner>(READ_INNER));
+                    hopped = { inner, top: topAfter };
+                }
+                await enter();
+                return hopped;
+            };
+            /** The hop's field of a probe line, empty when no hop was made. */
+            const hopFieldOf = (hopped: Hopped | undefined): string => hopped === undefined ? '' : hopped.inner === undefined ? `; after the frame hop not read (${hopped.why})` : `; after the frame hop ${describeInner(hopped.inner)}`;
 
             /** The recorder's log as one line, then the recorder removed. In the main webview's frame. */
             const printEvents = async (opener: string): Promise<void> => {
@@ -4746,11 +4795,7 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                 }
                 await dismissModals(opener);
                 // The top document: which element holds the focus once the modal is gone, and whether it is the main panel's frame.
-                const readTop = async (): Promise<{ hasFocus: boolean; main: boolean; element: string }> => script<{ hasFocus: boolean; main: boolean; element: string }>(`const a = document.activeElement;
-const part = a && a.closest ? a.closest('.part') : null;
-const name = !a || a === document.body ? 'body' : a.tagName.toLowerCase() + (typeof a.className === 'string' && a.className.trim() !== '' ? '.' + a.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
-return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name + (part ? ' in ' + (part.id || part.className.split(/\\s+/).slice(0, 2).join('.')) : '') };`, frame);
-                const top = await readTop();
+                const top = await readTopOf(frame);
                 const outerAtClose = await readOuter(frame);
                 // The webview: its active element says nothing alone (an unfocused frame keeps it), so with document.hasFocus().
                 await enterMainWebview();
@@ -4761,33 +4806,10 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                     const inner = await script<Inner>(READ_INNER);
                     return inner.hasFocus ? inner : undefined;
                 }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
-                // UX-P6.fix-7 (both advisors' rulings on red run 47400023784): VS Code does not always return the focus into the panel's
-                // document after the modal; on 3 of 7 runs it stopped at the webview's outer frame. For the two hard openers only, when no
-                // focused moment came within 5 s, the probe gives the content frame the focus from the outer document, the one that holds
-                // it (its content window's focus call: no key, no pointer, no element), and reads the document and the top document again. Such a
-                // reading proves the main panel's half only: once the document has the focus, the pressed control has it.
-                let hopped: { inner?: Inner; top?: typeof top; why?: string } | undefined;
-                if (hop && !settled.within) {
-                    await mark('focus hop');
-                    const driver = driverOf();
-                    await driver.switchTo().defaultContent();
-                    await driver.switchTo().frame(frame);
-                    const why = await script<string>('const f = document.getElementById("active-frame"); if (!f) return "no iframe#active-frame"; if (!f.contentWindow) return "no contentWindow"; f.contentWindow.focus(); return "";');
-                    await driver.switchTo().defaultContent();
-                    if (why !== '') {
-                        hopped = { why };
-                    } else {
-                        const topAfter = await readTop();
-                        await enterMainWebview();
-                        const inner = await poll(async () => {
-                            const read = await script<Inner>(READ_INNER);
-                            return read.hasFocus ? read : undefined;
-                        }, `${opener}: the webview focused after the frame hop`, 5_000).catch(async () => script<Inner>(READ_INNER));
-                        hopped = { inner, top: topAfter };
-                    }
-                    await enterMainWebview();
-                }
-                const hopField = hopped === undefined ? '' : hopped.inner === undefined ? `; after the frame hop not read (${hopped.why})` : `; after the frame hop ${describeInner(hopped.inner)}`;
+                // On 3 of 7 runs VS Code stopped at the webview's outer frame after the modal: for the hard openers (and an informational
+                // one given `hop`) the frame hop, when no focused moment came within 5 s (`frameHop`).
+                const hopped = hop && !settled.within ? await frameHop(opener, frame, enterMainWebview) : undefined;
+                const hopField = hopFieldOf(hopped);
                 console.warn(`${PROBE} ${opener} (pressed ${pressed}): top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}${hopField}; outer at close ${outerAtClose}${expected === undefined ? '' : ' (hard)'}`);
                 // The ask ends with the modal's answer: the details button is back from "being checked" before the next opener.
                 await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000);
@@ -4877,7 +4899,7 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
              * opening ruling of 2026-12-05, DO 1): the recorder logs the `contextmenu` event's target; the Shift+F10 and side bar
              * controls read the same, informationally.
              */
-            const menuOnly = async (opener: string, enter: () => Promise<void>, pressedSelector: string, press?: () => Promise<void>, frame?: Awaited<ReturnType<typeof mainOuterFrame>>): Promise<void> => {
+            const menuOnly = async (opener: string, enter: () => Promise<void>, pressedSelector: string, press?: () => Promise<void>, frame?: OuterFrame, hopFrame?: OuterFrame): Promise<void> => {
                 await enter();
                 await script<boolean>(INSTALL_RECORDER);
                 await mark('before press', pressedSelector);
@@ -4900,7 +4922,12 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                             const inner = await script<Inner>(READ_INNER);
                             return inner.hasFocus ? inner : undefined;
                         }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
-                        console.warn(`${PROBE} ${opener} (labels ${control.labels.join(', ')}): top ${top}; ${outer === undefined ? '' : `outer at close ${outer}; `}webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}`);
+                        // UX-P7.fix-3 push A (architecture-advisor DO 2, design-advisor DO 6, opening rulings of 2026-12-06): with `hopFrame`
+                        // the control takes the frame hop when no focused moment came within 5 s, informationally, with the top document
+                        // read after it.
+                        const hopped = hopFrame !== undefined && !settled.within ? await frameHop(opener, hopFrame, enter) : undefined;
+                        const topAfter = hopped?.top === undefined ? '' : `; top after the hop ${hopped.top.main ? 'the webview frame' : hopped.top.element}, hasFocus ${hopped.top.hasFocus}`;
+                        console.warn(`${PROBE} ${opener} (labels ${control.labels.join(', ')}): top ${top}; ${outer === undefined ? '' : `outer at close ${outer}; `}webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}${hopFieldOf(hopped)}${topAfter}`);
                     }
                 }
                 await enter();
@@ -5011,9 +5038,10 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                             await openSidebarView();
                             await enterSidebarWebview();
                             await poll(async () => ((await driverOf().findElements(By.css(SIDE_ROW))).length > 0 ? true : undefined), 'an update row in the side bar', 30_000);
+                            const sideFrame = await sidebarOuterFrame();
                             await menuOnly('actions menu, side bar, menu only', enterSide, SIDE_ROW, async () => {
                                 await driverOf().actions().contextClick(await driverOf().findElement(By.css(SIDE_ROW))).perform();
-                            });
+                            }, undefined, sideFrame);
                         } catch (error) {
                             console.warn(`${PROBE} actions menu, side bar, menu only: not read (${firstLine(error)})`);
                         }
