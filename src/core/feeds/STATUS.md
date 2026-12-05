@@ -50,7 +50,15 @@ The fix (architecture-advisor opening ruling, DO 1 to 13):
 
 ## Visual evidence (UI items)
 
-Not a UI item (ruling DECISION h): no judge, measurement, golden or ARIA step. The README pool and hero are re-adopted from the fix's green run (DO 15).
+Not a UI item (ruling DECISION h): no judge, measurement, golden or ARIA step. The fix's push run 47514141752 on 253b3fa8 is green on every job: `ui-log`
+`ui-output.txt` sha256 3083dd0c386fce1ca61954da39340e347723a9988b975cd3349168520e8e5c6e, `56 passing (3m)`, `164 passing (17m)`; `[diff] summary: 147 compared,
+147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused`.
+
+DO 15: `node scripts/check-readme-images.mjs --adopt captures/47514141752/ui-screenshots/marketing` → `check-readme-images: adopted 12 images and hero.gif (main
+run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055)`; five PNGs changed bytes
+(`main-marketing-browse.dark-modern`, `-installed.light-modern`, `-readme.dark-modern`, `-readme.light-modern`, `-updates.light-modern`), the hero did not
+(sha256 373d02f5478eeac555a56da3f1d033f533d348aa673b33dd1226c7cdd8659a1b, 263,949 B; its DECISIONS row names the run); `node scripts/check-readme-images.mjs` →
+`check-readme-images: 0 finding(s)`; `node scripts/check-readme.mjs` → `check-readme: 0 finding(s)`. The re-pin follows in its own commit.
 
 ## Done (tested)
 
@@ -67,11 +75,11 @@ Not a UI item (ruling DECISION h): no judge, measurement, golden or ARIA step. T
 
 ## Done (untested)
 
-- The fix's push run; the README pool and hero re-adoption and the re-pin (DO 15).
+- The closing push's run and the re-pin commit's hash check (the next commit).
 
 ## Not started
 
-- DO 15 (the re-adoption, the hero DECISIONS row, the re-pin commit) after the green run.
+- The re-pin commit: every README image URL moves to the adopting commit, each file hashed against the manifest.
 
 ## Deviations from contract/ADR/decision (file:line each)
 
@@ -211,4 +219,4 @@ Not a UI item (ruling DECISION h): no judge, measurement, golden or ARIA step. T
 
 ## Exact next step (one item ID)
 
-UX-P7.1: push the fix, wait for green, then DO 15 (re-adopt the README pool and hero, the hero DECISIONS row, the re-pin commit).
+UX-P7.1's re-pin commit, then UX-P7.fix-1, the tracker's next open row, after the closing push's run is green.
