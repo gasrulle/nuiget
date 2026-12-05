@@ -23,7 +23,9 @@ const ENTRIES = {
 // measurement. CSS output is not measured.
 // UX-P5.fix-43 (architecture-advisor ruling of 2026-12-01): webview.js raised by its measured overrun rounded up to 1,024 B (629,218
 // against 629,121); the P5 raises total 18,432 of 32,768 B.
-const BUNDLE_CEILINGS = { 'dist/extension.js': 326_720, 'dist/webview.js': 630_145, 'dist/sidebar.js': 376_580 };
+// UX-P7.fix-1 (architecture-advisor opening ruling of 2026-12-05, DO 5; the P7 budget rule): webview.js raised by its measured
+// overrun after the ruled trim, rounded up to 1,024 B (630,306 against 630,145; 630,438 before the trim); 19,456 of 32,768 B used.
+const BUNDLE_CEILINGS = { 'dist/extension.js': 326_720, 'dist/webview.js': 631_169, 'dist/sidebar.js': 376_580 };
 
 const ANALYSIS_DIR = 'out/esbuild';
 
