@@ -396,6 +396,23 @@ describe('shared handlers: every request of the protocol', () => {
             expect(errorOf(host, 'c7')).toMatchObject({ code: 'cancelled' });
             expect(modal()).not.toHaveBeenCalled();
         });
+
+        it('cpm/confirm answers cancelled for a request cancelled while the modal is open, whatever the user chose, and submits nothing (UX-P7.3, ADR-007)', async () => {
+            const { services, queue } = makeServices();
+            const submit = vi.spyOn(queue, 'submit');
+            const host = new TestHost(services);
+            vi.mocked(services.mutator.previewCpmImpact).mockResolvedValueOnce(centralPreview);
+            let choose: (choice: string | undefined) => void = () => undefined;
+            modal().mockReturnValueOnce(new Promise(resolve => { choose = resolve; }) as never);
+            const asked = host.receiveRaw(makeRequest('cpm/confirm', { projectPath: appPath, packageId: 'Serilog', version: '4.1.0' }, 'c13'));
+            await vi.waitFor(() => expect(modal()).toHaveBeenCalled());
+            await host.receiveRaw(makeCancel('c13'));
+            choose('Update Central Version');
+            await asked;
+            expect(errorOf(host, 'c13')).toMatchObject({ code: 'cancelled' });
+            expect(modal()).toHaveBeenCalledTimes(1);
+            expect(submit).not.toHaveBeenCalled();
+        });
     });
 
     it('covers the 47 requests of the protocol', () => {
