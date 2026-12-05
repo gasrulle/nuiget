@@ -181,7 +181,7 @@ export type ForcedPairPending = { pair: string; item: string } | { pair: string;
  */
 export const FORCED_PAIRS_PENDING: readonly ForcedPairPending[] = [
     { pair: 'checkbox-bg/bg', reason: 'two backgrounds: the box\'s boundary is checkbox-border, ButtonBorder on Canvas', decision: '2026-11-21 Forced-colours values and the three ruled pairs (UX-P4.fix-24)' },
-    { pair: 'focus/bg', reason: 'the ring covers a field\'s border at offset -1 (DS-FOCUS-1); only Highlight keeps it distinct from ButtonBorder', decision: '2026-11-21 Forced-colours values and the three ruled pairs (UX-P4.fix-24)' },
+    { pair: 'focus/bg', reason: 'the ring covers a field\'s border at offset -1 (DS-FOCUS-1); only Highlight keeps it distinct from ButtonBorder. Observed at UX-P7.0a: Chromium paints the field ring Highlight whatever the token says (under Dark High Contrast the token reads the theme\'s own focus colour and the paint is Highlight)', decision: '2026-11-21 Forced-colours values and the three ruled pairs (UX-P4.fix-24)' },
 ];
 
 /** The backgrounds of the pairings CSS Color 4 §6.2 lists; GrayText is expected to be readable over each of them. */
