@@ -93,7 +93,7 @@ After completing ANY feature, fix, or change, update these files:
 - Always add entries under an `## [Unreleased]` section at the top of the changelog (below the header). If the section already exists, append to it.
 - For `### Added` entries: write the **bold headline** followed by a brief description (e.g., `- **New Feature** — Short explanation of what it does`).
 - For `### Fixed` and `### Changed` entries: only write the **bold headline** per bullet (e.g., `- **Some Fix**`). Do NOT add descriptions, explanations, or details after the headline.
-- Never edit or modify content under a published version's section. `## [2.0.0]` counts as unreleased until the owner publishes it and may be rewritten until then; every 1.x section stays byte-identical. Only `## [Unreleased]` and, until its publication, `## [2.0.0]` may be changed.
+- Never edit or modify content under a published version's section. `## [2.0.0]` counts as unreleased until the owner publishes it (or the planning session on his instruction, ADR-000 D9 as amended by UX-P7.4c) and may be rewritten until then; every 1.x section stays byte-identical. Only `## [Unreleased]` and, until its publication, `## [2.0.0]` may be changed.
 - `node scripts/check-changelog.mjs` (CI's Lint job) holds these rules: no plan, finding, rule or ADR id, source path, file name or internal name (bus, store, slice, Catalog, harness, surface) above the first 1.x release, the release and `###` headings in order (Breaking changes, Added, Changed, Fixed), and every 1.x section byte-identical to `origin/main`.
 
 ### ARCHITECTURE.md vs copilot-instructions.md — What Goes Where
