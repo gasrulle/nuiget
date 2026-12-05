@@ -75,11 +75,14 @@ run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 4751414
 
 ## Done (untested)
 
-- The closing push's run and the re-pin commit's hash check (the next commit).
+- The closing push's run.
 
 ## Not started
 
-- The re-pin commit: every README image URL moves to the adopting commit, each file hashed against the manifest.
+- Nothing in this row. The re-pin (the third commit): the five README image URLs move from f842a805 to c75f7c80, the adopting commit; each file read with
+  `git show c75f7c80:resources/readme/<file>` and hashed against the manifest: `hero.gif 373d02f5478e`, `main-marketing-browse.dark-modern.png 17aeed0326da`,
+  `main-marketing-readme.dark-modern.png eb11df0b6044`, `sidebar-marketing-sections.dark-modern.png fca028afc8a7`, `main-marketing-consolidate.dark-modern.png
+  f80f252148a2`, all `match`; `node scripts/check-readme.mjs` and `node scripts/check-readme-images.mjs` → 0 finding(s).
 
 ## Deviations from contract/ADR/decision (file:line each)
 
@@ -219,4 +222,4 @@ run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 4751414
 
 ## Exact next step (one item ID)
 
-UX-P7.1's re-pin commit, then UX-P7.fix-1, the tracker's next open row, after the closing push's run is green.
+UX-P7.fix-1, the tracker's next open row, after the closing push's run is green.
