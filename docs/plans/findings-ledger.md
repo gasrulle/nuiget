@@ -33,7 +33,8 @@ cite the ids. Created by plan item P0.13 on 2026-10-12 from three sources:
   `G1`–`G21`, `W1`–`W14` and `H1`–`H95` (id, severity, finding, evidence, verification) are Appendix A of
   `docs/research/2026-10-23-ux-research.md`; that appendix is their section, as section 4 is for `N`. The report is a
   dated snapshot and is not edited: the UX plan's ledger appendix and its tracker record which item schedules or
-  closes each of these findings. `V1` to `V5` keep their rows in section 4 below.
+  closes each of these findings, and section 9 records each one's status at the plan's closure (UX-P7.3). `V1` to `V5`
+  keep their rows in section 4 below.
 - **A finding made while executing the UX plan** gets the next free id of its letter (after the last one in
   Appendix A) and a row in section 4 under a heading for that letter; a finding outside the letters' scope still gets
   the next free `N` id.
@@ -496,7 +497,7 @@ Evidence: CI run 39025149785, artifact `ui-screenshots`, the PNGs named per row.
 | V3 | Low | The "provisional" badge of an All Projects project header overlaps the list's right border. Seen in `main-installed-all.png`. | owner's review of run 39025149785 | UX initiative (negative control for its measurement harness) |
 | V4 | Low | Section headers have a small top margin and a large bottom margin. Seen in `main-installed-single.png`, `main-transitive-expanded.png`. | owner's review of run 39025149785 | UX initiative (negative control for its measurement harness) |
 | V5 | Low | The spacing between the header, the toolbar, the section headers and the rows follows no single scale. Seen in `main-installed-single.png`, `main-updates.png`. | owner's review of run 39025149785 | UX initiative (negative control for its measurement harness) |
-| V72 | Medium | The main panel's document scrolls behind the list in All Projects and with the transitive section expanded: a second vertical scrollbar at the webview's right edge and every header control 15 px left of the single-project state (MS-8 chrome 1200→1185). Seen in main-installed-all.dark-modern.1200.png, main-transitive-expanded.dark-modern.1200.png, main-transitive-details.dark-modern.1200.png, and in main-installed-cpm.dark-modern.1200.png once its setup waits for the transitive prefetch. | harness run 40043848313 (UX-P0.12, MS-8); cause named by run 40048739947: the Listbox's visually hidden hint (`span.nuiget-visually-hidden`, absolutely placed, no positioned ancestor) extends the document; the fourth state by run 40096010674 (UX-P0.15, design-advisor ruling DO 5) | DS-OVERFLOW-6 and MS-8 chrome pending per state on P2.1a (the Listbox's files) |
+| V72 | Medium | The main panel's document scrolls behind the list in All Projects and with the transitive section expanded: a second vertical scrollbar at the webview's right edge and every header control 15 px left of the single-project state (MS-8 chrome 1200→1185). Seen in main-installed-all.dark-modern.1200.png, main-transitive-expanded.dark-modern.1200.png, main-transitive-details.dark-modern.1200.png, and in main-installed-cpm.dark-modern.1200.png once its setup waits for the transitive prefetch. | harness run 40043848313 (UX-P0.12, MS-8); cause named by run 40048739947: the Listbox's visually hidden hint (`span.nuiget-visually-hidden`, absolutely placed, no positioned ancestor) extends the document; the fourth state by run 40096010674 (UX-P0.15, design-advisor ruling DO 5) | closed (UX-P2.1a: cbb212e9 "V72 closed, rules hard"; DS-OVERFLOW-6 and MS-8 chrome hard in `src/test/ui/v2/measure.ts`) |
 
 ## 5. Defects in the paused 2.0 code (execution plan, Appendix B)
 
@@ -577,17 +578,329 @@ their status there. A candidate is picked up by a new item, which gives it the n
 
 | Candidate | Finding (short) | Source | Appendix C | Status |
 |---|---|---|---|---|
-| MI11 | Hovering an Installed row no longer prefetches its versions and metadata | `docs/plans/parity-audit-2026-10-16.md:29`, `:255-263` | `:979` | post-release backlog (pointer-only, invisible, no latency measurement; the CHANGELOG says it is not back) |
-| MB13 | Hovering a Browse row no longer prefetches versions and metadata | `docs/plans/parity-audit-2026-10-16.md:54`, `:661-669` | `:982` | post-release backlog (as MI11) |
-| MB17 | HTML entities in search and registration descriptions show literally | `docs/plans/parity-audit-2026-10-16.md:58`, `:701-709` | `:984` | post-release backlog (1 of 6553 probed descriptions carries an entity) |
-| MH9 | The 1.x recent-searches list stays removed | `docs/plans/parity-audit-2026-10-16.md:69` | `:994` | post-release backlog (UX plan D31: the Extensions view's search box keeps no history) |
-| P7.4 | The manual VoiceOver/NVDA screen-reader pass of the 2.0 plan was skipped | `docs/plans/2026-10-11-nuiget-2.0-execution-plan.md` (item P7.4) | `:1000` | post-release backlog (owner-run; the accessibility harness of UX-P0.23–P0.25 is the automated substitute) |
-| TF8-WATCHER | A `.csproj` create event VS Code never delivers is still undetected host-side | `docs/plans/STATUS.md:1069` | `:1006` | post-release backlog (the test side was fixed at P9.12) |
-| METADATA-HEAD | `metadataResolver.fromSource` starts a flat-container HEAD for every source it tries, even when the lookup then fails | `docs/plans/STATUS.md:1071` | `:1007` | post-release backlog |
-| R21-TEST | Regression-matrix row R21 is covered by a test that feeds the manifest defaults, so a hard-coded 20/5 would pass too | `docs/plans/STATUS.md:1243`, `:1262` | `:1009` | post-release backlog |
-| R15-TEST | Regression-matrix row R15 has no test of the Solution Explorer menu placement | `docs/plans/STATUS.md:1244`, `:1262` | `:1010` | post-release backlog |
-| MATRIX-HOLES | `scripts/check-regression-matrix.mjs` flags no gap row whose title already exists and checks no row's kind against its suite's directory | `docs/plans/STATUS.md:1251` | `:1011` | post-release backlog (UX-P0.29 added 12 gap rows, so the first hole is no longer moot) |
-| DEP-SWEEP | `msw` and the integration setup's devDependencies have no importer left | `docs/plans/STATUS.md:1016`, `:1030`, `:4426` | `:1012` | post-release backlog (noted by UX-P0.4; dev-only, never in the VSIX) |
-| CACHED-FIDELITY | `cachedFidelity` stays in the frozen contract; deleting it is a contract item | `docs/plans/2026-10-11-nuiget-2.0-execution-plan.md:526` | `:1013` | post-release backlog (a ⚑ contract item behind the sentinel) |
+| MI11 | Hovering an Installed row no longer prefetches its versions and metadata | `docs/plans/parity-audit-2026-10-16.md:29`, `:255-263` | `:979` | post-release backlog (pointer-only, invisible, no latency measurement; the CHANGELOG says it is not back; read against the tree at UX-P7.3: still open) |
+| MB13 | Hovering a Browse row no longer prefetches versions and metadata | `docs/plans/parity-audit-2026-10-16.md:54`, `:661-669` | `:982` | post-release backlog (as MI11; read against the tree at UX-P7.3: still open) |
+| MB17 | HTML entities in search and registration descriptions show literally | `docs/plans/parity-audit-2026-10-16.md:58`, `:701-709` | `:984` | post-release backlog (1 of 6553 probed descriptions carries an entity; read against the tree at UX-P7.3: still open) |
+| MH9 | The 1.x recent-searches list stays removed | `docs/plans/parity-audit-2026-10-16.md:69` | `:994` | post-release backlog (UX plan D31: the Extensions view's search box keeps no history; read against the tree at UX-P7.3: still open) |
+| P7.4 | The manual VoiceOver/NVDA screen-reader pass of the 2.0 plan was skipped | `docs/plans/2026-10-11-nuiget-2.0-execution-plan.md` (item P7.4) | `:1000` | post-release backlog (owner-run; the accessibility harness of UX-P0.23–P0.25 is the automated substitute; read against the tree at UX-P7.3: still open) |
+| TF8-WATCHER | A `.csproj` create event VS Code never delivers is still undetected host-side | `docs/plans/STATUS.md:1069` | `:1006` | post-release backlog (the test side was fixed at P9.12; read against the tree at UX-P7.3: still open) |
+| METADATA-HEAD | `metadataResolver.fromSource` starts a flat-container HEAD for every source it tries, even when the lookup then fails | `docs/plans/STATUS.md:1071` | `:1007` | post-release backlog (read against the tree at UX-P7.3: still open) |
+| R21-TEST | Regression-matrix row R21 is covered by a test that feeds the manifest defaults, so a hard-coded 20/5 would pass too | `docs/plans/STATUS.md:1243`, `:1262` | `:1009` | post-release backlog (read against the tree at UX-P7.3: still open) |
+| R15-TEST | Regression-matrix row R15 has no test of the Solution Explorer menu placement | `docs/plans/STATUS.md:1244`, `:1262` | `:1010` | post-release backlog (read against the tree at UX-P7.3: still open) |
+| MATRIX-HOLES | `scripts/check-regression-matrix.mjs` flags no gap row whose title already exists and checks no row's kind against its suite's directory | `docs/plans/STATUS.md:1251` | `:1011` | post-release backlog (UX-P0.29 added 12 gap rows, so the first hole is no longer moot; read against the tree at UX-P7.3: still open) |
+| DEP-SWEEP | `msw` and the integration setup's devDependencies have no importer left | `docs/plans/STATUS.md:1016`, `:1030`, `:4426` | `:1012` | post-release backlog (noted by UX-P0.4; dev-only, never in the VSIX; read against the tree at UX-P7.3: still open) |
+| CACHED-FIDELITY | `cachedFidelity` stays in the frozen contract; deleting it is a contract item | `docs/plans/2026-10-11-nuiget-2.0-execution-plan.md:526` | `:1013` | post-release backlog (a ⚑ contract item behind the sentinel; read against the tree at UX-P7.3: still open) |
 | PR-TEMPLATE | The pull-request template names only deleted 1.x files | `docs/plans/STATUS.md:4534` | `:1014` | post-release backlog |
-| WINDOWS-SDK-SERIAL | The real-SDK test files (`PackageWorkflows.test.ts`, the DPAPI tests of `NuGetConfigReader.test.ts`) load the Windows Test job's parallel workers until other files' default budgets fire: three tests starved so far (N84, N89, N90), each fixed by a budget of its own; N91 is a slow-VM case (every real-SDK process 8–30× slower on the whole job) that serialising would not cure | `docs/plans/handoff/P0.fix-1.md` (UX-P0.fix-1, architecture-advisor ruling) | — | post-release backlog (serialising those files on Windows is a `vitest.config.mts` change no plan row names) |
+| WINDOWS-SDK-SERIAL | The real-SDK test files (`PackageWorkflows.test.ts`, the DPAPI tests of `NuGetConfigReader.test.ts`) load the Windows Test job's parallel workers until other files' default budgets fire: three tests starved so far (N84, N89, N90), each fixed by a budget of its own; N91 is a slow-VM case (every real-SDK process 8–30× slower on the whole job) that serialising would not cure | `docs/plans/handoff/P0.fix-1.md` (UX-P0.fix-1, architecture-advisor ruling) | — | post-release backlog (serialising those files on Windows is a `vitest.config.mts` change no plan row names; read against the tree at UX-P7.3: still open) |
+
+## 9. Status of the UX research's findings (UX-P7.3)
+
+One row per id of the UX plan's Appendix A crosswalk (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md`): the item or
+bucket it was scheduled in, its status at the plan's closure and the evidence. The rows' facts stay in the research
+report's Appendix A, which is not edited. `closed` needs a `done` tracker row and a commit message that names the id, or
+a named hard rule or test; an id no commit names says which rule or test closes it, or is `partly closed` or `accepted`
+with its reason; an "Evidence" id is `closed by design` by the decision it informed. Commits are counted by
+`git log --format='%s%n%b' | grep -P '(?<![A-Za-z0-9._/-])<id>(?![0-9])'` (a range such as `V1–V5` in a message counts for
+each id in it).
+
+| ID | Item or bucket | Status | Evidence |
+|---|---|---|---|
+| X1 | P2.9a | closed (UX-P2.9a) | 2 commits name it (earliest cc4c3d03, 5422efc4); tracker P2.9a done |
+| X2 | P7.1 | closed (UX-P7.1) | 2 commits name it (earliest 971ef817, 253b3fa8); tracker P7.1 done |
+| X3 | P2.6; P2.8b | closed (UX-P2.6, UX-P2.8b) | 3 commits name it (earliest 6519d326, 4fc45412, 6f2e2ac3); tracker P2.6 done, P2.8b done |
+| X4 | P6.1 | closed (UX-P6.1) | 1 commit names it (earliest 838d2fbc); tracker P6.1 done |
+| X5 | P6.4b | closed (UX-P6.4b) | 1 commit names it (earliest c0d9f09f); tracker P6.4b done |
+| X6 | P6.6 | closed (UX-P6.6) | 1 commit names it (earliest 0d69f961); tracker P6.6 done |
+| X7 | P4.8a | closed (UX-P4.8a) | 1 commit names it (earliest df18c2f5); tracker P4.8a done |
+| X8 | P4.7 | closed (UX-P4.7) | 1 commit names it (earliest 61542931); tracker P4.7 done |
+| X9 | P3.5; P5.11a, P5.11b | closed (UX-P3.5, UX-P5.11a, UX-P5.11b) | 7 commits name it (earliest d31153e5, 6acc0754, 66908217); tracker P3.5 done, P5.11a done, P5.11b done |
+| X10 | Evidence (decisions, §4, §7) | closed by design (D26) | plan §1 D26 names it |
+| X11 | P2.1c | closed (UX-P2.1c) | 1 commit names it (earliest e48fe280); tracker P2.1c done |
+| X12 | P2.9a | closed (UX-P2.9a) | 2 commits name it (earliest cc4c3d03, 5422efc4); tracker P2.9a done |
+| X13 | P4.2a | closed (UX-P4.2a) | 1 commit names it (earliest fd20b29c); tracker P4.2a done |
+| X14 | P4.2a | closed (UX-P4.2a) | 1 commit names it (earliest fd20b29c); tracker P4.2a done |
+| X15 | P3.7b | closed (UX-P3.7b) | 3 commits name it (earliest e14e6194, 97f9e881, 4c96e3e6); tracker P3.7b done |
+| X16 | P5.7b | closed (UX-P5.7b) | 2 commits name it (earliest c70a4f6f, 4b50ee07); tracker P5.7b done |
+| X17 | P4.2b | closed (UX-P4.2b) | 1 commit names it (earliest 0b22f000); tracker P4.2b done |
+| X18 | P2.9a | closed (UX-P2.9a) | 2 commits name it (earliest cc4c3d03, 5422efc4); tracker P2.9a done |
+| X19 | P5.4 | closed (UX-P5.4) | 2 commits name it (earliest 4ac8edf3, 2e6f8efc); tracker P5.4 done |
+| X20 | P3.7b | closed (UX-P3.7b) | 2 commits name it (earliest e14e6194, 97f9e881); tracker P3.7b done |
+| X21 | P4.3 | closed (UX-P4.3) | 1 commit names it (earliest fec0b2f9); tracker P4.3 done |
+| X22 | P3.8 | closed (UX-P3.8) | 1 commit names it (earliest 0343ba5b); tracker P3.8 done |
+| X23 | P5.9a | closed (UX-P5.9a) | 1 commit names it (earliest 8224c99c); tracker P5.9a done |
+| X24 | P5.1b | closed (UX-P5.1b) | 1 commit names it (earliest f69e970e); tracker P5.1b done |
+| X25 | P2.9b | closed (UX-P2.9b) | 2 commits name it (earliest 66b415ca, 37db476d); tracker P2.9b done |
+| X26 | P4.1; P4.2b | closed (UX-P4.1, UX-P4.2b) | 1 commit names it (earliest 0b22f000); tracker P4.1 done, P4.2b done |
+| X27 | Evidence (decisions, §4, §7) | closed by design (plan §0: the two surfaces stay, one store and one protocol) | plan Appendix A "Evidence" |
+| X28 | Evidence (decisions, §4, §7) | closed by design (plan §0 and D22: the exemplar rule decides forks) | plan Appendix A "Evidence" |
+| X29 | P6.4b | closed (UX-P6.4b) | 1 commit names it (earliest c0d9f09f); tracker P6.4b done |
+| X30 | P6.7 | closed (UX-P6.7) | 1 commit names it (earliest 8f4d03d7); tracker P6.7 done |
+| X31 | P4.8b | closed (UX-P4.8b) | 8 commits name it (earliest cd9fa064, 26876f59, 765692eb); tracker P4.8b done |
+| X32 | P4.9 | closed (UX-P4.9) | 6 commits name it (earliest 7f7be39a, 19c8fb74, 26053f39); tracker P4.9 done |
+| X33 | P4.9 | closed (UX-P4.9) | 4 commits name it (earliest 7f7be39a, 19c8fb74, eef80657); tracker P4.9 done |
+| X34 | P5.9a | closed (UX-P5.9a) | 3 commits name it (earliest 8224c99c, 714ade06, fdc94075); tracker P5.9a done |
+| X35 | P4.3 | closed (UX-P4.3) | 1 commit names it (earliest fec0b2f9); tracker P4.3 done |
+| X36 | P2.6 | closed (UX-P2.6) | 3 commits name it (earliest 7d41c1c5, 958bddf7, e447c3ac); tracker P2.6 done |
+| X37 | P2.1a | closed (UX-P2.1e: 6bbe3d02 names LIST-RENDER-ALL, the 2.0.1 candidate of this finding; the Installed tree is one virtualized list, gotcha row "A row of the Installed tree in a UI test") | tracker P2.1a done; no commit message names the id |
+| X38 | P2.7 | closed (UX-P2.7) | 1 commit names it (earliest 1b2a19b6); tracker P2.7 done |
+| X39 | P5.8 | closed (UX-P5.8: `RestoreButton.test.tsx` "the header's Restore Packages (UX-P5.8)"; G10 cited by the item) | tracker P5.8 done; no commit message names the id |
+| X40 | P4.7 | closed (UX-P4.7) | 1 commit names it (earliest 61542931); tracker P4.7 done |
+| X41 | P0.8; P2.8b; P3.10 | closed (UX-P0.8, UX-P2.8b, UX-P3.10) | 9 commits name it (earliest 78944b6c, 6519d326, 4fc45412); tracker P0.8 done, P2.8b done, P3.10 done |
+| X42 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| X43 | P4.9 | closed (UX-P4.9) | 1 commit names it (earliest 7f7be39a); tracker P4.9 done |
+| X44 | Evidence (decisions, §4, §7) | closed by design (D26, and the ceilings reset at UX-P7.3) | plan Appendix A "Evidence" |
+| X45 | P2.5; P5.8 | closed (UX-P5.8: the Collapse All / Expand All toggle is one button in the All Projects toolbars, `AllProjectsView.test.tsx` "Collapse All and Expand All act on the project group rows only …"; the toolbar's collapse rule of UX-P2.7, DS-INSET-2 hard) | tracker P2.5 done, P5.8 done; no commit message names the id |
+| X46 | P5.4 | closed (UX-P5.4) | 1 commit names it (earliest 4ac8edf3); tracker P5.4 done |
+| X47 | P3.7b | closed (UX-P3.7b) | 3 commits name it (earliest e14e6194, 97f9e881, 4c96e3e6); tracker P3.7b done |
+| X48 | P3.11 | closed (UX-P3.11) | 2 commits name it (earliest 955b1084, 108b8fe2); tracker P3.11 done |
+| X49 | P2.8b; P3.10 | closed (UX-P2.8b, UX-P3.10) | 8 commits name it (earliest 6519d326, 4fc45412, 6f2e2ac3); tracker P2.8b done, P3.10 done |
+| X50 | P3.2 | closed (UX-P3.2) | 1 commit names it (earliest 8e2b76fa); tracker P3.2 done |
+| X51 | P2.8a | closed (UX-P2.8a) | 2 commits name it (earliest c59cee34, a3673640); tracker P2.8a done |
+| X52 | P3.1b | closed (UX-P3.1b) | 2 commits name it (earliest 1fa929f9, 98705038); tracker P3.1b done |
+| X53 | P3.1a | closed (UX-P3.1a) | 2 commits name it (earliest 5c9c38ec, 53cb92ca); tracker P3.1a done |
+| X54 | P3.7a | closed (UX-P3.7a) | 1 commit names it (earliest ecadc62f); tracker P3.7a done |
+| X55 | P3.3b | closed (UX-P3.3b) | 3 commits name it (earliest d68b53c9, b5378252, 7da866b9); tracker P3.3b done |
+| X56 | P3.11 | closed (UX-P3.11) | 6 commits name it (earliest 955b1084, 108b8fe2, 53e5e7f5); tracker P3.11 done |
+| X57 | P5.4 | closed (UX-P5.4) | 1 commit names it (earliest 4ac8edf3); tracker P5.4 done |
+| X58 | P5.8 | closed (UX-P5.8: `AllProjectsView.test.tsx` "Collapse All and Expand All act on the project group rows only …" (MI10); a single project's toolbar has none, R399, design ruling C2) | tracker P5.8 done; no commit message names the id |
+| X59 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| X60 | P2.6 | partly closed (UX-P2.6: All Projects headers are group rows of the one tree since D48, with the row states; no commit or test names X60 or MI12, and the count shows whether a group is expanded or not) | tracker P2.6 done; no commit message names the id |
+| X61 | P5.9b | closed (UX-P5.9b) | 5 commits name it (earliest da877a94, 8a6c1dbe, dcfedfe8); tracker P5.9b done |
+| X62 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| X63 | P5.9b | closed by design (D48: Left and Right act on group rows; the plan's §6 triage closes MB18 so) | tracker P5.9b done; no commit message names the id |
+| X64 | P5.9b | closed (UX-P5.9b: `BrowseList.test.tsx` "says Searching at a first search and again for the same text after a clear …" (MB19)) | tracker P5.9b done; no commit message names the id |
+| X65 | P3.7b | closed (UX-P3.7b) | 2 commits name it (earliest e14e6194, 97f9e881); tracker P3.7b done |
+| X66 | P3.7b | closed (UX-P3.7b) | 2 commits name it (earliest e14e6194, 97f9e881); tracker P3.7b done |
+| X67 | P3.8 | closed (UX-P3.8, UX-P4.fix-4: `sidebar.ui.test.ts` "the sidebar search box takes the focus when the view takes it (SB14, UX-P3.8)" and the four hard cases of "where the focus lands when the side bar is shown"; matrix R265, R301–R306) | tracker P3.8 done; no commit message names the id |
+| X68 | P6.2 | closed (UX-P6.2) | 1 commit names it (earliest b03b6411); tracker P6.2 done |
+| X69 | P6.7 | closed (UX-P6.7) | 1 commit names it (earliest 8f4d03d7); tracker P6.7 done |
+| X70 | P6.7 | closed (UX-P6.7) | 1 commit names it (earliest 8f4d03d7); tracker P6.7 done |
+| X71 | P6.4b | closed (UX-P6.4b) | 1 commit names it (earliest c0d9f09f); tracker P6.4b done |
+| X72 | P6.6 | closed (UX-P6.6) | 1 commit names it (earliest 0d69f961); tracker P6.6 done |
+| X73 | Post-release backlog | post-release backlog in the crosswalk; scheduled by UX-P7.4a and UX-P7.4b (open) | cited by 8f4d03d7 |
+| X74 | P5.9b | closed (UX-P5.9b) | 3 commits name it (earliest 659000ec, c3319c41, 9fb4f7ab); tracker P5.9b done |
+| X75 | P4.9; P5.4 | closed (UX-P5.4: the sidebar renders the vulnerability marks of the lite metadata it asks for; the main panel's half closed at UX-P7.3: its transitive prefetch's `transitive/metadata` feeds the Vulnerable tab's count, `MainTabs.tsx` `transitiveVulnerability`, so no request goes unread; P4.9's branch "if F7 is cut" did not apply) | 3 commits name it (earliest 7f7be39a, 4ac8edf3, 2e6f8efc); tracker P4.9 done, P5.4 done |
+| X76 | P4.8b | closed (UX-P4.8b) | 2 commits name it (earliest cd9fa064, 2997c8d9); tracker P4.8b done |
+| X77 | P4.7 | closed (UX-P4.7) | 1 commit names it (earliest 61542931); tracker P4.7 done |
+| X78 | P4.8b | closed (UX-P4.8b) | 5 commits name it (earliest cd9fa064, 2997c8d9, f1f324f1); tracker P4.8b done |
+| X79 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| X80 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| X81 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| X82 | P5.8; P6.6 | closed (UX-P5.8, UX-P6.6) | 1 commit names it (earliest 0d69f961); tracker P5.8 done, P6.6 done |
+| V6 | P0.20; P3.12 | closed (UX-P0.20, UX-P3.12) | 1 commit names it (earliest 4fc363ad); tracker P0.20 done, P3.12 done |
+| V7 | P2.1a | closed (UX-P2.1e: 6bbe3d02 names LIST-RENDER-ALL; one virtualized list per view, D48) | tracker P2.1a done; no commit message names the id |
+| V8 | P3.1a | closed (UX-P3.1a) | 1 commit names it (earliest 8ef49226); tracker P3.1a done |
+| V9 | P1.1 | closed (UX-P1.1) | 1 commit names it (earliest 241fca4c); tracker P1.1 done |
+| V10 | P2.2 | closed (UX-P2.2) | 1 commit names it (earliest 5f2535b2); tracker P2.2 done |
+| V11 | P2.5 | closed (UX-P2.5: DS-HEIGHT-4 hard in `measure.ts`; V1, its parent, cited by the item) | tracker P2.5 done; no commit message names the id |
+| V12 | P2.2 | closed (UX-P2.2) | 2 commits name it (earliest 5f2535b2, 74f15984); tracker P2.2 done |
+| V13 | P1.4a | closed (UX-P1.4a) | 1 commit names it (earliest e82f1e12); tracker P1.4a done |
+| V14 | P1.1 | closed (UX-P1.1) | 1 commit names it (earliest 241fca4c); tracker P1.1 done |
+| V15 | P0.22; P3.9 | closed (UX-P0.22, UX-P3.9) | 4 commits name it (earliest b2739b97, 31c5a7bb, a9107265); tracker P0.22 done, P3.9 done |
+| V16 | P3.9 | closed (UX-P3.9) | 2 commits name it (earliest ac3e5a44, 38f2e83d); tracker P3.9 done |
+| V17 | P1.1; P2.6 | closed (UX-P1.1, UX-P2.6) | 3 commits name it (earliest 241fca4c, 7d41c1c5, e447c3ac); tracker P1.1 done, P2.6 done |
+| V18 | P2.3 | closed (UX-P2.3) | 1 commit names it (earliest 78b3b327); tracker P2.3 done |
+| V19 | P3.5 | closed (UX-P3.5) | 3 commits name it (earliest d31153e5, 6acc0754, d4ab5774); tracker P3.5 done |
+| V20 | P2.3 | closed (UX-P2.3) | 1 commit names it (earliest 78b3b327); tracker P2.3 done |
+| V21 | P0.20; P3.12 | closed (UX-P0.20, UX-P3.12: the `override` rule of `src/test/lint/cssAudit.ts`, `css-audit.test.ts`, with no baseline entry left) | tracker P0.20 done, P3.12 done; no commit message names the id |
+| V22 | P2.2 | closed (UX-P2.2) | 2 commits name it (earliest 5f2535b2, 74f15984); tracker P2.2 done |
+| V23 | P2.2 | closed (UX-P2.2) | 2 commits name it (earliest 5f2535b2, 74f15984); tracker P2.2 done |
+| V24 | P2.4 | closed (UX-P2.4) | 1 commit names it (earliest 63cb7298); tracker P2.4 done |
+| V25 | P3.4 | closed (UX-P3.4) | 3 commits name it (earliest e03f85a0, 4a28e26f, 7722905b); tracker P3.4 done |
+| V26 | P2.1b | closed (UX-P2.1b) | 1 commit names it (earliest 790b42b4); tracker P2.1b done |
+| V27 | P2.2 | closed (UX-P2.1b: 790b42b4 "typed row adapter"; the crosswalk lists UX-P2.2) | tracker P2.2 done; no commit message names the id |
+| V28 | P3.12 | closed (UX-P3.12: the `override` rule of `src/test/lint/cssAudit.ts`, `css-audit.test.ts`, with no baseline entry left) | tracker P3.12 done; no commit message names the id |
+| V29 | P2.3; P2.4; P3.3a | closed (UX-P2.3, UX-P2.4, UX-P3.3a) | 4 commits name it (earliest 78b3b327, 63cb7298, 9b15783c); tracker P2.3 done, P2.4 done, P3.3a done |
+| V30 | P2.7; P3.12 | closed (UX-P2.7, UX-P3.12) | 2 commits name it (earliest 1b2a19b6, 02106993); tracker P2.7 done, P3.12 done |
+| V31 | P7.1 | closed (UX-P7.1) | 2 commits name it (earliest 971ef817, 253b3fa8); tracker P7.1 done |
+| V32 | P2.2 | closed (UX-P2.2) | 1 commit names it (earliest 5f2535b2); tracker P2.2 done |
+| V33 | P2.6; P3.9 | closed (UX-P2.6, UX-P3.9) | 3 commits name it (earliest 7d41c1c5, e447c3ac, ac3e5a44); tracker P2.6 done, P3.9 done |
+| V34 | Evidence (decisions, §4, §7) | closed by design (D26) | plan §1 D26 names it |
+| V35 | P2.2 | closed (UX-P2.2) | 2 commits name it (earliest 5f2535b2, 74f15984); tracker P2.2 done |
+| V36 | P3.7a | closed (UX-P3.7a) | 1 commit names it (earliest 2134718b); tracker P3.7a done |
+| V37 | P2.5 | closed (UX-P2.5: DS-HEIGHT-4 hard in `measure.ts`; V1 cited by the item) | tracker P2.5 done; no commit message names the id |
+| V38 | P2.3 | closed (UX-P2.3) | 2 commits name it (earliest 78b3b327, fdd8fa5d); tracker P2.3 done |
+| V39 | P2.2 | closed (UX-P2.2) | 1 commit names it (earliest 5f2535b2); tracker P2.2 done |
+| V40 | P5.1b | closed (UX-P5.1b) | 1 commit names it (earliest f69e970e); tracker P5.1b done |
+| V41 | P2.5 | closed (UX-P2.5: DS-INSET-2 hard in `measure.ts`; V2 cited by the item) | tracker P2.5 done; no commit message names the id |
+| V42 | P2.6 | closed (UX-P2.6) | 1 commit names it (earliest 7d41c1c5); tracker P2.6 done |
+| V43 | P2.6 | closed (UX-P2.6: DS-GRID-2 hard in `measure.ts`; V4 cited by the item) | tracker P2.6 done; no commit message names the id |
+| V44 | P2.7 | closed (UX-P2.7) | 1 commit names it (earliest 1b2a19b6); tracker P2.7 done |
+| V45 | P2.8a | closed (UX-P2.8a) | 4 commits name it (earliest 5fca190f, d50e6031, aac3a228); tracker P2.8a done |
+| V46 | P2.5 | closed (UX-P2.5: DS-COLOR-3 and DS-ICON-2 hard in `measure.ts`) | tracker P2.5 done; no commit message names the id |
+| V47 | P2.6 | closed (UX-P2.6) | 1 commit names it (earliest 7d41c1c5); tracker P2.6 done |
+| V48 | P4.5 | closed (UX-P4.5) | 1 commit names it (earliest a52f9d65); tracker P4.5 done |
+| V49 | P1.1 | closed (UX-P1.1) | 1 commit names it (earliest 241fca4c); tracker P1.1 done |
+| V50 | P3.3b | closed (UX-P3.3b) | 12 commits name it (earliest 5fca190f, 04f2be5b, 0f251e62); tracker P3.3b done |
+| V51 | P1.4b | closed (UX-P1.4b) | 1 commit names it (earliest 90cb9dd4); tracker P1.4b done |
+| V52 | P2.5 | closed (UX-P2.5: DS-INSET-2 and DS-INSET-3 hard in `measure.ts`; V2 cited by the item) | tracker P2.5 done; no commit message names the id |
+| V53 | P2.6 | closed (UX-P2.6: DS-INSET-3 hard in `measure.ts`; V3 cited by the item) | tracker P2.6 done; no commit message names the id |
+| V54 | P2.6 | closed (UX-P2.6: DS-GRID-2 hard in `measure.ts`; V4 cited by the item) | tracker P2.6 done; no commit message names the id |
+| V55 | P2.7 | closed (UX-P2.7) | 1 commit names it (earliest 1b2a19b6); tracker P2.7 done |
+| V56 | P2.5; P3.9 | closed (UX-P2.5, UX-P3.9) | 1 commit names it (earliest ac3e5a44); tracker P2.5 done, P3.9 done |
+| V57 | P3.3b | closed (UX-P3.3b) | 6 commits name it (earliest d68b53c9, b5378252, 7da866b9); tracker P3.3b done |
+| V58 | P3.2 | closed (UX-P3.2) | 2 commits name it (earliest e35b638f, 8e2b76fa); tracker P3.2 done |
+| V59 | P3.3a | closed (UX-P3.3a) | 5 commits name it (earliest 5fca190f, 9b15783c, 57ac3c45); tracker P3.3a done |
+| V60 | P3.7a | closed (UX-P3.7a) | 1 commit names it (earliest 2134718b); tracker P3.7a done |
+| V61 | P3.3a | closed (UX-P3.3a) | 3 commits name it (earliest 9b15783c, 57ac3c45, 6f532cda); tracker P3.3a done |
+| V62 | P3.2 | closed (UX-P3.2) | 2 commits name it (earliest 37f9eae3, 8e2b76fa); tracker P3.2 done |
+| V63 | P3.9 | closed (UX-P3.9) | 1 commit names it (earliest ac3e5a44); tracker P3.9 done |
+| V64 | P1.1 | closed (UX-P1.1) | 2 commits name it (earliest 9014e5c6, 241fca4c); tracker P1.1 done |
+| V65 | P1.4b | closed (UX-P1.4b) | 1 commit names it (earliest 90cb9dd4); tracker P1.4b done |
+| V66 | P2.2 | closed (UX-P2.2) | 1 commit names it (earliest 5f2535b2); tracker P2.2 done |
+| V67 | P3.12 | closed (UX-P3.12) | 1 commit names it (earliest 02106993); tracker P3.12 done |
+| V68 | P2.2 | closed (UX-P2.2) | 1 commit names it (earliest 5f2535b2); tracker P2.2 done |
+| V69 | P2.2 | closed (UX-P2.2) | 1 commit names it (earliest 5f2535b2); tracker P2.2 done |
+| V70 | P2.1b; P3.12 | closed (UX-P2.1b, UX-P3.12) | 1 commit names it (earliest 02106993); tracker P2.1b done, P3.12 done |
+| V71 | Evidence (decisions, §4, §7) | closed by design (D36: V1–V5 are the negative control) | plan Appendix A "Evidence" |
+| A1 | P4.2a | closed (UX-P4.2a) | 1 commit names it (earliest fd20b29c); tracker P4.2a done |
+| A2 | P4.2a | closed (UX-P4.2a) | 2 commits name it (earliest 475ca907, fd20b29c); tracker P4.2a done |
+| A3 | P2.9a | closed (UX-P2.9a) | 1 commit names it (earliest 5422efc4); tracker P2.9a done |
+| A4 | P4.5 | closed (UX-P4.5: DS-MOTION-2, `a11y-harness.test.ts` and the capture suite's `[motion]` lines under `body.vscode-reduce-motion`) | tracker P4.5 done; no commit message names the id |
+| A5 | P3.4 | closed (UX-P3.4) | 5 commits name it (earliest a4e3bee3, e7c11daf, e03f85a0); tracker P3.4 done |
+| A6 | P4.4 | closed (UX-P4.4) | 21 commits name it (earliest f9b719dd, b9de5dce, 69c92af4); tracker P4.4 done |
+| A7 | P2.3 | closed (UX-P2.3) | 4 commits name it (earliest a92f91ee, 78b3b327, fdd8fa5d); tracker P2.3 done |
+| A8 | P3.4 | closed (UX-P3.4) | 7 commits name it (earliest edea0da9, 5e56cf83, a92f91ee); tracker P3.4 done |
+| A9 | P4.6 | closed (UX-P4.6) | 4 commits name it (earliest dd61aaba, f326a94a, b24f3a51); tracker P4.6 done |
+| A10 | P4.6 | closed (UX-P4.6) | 8 commits name it (earliest 476aa077, f326a94a, c5bb9a29); tracker P4.6 done |
+| A11 | P4.3 | closed (UX-P4.3) | 1 commit names it (earliest fec0b2f9); tracker P4.3 done |
+| A12 | P4.3 | closed (UX-P4.3) | 1 commit names it (earliest fec0b2f9); tracker P4.3 done |
+| A13 | P4.6 | closed (UX-P4.6) | 2 commits name it (earliest dd61aaba, f326a94a); tracker P4.6 done |
+| A14 | P4.6 | closed (UX-P4.6) | 4 commits name it (earliest a92f91ee, c45f356f, aa8d0f1f); tracker P4.6 done |
+| A15 | P4.4 | closed (UX-P4.4) | 4 commits name it (earliest b9de5dce, c947764b, cb9eb670); tracker P4.4 done |
+| A16 | P4.4 | closed (UX-P4.4) | 2 commits name it (earliest b9de5dce, 69c92af4); tracker P4.4 done |
+| A17 | P4.6 | closed (UX-P4.6) | 3 commits name it (earliest aa8d0f1f, 12966e8c, f326a94a); tracker P4.6 done |
+| A18 | P4.3 | closed (UX-P4.3) | 1 commit names it (earliest fec0b2f9); tracker P4.3 done |
+| A19 | P4.6 | closed (UX-P4.6) | 2 commits name it (earliest aa8d0f1f, f326a94a); tracker P4.6 done |
+| A20 | P4.6 | closed (UX-P4.6) | 2 commits name it (earliest aa8d0f1f, f326a94a); tracker P4.6 done |
+| A21 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G1 | P5.1a | closed (UX-P5.1a) | 3 commits name it (earliest 8a364a4b, 7bed7447, 191f4c33); tracker P5.1a done |
+| G2 | P5.1a | closed (UX-P5.1a) | 3 commits name it (earliest 7bed7447, 191f4c33, 468526b3); tracker P5.1a done |
+| G3 | P5.2a, P5.2b | closed (UX-P5.2a, UX-P5.2b) | 4 commits name it (earliest 72457a13, eef80657, ab86ba93); tracker P5.2a done, P5.2b done |
+| G4 | P5.2a, P5.2b | closed (UX-P5.2a, UX-P5.2b) | 4 commits name it (earliest 72457a13, eef80657, ab86ba93); tracker P5.2a done, P5.2b done |
+| G5 | P5.3a, P5.3b, P5.3c | closed (UX-P5.3a, UX-P5.3b, UX-P5.3c) | 8 commits name it (earliest e117cbb4, ce424977, 208536f5); tracker P5.3a done, P5.3b done, P5.3c done |
+| G6 | P5.6 | closed (UX-P5.6) | 2 commits name it (earliest fb0449c9, 6fd91822); tracker P5.6 done |
+| G7 | P5.7a | closed (UX-P5.7a) | 1 commit names it (earliest 6230bba3); tracker P5.7a done |
+| G8 | P5.10a, P5.10b | closed (UX-P5.10a, UX-P5.10b) | 4 commits name it (earliest c3bb8af5, 62830988, c97c3504); tracker P5.10a done, P5.10b done |
+| G9 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G10 | P5.8 | closed (UX-P5.8) | 3 commits name it (earliest d3bb2287, ba5025e3, 911f1408); tracker P5.8 done |
+| G11 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G12 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G13 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G14 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G15 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G16 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G17 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G18 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G19 | P5.7b | closed (UX-P5.7b) | 1 commit names it (earliest c70a4f6f); tracker P5.7b done |
+| G20 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| G21 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| W1 | Evidence (decisions, §4, §7) | closed by design (D22) | plan §1 D22 names it |
+| W2 | Evidence (decisions, §4, §7) | closed by design (D33 and D36: measured, not looked at) | plan Appendix A "Evidence" |
+| W3 | P7.2 | closed (UX-P7.2: the 2.0.0 pre-release is packaged by CI and the release checklist rewritten; the live listing is the owner's to publish) | tracker P7.2 done; no commit message names the id |
+| W4 | P7.2 | closed (UX-P6.4b, UX-P7.2: `scripts/check-readme.mjs` refuses an image not pinned to a full commit SHA or a version tag (LST-2); D41 as amended 2026-12-05) | tracker P7.2 done; no commit message names the id |
+| W5 | P5.2a, P5.2b | closed (UX-P5.2b: `InstalledTab.test.tsx` "a deprecated installed version shows the Deprecated label badge with its sentence …"; G3 cited by the item) | tracker P5.2a done, P5.2b done; no commit message names the id |
+| W6 | P6.7 | closed (UX-P6.7) | 1 commit names it (earliest 8f4d03d7); tracker P6.7 done |
+| W7 | P0.8; P0.25 | closed (UX-P0.8, UX-P0.25: `theme.ui.test.ts` runs axe under six themes, both high-contrast ones included, and the Tier B matrix captures every theme) | tracker P0.8 done, P0.25 done; no commit message names the id |
+| W8 | P4.2a | closed (UX-P4.2a) | 1 commit names it (earliest fd20b29c); tracker P4.2a done |
+| W9 | P6.4b | closed (UX-P6.4b) | 1 commit names it (earliest c0d9f09f); tracker P6.4b done |
+| W10 | Evidence (decisions, §4, §7) | closed by design (plan §6 triage: every open parity gap has an item or a backlog row) | plan Appendix A "Evidence" |
+| W11 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| W12 | Evidence (decisions, §4, §7) | closed by design (D22) | plan §1 D22 names it |
+| W13 | Evidence (decisions, §4, §7) | closed by design (plan §0: no user signal beyond the owner) | plan Appendix A "Evidence" |
+| W14 | P6.6 | closed (UX-P6.6) | 1 commit names it (earliest 0d69f961); tracker P6.6 done |
+| H1 | P0.7 | closed (UX-P0.7: `dense-fixture.test.ts` pins `workbench.experimental.modernUI` true in `settings.json` and false in `settings.classic.json`, D35) | tracker P0.7 done; no commit message names the id |
+| H2 | Evidence (decisions, §4, §7) | closed by design (D26) | plan §1 D26 names it |
+| H3 | Evidence (decisions, §4, §7) | closed by design (D26) | plan §1 D26 names it |
+| H4 | Evidence (decisions, §4, §7) | closed by design (D26) | plan §1 D26 names it |
+| H5 | Evidence (decisions, §4, §7) | closed by design (D26) | plan §1 D26 names it |
+| H6 | P1.1 | closed (UX-P1.1) | 1 commit names it (earliest 241fca4c); tracker P1.1 done |
+| H7 | Evidence (decisions, §4, §7) | closed by design (D26, D43) | plan §1 D26, D43 names it |
+| H8 | P0.10 | closed (UX-P0.10) | 1 commit names it (earliest 3c2c8b7a); tracker P0.10 done |
+| H9 | P0.10 | closed (UX-P0.10) | 1 commit names it (earliest 3c2c8b7a); tracker P0.10 done |
+| H10 | P0.7 | closed (UX-P0.7) | 1 commit names it (earliest f3e384c1); tracker P0.7 done |
+| H11 | P0.16 | closed (UX-P0.16) | 2 commits name it (earliest fa8f3044, 0c01eee7); tracker P0.16 done |
+| H12 | P0.20 | closed (UX-P0.20) | 1 commit names it (earliest c99fcebb); tracker P0.20 done |
+| H13 | Evidence (decisions, §4, §7) | closed by design (D33) | plan §1 D33 names it |
+| H14 | P2.9a | closed (UX-P2.9a) | 2 commits name it (earliest cc4c3d03, 5422efc4); tracker P2.9a done |
+| H15 | P1.3; P4.1 | closed (UX-P1.3, UX-P4.1) | 1 commit names it (earliest ae2dddf9); tracker P1.3 done, P4.1 done |
+| H16 | P4.1; P5.0 | closed (UX-P4.1, UX-P5.0) | 1 commit names it (earliest 26053f39); tracker P4.1 done, P5.0 done |
+| H17 | P0.23 | closed (UX-P0.23) | 2 commits name it (earliest 891b583c, a4e3bee3); tracker P0.23 done |
+| H18 | P6.5 | closed (UX-P6.5) | 1 commit names it (earliest 12d7aaed); tracker P6.5 done |
+| H19 | P6.4a | closed (UX-P6.4a) | 1 commit names it (earliest 8b5667d7); tracker P6.4a done |
+| H20 | P0.8 | closed (UX-P0.8) | 1 commit names it (earliest 78944b6c); tracker P0.8 done |
+| H21 | Evidence (decisions, §4, §7) | closed by design (D26) | plan §1 D26 names it |
+| H22 | P1.4a | closed (UX-P1.4a) | 1 commit names it (earliest e82f1e12); tracker P1.4a done |
+| H23 | P1.4a | closed (UX-P1.4a) | 1 commit names it (earliest e82f1e12); tracker P1.4a done |
+| H24 | P0.7 | closed (UX-P0.7: the capture pin `--code_version 1.140.0`, D35, held by `named-states.test.ts` and `ui-harness.test.ts`) | tracker P0.7 done; no commit message names the id |
+| H25 | P0.9 | closed (UX-P0.9) | 1 commit names it (earliest be2777f7); tracker P0.9 done |
+| H26 | P0.7 | closed (UX-P0.7: the capture suite's `[capture] lane …` header with the VS Code and Chromium versions and the platform) | tracker P0.7 done; no commit message names the id |
+| H27 | P0.15 | closed (UX-P0.15) | 35 commits name it (earliest 935d4f5d, 78519277, 5dedc74b); tracker P0.15 done |
+| H28 | P0.6; P0.15 | closed (UX-P0.6, UX-P0.15) | 1 commit names it (earliest c088de90); tracker P0.6 done, P0.15 done |
+| H29 | P0.24 | closed (UX-P0.24, UX-P4.5: DS-MOTION-2 read under ExTester's `workbench.reduceMotion: on`, `[motion]` lines of `src/test/ui/v2/a11y.ts`) | tracker P0.24 done; no commit message names the id |
+| H30 | P0.23 | closed (UX-P0.23) | 2 commits name it (earliest 891b583c, a4e3bee3); tracker P0.23 done |
+| H31 | P0.23 | closed (UX-P0.23) | 1 commit names it (earliest 891b583c); tracker P0.23 done |
+| H32 | P0.7 | closed (UX-P0.7) | 1 commit names it (earliest f3e384c1); tracker P0.7 done |
+| H33 | P0.10 | closed (UX-P0.10) | 1 commit names it (earliest 3c2c8b7a); tracker P0.10 done |
+| H34 | P0.11 | closed (UX-P0.11) | 2 commits name it (earliest 59b74657, 46852076); tracker P0.11 done |
+| H35 | P0.19 | closed (UX-P0.19) | 1 commit names it (earliest 129aba3f); tracker P0.19 done |
+| H36 | P0.20; P0.21 | closed (UX-P0.20, UX-P0.21) | 2 commits name it (earliest c99fcebb, ef0b59a2); tracker P0.20 done, P0.21 done |
+| H37 | Evidence (decisions, §4, §7) | closed by design (plan §7 estimate) | plan Appendix A "Evidence" |
+| H38 | Evidence (decisions, §4, §7) | closed by design (D29: tests rewritten in place) | plan Appendix A "Evidence" |
+| H39 | P3.7a | closed (UX-P3.7a) | 1 commit names it (earliest ecadc62f); tracker P3.7a done |
+| H40 | P2.1b | closed (UX-P2.1b) | 1 commit names it (earliest 38759ec8); tracker P2.1b done |
+| H41 | P5.0 | closed (UX-P5.0) | 1 commit names it (earliest 26053f39); tracker P5.0 done |
+| H42 | Evidence (decisions, §4, §7) | closed by design (D39) | plan §1 D39 names it |
+| H43 | P5.0 | closed (UX-P5.0) | 1 commit names it (earliest 26053f39); tracker P5.0 done |
+| H44 | P5.1a | closed (UX-P5.1a) | 4 commits name it (earliest 8a364a4b, 7bed7447, 191f4c33); tracker P5.1a done |
+| H45 | Evidence (decisions, §4, §7) | closed by design (D26 and the bundle-ceiling gotcha row) | plan Appendix A "Evidence" |
+| H46 | P0.23 | closed (UX-P0.23) | 4 commits name it (earliest 891b583c, a4e3bee3, 8531469e); tracker P0.23 done |
+| H47 | P0.23 | closed (UX-P0.23) | 3 commits name it (earliest 891b583c, f9eed2df, a4e3bee3); tracker P0.23 done |
+| H48 | P0.24 | closed (UX-P0.24) | 2 commits name it (earliest f9b719dd, 172c6718); tracker P0.24 done |
+| H49 | P0.25 | closed (UX-P0.25) | 2 commits name it (earliest a92f91ee, c45f356f); tracker P0.25 done |
+| H50 | P6.3 | closed (UX-P6.3) | 2 commits name it (earliest b38e053c, b03b6411); tracker P6.3 done |
+| H51 | P7.2 | closed (UX-P6.4b, UX-P7.2: every README image is an absolute HTTPS URL pinned to a commit, `scripts/check-readme.mjs` LST-4 and LST-2, so vsce's HEAD rewriting never applies) | tracker P7.2 done; no commit message names the id |
+| H52 | P6.4a | closed (UX-P6.4a) | 1 commit names it (earliest 8b5667d7); tracker P6.4a done |
+| H53 | P6.7 | closed (UX-P6.7) | 1 commit names it (earliest 8f4d03d7); tracker P6.7 done |
+| H54 | P6.3 | closed (UX-P6.3) | 2 commits name it (earliest b38e053c, b03b6411); tracker P6.3 done |
+| H55 | P6.3 | closed (UX-P6.3) | 2 commits name it (earliest b38e053c, b03b6411); tracker P6.3 done |
+| H56 | P7.2 | closed (UX-P7.2: `docs/release-checklist.md` publishes with `--azure-credential`, `--oidc` or the upload page) | tracker P7.2 done; no commit message names the id |
+| H57 | P0.26 | closed (UX-P0.26) | 1 commit names it (earliest 48dd7735); tracker P0.26 done |
+| H58 | P0.26 | closed (UX-P0.26) | 1 commit names it (earliest 48dd7735); tracker P0.26 done |
+| H59 | P0.26 | closed (UX-P0.26) | 1 commit names it (earliest 48dd7735); tracker P0.26 done |
+| H60 | P0.26 | partly closed (UX-P0.26: `src/test/ui/v2/perf.ts` times the dense workspace in page; no bench of render counts per streamed chunk) | tracker P0.26 done; no commit message names the id |
+| H61 | P0.7 | closed (UX-P0.7) | 1 commit names it (earliest f3e384c1); tracker P0.7 done |
+| H62 | P0.29 | closed (UX-P0.29) | 1 commit names it (earliest beeb7a25); tracker P0.29 done |
+| H63 | P7.2 | closed (UX-P7.2: `ci.yml` step "Package pre-release VSIX" (`vsce package --pre-release`)) | tracker P7.2 done; no commit message names the id |
+| H64 | P0.20 | closed (UX-P0.20: the `specificity` rule, `css-audit.test.ts` "specificity: a complex selector above (0,2,0) …", no baseline entry left) | tracker P0.20 done; no commit message names the id |
+| H65 | P6.2 | closed (UX-P6.2) | 1 commit names it (earliest 12d7aaed); tracker P6.2 done |
+| H66 | P0.7 | closed (UX-P0.7) | 1 commit names it (earliest f3e384c1); tracker P0.7 done |
+| H67 | Evidence (decisions, §4, §7) | closed by design (D33) | plan §1 D33 names it |
+| H68 | Evidence (decisions, §4, §7) | closed by design (D53: density follows the host) | plan Appendix A "Evidence" |
+| H69 | P0.21 | closed (UX-P0.21) | 1 commit names it (earliest ef0b59a2); tracker P0.21 done |
+| H70 | Evidence (decisions, §4, §7) | closed by design (D27) | plan §1 D27 names it |
+| H71 | P0.26 | partly closed (UX-P0.26, UX-P4.9: the vulnerability leg is bounded and measured as `[perf]` lines, `docs/perf-baseline.md`; the icon payload bytes are not measured) | tracker P0.26 done; no commit message names the id |
+| H72 | P0.6 | closed (UX-P0.6) | 1 commit names it (earliest c088de90); tracker P0.6 done |
+| H73 | Evidence (decisions, §4, §7) | closed by design (D26: no web components, so no CSP change) | plan Appendix A "Evidence" |
+| H74 | P3.5 | closed (UX-P3.5) | 2 commits name it (earliest d31153e5, 6acc0754); tracker P3.5 done |
+| H75 | P1.4a | closed (UX-P1.4a) | 1 commit names it (earliest e82f1e12); tracker P1.4a done |
+| H76 | P0.8; P0.15 | closed (UX-P0.8, UX-P0.15) | 1 commit names it (earliest 935d4f5d); tracker P0.8 done, P0.15 done |
+| H77 | P0.8 | closed (UX-P0.8) | 2 commits name it (earliest 78944b6c, 0f6b03b9); tracker P0.8 done |
+| H78 | P0.15 | closed (UX-P0.15) | 1 commit names it (earliest 935d4f5d); tracker P0.15 done |
+| H79 | P0.20 | closed (UX-P0.20: the `duplicateSelector` rule, `css-audit.test.ts` "duplicateSelector: a prelude declared twice …", no baseline entry left) | tracker P0.20 done; no commit message names the id |
+| H80 | P1.1 | closed (UX-P1.1) | 1 commit names it (earliest 241fca4c); tracker P1.1 done |
+| H81 | P0.20; P3.12 | closed (UX-P0.20, UX-P3.12: `search.css` is a stylesheet of the `override` rule (`cssAudit.ts`), no baseline entry left) | tracker P0.20 done, P3.12 done; no commit message names the id |
+| H82 | P2.7 | closed (UX-P2.7) | 1 commit names it (earliest 1b2a19b6); tracker P2.7 done |
+| H83 | P3.5 | closed (UX-P3.5) | 2 commits name it (earliest d31153e5, 6acc0754); tracker P3.5 done |
+| H84 | P3.6 | closed (UX-P3.6) | 5 commits name it (earliest 6886e878, d16a444b, 831b655b); tracker P3.6 done |
+| H85 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| H86 | P0.24 | closed (UX-P0.24) | 1 commit names it (earliest f9b719dd); tracker P0.24 done |
+| H87 | P0.24 | closed (UX-P0.24) | 1 commit names it (earliest f9b719dd); tracker P0.24 done |
+| H88 | P0.25 | closed (UX-P0.25) | 1 commit names it (earliest a92f91ee); tracker P0.25 done |
+| H89 | P6.4a | closed (UX-P6.4a) | 1 commit names it (earliest 8b5667d7); tracker P6.4a done |
+| H90 | P6.7 | accepted (UX-P6.7: `bugs.url` stays the Support link and `qna` points at the issues; no SUPPORT.md, vsce reads none) | tracker P6.7 done; no commit message names the id |
+| H91 | Post-release backlog | post-release backlog | no commit names it; its facts are its row of the research's Appendix A; read against the tree at UX-P7.3: still open |
+| H92 | Evidence (decisions, §4, §7) | closed by design (D35: the capture pin is 1.140.0) | plan Appendix A "Evidence" |
+| H93 | P0.29 | closed (UX-P0.29) | 1 commit names it (earliest beeb7a25); tracker P0.29 done |
+| H94 | P0.29 | closed (UX-P0.29) | 1 commit names it (earliest beeb7a25); tracker P0.29 done |
+| H95 | Evidence (decisions, §4, §7) | closed by design (plan §4 required checks; the owner's ruleset) | plan Appendix A "Evidence" |
