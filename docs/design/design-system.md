@@ -293,9 +293,9 @@ Resolved hex per theme: `tokens.json` (`resolved`), and the artifact's colour li
 | Link | `textLink.foreground` | `textLink.activeForeground` **new** | `textLink.activeForeground` | — | `focusBorder` ring | `disabledForeground` | — | `color-link`, `-link-active` |
 | Glyph | `icon.foreground` **new** | — | — | `list.activeSelectionIconForeground` **new** | — | `disabledForeground` | — | `color-icon`, `-list-active-icon` |
 | Icon button | transparent | `toolbar.hoverBackground` **new** | `toolbar.activeBackground` **new** | toggled: `toolbar.activeBackground` | `focusBorder` ring | glyph `disabledForeground` | HC hover: 1 px dashed `toolbar.hoverOutline` **new** | `color-toolbar-hover-bg`, `-toolbar-active-bg`, `-toolbar-hover-outline` |
-| List row | transparent | `list.hoverBackground` | — | `list.activeSelectionBackground` / `list.inactiveSelectionBackground` | `list.focusOutline` **new** (1 px, −1) | name `disabledForeground` | HC: selected dotted, hover dashed `contrastActiveBorder` **new** | `color-list-hover-bg`, `-list-active-bg`, `-list-inactive-bg`, `-list-focus-outline`, `-contrast-active-border` |
+| List row | transparent | `list.hoverBackground` | — | `list.activeSelectionBackground` / `list.inactiveSelectionBackground` | `list.focusOutline` **new** (1 px, −1); on a selected or current row the role of `list.focusAndSelectionOutline` (today the same chain) | name `disabledForeground` | HC: selected dotted, hover dashed `contrastActiveBorder` **new**; forced colours: the ring is CanvasText, HighlightText on the selection band; the selected row's dotted line is the band's colour (declared) | `color-list-hover-bg`, `-list-active-bg`, `-list-inactive-bg`, `-list-focus-outline`, `-list-focus-selection-outline`, `-contrast-active-border` |
 | Section header (sidebar) | `sideBarSectionHeader.background`, `.foreground`, `.border` (Modern UI: `sideBar.background`, separator `sideBarSectionHeader.border` then `surface.border`) | Modern UI: `list.hoverBackground` **new**; classic none | — | — | `focusBorder` ring | — | HC: border `contrastBorder` | `color-section-header-bg`, `-hover-bg`, `-fg`, `-border` |
-| Tabs | `panelTitle.inactiveForeground` **new** | `panelTitle.activeForeground` | — | `panelTitle.activeForeground` **new** + 1 px `panelTitle.activeBorder` **new** | `focusBorder` ring | `disabledForeground` | HC: selected solid, hover dashed `contrastActiveBorder` | `color-tab-inactive-fg`, `-tab-active-fg`, `-tab-indicator` |
+| Tabs | `panelTitle.inactiveForeground` **new** | `panelTitle.activeForeground` | — | `panelTitle.activeForeground` **new** + 1 px `panelTitle.activeBorder` **new** | `focusBorder` ring | `disabledForeground` | HC: selected solid, hover dashed `contrastActiveBorder`; forced colours: an unselected tab's box draws nothing | `color-tab-inactive-fg`, `-tab-active-fg`, `-tab-indicator` |
 | Primary button | `button.background`, `button.foreground`, border `button.border` | `button.hoverBackground` | — | — | `focusBorder` ring (+2) | opacity 0.4 (D51) | HC: border `button.border` | `color-button-bg`, `-fg`, `-hover-bg`, `-border`, `opacity-disabled` |
 | Secondary button | `button.secondaryBackground`, `button.secondaryForeground`, border `button.border` | `button.secondaryHoverBackground` **new** | — | — | `focusBorder` ring (+2) | opacity 0.4 (D51) | — | `color-button-secondary-bg`, `-fg`, `-hover-bg`, `opacity-disabled` |
 | Badge | `badge.background`, `badge.foreground`; tone border `editorInfo.foreground`, `editorWarning.foreground`, `errorForeground`; severity border `problems*Icon.foreground`, its glyph in `badge.foreground` (UX-P5.1b) | — | — | — | — | — | HC: 1 px `contrastBorder` (DS-HC-1) | `color-badge-bg`, `-badge-fg`, `-info`, `-warning`, `-error`, `-contrast-border` |
@@ -314,6 +314,18 @@ Resolved hex per theme: `tokens.json` (`resolved`), and the artifact's colour li
 | New version | `gitDecoration.addedResourceForeground` (then `charts.green`) | — | — | — | — | — | — | `color-version-new` |
 | README code and syntax | `textCodeBlock.background`, `editor.foreground`; syntax: `debugTokenExpression.string` (strings, numbers), `debugConsole.infoForeground` (types), `editorLineNumber.activeForeground` (comments), `editor.foreground` (keywords, functions, variables); tables `keybindingTable.*`; quotes `textBlockQuote.*` | — | — | — | — | — | — | `color-code-*`, `-syntax-*`, `-table-*`, `-blockquote-*` |
 | Scrim | `rgba(0, 0, 0, 0.5)` literal | — | — | — | — | — | forced colours: `Canvas` | `color-scrim` |
+
+Forced colours, rendered (UX-P7.0a, UX-P7.0b): the capture suite's describe "forced colours (UX-P7.0a)" emulates
+`forced-colors: active` in both webviews (the `ui` lane's Dark Modern pass and the dark-high-contrast matrix shard's part
+2) and prints `[forced-render]` lines, a probe line family with no rule id. Hard: identity (`used yes`, the used colour
+equal to the system colour the token names, resolved in the same document) for the main panel's `checkbox-border`,
+`dropdown-border`, `dropdown-bg`, `dropdown-fg`, `input-border`, `tab-indicator`, `checkbox-bg` and `list-focus-outline`
+(a focused unselected row), and the side bar's `input-border` and `list-focus-outline` (the row after one ArrowDown); the
+ring on the selection band (`pair list-focus-selection-outline/<band>`: HighlightText, solid, on Highlight) on the side
+bar's clicked row and the main panel's current and marked rows; an unselected tab's box (`tab-box … drawn no`); the
+`before`, `active` and `restored` lines. Informational: the pairs `checkbox-bg/bg` and `focus/bg`, the palette, the
+control reading, the field ring and `tab-line`. An rgb, a ratio or `distinct` is never asserted: the palette is the
+emulator's.
 
 ## 5. Type scale, iconography, spacing and density
 
