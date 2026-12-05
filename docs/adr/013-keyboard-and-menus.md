@@ -4,7 +4,9 @@ Status: accepted · Date: 2026-10-23 · Decision 7 (success feedback) supersedes
 it in design round 1 (D50). Decision 1's sidebar Enter is the owner's round-1 pick (D-D). · Amended: 2026-11-17 (UX
 plan item UX-P4.1: the contract additions of Decision 3 and the Consequences landed; `ui/contextMenu` removed) ·
 Amended: 2026-11-17 (UX plan item UX-P4.fix-1: Decision 2's Delete names the sidebar's installed Browse row, shipped in
-UX-P3.8) · Amended: 2026-12-01 (UX plan item UX-P5.11a: Decision 4's host-confirmed request, cpm/confirm)
+UX-P3.8) · Amended: 2026-12-01 (UX plan item UX-P5.11a: Decision 4's host-confirmed request, cpm/confirm) ·
+Amended: 2026-12-05 (UX plan item UX-P7.3: Decision 4's tense after UX-P5.11b and the actions menu's failed preview
+after UX-P6.fix-1; the last Consequences bullet after UX-P4.2b; no behaviour change)
 
 ## Context
 
@@ -76,10 +78,12 @@ model of 2.0 at odds with both the interaction model and the workbench:
      with the host's modal listing the projects the preview names, on both surfaces. The host-confirmed request is
      `cpm/confirm` (UX plan item UX-P5.11a, ADR-007): the host takes the same preview and shows this same modal, and the
      asking webview sends the operation only after `confirmed: true`. The main panel's details button and its
-     Ctrl+Enter confirm through it from UX plan item UX-P5.11b on; until that item lands they keep
-     `CentralUpdateDialog`, which lists the same projects from the same preview. A preview that cannot be taken is an
-     error for `cpm/confirm` (the webview sends nothing); the actions menu lets the gate of the operation decide, as
-     before.
+     Ctrl+Enter confirm through it since UX plan item UX-P5.11b; until that item landed they kept
+     `CentralUpdateDialog`, a webview dialog that listed the same projects from the same preview and is removed. A
+     preview that cannot be taken is an error for `cpm/confirm` (the webview sends nothing), and the actions menu
+     submits nothing either: the host says it in one warning (UX plan item UX-P6.fix-1; before it the menu let the gate
+     of the operation decide). Without a preview (not Central Package Management, no central entry, a `VersionOverride`)
+     there is nothing to confirm and the gate of the operation decides.
    - The sidebar's QuickPick menu migrates to the contribution in the same item, because `Listbox` serves both
      surfaces. `ui/contextMenu` stayed in the frozen protocol, unsent, until the contract item removed it (UX-P4.1).
    - The item that ships the menu proves the right-click and Shift+F10 paths in the E2E job at the floor (1.90.0).
@@ -130,5 +134,9 @@ model of 2.0 at odds with both the interaction model and the workbench:
   model's §8 become group-row hooks in the same item (P2.1f). The listbox contract of ADR-008 (always virtualized,
   one tab stop) then holds for the Installed tab again, which today mounts every row.
 - The sidebar's Enter sends the row to the main panel through `ui/viewPackage`. The request can name the row's
-  project and tab since UX-P4.1; the item that moves Enter (the UX plan's P4.2b) makes the sidebar, the host and the
-  main panel use them, and until then a key on the row and the menu's View Package Details both land in Browse.
+  project and tab since UX-P4.1, and the sidebar, the host and the main panel use them since UX plan item UX-P4.2b:
+  Enter on an Installed or an Updates row of the sidebar opens the main panel on the row's own tab with the row
+  current, and so does the actions menu's View Package Details on such a row of either surface (the host takes the tab
+  from the row's section and opens the panel the same way, without the request). A Browse row, a row with the
+  transitive context (a transitive row, a Consolidate row) and a row whose project is not in the project list open the
+  package in Browse, as every row did before that item.
