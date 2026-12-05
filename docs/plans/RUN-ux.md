@@ -119,7 +119,10 @@ Rules that override anything you would otherwise do:
   them: the advisor's approval pasted into the HANDOFF NOTE; create `.claude/.contract-change` (content `UX-<ID>`); edit with
   the Edit or Write tool only (a shell redirect or here-document goes around the guard); for a protocol change run
   `npm run docs:protocol` and add the keys to the records of `src/protocol/guards.ts`; delete the sentinel; then
-  commit. Any other need to touch them is a stop-and-ask.
+  commit. Any other need to touch them is a stop-and-ask. A session started from another session (it shares the
+  folder) is refused every write under `.claude/`, both sentinels included (UX-P7.3, 2026-12-05): an item that needs one
+  runs in a session the owner starts on the repository folder; when the refusal comes mid-item, land what is green, leave
+  the row `in-progress` with the next step named, and report it as the owner action.
 - **OWNER-ONLY FILES** are never edited. When a gate needs a new allow rule or launch entry: write the unified diff
   to `patches/<name>.patch`, add an `owner action` row after the current one naming the one apply command, record it in
   the report, and continue with work that does not need it (or stop if the item does).
