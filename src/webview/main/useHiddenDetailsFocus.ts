@@ -2,11 +2,9 @@ import { useEffect, useRef } from 'react';
 import type React from 'react';
 import { focusList } from '../shared/primitives';
 import { restoreFocus } from '../shared/primitives/layers';
+import { nowhere } from './useLeaveFocus';
 
 const PANE = '.nuiget-main-details';
-
-/** No element holds the focus: `<body>`, `<html>` or none. */
-const nowhere = (active: Element | null): boolean => active === null || active === document.body || active === document.documentElement;
 
 /**
  * When the main panel narrows until the split hides the details pane (the container query of `main.css`, below 391 px) with

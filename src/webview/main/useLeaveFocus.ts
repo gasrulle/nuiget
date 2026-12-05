@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 /** No element holds the focus: `<body>`, `<html>` or none. */
-const nowhere = (active: Element | null): boolean => active === null || active === document.body || active === document.documentElement;
+export const nowhere = (active: Element | null): boolean => active === null || active === document.body || active === document.documentElement;
 
 /**
  * When the element `selector` names leaves the document with the focus inside it, `move` hands the focus on, never leaving it on

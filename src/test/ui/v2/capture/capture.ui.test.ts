@@ -4666,8 +4666,10 @@ return { hasFocus: document.hasFocus(), active: !a || a === document.body ? 'bod
              * When no focused moment comes within 5 s, the probe hops the focus from the outer webview document into the content frame and
              * judges that reading, labelled `after the frame hop`, with the top document read after it (it proves the main panel's half only).
              * The failure is returned after the opener's cleanup, so the next opener is still read; the case throws them after both.
+             * UX-P7.fix-1 push B (design-advisor opening ruling of 2026-12-05, DO 5): `hop` gives an informational opener (the actions
+             * menu) the same frame hop, so its reading is judged as the hard lines will be once it flips.
              */
-            const read = async (opener: string, pressedSelector: string, open: () => Promise<string | undefined>, atTimeout?: () => Promise<string>, expected?: { kind: string; testid: string }): Promise<string | undefined> => {
+            const read = async (opener: string, pressedSelector: string, open: () => Promise<string | undefined>, atTimeout?: () => Promise<string>, expected?: { kind: string; testid: string }, hop = expected !== undefined): Promise<string | undefined> => {
                 const frame = await mainOuterFrame();
                 // Held Ctrl/Cmd+Shift from the palette would make a row click a Ctrl+click (UX-P3.fix-11): released before each opener.
                 await driverOf().actions().clear();
@@ -4742,8 +4744,8 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                 // focused moment came within 5 s, the probe gives the content frame the focus from the outer document, the one that holds
                 // it (its content window's focus call: no key, no pointer, no element), and reads the document and the top document again. Such a
                 // reading proves the main panel's half only: once the document has the focus, the pressed control has it.
-                let hop: { inner?: Inner; top?: typeof top; why?: string } | undefined;
-                if (expected !== undefined && !settled.within) {
+                let hopped: { inner?: Inner; top?: typeof top; why?: string } | undefined;
+                if (hop && !settled.within) {
                     await mark('focus hop');
                     const driver = driverOf();
                     await driver.switchTo().defaultContent();
@@ -4751,7 +4753,7 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                     const why = await script<string>('const f = document.getElementById("active-frame"); if (!f) return "no iframe#active-frame"; if (!f.contentWindow) return "no contentWindow"; f.contentWindow.focus(); return "";');
                     await driver.switchTo().defaultContent();
                     if (why !== '') {
-                        hop = { why };
+                        hopped = { why };
                     } else {
                         const topAfter = await readTop();
                         await enterMainWebview();
@@ -4759,20 +4761,20 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                             const read = await script<Inner>(READ_INNER);
                             return read.hasFocus ? read : undefined;
                         }, `${opener}: the webview focused after the frame hop`, 5_000).catch(async () => script<Inner>(READ_INNER));
-                        hop = { inner, top: topAfter };
+                        hopped = { inner, top: topAfter };
                     }
                     await enterMainWebview();
                 }
-                const hopField = hop === undefined ? '' : hop.inner === undefined ? `; after the frame hop not read (${hop.why})` : `; after the frame hop ${describeInner(hop.inner)}`;
+                const hopField = hopped === undefined ? '' : hopped.inner === undefined ? `; after the frame hop not read (${hopped.why})` : `; after the frame hop ${describeInner(hopped.inner)}`;
                 console.warn(`${PROBE} ${opener} (pressed ${pressed}): top ${top.main ? 'the main panel\'s webview frame' : top.element}, hasFocus ${top.hasFocus}; webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}${hopField}; outer at close ${outerAtClose}${expected === undefined ? '' : ' (hard)'}`);
                 // The ask ends with the modal's answer: the details button is back from "being checked" before the next opener.
                 await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000);
                 await mark('ask ended');
                 await printEvents(opener);
                 // The focused moment the clause reads: the workbench's own, else the frame hop's (with the top document read after it).
-                const moment = settled.within ? settled.inner : hop?.inner;
-                const topThen = settled.within ? top : hop?.top;
-                const form = settled.within ? 'once focused' : hop?.inner !== undefined ? 'after the frame hop' : `after 5 s, the frame hop not read (${hop?.why ?? 'not made'})`;
+                const moment = settled.within ? settled.inner : hopped?.inner;
+                const topThen = settled.within ? top : hopped?.top;
+                const form = settled.within ? 'once focused' : hopped?.inner !== undefined ? 'after the frame hop' : `after 5 s, the frame hop not read (${hopped?.why ?? 'not made'})`;
                 const held = topThen !== undefined && topThen.main && topThen.hasFocus && moment !== undefined && moment.hasFocus && moment.kind === expected?.kind && moment.testid === expected.testid;
                 return expected === undefined || held ? undefined : `${PROBE} ${opener}: ${form} ${describeInner(moment ?? settled.inner)}, top ${topThen === undefined ? 'not read' : topThen.main ? 'the main panel\'s webview frame' : topThen.element}, hasFocus ${topThen?.hasFocus ?? false}; not ${expected.kind} {${expected.testid}}, hasFocus true`;
             };
@@ -4940,7 +4942,7 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                         const why = await pressMenuItem();
                         await enterMainWebview();
                         return why;
-                    }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`);
+                    }, async () => `${itemEvidence}; menu open at the timeout ${await menuOpen()}`, undefined, true);
                 });
             });
 

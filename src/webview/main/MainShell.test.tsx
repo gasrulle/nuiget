@@ -11,6 +11,8 @@ import type { ViewStateStore } from '../shared/viewState';
 import { MainShell, type BrowseView, type DetailsView, type ListView } from './MainShell';
 import { splitBounds } from './useSplitBounds';
 import { InstalledTab } from './features/installed/InstalledTab';
+import { UpdatesTab } from './features/updates/UpdatesTab';
+import { expectFocusOnListTabStop, installFakeLayout } from '../shared/primitives/testSupport';
 import { useOpsActions } from '../shared/store/ops';
 
 const A = '/w/App/App.csproj';
@@ -178,6 +180,84 @@ describe('main panel shell', () => {
             expect(host.requests('ops/update')).toHaveLength(0);
         } finally {
             hasFocus.mockRestore();
+        }
+    });
+
+    /** The panel on App with one Serilog update, the Updates tab shown; returns its row's wrapper and focusable item. */
+    const updatesRow = async (): Promise<{ row: HTMLElement; option: HTMLElement }> => {
+        const host = createFakeHost();
+        render(<StoreProvider bus={host.bus}><MainShell installed={view => <InstalledTab {...view} />} updates={view => <UpdatesTab {...view} />} /></StoreProvider>);
+        await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1)));
+        await hostSays(() => host.respond(host.requests('projects/list')[0], { projects: [{ name: 'App', path: A }] }, 1));
+        await hostSays(() => host.respond(host.requests('installed/get')[0], { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: [{ id: 'Serilog', version: '3.0.0', versionType: 'standard', declaration: 'project' }] }, 1));
+        await hostSays(() => host.respond(host.requests('updates/get')[0], { projectPath: A, updates: [{ id: 'Serilog', installedVersion: '3.0.0', latestVersion: '3.1.0' }] }, 1));
+        await userEvent.setup().click(screen.getByTestId('updates-tab'));
+        const row = screen.getByTestId('package-row-serilog');
+        const option = row.querySelector<HTMLElement>('[role="treeitem"], [role="option"]');
+        if (option === null) {
+            throw new Error('no row item for Serilog');
+        }
+        return { row, option };
+    };
+
+    it('the row\'s actions menu by Shift+F10 on the focused row: the focus back on it once the document has the focus again (UX-P7.fix-1)', async () => {
+        const removeLayout = installFakeLayout({ viewport: 400, row: 44 });
+        const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        try {
+            const { option } = await updatesRow();
+            act(() => option.focus());
+            // The key reaches the document's capture listener first, then the list, which opens the menu through `openRowMenu`.
+            fireEvent.keyDown(option, { key: 'F10', shiftKey: true });
+            act(() => {
+                option.blur();
+                hasFocus.mockReturnValue(false);
+            });
+            expect(document.activeElement).toBe(document.body);
+            act(() => {
+                hasFocus.mockReturnValue(true);
+                window.dispatchEvent(new FocusEvent('focus'));
+            });
+            expectFocusOnListTabStop('updates-list');
+            expect(option).toHaveFocus();
+        } finally {
+            hasFocus.mockRestore();
+            removeLayout();
+        }
+    });
+
+    it('gives the focus back to the row whose actions menu ran once the document has the focus again (UX-P7.fix-1)', async () => {
+        const removeLayout = installFakeLayout({ viewport: 400, row: 44 });
+        const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+        try {
+            const host = createFakeHost();
+            render(<StoreProvider bus={host.bus}><MainShell installed={view => <InstalledTab {...view} />} updates={view => <UpdatesTab {...view} />} /></StoreProvider>);
+            await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1)));
+            await hostSays(() => host.respond(host.requests('projects/list')[0], { projects: [{ name: 'App', path: A }] }, 1));
+            await hostSays(() => host.respond(host.requests('installed/get')[0], { projectPath: A, fidelity: 'authoritative', isCpm: false, packages: [{ id: 'Serilog', version: '3.0.0', versionType: 'standard', declaration: 'project' }] }, 1));
+            await hostSays(() => host.respond(host.requests('updates/get')[0], { projectPath: A, updates: [{ id: 'Serilog', installedVersion: '3.0.0', latestVersion: '3.1.0' }] }, 1));
+            await userEvent.setup().click(screen.getByTestId('updates-tab'));
+            const row = screen.getByTestId('package-row-serilog');
+            const option = row.querySelector<HTMLElement>('[role="treeitem"], [role="option"]');
+            if (option === null) {
+                throw new Error('no row item for Serilog');
+            }
+            // A right-click on the row's name: the row takes the focus, then the menu (the workbench's) takes the document's focus.
+            act(() => option.focus());
+            fireEvent.contextMenu(row.querySelector('.nuiget-row-name') ?? option);
+            act(() => {
+                option.blur();
+                hasFocus.mockReturnValue(false);
+            });
+            expect(document.activeElement).toBe(document.body);
+            act(() => {
+                hasFocus.mockReturnValue(true);
+                window.dispatchEvent(new FocusEvent('focus'));
+            });
+            expectFocusOnListTabStop('updates-list');
+            expect(option).toHaveFocus();
+        } finally {
+            hasFocus.mockRestore();
+            removeLayout();
         }
     });
 
