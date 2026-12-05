@@ -954,18 +954,32 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           npx vsce package --out "nuiget-v${VERSION}.vsix"
 
+      # UX-P7.2 (D41): the same build packaged as a pre-release, which `vsce publish --pre-release` requires. Written outside the
+      # checkout, so the `vsix` artifact's glob keeps exactly the regular file.
+      - name: Package pre-release VSIX
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          npx vsce package --pre-release --out "$RUNNER_TEMP/nuiget-v${VERSION}-pre-release.vsix"
+
       - name: Add build info to summary
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          echo "## 📦 VSIX Artifact" >> $GITHUB_STEP_SUMMARY
+          echo "## 📦 VSIX Artifacts" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**nuiget-v${VERSION}.vsix** — download it from this run's artifacts; the owner publishes it manually" >> $GITHUB_STEP_SUMMARY
+          echo "**nuiget-v${VERSION}.vsix** (artifact \`vsix\`) and **nuiget-v${VERSION}-pre-release.vsix** (artifact \`vsix-pre-release\`) — download them from this run's artifacts; the owner publishes manually (\`docs/release-checklist.md\`)" >> $GITHUB_STEP_SUMMARY
 
       - name: Upload VSIX
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vsix
           path: nuiget-v*.vsix
+          if-no-files-found: error
+
+      - name: Upload pre-release VSIX
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vsix-pre-release
+          path: ${{ runner.temp }}/nuiget-v*-pre-release.vsix
           if-no-files-found: error
 
   benchmark:
