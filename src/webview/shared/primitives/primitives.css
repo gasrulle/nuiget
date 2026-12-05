@@ -308,6 +308,7 @@
     --nuiget-row-outline-color: var(--nuiget-color-contrast-active-border);
     --nuiget-row-check-bg: var(--nuiget-color-checkbox-select-bg);
     --nuiget-row-check-border: var(--nuiget-color-checkbox-select-border);
+    --nuiget-row-focus-color: var(--nuiget-color-list-focus-selection-outline);
     forced-color-adjust: none;
 }
 
@@ -319,6 +320,7 @@
     --nuiget-row-outline-color: var(--nuiget-color-contrast-active-border);
     --nuiget-row-check-bg: var(--nuiget-color-checkbox-select-bg);
     --nuiget-row-check-border: var(--nuiget-color-checkbox-select-border);
+    --nuiget-row-focus-color: var(--nuiget-color-list-focus-selection-outline);
     forced-color-adjust: none;
 }
 
@@ -326,19 +328,20 @@
     --nuiget-row-fg-name: var(--nuiget-color-fg-muted);
 }
 
-/* Last, so a focused row keeps its ring whatever else it is. The main panel rings after a click too (DS-FOCUS-3). */
+/* Last, so a focused row keeps its ring whatever else it is. The main panel rings after a click too (DS-FOCUS-3). On a selected
+   or current row the ring takes the selection band's own colour, the carrier those rules set (list.focusAndSelectionOutline, UX-P7.0b). */
 .nuiget-row-option--compact:focus-visible,
 .nuiget-row-option--comfortable:focus,
 .nuiget-row-group--compact:focus-visible,
 .nuiget-row-group--comfortable:focus {
     --nuiget-row-outline-style: solid;
-    --nuiget-row-outline-color: var(--nuiget-color-list-focus-outline);
+    --nuiget-row-outline-color: var(--nuiget-row-focus-color, var(--nuiget-color-list-focus-outline));
 }
 
 .nuiget-row-message--compact:focus-visible,
 .nuiget-row-message--comfortable:focus {
     --nuiget-row-outline-style: solid;
-    --nuiget-row-outline-color: var(--nuiget-color-list-focus-outline);
+    --nuiget-row-outline-color: var(--nuiget-row-focus-color, var(--nuiget-color-list-focus-outline));
 }
 
 /*
@@ -349,7 +352,7 @@
 .nuiget-row-option--compact:focus,
 .nuiget-row-group--compact:focus,
 .nuiget-row-message--compact:focus {
-    --nuiget-row-ring: var(--nuiget-focus-after-click) var(--nuiget-color-list-focus-outline);
+    --nuiget-row-ring: var(--nuiget-focus-after-click) var(--nuiget-row-focus-color, var(--nuiget-color-list-focus-outline));
 }
 
 .nuiget-row-check {
@@ -1721,12 +1724,13 @@
     flex: none;
 }
 
-/* High contrast's tab lines (DS-HC-1, UX-P3.9): a box of no layout, fed by carriers; the tab's own border and outline stay others'. */
+/* High contrast's tab lines (DS-HC-1, UX-P3.9): a box of no layout, fed by carriers; the tab's own border and outline stay others'.
+   Drawn only where a carrier sets its style: forced colours paint a transparent border (UX-P7.0b). */
 .nuiget-tab::before {
     content: "";
     position: absolute;
     inset: 0;
-    border: var(--nuiget-line-width) var(--nuiget-tab-line-style, solid) var(--nuiget-tab-line, transparent);
+    border: var(--nuiget-line-width) var(--nuiget-tab-line-style, none) var(--nuiget-tab-line, transparent);
     pointer-events: none;
 }
 

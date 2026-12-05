@@ -344,10 +344,16 @@ describe('2.0 webview stylesheets', () => {
         expect(ringed).not.toContain('.nuiget-readme-copy:focus-visible');
         const outlines = rules.flatMap(rule => rule.declarations).filter(declaration => /^outline:/.test(declaration));
         expect(outlines.filter(declaration => !['outline: none', 'outline: var(--nuiget-line-width) solid var(--nuiget-color-focus)', 'outline: var(--nuiget-line-width) solid var(--nuiget-color-contrast-border)', 'outline: var(--nuiget-line-width) var(--nuiget-row-ring, var(--nuiget-row-outline-style, none) var(--nuiget-row-outline-color, transparent))', 'outline: var(--nuiget-line-width) var(--nuiget-focus-after-click, none) var(--nuiget-color-focus)', 'outline: var(--nuiget-line-width) solid var(--nuiget-text-field-ring, var(--nuiget-color-focus))'].includes(declaration))).toEqual([]);
-        // A row rings in `list.focusOutline` through its carriers (DS-FOCUS-2).
-        const rowRing = rules.find(rule => rule.declarations.includes('--nuiget-row-outline-color: var(--nuiget-color-list-focus-outline)'));
+        // A row rings in `list.focusOutline` through its carriers (DS-FOCUS-2); a selected or current row in the selection band's
+        // own focus colour, the carrier only the selected and current rules set (UX-P7.0b, design-advisor opening ruling DO 3, 4, 6).
+        const rowRing = rules.find(rule => rule.declarations.includes('--nuiget-row-outline-color: var(--nuiget-row-focus-color, var(--nuiget-color-list-focus-outline))'));
         expect(rowRing?.prelude.split(',').map(selector => selector.trim())).toEqual(['.nuiget-row-option--compact:focus-visible', '.nuiget-row-option--comfortable:focus', '.nuiget-row-group--compact:focus-visible', '.nuiget-row-group--comfortable:focus']);
         expect(rowRing?.declarations).toContain('--nuiget-row-outline-style: solid');
+        const focusColour = rules.filter(rule => rule.declarations.some(declaration => declaration.startsWith('--nuiget-row-focus-color:')));
+        expect(focusColour.map(rule => [rule.prelude, rule.declarations.filter(declaration => declaration.startsWith('--nuiget-row-focus-color:'))])).toEqual([
+            ['.nuiget-row-option[aria-selected="true"]', ['--nuiget-row-focus-color: var(--nuiget-color-list-focus-selection-outline)']],
+            ['.nuiget-row-option[aria-current="true"]', ['--nuiget-row-focus-color: var(--nuiget-color-list-focus-selection-outline)']],
+        ]);
     });
 
     it('a control rings on any focus where its surface sets the carrier: the main panel, and the side bar in the classic look (DS-FOCUS-3, UX-P5.fix-2, UX-P5.fix-10, UX-P5.fix-11)', () => {
@@ -375,7 +381,7 @@ describe('2.0 webview stylesheets', () => {
         // A clicked compact row rings through a focus layer with no fallback, so the state carriers show where the surface sets none.
         const layer = primitives.filter(rule => rule.declarations.some(declaration => declaration.startsWith('--nuiget-row-ring')));
         expect(layer.map(rule => rule.prelude.split(',').map(selector => selector.trim()))).toEqual([['.nuiget-row-option--compact:focus', '.nuiget-row-group--compact:focus', '.nuiget-row-message--compact:focus']]);
-        expect(layer[0]?.declarations).toEqual(['--nuiget-row-ring: var(--nuiget-focus-after-click) var(--nuiget-color-list-focus-outline)']);
+        expect(layer[0]?.declarations).toEqual(['--nuiget-row-ring: var(--nuiget-focus-after-click) var(--nuiget-row-focus-color, var(--nuiget-color-list-focus-outline))']);
     });
 
     it('the scan covers the 2.0 stylesheets and leaves tokens.css out', () => {

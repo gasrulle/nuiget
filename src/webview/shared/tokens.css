@@ -200,6 +200,7 @@
     --nuiget-color-list-inactive-bg: var(--vscode-list-inactiveSelectionBackground, transparent);
     --nuiget-color-list-inactive-fg: var(--vscode-list-inactiveSelectionForeground, var(--vscode-foreground));
     --nuiget-color-list-focus-outline: var(--vscode-list-focusOutline, var(--vscode-focusBorder));
+    --nuiget-color-list-focus-selection-outline: var(--vscode-list-focusOutline, var(--vscode-focusBorder));
 
     /* Colours: badges, buttons, toolbars, tabs, check boxes, drop-downs, inputs */
     --nuiget-color-badge-bg: var(--vscode-badge-background);
@@ -353,6 +354,7 @@ body.vscode-high-contrast-light {
         --nuiget-color-list-inactive-bg: Highlight;
         --nuiget-color-list-inactive-fg: HighlightText;
         --nuiget-color-list-focus-outline: CanvasText;
+        --nuiget-color-list-focus-selection-outline: HighlightText;
         --nuiget-color-badge-bg: Canvas;
         --nuiget-color-badge-fg: CanvasText;
         --nuiget-color-button-bg: ButtonFace;
