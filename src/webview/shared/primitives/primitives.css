@@ -1729,7 +1729,7 @@
 .nuiget-tab::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 0 0 var(--nuiget-tab-line-end, 0);
     border: var(--nuiget-line-width) var(--nuiget-tab-line-style, none) var(--nuiget-tab-line, transparent);
     pointer-events: none;
 }
@@ -1745,6 +1745,15 @@
     --nuiget-tab-line-style: solid;
     border-block-end-color: var(--nuiget-color-tab-indicator);
     color: var(--nuiget-color-tab-active-fg);
+}
+
+/* Forced colours paint a transparent border (DS-HC-1, UX-P7.fix-4): no line at rest, its stroke kept as padding; the ::before box ends where it did. */
+@media (forced-colors: active) {
+    .nuiget-tab:not([aria-selected="true"]) {
+        --nuiget-tab-line-end: var(--nuiget-line-width);
+        padding-block-end: var(--nuiget-line-width);
+        border-block-end-style: none;
+    }
 }
 
 .nuiget-tabpanel {
