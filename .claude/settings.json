@@ -101,8 +101,7 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Bash(git push origin HEAD:main)",
-      "Bash(git push origin main)",
-      "Bash(gh pr merge:*)"
+      "Bash(git push origin main)"
     ]
   },
   "hooks": {
