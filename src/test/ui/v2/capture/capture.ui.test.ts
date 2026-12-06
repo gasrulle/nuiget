@@ -5743,11 +5743,20 @@ return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPr
                 failures.push(...printReading('main', mainRow, mainShot));
                 // An unselected tab's ::before box (follow-up 1 DO 7), drawn only where a carrier sets its style (UX-P7.0b DO 12: `drawn no`
                 // is a style `none` at width 0px; the pixel one px inside the tab is printed, never asserted), and the tab's own bottom
-                // line beside it (DO 13, informational).
-                const tabBox = await script<{ color: string; style: string; width: string; x: number; y: number; line: { color: string; style: string; width: string; x: number; y: number } } | null>('const t = document.querySelector(\'.nuiget-tab:not([aria-selected="true"])\'); if (!t) return null; const s = getComputedStyle(t, "::before"); const own = getComputedStyle(t); const b = t.getBoundingClientRect(); return { color: s.borderLeftColor, style: s.borderLeftStyle, width: s.borderLeftWidth, x: b.left + 1, y: b.top + b.height / 2, line: { color: own.borderBottomColor, style: own.borderBottomStyle, width: own.borderBottomWidth, x: b.left + b.width / 2, y: b.bottom - 1 } };');
+                // line beside it. UX-P7.fix-4 (design-advisor opening ruling of 2026-12-06, DO 4 and 5): the line is `drawn no` (style
+                // `none`, width 0px), its stroke kept as block-end padding equal to the selected tab's line (`reserve`), the label, the tab's
+                // height and the ::before box's end level with the selected tab's (`level`, exact); pending until the dispatch reads the
+                // dark-high-contrast cell, then hard (DO 10).
+                type TabSide = { paddingBottom: string; borderBottomWidth: string; height: number; labelTop: number | null; boxEnd: string };
+                const tabBox = await script<{ color: string; style: string; width: string; x: number; y: number; line: { color: string; style: string; width: string; x: number; y: number }; unselected: TabSide; selected: TabSide | null } | null>(`const t = document.querySelector('.nuiget-tab:not([aria-selected="true"])'); if (!t) return null;
+const side = tab => { const own = getComputedStyle(tab); const label = tab.querySelector('.nuiget-tab-label'); return { paddingBottom: own.paddingBottom, borderBottomWidth: own.borderBottomWidth, height: tab.getBoundingClientRect().height, labelTop: label ? label.getBoundingClientRect().top : null, boxEnd: getComputedStyle(tab, '::before').bottom }; };
+const sel = document.querySelector('.nuiget-tab[aria-selected="true"]');
+const s = getComputedStyle(t, '::before'); const own = getComputedStyle(t); const b = t.getBoundingClientRect();
+return { color: s.borderLeftColor, style: s.borderLeftStyle, width: s.borderLeftWidth, x: b.left + 1, y: b.top + b.height / 2, line: { color: own.borderBottomColor, style: own.borderBottomStyle, width: own.borderBottomWidth, x: b.left + b.width / 2, y: b.bottom - 1 }, unselected: side(t), selected: sel ? side(sel) : null };`);
                 if (tabBox === null) {
                     console.warn(`[forced-render] ${FORCED_THEME} main tab-box: not measurable: no unselected tab (hard)`);
                     failures.push(`${FORCED_THEME} main tab-box: not measurable (no unselected tab)`);
+                    console.warn(`[forced-render] ${FORCED_THEME} main tab-line: not measurable: no unselected tab (pending P7.fix-4)`);
                 } else {
                     // Hard (DO 19) on the computed style and width, never the pixel.
                     const drawn = !(tabBox.style === 'none' && tabBox.width === '0px');
@@ -5755,7 +5764,18 @@ return { token: s.getPropertyValue('--nuiget-color-focus').trim(), ring: s.getPr
                     if (drawn) {
                         failures.push(`${FORCED_THEME} main tab-box: drawn (${tabBox.style} ${tabBox.width} ${tabBox.color})`);
                     }
-                    console.warn(`[forced-render] ${FORCED_THEME} main tab-line: ${tabBox.line.style} ${tabBox.line.width} ${tabBox.line.color} | pixel ${pixelText(mainShot, tabBox.line.x, tabBox.line.y).text}`);
+                    const lineDrawn = !(tabBox.line.style === 'none' && tabBox.line.width === '0px');
+                    const sel = tabBox.selected;
+                    const pixel = pixelText(mainShot, tabBox.line.x, tabBox.line.y).text;
+                    if (sel === null || sel.labelTop === null || tabBox.unselected.labelTop === null) {
+                        console.warn(`[forced-render] ${FORCED_THEME} main tab-line: ${tabBox.line.style} ${tabBox.line.width} ${tabBox.line.color} drawn ${lineDrawn ? 'yes' : 'no'} | not measurable: ${sel === null ? 'no selected tab' : 'no tab label'} | pixel ${pixel} (pending P7.fix-4)`);
+                    } else {
+                        const reserve = tabBox.unselected.paddingBottom === sel.borderBottomWidth;
+                        const labelDelta = tabBox.unselected.labelTop - sel.labelTop;
+                        const heightDelta = tabBox.unselected.height - sel.height;
+                        const level = labelDelta === 0 && heightDelta === 0 && tabBox.unselected.boxEnd === sel.borderBottomWidth;
+                        console.warn(`[forced-render] ${FORCED_THEME} main tab-line: ${tabBox.line.style} ${tabBox.line.width} ${tabBox.line.color} drawn ${lineDrawn ? 'yes' : 'no'} | reserve ${tabBox.unselected.paddingBottom} = selected line ${sel.borderBottomWidth} ${reserve ? 'yes' : 'no'} | level ${level ? 'yes' : 'no'} (label Δtop ${labelDelta}, height Δ ${heightDelta}, box end ${tabBox.unselected.boxEnd}) | pixel ${pixel} (pending P7.fix-4)`);
+                    }
                 }
                 // The search box focused by a click: its ring against its border and the page, and the token behind it.
                 await (await findByTestId('search-input', 30_000)).click();
