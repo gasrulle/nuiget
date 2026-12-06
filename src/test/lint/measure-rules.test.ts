@@ -189,8 +189,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(scopes('DS-ROW-3')).toEqual({ 'main-installed': 'hard', details: 'hard', 'main-updates': 'hard', browse: 'hard', sidebar: 'hard' });
         // UX-P5.4: the side bar's narrow compact rows keep their severity badge and hide their other label badges.
         expect(scopes('DS-ROW-6')).toEqual({ ...mainHard(), sidebar: 'hard' });
-        // UX-P7.4d: the row fallback's tile and glyph, scope `fallback`, pending until its closing gate.
-        expect(scopes('DS-ICON-3')).toEqual({ ...mainHard(), fallback: { pending: 'UX-P7.4d' } });
+        // UX-P7.4d: the row fallback's tile and glyph, scope `fallback`, hard since its closing gate.
+        expect(scopes('DS-ICON-3')).toEqual({ ...mainHard(), fallback: 'hard' });
         // UX-P1.4b: the states whose readiness holds a Verified mark; UX-P5.fix-19 the Consolidate pane's Authors.
         expect(scopes('DS-ICON-4')).toEqual({ details: 'hard' });
         expect(RULES.find(rule => rule.id === 'DS-ICON-4')?.states).toEqual(['main-installed-details', 'main-transitive-details', 'main-consolidate-details']);
@@ -1153,13 +1153,17 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const facts = (slots: unknown[], overrides: Record<string, unknown> = {}) => layout({ endOfP0: { ...layout().endOfP0, rows: slots.map(row), ...overrides } as Layout['endOfP0'] });
         const fallback = (state: string, built: Layout) => lineOf(state, built, `DS-ICON-3@${state}/fallback`);
         expect(fallback('main-installed-single', facts([img, tile()]))).toMatchObject({
-            pass: true, status: { pending: 'UX-P7.4d' },
+            pass: true, status: 'hard',
             value: 'fallback 1 of 2 slots; glyph package 1; tile 36x36 (target 36x36), radius 2px 1, bg icon-tile 1; glyph 20x20 (target 20), centred 1, colour icon 1; empty 0; both 0',
         });
         // The 250 pane: the tile follows its 24 px slot and the glyph its 5/9, 13.33.
         expect(fallback('main-installed-single', facts([{ ...tile({ w: 24, h: 24 }, { w: 13.3, h: 13.3 }), size: { w: 24, h: 24 } }]))).toMatchObject({ pass: true });
-        // A state that must show a tile and shows none is not measurable, never a vacuous pass; another passes on its imgs alone.
-        expect(fallback('main-installed-single', facts([img, img]))).toMatchObject({ pass: false, value: 'not measurable (fallback 0 of 2 slots in a state that must show a tile)' });
+        // A state that must show a tile in every slot (follow-up 1: by its reach, not by feed data) and shows none is not
+        // measurable, never a vacuous pass; one with a slot that is not a tile fails; another state passes on its imgs alone.
+        expect(fallback('main-browse-provisional', facts([img, img]))).toMatchObject({ pass: false, value: 'not measurable (fallback 0 of 2 slots in a state that must show a tile)' });
+        expect(fallback('main-browse-provisional', facts([tile(), img]))).toMatchObject({ pass: false, value: expect.stringContaining('fallback 1 of 2 slots') });
+        expect(fallback('main-browse-provisional', facts([tile(), tile()]))).toMatchObject({ pass: true });
+        expect(fallback('main-installed-single', facts([img, img]))).toMatchObject({ pass: true });
         expect(fallback('main-installed-filter', facts([img, img]))).toMatchObject({ pass: true });
         // Each part of the tile and its glyph is read.
         expect(fallback('main-installed-single', facts([tile({ bg: 'rgb(30, 30, 30)' })]))).toMatchObject({ pass: false });

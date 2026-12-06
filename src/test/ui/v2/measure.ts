@@ -972,14 +972,15 @@ const DISABLED_BUTTON_STATES: readonly string[] = ['main-installed-single', 'mai
 const DISABLED_ICON_BUTTON_STATES: readonly string[] = ['sidebar-updates-nomatch'];
 
 /**
- * DS-ICON-3 `fallback` (UX-P7.4d, design-advisor opening ruling DO 8 and DO 9): the package codicon on the neutral tile in a
- * slot without the package's own icon. Which rows fall back follows live feed answers, so the states that must show a tile
- * are named here; a listed cell with no tile is not measurable and fails, never a vacuous pass. Every other comfortable-row
- * cell passes on the exclusivity reading (each slot one img or one tile). The list is the four judge states until the
- * reading run's follow-up ruling.
+ * DS-ICON-3 `fallback` (UX-P7.4d, design-advisor opening ruling DO 8 and DO 9, follow-up 1 on run 47682745064): the package
+ * codicon on the neutral tile in a slot without the package's own icon. The listed states show a tile in every slot by their
+ * reach, not by feed data (enrichment held; sources unreachable), so the clause is never vacuous; a listed cell with a slot
+ * that is not a tile fails. Every other comfortable-row cell is read whenever a tile appears (the rows without an icon follow
+ * live feed answers) and passes on the exclusivity reading (each slot one img or one tile); Gateway's cells show none by
+ * their data.
  */
-const FALLBACK_TILE_STATES: readonly string[] = ['main-installed-single', 'main-installed-all', 'main-browse-results', 'main-updates'];
-export const FALLBACK_TILE_STATUS: RuleStatus = { pending: 'UX-P7.4d' };
+const FALLBACK_TILE_STATES: readonly string[] = ['main-browse-provisional', 'main-browse-unavailable'];
+export const FALLBACK_TILE_STATUS: RuleStatus = 'hard';
 
 export const RULES: readonly RuleDefinition[] = [
     rule('PF-6', { helper: 2, scopes: { 'main-installed': 'hard' }, tolerance: TOLERANCES.coincide, states: ['main-installed-single'] }),
@@ -4117,7 +4118,8 @@ const END_OF_P0 = {
 
 /**
  * DS-ICON-3 `fallback` (UX-P7.4d): every slot holds one img or one tile; each tile fills its slot with radius 2 in the tile
- * token, its one glyph is the package codicon, 5/9 of the slot within 0.5, centred within 0.5, in icon.foreground, unoutlined.
+ * token, its one glyph is the package codicon, 5/9 of the slot within 0.5, centred within 0.5, in icon.foreground, unoutlined;
+ * in a listed state every slot is a tile.
  */
 function evaluateFallbackTile(state: string, comfortable: EndOfP0['rows'], facts: EndOfP0, notMeasurable: (why?: string) => { value: string; pass: boolean }): { value: string; pass: boolean } {
     const pane = facts.listPaneWidth;
@@ -4129,7 +4131,8 @@ function evaluateFallbackTile(state: string, comfortable: EndOfP0['rows'], facts
         return notMeasurable('no row icon');
     }
     const tiles = slots.flatMap(slot => (slot.kind === 'tile' && slot.tile !== undefined ? [{ slot, tile: slot.tile, glyph: slot.glyph }] : []));
-    if (tiles.length === 0 && FALLBACK_TILE_STATES.includes(state)) {
+    const listed = FALLBACK_TILE_STATES.includes(state);
+    if (tiles.length === 0 && listed) {
         return notMeasurable(`fallback 0 of ${slots.length} slots in a state that must show a tile`);
     }
     const share = (size: number): number => Math.round((size * 5 / 9) * 100) / 100;
@@ -4151,7 +4154,7 @@ function evaluateFallbackTile(state: string, comfortable: EndOfP0['rows'], facts
     const glyphTargets = tiles.length === 0 ? 'none' : tally(tiles.map(({ slot }) => String(share(slot.size.w))));
     return {
         value: `fallback ${n} of ${slots.length} slots; glyph package ${packageGlyphs}; tile ${tileSizes} (target ${tileTargets}), radius ${END_OF_P0.iconRadius} ${radii}, bg icon-tile ${backgrounds}; glyph ${glyphSizes} (target ${glyphTargets}), centred ${centred}, colour icon ${coloured}; empty ${empty}; both ${both}${emptySrc > 0 ? `; empty src ${emptySrc}` : ''}`,
-        pass: [packageGlyphs, fits, radii, backgrounds, sized, centred, coloured].every(count => count === n) && empty === 0 && both === 0 && emptySrc === 0,
+        pass: [packageGlyphs, fits, radii, backgrounds, sized, centred, coloured].every(count => count === n) && empty === 0 && both === 0 && emptySrc === 0 && (!listed || n === slots.length),
     };
 }
 
