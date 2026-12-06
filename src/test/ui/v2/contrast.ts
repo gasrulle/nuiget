@@ -153,7 +153,7 @@ export interface PairPending {
     item: string;
 }
 
-/** Every cell of `pairs` × `themes` in both looks, owned by `item`. */
+/** Every cell of `pairs` × `themes` in both looks, owned by `item`; the form a pending entry takes (UX-P7.4d used it until its records were re-copied). */
 const cells = (pairs: readonly string[], themes: readonly string[], item: string): PairPending[] =>
     pairs.flatMap(pair => themes.flatMap(theme => (['classic', 'modern'] as const).map(look => ({ pair, theme, look, item }))));
 
@@ -162,9 +162,6 @@ const cells = (pairs: readonly string[], themes: readonly string[], item: string
  * UX-P0.25; Appendix B: A8 → P3.4, A14 → P4.6; the high-contrast records' empty selection tokens → P1.1, T-21).
  */
 export const CONTRAST_PAIRS_PENDING: readonly PairPending[] = [
-    // UX-P7.4d: the token records carry `--nuiget-color-icon-tile` only from the item's proving run; its closing commit
-    // re-copies the twelve records and removes these cells (design-advisor opening ruling DO 10).
-    ...cells(['icon/icon-tile'], ['dark-2026', 'dark-high-contrast', 'dark-modern', 'light-2026', 'light-high-contrast', 'light-modern'], 'P7.4d'),
 ];
 
 /**
