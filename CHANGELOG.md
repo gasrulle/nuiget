@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **New nUIget icon**
+
 ### Fixed
 
 - **With a Windows high contrast theme a selected package's focus ring stays visible and unselected tabs show no box**
