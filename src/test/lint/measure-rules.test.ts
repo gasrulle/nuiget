@@ -20,7 +20,7 @@ const layout = (overrides: Partial<Layout> = {}, heights: Partial<Heights> = {})
     overflow: { containers: 0, collisions: [], outside: [], clipped: [], count: 0, badges: [] }, transitiveGap: undefined, primaryEdges: [],
     browsing: false, flatList: false, documentOverflow: undefined,
     endOfP0: {
-        rows: [], listSelection: { active: 'rgb(4, 57, 94)', inactive: 'rgb(55, 55, 61)' }, focusCoincides: [], buttonSecondary: { hover: '', rest: '' }, iconColours: { icon: 'rgb(204, 204, 204)', active: 'rgb(255, 255, 255)', disabled: 'rgb(90, 90, 90)', warning: 'rgb(204, 167, 0)', hoverBg: 'rgba(90, 93, 94, 0.31)' }, tabColours: { active: 'rgb(231, 231, 231)', inactive: 'rgb(157, 157, 157)', indicator: 'rgb(0, 120, 212)' }, actionRadius: '4px', contrastBorder: '', uppercaseHeaders: false, titles: { panel: undefined, details: undefined, dialog: undefined }, headings: [], dividers: { key: '', header: undefined, tabStrips: [], groupLines: [] }, listPaneWidth: undefined, detailsHeader: undefined, sideways: [], controlsOut: [], minContent: { toolbar: undefined, header: undefined },
+        rows: [], listSelection: { active: 'rgb(4, 57, 94)', inactive: 'rgb(55, 55, 61)' }, focusCoincides: [], buttonSecondary: { hover: '', rest: '' }, iconColours: { icon: 'rgb(204, 204, 204)', active: 'rgb(255, 255, 255)', disabled: 'rgb(90, 90, 90)', warning: 'rgb(204, 167, 0)', hoverBg: 'rgba(90, 93, 94, 0.31)', tile: 'rgb(43, 43, 43)' }, tabColours: { active: 'rgb(231, 231, 231)', inactive: 'rgb(157, 157, 157)', indicator: 'rgb(0, 120, 212)' }, actionRadius: '4px', contrastBorder: '', uppercaseHeaders: false, titles: { panel: undefined, details: undefined, dialog: undefined }, headings: [], dividers: { key: '', header: undefined, tabStrips: [], groupLines: [] }, listPaneWidth: undefined, detailsHeader: undefined, sideways: [], controlsOut: [], minContent: { toolbar: undefined, header: undefined },
         factLefts: [], fonts: { root: '', others: [] }, textStyles: [], readmeHeadings: [], verifiedMarks: [], verifiedForeground: '', dataLook: undefined, lookTokens: {}, rootLineHeight: undefined, compactLineHeights: [], metaText: [], descriptionForeground: '', copyEnds: [], detailsLabels: [], detailsEmpty: undefined, split: undefined,
         focus: undefined, focusColours: { focusBorder: '', listFocusOutline: '', contrastActiveBorder: '' }, disabled: [], unselectable: [],
         stateCells: { testIds: [], rows: 0, disabledVersions: [], skeletonRows: 0, listBusy: false, progressTop: undefined, contentTop: undefined, empties: [], banners: [], roles: [] },
@@ -189,7 +189,8 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(scopes('DS-ROW-3')).toEqual({ 'main-installed': 'hard', details: 'hard', 'main-updates': 'hard', browse: 'hard', sidebar: 'hard' });
         // UX-P5.4: the side bar's narrow compact rows keep their severity badge and hide their other label badges.
         expect(scopes('DS-ROW-6')).toEqual({ ...mainHard(), sidebar: 'hard' });
-        expect(scopes('DS-ICON-3')).toEqual(mainHard());
+        // UX-P7.4d: the row fallback's tile and glyph, scope `fallback`, pending until its closing gate.
+        expect(scopes('DS-ICON-3')).toEqual({ ...mainHard(), fallback: { pending: 'UX-P7.4d' } });
         // UX-P1.4b: the states whose readiness holds a Verified mark; UX-P5.fix-19 the Consolidate pane's Authors.
         expect(scopes('DS-ICON-4')).toEqual({ details: 'hard' });
         expect(RULES.find(rule => rule.id === 'DS-ICON-4')?.states).toEqual(['main-installed-details', 'main-transitive-details', 'main-consolidate-details']);
@@ -1137,10 +1138,50 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(main?.pass).toBe(SASH_SECOND_Y_STATUS !== 'hard');
     });
 
+    it('DS-ICON-3 fallback clause: one img or one package tile per slot, the tile filling it in the tile token, the glyph 5/9 and centred (UX-P7.4d)', () => {
+        const band = { left: 0, top: 100, right: 400, bottom: 172 };
+        const tile = (overrides: Record<string, unknown> = {}, glyph: Record<string, unknown> = {}) => ({
+            kind: 'tile', emptySrc: false, size: { w: 36, h: 36 },
+            tile: { w: 36, h: 36, left: 0, top: 0, radius: '2px', bg: 'rgb(43, 43, 43)', ...overrides },
+            glyph: { codicon: 'package', count: 1, w: 20, h: 20, dx: 0, dy: 0, colour: 'rgb(204, 204, 204)', outline: 'none', ...glyph },
+        });
+        const img = { kind: 'img', emptySrc: false, size: { w: 36, h: 36 } };
+        const row = (slot: unknown) => ({
+            list: 'installed-list', compact: false, band, painted: undefined, state: 'rest', icon: { left: 46, right: 82, w: 36, h: 36, centre: 136, radius: '2px', slot },
+            nameLeft: 98, textCentre: 136, lines: 2, actions: 1,
+        });
+        const facts = (slots: unknown[], overrides: Record<string, unknown> = {}) => layout({ endOfP0: { ...layout().endOfP0, rows: slots.map(row), ...overrides } as Layout['endOfP0'] });
+        const fallback = (state: string, built: Layout) => lineOf(state, built, `DS-ICON-3@${state}/fallback`);
+        expect(fallback('main-installed-single', facts([img, tile()]))).toMatchObject({
+            pass: true, status: { pending: 'UX-P7.4d' },
+            value: 'fallback 1 of 2 slots; glyph package 1; tile 36x36 (target 36x36), radius 2px 1, bg icon-tile 1; glyph 20x20 (target 20), centred 1, colour icon 1; empty 0; both 0',
+        });
+        // The 250 pane: the tile follows its 24 px slot and the glyph its 5/9, 13.33.
+        expect(fallback('main-installed-single', facts([{ ...tile({ w: 24, h: 24 }, { w: 13.3, h: 13.3 }), size: { w: 24, h: 24 } }]))).toMatchObject({ pass: true });
+        // A state that must show a tile and shows none is not measurable, never a vacuous pass; another passes on its imgs alone.
+        expect(fallback('main-installed-single', facts([img, img]))).toMatchObject({ pass: false, value: 'not measurable (fallback 0 of 2 slots in a state that must show a tile)' });
+        expect(fallback('main-installed-filter', facts([img, img]))).toMatchObject({ pass: true });
+        // Each part of the tile and its glyph is read.
+        expect(fallback('main-installed-single', facts([tile({ bg: 'rgb(30, 30, 30)' })]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile({ radius: '4px' })]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile({ w: 35 })]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile({}, { w: 16, h: 16 })]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile({}, { dx: 1 })]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile({}, { codicon: 'archive' })]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile({}, { colour: 'rgb(255, 255, 255)' })]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile({}, { outline: 'solid' })]))).toMatchObject({ pass: false });
+        // An empty slot, two children or an img with no src fail.
+        expect(fallback('main-installed-single', facts([tile(), { kind: 'empty', emptySrc: false, size: { w: 36, h: 36 } }]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile(), { kind: 'both', emptySrc: false, size: { w: 36, h: 36 } }]))).toMatchObject({ pass: false });
+        expect(fallback('main-installed-single', facts([tile(), { ...img, emptySrc: true }]))).toMatchObject({ pass: false, value: expect.stringContaining('; empty src 1') });
+        // A pane of 200 or less hides the slot, as DS-ICON-3 reads it.
+        expect(fallback('main-installed-single', layout({ endOfP0: { ...layout().endOfP0, rows: [{ ...row(img), icon: undefined }], listPaneWidth: 140 } as Layout['endOfP0'] }))).toMatchObject({ pass: true, value: 'hidden (pane <= 200)' });
+    });
+
     it('checks the rules registered at the end of P0 (UX-P0.13)', () => {
         const band = { left: 0, top: 100, right: 400, bottom: 172 };
         const row = (overrides: Record<string, unknown> = {}) => ({
-            list: 'installed-list', compact: false, band, painted: undefined, state: 'rest', icon: { left: 46, right: 82, w: 36, h: 36, centre: 136, radius: '2px' },
+            list: 'installed-list', compact: false, band, painted: undefined, state: 'rest', icon: { left: 46, right: 82, w: 36, h: 36, centre: 136, radius: '2px', slot: { kind: 'img', emptySrc: false, size: { w: 36, h: 36 } } },
             nameLeft: 98, textCentre: 136, lines: 2, actions: 1, ...overrides,
         });
         const facts = (overrides: Record<string, unknown>) => layout({ endOfP0: { ...layout().endOfP0, fonts: { root: 'sans', others: [] }, ...overrides } as Layout['endOfP0'] });
@@ -1179,9 +1220,9 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         // DS-ROW-6 and DS-ICON-3.
         expect(value('main-installed-single', facts({ rows: [row()], listPaneWidth: 240 }), 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: false, value: 'pane 240: icon 36 (target 24); badges hidden ×0' });
         expect(value('main-installed-single', facts({ rows: [row()], listPaneWidth: 400 }), 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: true });
-        expect(value('main-installed-single', facts({ rows: [row({ icon: { left: 46, right: 70, w: 24, h: 24, centre: 136, radius: '2px' } })], listPaneWidth: 250 }), 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: true });
+        expect(value('main-installed-single', facts({ rows: [row({ icon: { left: 46, right: 70, w: 24, h: 24, centre: 136, radius: '2px', slot: { kind: 'img', emptySrc: false, size: { w: 24, h: 24 } } } })], listPaneWidth: 250 }), 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: true });
         expect(value('main-installed-single', facts({ rows: [row()] }), 'DS-ICON-3@main-installed-single')).toMatchObject({ pass: true, value: '36×36 (target 36×36)' });
-        expect(value('main-installed-single', facts({ rows: [row({ icon: { left: 46, right: 78, w: 32, h: 32, centre: 136, radius: '4px' } })] }), 'DS-ICON-3@main-installed-single'))
+        expect(value('main-installed-single', facts({ rows: [row({ icon: { left: 46, right: 78, w: 32, h: 32, centre: 136, radius: '4px', slot: { kind: 'img', emptySrc: false, size: { w: 32, h: 32 } } } })] }), 'DS-ICON-3@main-installed-single'))
             .toMatchObject({ pass: false, value: '32×32 (target 36×36); radius 4px (target 2px)' });
         // UX-P2.3. DS-RADIUS-1 and DS-COLOR-6 on the text buttons.
         const button = (overrides: Record<string, unknown> = {}) => ({ height: 26, fontSize: '12px', lineHeight: '16px', padding: '4px 8px 4px 8px', radius: '4px', disabled: false, opacity: '1', hovered: false, secondary: false, background: 'rgba(0, 0, 0, 0)', ...overrides });
@@ -1244,13 +1285,13 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(value('sidebar-sections', facts({ rows: [] }), 'DS-DIVIDER-1@sidebar-sections')).toMatchObject({ pass: false, value: 'not measurable (no pane header)' });
         expect(value('main-installed-single', facts({ rows: [rest], ...tokens }), 'DS-RADIUS-2@main-installed-single/rows')).toMatchObject({ pass: true });
         expect(value('main-installed-single', facts({ rows: [{ ...rest, radius: '0px' }], ...tokens }), 'DS-RADIUS-2@main-installed-single/rows')).toMatchObject({ pass: false });
-        expect(value('main-installed-single', facts({ rows: [{ ...rest, icon: { left: 46, right: 82, w: 36, h: 36, centre: 136, radius: '4px' } }], ...tokens }), 'DS-RADIUS-2@main-installed-single/rows')).toMatchObject({ pass: false });
+        expect(value('main-installed-single', facts({ rows: [{ ...rest, icon: { left: 46, right: 82, w: 36, h: 36, centre: 136, radius: '4px', slot: { kind: 'img', emptySrc: false, size: { w: 36, h: 36 } } } }], ...tokens }), 'DS-RADIUS-2@main-installed-single/rows')).toMatchObject({ pass: false });
         expect(value('main-installed-single', facts({ rows: [rest] }), 'DS-COLOR-5@main-installed-single/rows')).toMatchObject({ pass: true });
         expect(value('main-installed-single', facts({ rows: [{ ...rest, focusPainted: 1 }] }), 'DS-COLOR-5@main-installed-single/rows')).toMatchObject({ pass: false });
         // UX-P2.fix-1: the roles that share focusBorder's colour in the theme are printed, never counted.
         expect(value('main-installed-single', facts({ rows: [rest], focusCoincides: ['badge-bg', 'link'] }), 'DS-COLOR-5@main-installed-single/rows')).toMatchObject({ pass: true, value: '0 elements of an unfocused row in focusBorder; coincides: badge-bg, link' });
         // DS-ROW-6 hides the label badges at most 250; DS-ROW-5 fails a clipped one above (UX-P2.2).
-        const small = { left: 46, right: 70, w: 24, h: 24, centre: 136, radius: '2px' };
+        const small = { left: 46, right: 70, w: 24, h: 24, centre: 136, radius: '2px', slot: { kind: 'img', emptySrc: false, size: { w: 24, h: 24 } } };
         const clipFacts = (badgesShown: number, badgesClipped: number) => ({ list: 'installed-list', compact: false, name: 'Newtonsoft.Json', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown, badgesClipped, actionsEnd: undefined });
         const narrowHidden = { ...facts({ rows: [row({ icon: small })], listPaneWidth: 210 }), rows: [clipFacts(0, 0)] };
         expect(value('main-installed-single', narrowHidden, 'DS-ROW-6@main-installed-single')).toMatchObject({ pass: true, value: 'pane 210: icon 24 (target 24); badges hidden ×1' });
@@ -1265,7 +1306,7 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         const wideClipped = { ...facts({ rows: [row()], listPaneWidth: 420 }), rows: [clipFacts(1, 1)] };
         expect(value('main-installed-single', wideClipped, 'DS-ROW-5@main-installed-single')).toMatchObject({ pass: false });
         // DS-ICON-3 follows the list pane: 24 at most 250, hidden at most 200 (UX-P2.2).
-        expect(value('main-installed-single', facts({ rows: [row({ icon: { left: 46, right: 70, w: 24, h: 24, centre: 136, radius: '2px' } })], listPaneWidth: 210 }), 'DS-ICON-3@main-installed-single')).toMatchObject({ pass: true, value: '24×24 (target 24×24)' });
+        expect(value('main-installed-single', facts({ rows: [row({ icon: { left: 46, right: 70, w: 24, h: 24, centre: 136, radius: '2px', slot: { kind: 'img', emptySrc: false, size: { w: 24, h: 24 } } } })], listPaneWidth: 210 }), 'DS-ICON-3@main-installed-single')).toMatchObject({ pass: true, value: '24×24 (target 24×24)' });
         expect(value('main-installed-single', facts({ rows: [row({ icon: undefined })], listPaneWidth: 140 }), 'DS-ICON-3@main-installed-single')).toMatchObject({ pass: true, value: 'hidden (pane ≤ 200)' });
         expect(value('main-installed-single', facts({ rows: [row({ icon: undefined })], listPaneWidth: 400 }), 'DS-ICON-3@main-installed-single')).toMatchObject({ pass: false });
         expect(value('main-installed-single', facts({ rows: [row()], listPaneWidth: 140 }), 'DS-ICON-3@main-installed-single')).toMatchObject({ pass: false, value: '36×36 (target none, pane ≤ 200)' });

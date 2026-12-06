@@ -1,7 +1,7 @@
 import type React from 'react';
 import type { InstalledPackage, InstalledResult, PackageMetadataLite } from '../../../../protocol';
 import { busyText, directVulnerability, filterById, versionCell, whyNotRemovable } from '../../../shared/installed/rules';
-import { packageIconSrc } from '../../../shared/packageIcon';
+import { PackageRowIcon } from '../../../shared/PackageRowIcon';
 import { Badge, IconButton, Row, TrashIcon, type RowPlacement } from '../../../shared/primitives';
 import { useOps } from '../../../shared/store/ops';
 import { VulnerabilityBadge } from '../../../shared/installed/VulnerabilityBadge';
@@ -56,7 +56,6 @@ export function InstalledRow({ placement, projectPath, entry, result, metadata, 
     const central = entry.declaration === 'central' || entry.declaration === 'central-override';
     const lite = metadata.get(entry.id.toLowerCase());
     const cell = versionCell(entry);
-    const src = packageIconSrc(lite?.iconUrl);
     return (
         <Row
             {...placement}
@@ -75,7 +74,7 @@ export function InstalledRow({ placement, projectPath, entry, result, metadata, 
             versionTitle={cell.title}
             authors={lite?.authors}
             verified={lite?.verified}
-            icon={src === undefined ? undefined : <img src={src} alt="" />}
+            icon={<PackageRowIcon iconUrl={lite?.iconUrl} />}
             busy={busy}
             selectable={!readOnly}
             status={busy ? busyText(ops, projectPath, entry.id) : unresolved ? 'Its reference could not be resolved.' : readOnlyReason(entry, result)}

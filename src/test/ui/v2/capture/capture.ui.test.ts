@@ -2256,8 +2256,7 @@ const READ_MARKETING_FACTS = `
 const root = document.querySelector('[data-testid="nuiget-app"], [data-testid="nuiget-sidebar"]');
 const view = root ? root.getBoundingClientRect() : { top: 0, bottom: innerHeight };
 const rows = [...document.querySelectorAll('.nuiget-row-option')].filter(option => { const r = option.getBoundingClientRect(); return r.height > 0 && r.bottom > view.top && r.top < view.bottom; });
-const fallback = document.querySelector('[data-package-icon]') ? document.querySelector('[data-package-icon]').getAttribute('data-package-icon') : null;
-const defaultIcons = rows.filter(option => { const img = option.closest('.nuiget-row') ? option.closest('.nuiget-row').querySelector('.nuiget-row-icon img') : null; return img !== null && fallback !== null && img.getAttribute('src') === fallback; }).length;
+const defaultIcons = rows.filter(option => { const slot = option.closest('.nuiget-row') ? option.closest('.nuiget-row').querySelector('.nuiget-row-icon') : null; return slot !== null && slot.querySelector('[data-codicon="package"]') !== null; }).length;
 const namesCut = rows.filter(option => { const name = option.querySelector('.nuiget-row-name'); if (!name) return false; const range = document.createRange(); range.selectNodeContents(name); return range.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.01; }).length;
 const current = document.querySelector('.nuiget-row-option[aria-current="true"], .nuiget-row-option[aria-selected="true"]');
 const currentRow = current ? current.closest('[data-testid^="package-row-"]') || current.querySelector('[data-testid^="package-row-"]') : null;

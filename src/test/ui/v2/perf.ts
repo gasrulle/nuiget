@@ -167,14 +167,14 @@ export const REVALIDATING = `document.querySelector('${INSTALLED_LIST}[aria-busy
 export const authoritative = (present: string): string => `(${present}) && !(${PROVISIONAL})`;
 
 /**
- * `present` holds, every comfortable row of the list shows its authors and one shows its package's own icon (not the root's
- * `data-package-icon`): the lite metadata answer, which carries the icons and the authors together (X33), has arrived.
+ * `present` holds, every comfortable row of the list shows its authors and one shows its package's own icon (an `img`; a row
+ * without one shows the package codicon on the neutral tile, UX-P7.4d): the lite metadata answer, which carries the icons
+ * and the authors together (X33), has arrived.
  */
 export const icons = (present: string): string => `(${present}) && (() => {
     const rows = [...document.querySelectorAll('${INSTALLED_LIST} .nuiget-row--comfortable:not([data-row-kind="group"])')];
-    const fallback = document.querySelector('[data-package-icon]')?.getAttribute('data-package-icon') ?? '';
     return rows.length > 0 && rows.every(row => row.querySelector('.nuiget-row-authors') !== null)
-        && rows.some(row => { const img = row.querySelector('.nuiget-row-icon img'); return img !== null && img.getAttribute('src') !== fallback; });
+        && rows.some(row => row.querySelector('.nuiget-row-icon img') !== null);
 })()`;
 
 /** The list after a revalidation: rows, nothing busy, no `provisional` badge, every row with its authors. */

@@ -125,6 +125,9 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
     ...text('tab-inactive-fg', 'bg-sidebar'),
     ...nonText('tab-indicator', 'bg-sidebar'),
     ...nonText('icon', 'bg', 'bg-sidebar'),
+    // UX-P7.4d (design-advisor opening ruling DO 10): the package glyph on the row fallback's neutral tile; the tile on the row is
+    // deliberately no pair (the glyph carries the meaning, artboard A row 2).
+    ...nonText('icon', 'icon-tile'),
     ...nonText('list-active-icon', 'list-active-bg'),
     // UX-P2.4: the select and the text field, on their fills and on the surface.
     ...text('dropdown-fg', 'dropdown-bg'),
@@ -159,6 +162,9 @@ const cells = (pairs: readonly string[], themes: readonly string[], item: string
  * UX-P0.25; Appendix B: A8 → P3.4, A14 → P4.6; the high-contrast records' empty selection tokens → P1.1, T-21).
  */
 export const CONTRAST_PAIRS_PENDING: readonly PairPending[] = [
+    // UX-P7.4d: the token records carry `--nuiget-color-icon-tile` only from the item's proving run; its closing commit
+    // re-copies the twelve records and removes these cells (design-advisor opening ruling DO 10).
+    ...cells(['icon/icon-tile'], ['dark-2026', 'dark-high-contrast', 'dark-modern', 'light-2026', 'light-high-contrast', 'light-modern'], 'P7.4d'),
 ];
 
 /**

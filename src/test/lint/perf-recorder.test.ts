@@ -12,8 +12,10 @@ const read = (): PerfResult | null => run<PerfResult | null>(READ_PERF);
 /** MutationObserver callbacks are microtasks; one macrotask lets them all run. */
 const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
-const row = (id: string, extra = ''): string =>
-    `<div class="nuiget-row nuiget-row--comfortable" data-testid="package-row-${id}"><div class="nuiget-row-option" role="option"><span class="nuiget-row-icon"><img src="${extra || 'data:default'}"></span><span class="nuiget-row-name">${id}</span></div></div>`;
+/** A comfortable row: its own icon when `iconSrc` is given, else the package codicon on the neutral tile (UX-P7.4d). */
+const TILE = '<span class="nuiget-row-icon-tile"><svg data-codicon="package"></svg></span>';
+const row = (id: string, iconSrc = ''): string =>
+    `<div class="nuiget-row nuiget-row--comfortable" data-testid="package-row-${id}"><div class="nuiget-row-option" role="option"><span class="nuiget-row-icon">${iconSrc ? `<img src="${iconSrc}">` : TILE}</span><span class="nuiget-row-name">${id}</span></div></div>`;
 
 const PANEL_OPEN: PerfChain = {
     label: 'panel open',
@@ -32,7 +34,7 @@ describe('the perf recorder (UX-P0.26)', () => {
     it('arms only once the root exists when asked to, and stamps a row that appears after it', async () => {
         expect(run<boolean>(perfRecorder(PANEL_OPEN, '#root'))).toBe(false);
         expect(read()).toBeNull();
-        document.body.innerHTML = '<div id="root" data-package-icon="data:default"><div data-testid="installed-list"></div></div>';
+        document.body.innerHTML = '<div id="root"><div data-testid="installed-list"></div></div>';
         expect(run<boolean>(perfRecorder(PANEL_OPEN, '#root'))).toBe(true);
         expect(read()?.marks).toEqual({});
         document.querySelector('[data-testid="installed-list"]')!.innerHTML = row('serilog');
@@ -46,13 +48,13 @@ describe('the perf recorder (UX-P0.26)', () => {
     });
 
     it('records a mark present when it starts as an upper bound, and a flag that held', async () => {
-        document.body.innerHTML = `<div id="root" data-package-icon="data:default"><div data-testid="section-box-direct"><span class="nuiget-badge">Provisional</span></div><div data-testid="installed-list"><div class="nuiget-row nuiget-row--comfortable" data-row-kind="group"></div>${row('serilog')}</div></div>`;
+        document.body.innerHTML = `<div id="root"><div data-testid="section-box-direct"><span class="nuiget-badge">Provisional</span></div><div data-testid="installed-list"><div class="nuiget-row nuiget-row--comfortable" data-row-kind="group"></div>${row('serilog')}</div></div>`;
         run(perfRecorder(PANEL_OPEN, '#root'));
         expect(read()!.marks['first row']?.when).toBe('install');
         expect(read()!.flags.provisional).toBeDefined();
         const option = document.querySelector('[data-testid="package-row-serilog"] .nuiget-row-icon')!;
         option.insertAdjacentHTML('afterend', '<span class="nuiget-row-authors">Serilog Contributors</span>');
-        document.querySelector('[data-testid="package-row-serilog"] img')!.setAttribute('src', 'data:own');
+        document.querySelector('[data-testid="package-row-serilog"] .nuiget-row-icon')!.innerHTML = '<img src="data:own">';
         await settle();
         const result = read()!;
         expect(result.marks.icons?.when).toBe('observed');
@@ -179,13 +181,13 @@ describe('the perf predicates (UX-P0.26)', () => {
     });
 
     it('takes the icons as arrived once every row has authors and one shows its own icon', () => {
-        document.body.innerHTML = `<div id="root" data-package-icon="data:default"><div data-testid="installed-list">${row('serilog')}${row('polly')}</div></div>`;
+        document.body.innerHTML = `<div id="root"><div data-testid="installed-list">${row('serilog')}${row('polly')}</div></div>`;
         const both = [...document.querySelectorAll('.nuiget-row-icon')];
         both[0].insertAdjacentHTML('afterend', '<span class="nuiget-row-authors">a</span>');
         expect(holds(icons(INSTALLED_ROW))).toBe(false);
         both[1].insertAdjacentHTML('afterend', '<span class="nuiget-row-authors">b</span>');
         expect(holds(icons(INSTALLED_ROW))).toBe(false);
-        document.querySelector('img')!.setAttribute('src', 'data:own');
+        document.querySelector('.nuiget-row-icon')!.innerHTML = '<img src="data:own">';
         expect(holds(icons(INSTALLED_ROW))).toBe(true);
     });
 

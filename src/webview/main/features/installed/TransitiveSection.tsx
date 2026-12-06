@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { PackageMetadataLite, TransitivePackage } from '../../../../protocol';
-import { packageIconSrc } from '../../../shared/packageIcon';
+import { PackageRowIcon } from '../../../shared/PackageRowIcon';
 import { Badge, Banner, EmptyState, ProgressBar, Row, SectionHeader, Skeleton, type GroupPlacement, type RowPlacement } from '../../../shared/primitives';
 import { groupCount, vulnerabilityOf } from '../../../shared/installed/rules';
 import { metadataKey, type TransitiveState } from '../../../shared/store/transitive';
@@ -104,7 +104,6 @@ export function transitiveGroupContent(item: GroupItem, placement: GroupPlacemen
 
 /** A comfortable transitive row: icon, authors and Verified from the lite metadata, the vulnerability badge; no description. */
 export function transitiveRow(entry: Pick<TransitivePackage, 'id' | 'version'>, lite: PackageMetadataLite | undefined, placement: RowPlacement, projectPath: string, badges?: React.ReactNode): React.JSX.Element {
-    const src = packageIconSrc(lite?.iconUrl);
     return (
         <Row
             {...placement}
@@ -114,7 +113,7 @@ export function transitiveRow(entry: Pick<TransitivePackage, 'id' | 'version'>, 
             version={entry.version}
             authors={lite?.authors}
             verified={lite?.verified}
-            icon={src === undefined ? undefined : <img src={src} alt="" />}
+            icon={<PackageRowIcon iconUrl={lite?.iconUrl} />}
             selectable={false}
             badges={<>
                 {badges}

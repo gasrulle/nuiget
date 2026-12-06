@@ -4,7 +4,7 @@ import { ALL_PROJECTS, type InstalledResult, type PackageUpdate, type ProjectUpd
 import { busyText, filterById, isCentral as isCentralRow, updateCandidates, updateRowContext, whyNotDeletable, whyNotUpdatable, liteOfInstalled } from '../../../shared/installed/rules';
 import { ArrowUpIcon, Badge, Banner, Button, CheckAllIcon, EmptyState, IconButton, Listbox, ProgressBar, Row, SectionHeader, Skeleton, Toolbar, type ListboxGroups } from '../../../shared/primitives';
 import { ProjectGroupsToggle } from '../../ProjectGroupsToggle';
-import { packageIconSrc } from '../../../shared/packageIcon';
+import { PackageRowIcon } from '../../../shared/PackageRowIcon';
 import { groupByFolder, PROJECT_GROUP, projectGroupIds } from '../../../shared/allProjects/folderGroups';
 import { useBulkSelection } from '../../../shared/selection/useBulkSelection';
 import { useAllProjects } from '../../../shared/store/allProjects';
@@ -368,7 +368,6 @@ export function AllProjectsUpdates({ filter, announce, central, uninstall, focus
                         }
                         const { section, update } = item;
                         const busy = isPackageBusy(section.projectPath, update.id, true);
-                        const src = packageIconSrc(update.iconUrl ?? updates.icons.get(update.id.toLowerCase()));
                         return (
                             <Row
                                 {...placement}
@@ -379,7 +378,7 @@ export function AllProjectsUpdates({ filter, announce, central, uninstall, focus
                                 nextVersion={update.latestVersion}
                                 authors={update.authors}
                                 verified={update.verified}
-                                icon={src === undefined ? undefined : <img src={src} alt="" />}
+                                icon={<PackageRowIcon iconUrl={update.iconUrl ?? updates.icons.get(update.id.toLowerCase())} />}
                                 busy={busy}
                                 // An unsupported project's rows are read-only: muted check, and the row says so (DS-STATE-7).
                                 selectable={section.installed?.unsupported === undefined}

@@ -827,6 +827,14 @@ describe('services', () => {
         expect(/<script nonce="([^"]+)"/.exec(render())?.[1]).not.toBe(nonce);
     });
 
+    it('renderWebviewHtml: no default package icon on the root; a passed dataset is rendered escaped (UX-P7.4d)', () => {
+        const webview = { cspSource: 'https://mock-csp-source', asWebviewUri: (uri: vscode.Uri) => uri } as unknown as vscode.Webview;
+        const html = renderWebviewHtml(webview, vscode.Uri.file('/extension'), { script: 'webview.js', style: 'webview.css', rootId: 'root', title: 'nUIget', dataset: { 'surface-note': 'a "quoted" <value>' } });
+        expect(html).not.toContain('data-package-icon');
+        expect(html).not.toContain('package-icon.png');
+        expect(html).toContain('data-surface-note="a &quot;quoted&quot; &lt;value&gt;"');
+    });
+
     describe('the look attributes', () => {
         const webview = { cspSource: 'https://mock-csp-source', asWebviewUri: (uri: vscode.Uri) => uri } as unknown as vscode.Webview;
         const htmlTag = (settings: Record<string, unknown>): string => {

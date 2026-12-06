@@ -149,6 +149,8 @@
     --nuiget-color-link: var(--vscode-textLink-foreground);
     --nuiget-color-link-active: var(--vscode-textLink-activeForeground, var(--vscode-textLink-foreground));
     --nuiget-color-icon: var(--vscode-icon-foreground);
+    /* The tile behind the package glyph of a package without its own icon (DS-ICON-3, UX-P7.4d). */
+    --nuiget-color-icon-tile: var(--vscode-welcomePage-tileBackground);
     --nuiget-color-verified: var(--vscode-extensionIcon-verifiedForeground, var(--vscode-textLink-foreground));
     --nuiget-color-error: var(--vscode-errorForeground);
     --nuiget-color-warning: var(--vscode-editorWarning-foreground);
@@ -312,6 +314,7 @@ body.vscode-high-contrast-light {
         --nuiget-color-link: LinkText;
         --nuiget-color-link-active: LinkText;
         --nuiget-color-icon: CanvasText;
+        --nuiget-color-icon-tile: Canvas;
         --nuiget-color-verified: CanvasText;
         --nuiget-color-error: CanvasText;
         --nuiget-color-warning: CanvasText;

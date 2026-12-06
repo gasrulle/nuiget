@@ -190,6 +190,26 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         expect(drawnOrder.endOfP0.rows.find(row => row.badgeGaps !== undefined)?.badgeGaps).toEqual({ name: 10, pills: [4] });
     });
 
+    it('reads each icon slot for DS-ICON-3 fallback: an img, the package tile with its glyph, an empty slot (UX-P7.4d)', () => {
+        const [serilog, moq] = [...document.querySelectorAll('.nuiget-row-option .nuiget-row-icon')] as HTMLElement[];
+        expect(collect().endOfP0.rows.map(row => row.icon?.slot.kind)).toEqual(['empty', 'empty']);
+        serilog.innerHTML = '<img src="data:image/png;base64,AAAA" data-rect="40,159,72,191">';
+        moq.innerHTML = '<span class="nuiget-row-icon-tile" data-rect="40,237,72,269"><svg data-codicon="package" data-rect="47,244,65,262"></svg></span>';
+        const [own, tile] = collect().endOfP0.rows.map(row => row.icon?.slot);
+        expect(own).toEqual({ kind: 'img', emptySrc: false, size: { w: 32, h: 32 } });
+        expect(tile).toMatchObject({ kind: 'tile', emptySrc: false, size: { w: 32, h: 32 }, tile: { w: 32, h: 32, left: 0, top: 0 } });
+        expect(tile?.glyph).toMatchObject({ codicon: 'package', count: 1, w: 18, h: 18, dx: 0, dy: 0, outline: expect.any(String) });
+        // An img without a src, two children, or a child of neither form.
+        serilog.innerHTML = '<img data-rect="40,159,72,191">';
+        moq.innerHTML = '<img src="data:x"><span class="nuiget-row-icon-tile"></span>';
+        expect(collect().endOfP0.rows.map(row => row.icon?.slot)).toEqual([
+            { kind: 'img', emptySrc: true, size: { w: 32, h: 32 } },
+            { kind: 'both', emptySrc: false, size: { w: 32, h: 32 } },
+        ]);
+        moq.innerHTML = '<svg data-codicon="package"></svg>';
+        expect(collect().endOfP0.rows[1].icon?.slot.kind).toBe('both');
+    });
+
     it('reads the row facts of DS-COLOR-2, DS-DIVIDER-1, DS-RADIUS-2 and DS-COLOR-5 (UX-P2.2b)', () => {
         // jsdom does not resolve var(): the probe's colour stays the declaration, which is what these facts compare.
         const focusBorder = 'var(--vscode-focusBorder, transparent)';

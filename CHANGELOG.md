@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **New nUIget icon**
+- **Packages without an icon show a neutral placeholder**
 
 ### Fixed
 

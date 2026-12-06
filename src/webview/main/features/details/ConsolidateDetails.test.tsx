@@ -31,8 +31,6 @@ const DRIFT: ProjectInstalledChunk[] = [
 ];
 const LIST = { packageId: ID, versions: ['13.0.4', '13.0.3', '13.0.2', '12.0.1'], vulnerableVersions: ['12.0.1'] };
 
-document.body.setAttribute('data-package-icon', 'https://file+.vscode-resource.vscode-cdn.net/ext/resources/package-icon.png');
-
 const hostSays = (say: () => void): Promise<void> => act(async () => {
     say();
     await Promise.resolve();

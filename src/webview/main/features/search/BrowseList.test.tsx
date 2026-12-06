@@ -13,9 +13,6 @@ import { BrowseList } from './BrowseList';
 const A = '/w/App/App.csproj';
 const FEED = 'https://feed.example/v3/index.json';
 const ICON = 'data:image/png;base64,AAAA';
-// The bundled default icon the host puts on the root; `defaultPackageIcon()` keeps the first value it finds.
-const DEFAULT_ICON = 'https://file+.vscode-resource.vscode-cdn.net/ext/resources/package-icon.png';
-document.body.setAttribute('data-package-icon', DEFAULT_ICON);
 const snapshot = (rev: number, changes: Partial<SessionSnapshot> = {}): SessionSnapshot => ({ rev, selectedProject: A, selectedSource: 'all', includePrerelease: false, restoreEnabled: true, origin: 'host', ...changes });
 const result = (id: string, version = '1.0.0', extra: Partial<PackageSearchResult> = {}): PackageSearchResult => ({ id, version, description: `About ${id}`, authors: '', versions: [version], sourceUrl: FEED, ...extra });
 
@@ -232,8 +229,9 @@ describe('main panel: browse', () => {
         expect(option('Serilog.Sinks.Console')).toHaveAccessibleDescription(/2\.5M downloads Verified: the package id prefix is reserved by its owner Serilog Contributors About Serilog\.Sinks\.Console/);
         expect(option('Serilog.Sinks.Console')).toHaveAccessibleDescription(/Verified: the package id prefix/);
         expect(within(list()).getByTestId('package-row-serilog.sinks.console').querySelector('img')).toHaveAttribute('src', ICON);
-        // Only a data: URI is a package's own icon; anything else shows the bundled default (ADR-006, MB2).
-        expect(within(list()).getByTestId('package-row-serilog').querySelector('img')).toHaveAttribute('src', DEFAULT_ICON);
+        // Only a data: URI is a package's own icon; anything else shows the package codicon on the neutral tile (ADR-006, MB2, UX-P7.4d).
+        expect(within(list()).getByTestId('package-row-serilog').querySelector('img')).toBeNull();
+        expect(within(list()).getByTestId('package-row-serilog').querySelector('.nuiget-row-icon .nuiget-row-icon-tile [data-codicon="package"]')).not.toBeNull();
         expect(option('Serilog')).toHaveAccessibleDescription(/Installed: 3\.0\.0/);
         await waitFor(() => expect(said()).toBe('2 packages found for "seri"'));
     });
