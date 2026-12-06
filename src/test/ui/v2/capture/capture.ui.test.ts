@@ -4899,10 +4899,13 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
              * opening ruling of 2026-12-05, DO 1): the recorder logs the `contextmenu` event's target; the Shift+F10 and side bar
              * controls read the same, informationally.
              */
-            const menuOnly = async (opener: string, enter: () => Promise<void>, pressedSelector: string, press?: () => Promise<void>, frame?: OuterFrame, hopFrame?: OuterFrame): Promise<void> => {
+            const menuOnly = async (opener: string, enter: () => Promise<void>, pressedSelector: string, press?: () => Promise<void>, frame?: OuterFrame, hopFrame?: OuterFrame, hard = false): Promise<string | undefined> => {
                 await enter();
                 await script<boolean>(INSTALL_RECORDER);
                 await mark('before press', pressedSelector);
+                // UX-P7.fix-3 push C (design-advisor DO 8): a hard control expects the option of the row pressed, read here at the press.
+                const expected = hard ? await script<{ kind: string; testid: string | null } | null>('const o = document.querySelector(arguments[0]); if (!o) return null; const owner = o.closest("[data-testid]"); return { kind: o.getAttribute("role") || o.tagName.toLowerCase(), testid: owner ? owner.getAttribute("data-testid") : null };', pressedSelector) : null;
+                let failure: string | undefined = hard ? `${PROBE} ${opener}: not read, not ${expected?.kind ?? 'option'} {${expected?.testid ?? 'the row pressed'}}` : undefined;
                 const control = await openMenu(press, enter);
                 if ('why' in control) {
                     console.warn(`${PROBE} ${opener}: not read (${control.why})`);
@@ -4923,15 +4926,30 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                             return inner.hasFocus ? inner : undefined;
                         }, `${opener}: the webview focused`, 5_000).then(inner => ({ inner, within: true }), async () => ({ inner: await script<Inner>(READ_INNER), within: false }));
                         // UX-P7.fix-3 push A (architecture-advisor DO 2, design-advisor DO 6, opening rulings of 2026-12-06): with `hopFrame`
-                        // the control takes the frame hop when no focused moment came within 5 s, informationally, with the top document
-                        // read after it.
+                        // the control takes the frame hop when no focused moment came within 5 s, with the top document read after it.
+                        // Since push C (design-advisor DO 8) the side bar's control is `hard`: at the first focused moment, or after the hop,
+                        // the top document's active element is the side bar's webview frame with the focus and the webview's is the row
+                        // pressed; such a reading after the hop proves the side bar's half only.
                         const hopped = hopFrame !== undefined && !settled.within ? await frameHop(opener, hopFrame, enter) : undefined;
                         const topAfter = hopped?.top === undefined ? '' : `; top after the hop ${hopped.top.main ? 'the webview frame' : hopped.top.element}, hasFocus ${hopped.top.hasFocus}`;
-                        console.warn(`${PROBE} ${opener} (labels ${control.labels.join(', ')}): top ${top}; ${outer === undefined ? '' : `outer at close ${outer}; `}webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}${hopFieldOf(hopped)}${topAfter}`);
+                        let topThen = hopped?.top;
+                        if (hard && settled.within && hopFrame !== undefined) {
+                            await leaveWebview();
+                            topThen = await readTopOf(hopFrame);
+                            await enter();
+                        }
+                        console.warn(`${PROBE} ${opener} (labels ${control.labels.join(', ')}): top ${top}; ${outer === undefined ? '' : `outer at close ${outer}; `}webview at close ${describeInner(atClose)}; ${settled.within ? 'once focused' : 'after 5 s'} ${describeInner(settled.inner)}${hopFieldOf(hopped)}${topAfter}${hard ? ' (hard)' : ''}`);
+                        if (hard) {
+                            const moment = settled.within ? settled.inner : hopped?.inner;
+                            const form = settled.within ? 'once focused' : hopped?.inner !== undefined ? 'after the frame hop' : `after 5 s, the frame hop not read (${hopped?.why ?? 'not made'})`;
+                            const held = expected !== null && expected.testid !== null && topThen !== undefined && topThen.main && topThen.hasFocus && moment !== undefined && moment.hasFocus && moment.kind === expected.kind && moment.testid === expected.testid;
+                            failure = held ? undefined : `${PROBE} ${opener}: ${form} ${describeInner(moment ?? settled.inner)}, top ${topThen === undefined ? 'not read' : topThen.main ? 'the webview frame' : topThen.element}, hasFocus ${topThen?.hasFocus ?? false}; not ${expected?.kind ?? 'option'} {${expected?.testid ?? 'the row pressed'}}, hasFocus true`;
+                        }
                     }
                 }
                 await enter();
                 await printEvents(opener);
+                return failure;
             };
 
             // UX-P6.fix-7 Step 1 (design 9 b; both advisors' rulings of 2026-12-04): the actions menu's path to the same modal, read
@@ -5006,7 +5024,9 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
             // two more menus closed by Escape with no item, read informationally, Linux only, after the item reading so that reading
             // stays comparable with its before-readings: the main panel's row menu opened by Shift+F10 (a click on the row first, as the
             // `[menu]` reach does), and the side bar's, a right-click on its first Updates row. The side bar's document outlives the
-            // case: its own afterEach closes the menus and removes the recorder there, with its own timeout.
+            // case: its own afterEach closes the menus and removes the recorder there, with its own timeout. Since UX-P7.fix-3 push C the
+            // side bar's control is hard (the row pressed, at the first focused moment or after the frame hop; design-advisor DO 8); the
+            // Shift+F10 control stays informational.
             describe('menus closed with no item (UX-P7.fix-1)', () => {
                 const SIDE_ROW = '[data-testid="sidebar-updates-list"] .nuiget-row-option';
                 afterEach(async function () {
@@ -5038,19 +5058,26 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                             await leaveWebview();
                             await enterSidebarWebview();
                         };
+                        // UX-P7.fix-3 push C (design-advisor DO 8, architecture-advisor DO 8): the side bar's control is hard; a `not read`
+                        // line is a failure, thrown after the case's cleanup.
+                        let sideFailure: string | undefined;
                         try {
                             await leaveWebview();
                             await openSidebarView();
                             await enterSidebarWebview();
                             await poll(async () => ((await driverOf().findElements(By.css(SIDE_ROW))).length > 0 ? true : undefined), 'an update row in the side bar', 30_000);
                             const sideFrame = await sidebarOuterFrame();
-                            await menuOnly('actions menu, side bar, menu only', enterSide, SIDE_ROW, async () => {
+                            sideFailure = await menuOnly('actions menu, side bar, menu only', enterSide, SIDE_ROW, async () => {
                                 await driverOf().actions().contextClick(await driverOf().findElement(By.css(SIDE_ROW))).perform();
-                            }, undefined, sideFrame);
+                            }, undefined, sideFrame, true);
                         } catch (error) {
                             console.warn(`${PROBE} actions menu, side bar, menu only: not read (${firstLine(error)})`);
+                            sideFailure = `${PROBE} actions menu, side bar, menu only: not read (${firstLine(error)})`;
                         }
                         await leaveWebview();
+                        if (sideFailure !== undefined) {
+                            throw new Error(sideFailure);
+                        }
                     });
                 });
             });
