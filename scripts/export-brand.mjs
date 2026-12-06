@@ -118,36 +118,62 @@ function verticalEdges(rings) {
 }
 
 /**
+ * The sorted x of the scaled edges that a horizontal line at `y` crosses. Edges lie on even positions and samples on odd
+ * ones, so a sample never meets an edge: by the even-odd rule it is inside exactly when it lies between crossings 2m and
+ * 2m + 1.
+ */
+function crossings(edges, y) {
+    return edges.filter(([, y0, y1]) => y0 < y && y < y1).map(([x]) => x).sort((a, b) => a - b);
+}
+
+/** How many of a pixel's samples on one row, at base + 2i + 1 for i in 0..SAMPLES - 1, lie in [low, high] (integers). */
+function samplesBetween(base, low, high) {
+    const first = Math.max(0, Math.ceil((low - base - 1) / 2));
+    const last = Math.min(SAMPLES - 1, Math.floor((high - base - 1) / 2));
+    return Math.max(0, last - first + 1);
+}
+
+/** The integer square root of a non-negative integer: the largest s with s * s <= n. */
+function isqrt(n) {
+    let root = Math.floor(Math.sqrt(n));
+    while (root * root > n) {
+        root--;
+    }
+    while ((root + 1) * (root + 1) <= n) {
+        root++;
+    }
+    return root;
+}
+
+/**
+ * The vertical edges in pixels times `scale`, for a glyph that starts at `origin` pixels with `perUnit` pixels per unit of
+ * the 24 grid.
+ */
+const scaledEdges = (rings, scale, origin, perUnit) => verticalEdges(rings)
+    .map(([x, y0, y1]) => [scale * (origin + x * perUnit), scale * (origin + y0 * perUnit), scale * (origin + y1 * perUnit)]);
+
+/**
  * The glyph's coverage per pixel, 0 to SAMPLES², on a `size` pixel square whose glyph starts at `origin` pixels with
  * `perUnit` pixels per unit of the 24 grid. A sample is inside by the even-odd rule along a horizontal ray, in integers.
  */
 export function glyphCoverage(rings, size, origin, perUnit) {
     const scale = 2 * SAMPLES;
-    const edges = verticalEdges(rings).map(([x, y0, y1]) => [scale * (origin + x * perUnit), scale * (origin + y0 * perUnit), scale * (origin + y1 * perUnit)]);
+    const edges = scaledEdges(rings, scale, origin, perUnit);
     const coverage = new Uint16Array(size * size);
     for (let py = 0; py < size; py++) {
         for (let j = 0; j < SAMPLES; j++) {
-            const sy = scale * py + 2 * j + 1;
-            const crossing = edges.filter(([, y0, y1]) => y0 < sy && sy < y1).map(([x]) => x);
-            for (let px = 0; px < size; px++) {
-                for (let i = 0; i < SAMPLES; i++) {
-                    const sx = scale * px + 2 * i + 1;
-                    if (crossing.filter(x => x > sx).length % 2 === 1) {
-                        coverage[py * size + px]++;
-                    }
+            const xs = crossings(edges, scale * py + 2 * j + 1);
+            for (let k = 0; k + 1 < xs.length; k += 2) {
+                const [from, to] = [xs[k], xs[k + 1]];
+                const last = Math.min(size - 1, Math.floor(to / scale));
+                for (let px = Math.max(0, Math.floor(from / scale)); px <= last; px++) {
+                    // Samples sit at odd positions and crossings at even ones: from < sx < to is from <= sx - 1 and sx + 1 <= to.
+                    coverage[py * size + px] += samplesBetween(scale * px, from + 1, to - 1);
                 }
             }
         }
     }
     return coverage;
-}
-
-/** Whether the pixel centre lies in the glyph (even-odd), in integers. */
-function centreInside(rings, px, py, origin, perUnit) {
-    const edges = verticalEdges(rings).map(([x, y0, y1]) => [2 * (origin + x * perUnit), 2 * (origin + y0 * perUnit), 2 * (origin + y1 * perUnit)]);
-    const cx = 2 * px + 1;
-    const cy = 2 * py + 1;
-    return edges.filter(([x, y0, y1]) => y0 < cy && cy < y1 && x > cx).length % 2 === 1;
 }
 
 /** The tile rendering at `size` (a multiple of 32): the glyph in white on the accent tile with rounded corners. */
@@ -160,27 +186,49 @@ export function renderTile(rings, size) {
     const scale = 2 * SAMPLES;
     const radius = scale * 6 * u;
     const far = scale * size - radius;
+    // The glyph: the pixel centre (2px + 1, 2py + 1) tested against the edges times 2.
+    const centreEdges = scaledEdges(rings, 2, origin, u);
+    const glyph = new Uint8Array(size * size);
+    for (let py = 0; py < size; py++) {
+        const xs = crossings(centreEdges, 2 * py + 1);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+            for (let px = 0; px < size; px++) {
+                const cx = 2 * px + 1;
+                if (xs[k] < cx && cx < xs[k + 1]) {
+                    glyph[py * size + px] = 1;
+                }
+            }
+        }
+    }
+    // A pixel outside the four corner squares lies wholly inside the tile; only corner pixels are sampled.
+    const inCorner = p => scale * p < radius || scale * (p + 1) > far;
     const pixels = Buffer.alloc(size * size * 4);
     for (let py = 0; py < size; py++) {
         for (let px = 0; px < size; px++) {
             const offset = (py * size + px) * 4;
-            if (centreInside(rings, px, py, origin, u)) {
-                pixels.set([...GLYPH, 255], offset);
+            if (glyph[py * size + px] === 1) {
+                pixels[offset] = GLYPH[0];
+                pixels[offset + 1] = GLYPH[1];
+                pixels[offset + 2] = GLYPH[2];
+                pixels[offset + 3] = 255;
                 continue;
             }
-            let inside = 0;
-            for (let j = 0; j < SAMPLES; j++) {
-                const sy = scale * py + 2 * j + 1;
-                const dy = sy < radius ? radius - sy : sy > far ? sy - far : 0;
-                for (let i = 0; i < SAMPLES; i++) {
-                    const sx = scale * px + 2 * i + 1;
-                    const dx = sx < radius ? radius - sx : sx > far ? sx - far : 0;
-                    if (dx * dx + dy * dy <= radius * radius) {
-                        inside++;
-                    }
+            let inside = SAMPLES * SAMPLES;
+            if (inCorner(px) && inCorner(py)) {
+                inside = 0;
+                for (let j = 0; j < SAMPLES; j++) {
+                    const sy = scale * py + 2 * j + 1;
+                    const dy = sy < radius ? radius - sy : sy > far ? sy - far : 0;
+                    // On this sample row a sample is inside when dx * dx <= radius² - dy², that is when it lies in
+                    // [radius - reach, far + reach] with reach the integer square root.
+                    const reach = isqrt(radius * radius - dy * dy);
+                    inside += samplesBetween(scale * px, radius - reach, far + reach);
                 }
             }
-            pixels.set([...ACCENT, Math.floor((inside * 255 + 128) / 256)], offset);
+            pixels[offset] = ACCENT[0];
+            pixels[offset + 1] = ACCENT[1];
+            pixels[offset + 2] = ACCENT[2];
+            pixels[offset + 3] = Math.floor((inside * 255 + 128) / 256);
         }
     }
     return pixels;
