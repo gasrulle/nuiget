@@ -19,7 +19,7 @@ describe the tree, and the module map names the item that brought each part.
 | --- | --- |
 | [Execution plan](docs/plans/2026-10-11-nuiget-2.0-execution-plan.md) | Decisions D1–D13, work items, gates |
 | [Item tracker](docs/plans/STATUS.md) | State of every work item |
-| [ADR-000](docs/adr/000-release-and-compatibility-policy.md) | Release and compatibility policy: clean break, .NET SDK 10 floor, VS Code 1.90 / Node 20.9 baseline (amended 2026-10-23) |
+| [ADR-000](docs/adr/000-release-and-compatibility-policy.md) | Release and compatibility policy: clean break, .NET SDK 10 floor, VS Code 1.90 / Node 20.9 baseline (amended 2026-10-23; 2026-12-05: the regular 2.0.0 release through Trusted Publishing) |
 | [ADR-001](docs/adr/001-session-store.md) | Host-owned session state (`SessionStore`) |
 | [ADR-002](docs/adr/002-query-coordinator.md) | Resource queries, generations and invalidation (`QueryCoordinator`) |
 | [ADR-003](docs/adr/003-operation-queue-and-dotnet-runner.md) | Operation queue outcomes and shell-free CLI execution |
@@ -1239,8 +1239,15 @@ These parts are the current truth for the build, test and release pipeline.
   | Build & Package | Lint, Test, E2E | Type check, production build, `check:vsix`, VSIX uploaded as artifact `vsix` |
   | Benchmark (informational) | — | Compares against `benchmarks/baseline.json`; never fails the run |
 
-  The end-to-end run on VS Code 1.90.0 is what proves the extension works on the minimum supported host. The
-  owner downloads the `vsix` artifact and publishes it manually.
+  The end-to-end run on VS Code 1.90.0 is what proves the extension works on the minimum supported host.
+- **Publishing.** `.github/workflows/publish.yml` (UX-P7.4c; ADR-000 D9 as amended 2026-12-05) is dispatched by hand on
+  the release tag only, with the one input `dry_run` (default true). Its permissions are `contents: read` and
+  `id-token: write`; a guard step refuses any ref that is not a tag naming `package.json`'s version on `main`'s
+  history; then the type check, the production build with the bundle ceilings, `check:vsix`, `vsce package`, the
+  VSIX's sha256 in the job summary and the artifact `vsix`. A dry run stops there; otherwise `vsce publish --oidc
+  --packagePath` publishes that same file under the Marketplace's Trusted Publishing policy for this repository
+  and workflow file, with no publishing token. `src/test/lint/publish-workflow.test.ts` holds the shape;
+  `docs/release-checklist.md` holds the release steps around it.
 - **The suites under test.** `npm run test:e2e` runs the extension-host suite: `.vscode-test.mjs` selects
   `out/test/e2e/v2-*.e2e.test.js` against what
   was last built into `dist/`. `npm run test:ui` runs `src/test/ui/v2` through ExTester, which packages its VSIX

@@ -1,9 +1,11 @@
-# Release checklist — nUIget 2.0.0 pre-release
+# Release checklist — nUIget 2.0.0
 
-UX plan items P7.2 and P7.5 (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md`), decisions D41 and D54: CI builds the
-VSIX twice, as the regular package (artifact `vsix`) and as a pre-release (artifact `vsix-pre-release`); the owner merges
-the release pull request, tags it and publishes by hand. Sessions and agents never publish, tag, merge or close the
-release pull request, and never create or ask for a publishing token.
+UX plan items P7.4c and P7.5 (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md`), decisions D20, D41 and D54, and
+ADR-000 D9 as amended on 2026-12-05: 2.0.0 is a regular release, with no pre-release first. CI builds the VSIX (artifact
+`vsix`); `.github/workflows/publish.yml` publishes it from the release tag through the Marketplace's Trusted Publishing
+policy (`vsce publish --oidc`). The release steps below are the planning session's, on the owner's instruction and under
+his permission prompt for each command; implementing sessions never publish, tag, merge or close the release pull
+request, and nobody creates or asks for a publishing token.
 
 ## Filled by the session
 
@@ -19,23 +21,27 @@ Filled in the release commit (P7.5), from that commit's gates and its CI run; em
 | `npm run docs:check`, `npm run check:matrix`, `node scripts/check-changelog.mjs`, `node scripts/check-readme.mjs`, `node scripts/check-readme-images.mjs` | exit 0 |
 | `node esbuild.mjs --production --analyze` | the three sizes against their ceilings |
 | `npm run package:vsix`, `npm run check:vsix` | exit 0 and OK |
-| CI on the release pull request | green; its `vsix` and `vsix-pre-release` artifacts listed |
+| CI on the release pull request | green; its `vsix` artifact listed |
 | README images | every image URL pinned to the adopting commit's full SHA (`node scripts/check-readme.mjs` → 0) |
 | Release pull request | `labs/ux` → `main`, its link |
 
 ## Manual checks before publishing — the only ones
 
 Everything else is automated (`docs/plans/regression-matrix.md`) and run by CI on every push. These checks need a real
-credentialed source, the real quick pick, or the real workbench's focus, which CI cannot give.
+credentialed source, the real quick pick, or the real workbench's focus, which CI cannot give. They stay the owner's to
+run or waive.
 
 | Check | How |
 |---|---|
 | R166, R167, R168 (the matrix's `manual-credentials` rows) | A private feed with a clear-text `nuget.config` credential; a Windows `nuget.config` password encrypted by `dotnet nuget add source --password` (DPAPI); an Azure Artifacts feed through the credential provider plugin. For each, open a project that uses the source: search, the version list, the details, the icon and an install work with no authentication error in the nUIget output channel. |
 | Show All in the actions menu's version pick (UX-P6.fix-4) | On an Installed row: the actions menu, Update to Version..., type part of a version, then Show All: the typed filter is kept and the active item is scrolled into view. jsdom and the `vscode` mock cannot show the real quick pick, and no UI test may pick (it writes); cancel the pick. |
-| The focus after the central version modal, on every opener | In a workspace with Central Package Management, by keyboard: the details button, an Updates row's action, the actions menu (Shift+F10), the side bar's menu, Ctrl+Enter on an Updates row, a Browse row's install and the search box's install; each time decline the modal with Escape and note where the focus is. The main panel should land on the control or row that asked; VS Code leaves the panel's document unfocused after its own modal on about 3 of 7 CI runs (UX-P7.3 (o)), and this check says whether a user sees that. The side bar's menu path is not fixed (UX-P7.fix-1). |
+| The focus after the central version modal, on every opener | In a workspace with Central Package Management, by keyboard: the details button, an Updates row's action, the actions menu (Shift+F10), the side bar's menu, Ctrl+Enter on an Updates row, a Browse row's install and the search box's install; each time decline the modal with Escape and note where the focus is. The main panel should land on the control or row that asked; VS Code leaves the panel's document unfocused after its own modal on about 3 of 7 CI runs (UX-P7.3 (o)), and this check says whether a user sees that. The side bar's menu path gives the row back since UX-P7.fix-3. |
 | Optional: the twelve "kept: unsure if 1.x had it" `### Fixed` entries | `docs/plans/handoff/P6.6-changelog-map.md` lists them; strike any that 1.18.9 already had. Nothing to do if unsure. |
 
-## Owner
+## Release steps
+
+The planning session runs these on the owner's instruction (ADR-000 D9 as amended by UX-P7.4c). Each command raises its
+own permission prompt, which is the owner's consent for that command; no allow rule is added for any of them.
 
 ### 1. Replace the required E2E check (first)
 
@@ -43,21 +49,46 @@ The `main` ruleset (id 12524593, read 2026-12-05) requires the checks `Lint`, `B
 `Test (windows-latest)`, `E2E (1.85.0)`, `E2E (stable)` and `UI`. Since the floor moved to VS Code 1.90.0 (D54) the job is
 `E2E (1.90.0)`, so `E2E (1.85.0)` never reports and the release pull request cannot merge until it is replaced.
 GitHub → Settings → Rules → Rulesets → `main` → Require status checks to pass: remove `E2E (1.85.0)`, add
-`E2E (1.90.0)`, save.
+`E2E (1.90.0)`, save. The owner does it in GitHub's web UI, or the planning session in the browser pane on his
+instruction; never through `gh api` (the guard denies every request other than a read).
 
-### 2. Merge the release pull request
+### 2. Keep the adopting commit reachable (before the merge)
+
+The repository deletes a pull request's head branch on merge (`delete_branch_on_merge: true`, read 2026-12-06), so the
+squash merge deletes `labs/ux` by itself. The README's images are pinned to the full SHA of the `labs/ux` commit that
+adopted the image pool (D41 as amended on 2026-12-05), and a squash merge puts no `labs/ux` commit on `main`: after the
+merge that commit stays reachable only through a `labs/ux-*-done` tag. Before merging, re-read the pinned commit from
+`README.md` and check that a `labs/ux-*` tag on `origin` (the P7 phase tag `labs/ux-P7-done`) contains it and `d5f4d185`,
+the UX-P7.3 adoption commit. `git tag --contains` reads local tags, so fetch the remote's tags first:
+
+```bash
+git fetch --tags origin
+```
+
+```bash
+git tag --contains d5f4d185
+```
+
+```bash
+git tag --contains "$(grep -o 'raw.githubusercontent.com/gasrulle/nuiget/[0-9a-f]\{40\}' README.md | head -n 1 | cut -d/ -f4)"
+```
+
+Both must list a `labs/ux-*` tag that `git ls-remote --tags origin 'labs/ux-*'` also lists; otherwise do not merge. The owner may instead turn the repository setting off (his).
+A pin to `v2.0.0` is never written before the tag exists: the capture suite's README preview reads it as broken
+(`[listing] … broken 0` red). The optional re-pin to the tag is step 8's, after publishing.
+
+### 3. Merge the release pull request
+
+- The planning session squash-merges it on the owner's instruction (his answer of 2026-12-06; D43 as amended), or the
+  owner clicks Squash and merge himself:
+
+```bash
+gh pr merge --squash
+```
 
 - `main` allows squash merges only (ruleset `main`), so the whole UX overhaul lands as one commit; it also requires
-  review threads to be resolved and dismisses stale reviews on push. Keep `labs/ux` and its `labs/ux-*-done` tags.
+  review threads to be resolved and dismisses stale reviews on push.
 - Branch later work from `main` after the merge, never from `labs/ux`, or its pull request shows every UX commit again.
-
-### 3. README images stay on the adopting commit
-
-The release pull request keeps the README's images pinned to the full SHA of the `labs/ux` commit that adopted the image
-pool (D41 as amended on 2026-12-05). A squash merge puts no `labs/ux` commit on `main`, so that commit stays reachable
-only through the kept `labs/ux` branch and its `labs/ux-*-done` tags: keep both after the merge (do not delete the
-branch when GitHub offers it). A pin to `v2.0.0` is never written before the tag exists: the capture suite's README
-preview reads it as broken (`[listing] … broken 0` red). The optional re-pin to the tag is step 8's, after publishing.
 
 ### 4. Tag the merged commit
 
@@ -76,36 +107,39 @@ git tag v2.0.0 origin/main
 git push origin v2.0.0
 ```
 
-### 5. Get the pre-release VSIX
+### 5. Dry run of the publishing workflow
 
-From the CI run of the merged `main` commit (Actions → CI → the run → Artifacts), download `vsix-pre-release`
-(`nuiget-v2.0.0-pre-release.vsix`). The `vsix` artifact (`nuiget-v2.0.0.vsix`) is the same build without the
-pre-release flag; `vsce publish --pre-release` refuses a package that was not packaged as a pre-release.
-
-### 6. Publish the pre-release: pick one route
-
-Personal access tokens for the Marketplace retired on 2026-12-01; these remain:
-
-- **Microsoft Entra ID** (`--azure-credential`), signed in with the Azure CLI (`az login`) as an account with access to
-  the publisher:
+`publish.yml` runs on the tag only: it checks that the tag names `package.json`'s version and lies on `main`'s history,
+then builds, checks the VSIX contents and the bundle ceilings, packages `nuiget-v2.0.0.vsix`, writes its sha256 into the
+run's summary and uploads it as the artifact `vsix`. A dry run stops there.
 
 ```bash
-npx vsce publish --pre-release --packagePath nuiget-v2.0.0-pre-release.vsix --azure-credential
+gh workflow run publish.yml --ref v2.0.0 -f dry_run=true
 ```
 
-- **OIDC from GitHub Actions** (`vsce publish --oidc`): needs a publishing workflow and its federated credential, which
-  this repository does not have; setting one up is the owner's.
-- **The Marketplace's publisher management page**: upload the file as an update of nUIget; the VSIX carries the
-  pre-release flag.
+Watch the run to green and note its id and the VSIX's sha256 in the tracker's P7.5 row.
 
-`--azure-credential` and `--oidc` exclude each other. A regular release after the pre-release needs a higher version
-(2.0.1 or later), through a `bump-version` pull request branched from `main`.
+### 6. Publish
+
+The same workflow with `dry_run` false publishes the package it built and checked (`vsce publish --oidc --packagePath`)
+under the Marketplace's Trusted Publishing policy "Release workflow" (publisher Gasrulle, repository `gasrulle/nuiget`,
+workflow `publish.yml`, no environment).
+
+```bash
+gh workflow run publish.yml --ref v2.0.0 -f dry_run=false
+```
+
+A failed run is the owner's to resolve: it is never read as environmental and never rerun by a session. His fallback is
+the Marketplace's publisher management page: upload the `vsix` artifact of the green dry run as an update of nUIget;
+never a token. The next release needs a higher version (2.0.1 or later), through a `bump-version` pull request branched
+from `main`.
 
 ### 7. GitHub release
 
-Create the GitHub release for `v2.0.0`, marked as a pre-release, with the CHANGELOG's `## [2.0.0]` section.
-`docs/images/nuiget.gif` stays in the repository: the 1.18.9 README that VS Code 1.85 to 1.89 users still install links
-it.
+Create the GitHub release for `v2.0.0`, not marked as a pre-release, with the CHANGELOG's `## [2.0.0]` section as its
+body and the `vsix` artifact of the green publishing run as its asset; record the run id and the file's sha256 in the
+tracker's P7.5 row. `docs/images/nuiget.gif` stays in the repository: the 1.18.9 README that VS Code 1.85 to 1.89 users
+still install links it.
 
 ### 8. After publishing
 
