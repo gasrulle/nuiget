@@ -7,6 +7,9 @@
 // better". It writes `<out>/<checkpoint>.html`, one file with the images inside, and `<out>/<checkpoint>.png`, the same pairs
 // in the same order as pixels alone (no text: this script has no way to draw a font). A capture without a "before" says
 // so; nothing stands in for it, and no image is ever scaled. It reads only what CI wrote and the committed judge logs.
+// The `release` page also shows the README as the Extensions view renders it (the capture suite's `listing/` screens, UX-P6.5)
+// and the hero GIF (`marketing/hero.gif`, UX-P6.3), after the states, with no "before" and no question (UX-P7.4); the PNG
+// carries the README screens, never the GIF (this script cannot decode one).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -81,6 +84,25 @@ export function pairCells(checkpoint, afterNames, beforeNames) {
 }
 
 /**
+ * The README preview's screens of the after set's `listing/` folder, `readme.<theme>.<nn>.png`, in theme and screen order (UX-P7.4).
+ * @param {string[]} names
+ */
+export function listingScreens(names) {
+    return names.filter(name => /^readme\.[a-z0-9-]+\.\d+\.png$/.test(name)).sort();
+}
+
+/**
+ * A GIF's logical screen size from its header, or null when the bytes are no GIF (UX-P7.4).
+ * @param {Buffer} bytes
+ */
+export function gifSize(bytes) {
+    if (bytes.length < 10 || !['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6))) {
+        return null;
+    }
+    return { width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) };
+}
+
+/**
  * The state's latest verdict: logs in execution order (the tracker's), a log's runs in order, the last run whose captures
  * name the state. A state no panel judged says so.
  * @param {string} state
@@ -148,7 +170,7 @@ const sha256 = buffer => createHash('sha256').update(buffer).digest('hex');
 function figure(label, image) {
     const size = `width="${image.width}" height="${image.height}"`;
     return `<figure><figcaption>${escapeHtml(label)}<br><code>${image.sha256}</code></figcaption>`
-        + `<img ${size} alt="${escapeHtml(label)}" src="data:image/png;base64,${image.bytes.toString('base64')}"></figure>`;
+        + `<img ${size} alt="${escapeHtml(label)}" src="data:${image.mime ?? 'image/png'};base64,${image.bytes.toString('base64')}"></figure>`;
 }
 
 function missingFigure(after) {
@@ -198,7 +220,8 @@ render();
 
 /**
  * @param {{ checkpoint: string, runId: string, tree?: string, states: Array<{ state: string, verdict: string, summary: string,
- *   cells: Array<{ cell: string, diff: string, before?: object, after: object }> }> }} model
+ *   cells: Array<{ cell: string, diff: string, before?: object, after: object }> }>,
+ *   extras?: Array<{ title: string, note: string, images: Array<{ label: string, image: object }> }> }} model
  */
 export function renderHtml(model) {
     const sections = model.states.map(({ state, verdict, summary, cells }) => {
@@ -212,6 +235,11 @@ export function renderHtml(model) {
         return `<section data-state="${escapeHtml(state)}"><h2>${escapeHtml(state)}</h2>\n${pairs}\n`
             + `<p class="facts">${escapeHtml(verdict)}</p><p class="facts">${escapeHtml(summary)}</p>${question}</section>`;
     }).join('\n');
+    // Shown, never asked: the README preview and the hero have no 2.0 "before" (UX-P7.4).
+    const extras = (model.extras ?? []).map(({ title, note, images }) => `<section data-extra="${escapeHtml(title)}"><h2>${escapeHtml(title)}</h2>`
+        + `<p class="facts">${escapeHtml(note)}</p>\n`
+        + images.map(({ label, image }) => `<h3 class="facts">${escapeHtml(label)} (${image.width}×${image.height})</h3><div class="scroll"><div class="pair">${figure('After', image)}</div></div>`).join('\n')
+        + '\n<p class="facts">Nothing to compare, so no question here.</p></section>').join('\n');
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nUIget ${escapeHtml(model.checkpoint)} before and after</title><style>${STYLE}</style></head>
@@ -219,6 +247,7 @@ export function renderHtml(model) {
 <h1>nUIget ${escapeHtml(model.checkpoint)}: before and after</h1>
 <p>Each image is at 1:1, never scaled, so scroll sideways on a narrow window. After: CI run ${escapeHtml(model.runId)}${model.tree === undefined ? '' : ` on ${escapeHtml(model.tree)}`}. For each state with a 2.0 capture, answer the one question: better, or not better. Nothing else is asked of you. At the end, copy your answers and paste them into the session.</p>
 ${sections}
+${extras}
 <section><h2>Your answers</h2><p id="progress" class="facts"></p><textarea id="answers" readonly aria-label="Your answers"></textarea><br><button id="copy" type="button">Copy answers</button></section>
 <script>${SCRIPT}</script>
 </body></html>
@@ -285,14 +314,32 @@ function main() {
             return { cell, diff: diffLine(cell, diffLog), before, after };
         }),
     }));
+    const extras = [];
+    if (options.checkpoint === 'release') {
+        const listingDir = path.join(options.after, 'listing');
+        const screens = existsSync(listingDir) ? listingScreens(readdirSync(listingDir)) : [];
+        if (screens.length > 0) {
+            const images = screens.map(name => ({ label: name.replace(/\.png$/, ''), image: loadImage(path.join(listingDir, name)) }));
+            images.forEach(({ image }) => rows.push({ after: image }));
+            extras.push({ title: 'The README in the Extensions view', note: 'nUIget\'s own Details tab in the Extensions view, cut into screens of the README webview\'s height (UX-P6.5). No 2.0 capture exists.', images });
+        }
+        const heroFile = path.join(options.after, 'marketing', 'hero.gif');
+        if (existsSync(heroFile)) {
+            const bytes = readFileSync(heroFile);
+            const size = gifSize(bytes);
+            if (size !== null) {
+                extras.push({ title: 'The hero GIF', note: 'The README\'s animated hero as CI rendered it (UX-P6.3); in this page only, not in the PNG.', images: [{ label: 'hero.gif', image: { bytes, mime: 'image/gif', ...size, sha256: sha256(bytes) } }] });
+            }
+        }
+    }
     mkdirSync(options.out, { recursive: true });
     const html = path.join(options.out, `${options.checkpoint}.html`);
     const png = path.join(options.out, `${options.checkpoint}.png`);
-    writeFileSync(html, renderHtml({ checkpoint: options.checkpoint, runId: path.basename(path.resolve(options.after)), tree: options.tree, states: model }));
+    writeFileSync(html, renderHtml({ checkpoint: options.checkpoint, runId: path.basename(path.resolve(options.after)), tree: options.tree, states: model, extras }));
     const sheet = composeSheet(rows);
     writeFileSync(png, PNG.sync.write(sheet, { deflateLevel: 9 }));
     const missing = rows.filter(row => row.before === undefined).length;
-    console.log(`[contact-sheet] ${options.checkpoint}: ${model.length} states, ${rows.length} cells, ${missing} without a 2.0 capture`);
+    console.log(`[contact-sheet] ${options.checkpoint}: ${model.length} states, ${rows.length} cells, ${missing} without a 2.0 capture; extras ${extras.map(extra => `${extra.title} ${extra.images.length}`).join(', ') || 'none'}`);
     console.log(`[contact-sheet] ${path.relative(ROOT, html)} ${readFileSync(html).length} bytes; ${path.relative(ROOT, png)} ${sheet.width}x${sheet.height} ${readFileSync(png).length} bytes`);
 }
 
