@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **With a Windows high contrast theme a selected package's focus ring stays visible and unselected tabs show no box**
 - **Package icons no longer stay missing after several packages without an icon**
 - **Keyboard focus returns to a package's row after its actions menu closes**
+- **Unselected tabs no longer show an underline in Windows contrast themes**
 
 ## [2.0.0] - 2026-10-17
 
