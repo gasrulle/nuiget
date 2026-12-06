@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type React from 'react';
 import { ALL_PROJECTS } from '../../../../protocol';
 import { LOADING_INSTALLED, useFirstLoadAnnouncement } from '../../../shared/firstLoad';
-import { packageIconSrc } from '../../../shared/packageIcon';
+import { PackageRowIcon } from '../../../shared/PackageRowIcon';
 import { Banner, EmptyState, Listbox, ProgressBar, Row, Skeleton } from '../../../shared/primitives';
 import { useAllProjects, versionDrift, type DriftEntry } from '../../../shared/store/allProjects';
 import { useDetails, useDetailsActions } from '../../../shared/store/details';
@@ -88,7 +88,6 @@ export function ConsolidateTab({ announce, focusSearch }: ListView): React.JSX.E
                 renderRow={(entry, placement) => {
                     const paths = projectsOf(entry);
                     const icon = paths.map(path => all.metadata.get(path)?.get(entry.id.toLowerCase())?.iconUrl).find(url => url !== undefined);
-                    const src = packageIconSrc(icon);
                     return (
                         <Row
                             {...placement}
@@ -96,7 +95,7 @@ export function ConsolidateTab({ announce, focusSearch }: ListView): React.JSX.E
                             itemId={entry.id}
                             name={entry.id}
                             version={`${plural(entry.versionCount, 'version')} in ${plural(entry.projectCount, 'project')}`}
-                            icon={src === undefined ? undefined : <img src={src} alt="" />}
+                            icon={<PackageRowIcon iconUrl={icon} />}
                             busy={paths.some(path => isPackageBusy(path, entry.id))}
                         />
                     );

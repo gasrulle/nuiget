@@ -113,8 +113,8 @@ describe('2.0 main panel: Installed tab', () => {
         for (const row of rows) {
             expect(row.blockSize, row.name).to.equal(`${token}px`);
             expect(row.height, row.name).to.be.within(token, token + 2);
-            // The default icon is a `cspSource` URI: there with or without the feed.
-            expect(row.iconSrc, row.name).to.not.equal('');
+            // The package's own icon, or the package codicon on the neutral tile when it has none (UX-P7.4d): there with or without the feed.
+            expect(row.iconSrc !== '' || row.fallback, row.name).to.equal(true);
         }
         // The one live part: the enrichment of nuget.org reaches the row (precedent: main-transitive's 60 s poll).
         const newtonsoft = await findByTestId('package-row-newtonsoft.json');

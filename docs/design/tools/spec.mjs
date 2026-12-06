@@ -143,6 +143,7 @@ export const TOKENS = [
     { name: 'color-link', group: 'color-text', value: 'var(--vscode-textLink-foreground)', forced: 'LinkText', usage: 'A link at rest.', rules: ['DS-COLOR-1'] },
     { name: 'color-link-active', group: 'color-text', value: 'var(--vscode-textLink-activeForeground, var(--vscode-textLink-foreground))', forced: 'LinkText', usage: 'A link on hover and while pressed. New role.', rules: ['DS-COLOR-1'] },
     { name: 'color-icon', group: 'color-text', value: 'var(--vscode-icon-foreground)', forced: 'CanvasText', usage: 'Every codicon glyph at rest, including icon buttons (was descriptionForeground). New role.', rules: ['DS-ICON-2'] },
+    { name: 'color-icon-tile', group: 'color-text', value: 'var(--vscode-welcomePage-tileBackground)', forced: 'Canvas', usage: 'The tile behind the `package` glyph of a package without its own icon (artboard A; the Welcome page\'s tile).', rules: ['DS-ICON-3'] },
     { name: 'color-verified', group: 'color-text', value: 'var(--vscode-extensionIcon-verifiedForeground, var(--vscode-textLink-foreground))', forced: 'CanvasText', usage: 'The Verified mark (`verified-filled`). New role.', rules: ['DS-ICON-4'] },
     { name: 'color-error', group: 'color-text', value: 'var(--vscode-errorForeground)', forced: 'CanvasText', usage: 'Error text in banners and inline errors.', rules: ['DS-STATE-4'] },
     { name: 'color-warning', group: 'color-text', value: 'var(--vscode-editorWarning-foreground)', forced: 'CanvasText', usage: 'Warning tone border of a badge or banner.', rules: ['DS-STATE-4'] },

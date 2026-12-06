@@ -653,14 +653,37 @@
 }
 
 /* The contrast outline keeps a dark icon visible on a high-contrast background; an outline takes no space. */
-.nuiget-row-icon img,
-.nuiget-row-icon svg {
+.nuiget-row-icon img {
     inline-size: 100%;
     block-size: 100%;
     border-radius: var(--nuiget-radius-xs);
     outline: var(--nuiget-line-width) solid var(--nuiget-color-contrast-border);
     outline-offset: calc(var(--nuiget-line-width) * -1);
     object-fit: contain;
+}
+
+/*
+ * A package without its own icon (DS-ICON-3, UX-P7.4d): the package codicon on a neutral tile that fills the slot, the
+ * Extensions view's default icon. The tile carries the fill, the radius and the contrast outline and is the same on a
+ * hovered or selected row; the glyph is 5/9 of the tile (20 at 36, 13.33 at 24) and carries none of them.
+ */
+.nuiget-row-icon-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: var(--nuiget-radius-xs);
+    background: var(--nuiget-color-icon-tile);
+    color: var(--nuiget-color-icon);
+    outline: var(--nuiget-line-width) solid var(--nuiget-color-contrast-border);
+    outline-offset: calc(var(--nuiget-line-width) * -1);
+}
+
+.nuiget-row-icon-tile svg {
+    flex: none;
+    inline-size: calc(100% * 5 / 9);
+    block-size: calc(100% * 5 / 9);
 }
 
 .nuiget-row--comfortable .nuiget-row-name {

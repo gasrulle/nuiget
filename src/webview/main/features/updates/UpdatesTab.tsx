@@ -3,7 +3,7 @@ import type React from 'react';
 import { ALL_PROJECTS, type PackageUpdate } from '../../../../protocol';
 import { busyText, isCentral as isCentralRow, projectNameOf, updateCandidates, updateRowContext, updatesInOrder, whyNotDeletable, whyNotUpdatable, liteOfInstalled } from '../../../shared/installed/rules';
 import { ArrowUpIcon, Badge, Banner, Button, CheckAllIcon, EmptyState, IconButton, Listbox, ProgressBar, Row, SectionHeader, Skeleton, Toolbar, type ListboxGroups } from '../../../shared/primitives';
-import { packageIconSrc } from '../../../shared/packageIcon';
+import { PackageRowIcon } from '../../../shared/PackageRowIcon';
 import { useDetails, useDetailsActions } from '../../../shared/store/details';
 import { useInstalled } from '../../../shared/store/installed';
 import { useBulkSelection } from '../../../shared/selection/useBulkSelection';
@@ -302,7 +302,6 @@ function ProjectUpdates({ filter, announce, central, uninstall, focusSearch }: L
                     const { update } = item;
                     const busy = isBusy(update.id);
                     const centrallyManaged = isCentral(update.id);
-                    const src = packageIconSrc(update.iconUrl);
                     return (
                         <Row
                             {...placement}
@@ -313,7 +312,7 @@ function ProjectUpdates({ filter, announce, central, uninstall, focusSearch }: L
                             nextVersion={update.latestVersion}
                             authors={update.authors}
                             verified={update.verified}
-                            icon={src === undefined ? undefined : <img src={src} alt="" />}
+                            icon={<PackageRowIcon iconUrl={update.iconUrl} />}
                             busy={busy}
                             // An unsupported project's rows are read-only: muted check, and the row says so (DS-STATE-7).
                             selectable={!unsupported}

@@ -18,9 +18,6 @@ const pkg = (id: string, changes: Partial<InstalledPackage> = {}): InstalledPack
 const installed = (projectPath: string, packages: InstalledPackage[]): InstalledResult => ({ projectPath, fidelity: 'authoritative', isCpm: false, packages });
 const THREE = [pkg('Serilog', { version: '3.0.0' }), pkg('Moq', { version: '4.20.0' }), pkg('Newtonsoft.Json', { version: '13.0.1', declaration: 'central' })];
 
-// The bundled default icon the host puts on the root; `defaultPackageIcon()` keeps the first value it finds.
-const DEFAULT_ICON = 'https://file+.vscode-resource.vscode-cdn.net/ext/resources/package-icon.png';
-document.body.setAttribute('data-package-icon', DEFAULT_ICON);
 
 const hostSays = (say: () => void): Promise<void> => act(async () => {
     say();
@@ -848,7 +845,9 @@ describe('main panel: Installed tab', () => {
         ] }));
         const icon = (id: string): string | null | undefined => screen.getByTestId(`package-row-${id.toLowerCase()}`).querySelector('.nuiget-row-icon img')?.getAttribute('src');
         expect(icon('Serilog')).toBe('data:image/png;base64,AAAA');
-        expect(icon('Moq')).toBe(DEFAULT_ICON);
+        // No icon of its own: the package codicon on the neutral tile, no image (UX-P7.4d).
+        expect(icon('Moq')).toBeUndefined();
+        expect(screen.getByTestId('package-row-moq').querySelector('.nuiget-row-icon .nuiget-row-icon-tile [data-codicon="package"]')).not.toBeNull();
         expect(optionOf('Serilog')).toHaveAccessibleDescription(/Verified: the package id prefix is reserved by its owner/);
         expect(optionOf('Serilog')).toHaveTextContent('Serilog Contributors');
         expect(optionOf('Moq')).not.toHaveAccessibleDescription(/Verified/);

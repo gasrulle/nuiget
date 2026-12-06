@@ -20,7 +20,6 @@ const SHIPPED = [
     'resources/beaker-filled-light.svg',
     'resources/sidebar-icon.svg',
     'resources/tab-icon.png',
-    'resources/package-icon.png',
 ];
 
 describe('VSIX contents check', () => {

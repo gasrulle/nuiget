@@ -87,28 +87,34 @@ export async function untilProjects<T>(probe: (values: string[]) => T | undefine
 export const optionFor = (file: string): Promise<string> => untilProjects(values => values.find(value => value.endsWith(file)), `${file} in the project selector`);
 
 
-/** What a comfortable row measures in the webview: the wrapper carries the fixed `block-size`, the icon is the `<img>` it shows. */
+/**
+ * What a comfortable row measures in the webview: the wrapper carries the fixed `block-size`; the icon is the `<img>` of the
+ * package's own icon, or the package codicon on the neutral tile when it has none (`fallback`, UX-P7.4d).
+ */
 export interface MeasuredRow {
     name: string;
     blockSize: string;
     height: number;
     iconSrc: string;
+    fallback: boolean;
     iconLoaded: boolean;
 }
 
-/** The rows of the list `listTestId` measured once every icon has loaded (TF1, TF3); fails after `timeoutMs`. */
+/** The rows of the list `listTestId` measured once every icon has loaded or shows the tile (TF1, TF3); fails after `timeoutMs`. */
 export async function measureLoadedRows(listTestId: string, timeoutMs = 30_000): Promise<MeasuredRow[]> {
     return poll(async () => {
         const rows = await driverOf().executeScript<MeasuredRow[]>(`
             return Array.from(document.querySelectorAll('[data-testid="${listTestId}"] .nuiget-row-option')).map(option => {
                 const row = option.closest('.nuiget-row') ?? option;
                 const img = option.querySelector('.nuiget-row-icon img');
+                const fallback = option.querySelector('.nuiget-row-icon .nuiget-row-icon-tile [data-codicon="package"]') !== null;
                 return {
                     name: option.querySelector('.nuiget-row-name')?.textContent ?? '',
                     blockSize: getComputedStyle(row).blockSize,
                     height: row.getBoundingClientRect().height,
                     iconSrc: img?.getAttribute('src') ?? '',
-                    iconLoaded: img ? img.complete && img.naturalWidth > 0 : false,
+                    fallback,
+                    iconLoaded: img ? img.complete && img.naturalWidth > 0 : fallback,
                 };
             });`);
         return rows.length > 0 && rows.every(row => row.iconLoaded) ? rows : undefined;

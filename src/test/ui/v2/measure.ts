@@ -594,7 +594,7 @@ export function collapsedGlyphClause(buttons: readonly CollapsibleButton[], dpr 
 export type StateGroup = 'main-installed' | 'main-updates' | 'browse' | 'details' | 'dialogs' | 'sources' | 'sidebar';
 
 /** The element groups Appendix B names for DS-INSET-2 (the sidebar is a state group there). */
-export type ElementGroup = 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark' | 'message-leaf-main' | 'pane' | 'dialog-body' | 'banner-list' | 'version-options';
+export type ElementGroup = 'fallback' | 'toolbars' | 'headers' | 'main-header' | 'rows' | 'chrome' | 'first-row' | 'tabs' | 'controls' | 'sash' | 'text-buttons' | 'icon-buttons' | 'header' | 'list' | 'readme' | 'popup' | 'layers' | 'labels' | 'skeleton' | 'message-leaf' | 'details-skeleton' | 'placeholder' | 'split' | 'dialog-text' | 'dialog-list' | 'panel-top' | 'dialog-focus' | 'facts-banner' | 'advisories' | 'check-labels' | 'form-message' | 'lead' | 'section' | 'invalid-field' | 'lead-mark' | 'banner-mark' | 'message-leaf-main' | 'pane' | 'dialog-body' | 'banner-list' | 'version-options';
 
 export type Scope = StateGroup | ElementGroup;
 
@@ -971,6 +971,16 @@ const DISABLED_BUTTON_STATES: readonly string[] = ['main-installed-single', 'mai
  */
 const DISABLED_ICON_BUTTON_STATES: readonly string[] = ['sidebar-updates-nomatch'];
 
+/**
+ * DS-ICON-3 `fallback` (UX-P7.4d, design-advisor opening ruling DO 8 and DO 9): the package codicon on the neutral tile in a
+ * slot without the package's own icon. Which rows fall back follows live feed answers, so the states that must show a tile
+ * are named here; a listed cell with no tile is not measurable and fails, never a vacuous pass. Every other comfortable-row
+ * cell passes on the exclusivity reading (each slot one img or one tile). The list is the four judge states until the
+ * reading run's follow-up ruling.
+ */
+const FALLBACK_TILE_STATES: readonly string[] = ['main-installed-single', 'main-installed-all', 'main-browse-results', 'main-updates'];
+export const FALLBACK_TILE_STATUS: RuleStatus = { pending: 'UX-P7.4d' };
+
 export const RULES: readonly RuleDefinition[] = [
     rule('PF-6', { helper: 2, scopes: { 'main-installed': 'hard' }, tolerance: TOLERANCES.coincide, states: ['main-installed-single'] }),
     rule('DS-GRID-1', { helper: 1, scopes: { 'main-installed': 'hard', ...asGrid1 }, tolerance: TOLERANCES.gapMembership }),
@@ -1076,7 +1086,8 @@ export const RULES: readonly RuleDefinition[] = [
     rule('DS-DIVIDER-3', { helper: 6, scopes: { browse: 'hard' }, tolerance: TOLERANCES.containment, states: ['main-quicksearch-grouped'] }),
     rule('DS-COLOR-5', { helper: 6, scopes: { rows: 'hard', tabs: 'hard', sash: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: NO_ROW_STATES }),
     rule('DS-ROW-6', { helper: 3, scopes: { ...inGroups('hard', ...MAIN), sidebar: 'hard' }, tolerance: TOLERANCES.containment, exceptStates: [...NO_ROW_STATES, ...SIDEBAR_NO_ROW_STATES] }),
-    rule('DS-ICON-3', { helper: 3, scopes: inGroups('hard', ...MAIN), tolerance: TOLERANCES.containment, exceptStates: [...NO_ROW_STATES, ...SIDEBAR_NO_ROW_STATES] }),
+    // UX-P7.4d (design-advisor opening ruling DO 8): the row fallback's tile and glyph, scope `fallback`.
+    rule('DS-ICON-3', { helper: 3, scopes: { ...inGroups('hard', ...MAIN), fallback: FALLBACK_TILE_STATUS }, tolerance: TOLERANCES.containment, exceptStates: [...NO_ROW_STATES, ...SIDEBAR_NO_ROW_STATES] }),
     rule('DS-DENSITY-1', { helper: 3, scopes: { ...inGroups('hard', ...MAIN), sidebar: 'hard' }, tolerance: TOLERANCES.height, exceptStates: [...NO_ROW_STATES, ...SIDEBAR_NO_ROW_STATES] }),
     // UX-P3.7b (design trigger 6, design-advisor ruling): the sidebar's view-title actions, read by the capture suite in the top document.
     rule('DS-OVERFLOW-4', { helper: 6, scopes: { sidebar: 'hard' }, tolerance: TOLERANCES.containment }),
@@ -1234,15 +1245,15 @@ export function elementGroups(group: StateGroup, state?: string): ElementGroup[]
         case 'main-installed':
         case 'main-updates':
             // UX-P5.3b (follow-up 3, DO 1): the Consolidate list has no bulk toolbar.
-            return [...(state !== undefined && NO_TOOLBAR_STATES.includes(state) ? [] : ['toolbars' as const]), 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'placeholder', 'split', 'banner-mark', 'banner-list', 'message-leaf-main', ...firstRow];
+            return [...(state !== undefined && NO_TOOLBAR_STATES.includes(state) ? [] : ['toolbars' as const]), 'fallback', 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'placeholder', 'split', 'banner-mark', 'banner-list', 'message-leaf-main', ...firstRow];
         case 'browse':
-            return ['main-header', 'rows', 'chrome', 'controls', 'text-buttons', 'icon-buttons', 'popup', 'banner-mark', 'banner-list'];
+            return ['main-header', 'rows', 'fallback', 'chrome', 'controls', 'text-buttons', 'icon-buttons', 'popup', 'banner-mark', 'banner-list'];
         case 'details':
             // UX-P3.10 push D (design-advisor fix ruling of 2026-11-14, DEFECTS 1): the details and README skeleton's first mark.
             // UX-P3.fix-13 (GOLDEN ruling of UX-P3.fix-12, DO 3): the list toolbar beside the details pane is measured too.
             // UX-P5.fix-3 (design-advisor opening ruling of 2026-11-22, DO 2): the first block of the details tab panel (DS-INSET-4 `panel-top`).
             // UX-P5.fix-7 (design-advisor opening ruling of 2026-11-26, DO 5): a banner inside the details facts (DS-INSET-4 `facts-banner`).
-            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section', 'invalid-field', 'lead-mark', 'banner-mark', 'banner-list', 'pane', 'version-options'];
+            return [...detailsToolbars, 'headers', 'main-header', 'rows', 'fallback', 'chrome', 'tabs', 'controls', 'sash', 'text-buttons', 'icon-buttons', 'details-skeleton', 'placeholder', 'split', 'panel-top', 'facts-banner', 'advisories', 'lead', 'section', 'invalid-field', 'lead-mark', 'banner-mark', 'banner-list', 'pane', 'version-options'];
         case 'dialogs':
             // UX-P4.fix-3 (design-advisor opening ruling of 2026-11-17, DO 1): a dialog's text line heights, in the sources dialog too.
             // UX-P4.fix-5 (design-advisor opening ruling of 2026-11-18, DO 1b): a dialog list's items, DS-COPY-2.
@@ -1577,11 +1588,24 @@ export interface SashHit {
     lineBottom?: number;
 }
 
+/**
+ * What a comfortable row's icon slot holds (DS-ICON-3 `fallback`, UX-P7.4d): `img` the package's own icon, `tile` the package
+ * codicon on the neutral tile, `empty` nothing, `both` more than one child or an element of neither form. A tile's facts are
+ * relative to its slot; a glyph's centre offset is from the tile's centre.
+ */
+export interface IconSlot {
+    kind: 'img' | 'tile' | 'empty' | 'both';
+    emptySrc: boolean;
+    size: { w: number; h: number };
+    tile?: { w: number; h: number; left: number; top: number; radius: string; bg: string };
+    glyph?: { codicon: string; count: number; w: number; h: number; dx: number; dy: number; colour: string; outline: string };
+}
+
 /** UX-P0.13: the facts the rules registered at the end of P0 read (design-advisor ruling of 2026-10-24). */
 export interface EndOfP0 {
     rows: Array<{
         list: string; compact: boolean; band: Box; painted: Box | undefined; state: 'current' | 'selected' | 'focus' | 'hover' | 'rest';
-        icon: { left: number; right: number; w: number; h: number; centre: number; radius: string } | undefined;
+        icon: { left: number; right: number; w: number; h: number; centre: number; radius: string; slot: IconSlot } | undefined;
         nameLeft: number | undefined; textCentre: number | undefined; lines: number; actions: number;
         /** UX-P0.14: the option's outline and whether it holds the focus (DS-FOCUS-4). */
         outline: Outline; focused: boolean;
@@ -1601,7 +1625,7 @@ export interface EndOfP0 {
     /** UX-P2.3b: the secondary button's hover and rest fills, as computed colours. */
     buttonSecondary: { hover: string; rest: string };
     /** UX-P2.5: the icon and tab roles, as computed colours. */
-    iconColours: { icon: string; active: string; disabled: string; warning: string; hoverBg: string };
+    iconColours: { icon: string; active: string; disabled: string; warning: string; hoverBg: string; tile: string };
     tabColours: { active: string; inactive: string; indicator: string };
     actionRadius: string;
     /** UX-P2.6: DS-HC-1's line, and DS-TYPE-5's uppercase headers. */
@@ -2571,10 +2595,31 @@ const checkOf = option => {
     const style = getComputedStyle(mark);
     return { fill: style.backgroundColor, border: style.borderTopColor };
 };
+// DS-ICON-3 fallback scope (UX-P7.4d): one img, or one tile holding one package glyph; the radius is the img's or the tile's.
+const slotOf = (icon, slotRect) => {
+    const children = [...icon.children];
+    const tag = children.length === 1 ? children[0].tagName.toLowerCase() : '';
+    const kind = children.length === 0 ? 'empty' : tag === 'img' ? 'img' : tag !== '' && children[0].classList.contains('nuiget-row-icon-tile') ? 'tile' : 'both';
+    const img = kind === 'img' ? children[0] : null;
+    const size = { w: round(slotRect.width), h: round(slotRect.height) };
+    if (kind !== 'tile') return { kind, emptySrc: img !== null && (img.getAttribute('src') || '') === '', size };
+    const tile = children[0];
+    const tileRect = rectOf(tile);
+    const tileStyle = getComputedStyle(tile);
+    const glyphs = [...tile.children];
+    const svg = glyphs.length === 1 && glyphs[0].tagName.toLowerCase() === 'svg' ? glyphs[0] : null;
+    const glyphRect = svg ? rectOf(svg) : null;
+    const glyphStyle = svg ? getComputedStyle(svg) : null;
+    return {
+        kind, emptySrc: false, size,
+        tile: { w: round(tileRect.width), h: round(tileRect.height), left: round(tileRect.left - slotRect.left), top: round(tileRect.top - slotRect.top), radius: tileStyle.borderTopLeftRadius, bg: tileStyle.backgroundColor },
+        glyph: svg ? { codicon: svg.getAttribute('data-codicon') || '', count: glyphs.length, w: round(glyphRect.width), h: round(glyphRect.height), dx: round(glyphRect.left + glyphRect.width / 2 - (tileRect.left + tileRect.width / 2)), dy: round(glyphRect.top + glyphRect.height / 2 - (tileRect.top + tileRect.height / 2)), colour: glyphStyle.color, outline: glyphStyle.outlineStyle } : undefined,
+    };
+};
 const endRows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind="message"])').map(row => {
     const option = row.querySelector('.nuiget-row-option') ?? row;
     const icon = option.querySelector('.nuiget-row-icon');
-    const glyph = icon ? icon.querySelector('img, svg') : null;
+    const glyph = icon ? icon.querySelector('img, .nuiget-row-icon-tile') : null;
     const name = option.querySelector('.nuiget-row-name');
     const body = option.querySelector('.nuiget-row-body');
     const style = getComputedStyle(option);
@@ -2588,7 +2633,7 @@ const endRows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-ki
         band: row.classList.contains('nuiget-row--compact') ? (() => { const edges = edgesOf(row); return { ...edges, left: round(edges.left + px(style.marginLeft)), right: round(edges.right - px(style.marginRight)) }; })() : edgesOf(row),
         painted: opaque(style.backgroundColor) || (style.outlineStyle !== 'none' && px(style.outlineWidth) > 0) ? edgesOf(option) : undefined,
         state: option.getAttribute('aria-current') === 'true' ? 'current' : option.getAttribute('aria-selected') === 'true' ? 'selected' : focused ? 'focus' : row.matches(':hover') ? 'hover' : 'rest',
-        icon: iconRect ? { left: round(iconRect.left), right: round(iconRect.right), w: round(iconRect.width), h: round(iconRect.height), centre: round(iconRect.top + iconRect.height / 2), radius: glyph ? getComputedStyle(glyph).borderTopLeftRadius : '' } : undefined,
+        icon: iconRect ? { left: round(iconRect.left), right: round(iconRect.right), w: round(iconRect.width), h: round(iconRect.height), centre: round(iconRect.top + iconRect.height / 2), radius: glyph ? getComputedStyle(glyph).borderTopLeftRadius : '', slot: slotOf(icon, iconRect) } : undefined,
         nameLeft: visible(name) ? round(rectOf(name).left) : undefined,
         textCentre: visible(body) ? round(rectOf(body).top + rectOf(body).height / 2) : undefined,
         lines: body ? [...body.children].filter(child => visible(child)).length : 0,
@@ -3265,7 +3310,7 @@ const endOfP0 = {
     listSelection: { active: computedColour('--vscode-list-activeSelectionBackground'), inactive: computedColour('--vscode-list-inactiveSelectionBackground') },
     focusCoincides,
     buttonSecondary: { hover: computedColour('--nuiget-color-button-secondary-hover-bg'), rest: computedColour('--nuiget-color-button-secondary-bg') },
-    iconColours: { icon: computedColour('--nuiget-color-icon'), active: computedColour('--nuiget-color-list-active-icon'), disabled: computedColour('--nuiget-color-fg-disabled'), warning: computedColour('--nuiget-color-icon-warning'), hoverBg: computedColour('--nuiget-color-toolbar-hover-bg') },
+    iconColours: { icon: computedColour('--nuiget-color-icon'), active: computedColour('--nuiget-color-list-active-icon'), disabled: computedColour('--nuiget-color-fg-disabled'), warning: computedColour('--nuiget-color-icon-warning'), hoverBg: computedColour('--nuiget-color-toolbar-hover-bg'), tile: computedColour('--nuiget-color-icon-tile') },
     tabColours: { active: computedColour('--nuiget-color-tab-active-fg'), inactive: computedColour('--nuiget-color-tab-inactive-fg'), indicator: computedColour('--nuiget-color-tab-indicator') },
     actionRadius: getComputedStyle(root).getPropertyValue('--nuiget-radius-action').trim(),
     contrastBorder: computedColour('--vscode-contrastBorder'),
@@ -4070,6 +4115,46 @@ const END_OF_P0 = {
     actionsAtMost: 3,
 } as const;
 
+/**
+ * DS-ICON-3 `fallback` (UX-P7.4d): every slot holds one img or one tile; each tile fills its slot with radius 2 in the tile
+ * token, its one glyph is the package codicon, 5/9 of the slot within 0.5, centred within 0.5, in icon.foreground, unoutlined.
+ */
+function evaluateFallbackTile(state: string, comfortable: EndOfP0['rows'], facts: EndOfP0, notMeasurable: (why?: string) => { value: string; pass: boolean }): { value: string; pass: boolean } {
+    const pane = facts.listPaneWidth;
+    const slots = comfortable.flatMap(row => (row.icon === undefined ? [] : [row.icon.slot]));
+    if (pane !== undefined && pane <= END_OF_P0.iconHiddenBelow && comfortable.length > 0 && slots.length === 0) {
+        return { value: `hidden (pane <= ${END_OF_P0.iconHiddenBelow})`, pass: true };
+    }
+    if (slots.length === 0) {
+        return notMeasurable('no row icon');
+    }
+    const tiles = slots.flatMap(slot => (slot.kind === 'tile' && slot.tile !== undefined ? [{ slot, tile: slot.tile, glyph: slot.glyph }] : []));
+    if (tiles.length === 0 && FALLBACK_TILE_STATES.includes(state)) {
+        return notMeasurable(`fallback 0 of ${slots.length} slots in a state that must show a tile`);
+    }
+    const share = (size: number): number => Math.round((size * 5 / 9) * 100) / 100;
+    const glyphTol = 0.5;
+    const packageGlyphs = tiles.filter(({ glyph }) => glyph !== undefined && glyph.codicon === 'package' && glyph.count === 1).length;
+    const fits = tiles.filter(({ slot, tile }) => near(tile.w, slot.size.w, 0) && near(tile.h, slot.size.h, 0) && near(tile.left, 0, 0) && near(tile.top, 0, 0)).length;
+    const radii = tiles.filter(({ tile }) => tile.radius === END_OF_P0.iconRadius).length;
+    const backgrounds = tiles.filter(({ tile }) => tile.bg === facts.iconColours.tile).length;
+    const sized = tiles.filter(({ slot, glyph }) => glyph !== undefined && near(glyph.w, share(slot.size.w), glyphTol) && near(glyph.h, share(slot.size.h), glyphTol)).length;
+    const centred = tiles.filter(({ glyph }) => glyph !== undefined && Math.abs(glyph.dx) <= glyphTol && Math.abs(glyph.dy) <= glyphTol).length;
+    const coloured = tiles.filter(({ glyph }) => glyph !== undefined && glyph.colour === facts.iconColours.icon && glyph.outline === 'none').length;
+    const empty = slots.filter(slot => slot.kind === 'empty').length;
+    const both = slots.filter(slot => slot.kind === 'both').length;
+    const emptySrc = slots.filter(slot => slot.emptySrc).length;
+    const n = tiles.length;
+    const tileSizes = tiles.length === 0 ? 'none' : tally(tiles.map(({ tile }) => `${tile.w}x${tile.h}`));
+    const tileTargets = tiles.length === 0 ? 'none' : tally(tiles.map(({ slot }) => `${slot.size.w}x${slot.size.h}`));
+    const glyphSizes = tiles.length === 0 ? 'none' : tally(tiles.map(({ glyph }) => (glyph === undefined ? 'none' : `${glyph.w}x${glyph.h}`)));
+    const glyphTargets = tiles.length === 0 ? 'none' : tally(tiles.map(({ slot }) => String(share(slot.size.w))));
+    return {
+        value: `fallback ${n} of ${slots.length} slots; glyph package ${packageGlyphs}; tile ${tileSizes} (target ${tileTargets}), radius ${END_OF_P0.iconRadius} ${radii}, bg icon-tile ${backgrounds}; glyph ${glyphSizes} (target ${glyphTargets}), centred ${centred}, colour icon ${coloured}; empty ${empty}; both ${both}${emptySrc > 0 ? `; empty src ${emptySrc}` : ''}`,
+        pass: [packageGlyphs, fits, radii, backgrounds, sized, centred, coloured].every(count => count === n) && empty === 0 && both === 0 && emptySrc === 0,
+    };
+}
+
 /** The rules registered at the end of P0 (design-advisor ruling of 2026-10-24): value and verdict, or undefined for another. */
 function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string, layout: Layout, reference?: ChromeReference): { value: string; pass: boolean } | undefined {
     const tolerance = definition.tolerance;
@@ -4444,6 +4529,9 @@ function evaluateEndOfP0(definition: RuleDefinition, scope: Scope, state: string
             };
         }
         case 'DS-ICON-3': {
+            if (scope === 'fallback') {
+                return evaluateFallbackTile(state, comfortable, facts, notMeasurable);
+            }
             const pane = facts.listPaneWidth;
             const icons = comfortable.flatMap(row => (row.icon === undefined ? [] : [row.icon]));
             if (pane !== undefined && pane <= END_OF_P0.iconHiddenBelow && comfortable.length > 0 && icons.length === 0) {

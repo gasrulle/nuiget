@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { ALL_PROJECTS, type InstalledPackage, type PackageSearchResult } from '../../../../protocol';
-import { packageIconSrc } from '../../../shared/packageIcon';
+import { PackageRowIcon } from '../../../shared/PackageRowIcon';
 import { SEARCHING, useSearchingAnnouncement } from '../../../shared/firstLoad';
 import { allProjectsBrowseContext, browseRowContext, installedProjectsOf, whyNotRemovable } from '../../../shared/installed/rules';
 import { Badge, Banner, EmptyState, IconButton, Listbox, openRowMenu, PlusIcon, ProgressBar, Row, TrashIcon } from '../../../shared/primitives';
@@ -212,7 +212,6 @@ export function BrowseList({ text, announce, install, uninstall, focusSearch }: 
                     const installedVersion = entry === undefined ? undefined : entry.resolvedVersion ?? entry.version;
                     // An entry the project cannot remove (SDK-implicit, from props) is read-only in the row menu (UX-P4.1).
                     const readOnly = entry !== undefined && installed.result !== undefined && whyNotRemovable(entry, installed.result) !== undefined;
-                    const src = packageIconSrc(result.iconUrl);
                     return (
                         <Row
                             {...placement}
@@ -224,7 +223,7 @@ export function BrowseList({ text, announce, install, uninstall, focusSearch }: 
                             authors={result.authors || undefined}
                             verified={result.verified}
                             description={result.description || undefined}
-                            icon={src === undefined ? undefined : <img src={src} alt="" />}
+                            icon={<PackageRowIcon iconUrl={result.iconUrl} />}
                             busy={installed.projectPath !== null && isPackageBusy(installed.projectPath, result.id)}
                             badges={installedVersion === undefined && result.deprecation === undefined ? undefined : <>
                                 {installedVersion !== undefined ? <Badge label="Installed" title={`Installed: ${installedVersion}`} /> : null}

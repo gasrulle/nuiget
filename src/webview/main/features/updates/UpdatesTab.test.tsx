@@ -18,10 +18,9 @@ const installed = (packages: InstalledPackage[]): InstalledResult => ({ projectP
 const update = (id: string, installedVersion: string, latestVersion: string): PackageUpdate => ({ id, installedVersion, latestVersion, sourceUrl: FEED });
 const UPDATES = [update('Serilog', '3.0.0', '3.1.0'), update('Moq', '4.20.0', '4.20.72'), update('Newtonsoft.Json', '13.0.1', '13.0.3')];
 
-// The bundled default icon the host puts on the root; `defaultPackageIcon()` keeps the first value it finds.
-const DEFAULT_ICON = 'https://file+.vscode-resource.vscode-cdn.net/ext/resources/package-icon.png';
+// A row without an icon of its own shows the package codicon on the neutral tile (UX-P7.4d); `iconOf` reads it as `TILE`.
+const TILE = 'package tile';
 const DATA = 'data:image/png;base64,AAAA';
-document.body.setAttribute('data-package-icon', DEFAULT_ICON);
 
 const hostSays = (say: () => void): Promise<void> => act(async () => {
     say();
@@ -53,7 +52,13 @@ const optionOf = (id: string): HTMLElement => {
     }
     return item;
 };
-const iconOf = (row: HTMLElement): string | null | undefined => row.querySelector('.nuiget-row-icon img')?.getAttribute('src');
+const iconOf = (row: HTMLElement): string | null | undefined => {
+    const img = row.querySelector('.nuiget-row-icon img');
+    if (img !== null) {
+        return img.getAttribute('src');
+    }
+    return row.querySelector('.nuiget-row-icon .nuiget-row-icon-tile [data-codicon="package"]') !== null ? TILE : undefined;
+};
 const names = (): string[] => {
     const list = screen.queryByTestId('updates-list');
     return list === null ? [] : [...list.querySelectorAll('.nuiget-row-name')].map(element => element.textContent ?? '');
@@ -626,7 +631,7 @@ describe('main panel: Updates tab', () => {
         it('All Projects: rows take the icon of the icons chunk when they carry none, and are sorted by id', async () => {
             await mountAll({}, undefined, { serilog: DATA });
             expect(iconOf(screen.getByTestId('package-row-serilog'))).toBe(DATA);
-            expect(iconOf(screen.getByTestId('package-row-moq'))).toBe(DEFAULT_ICON);
+            expect(iconOf(screen.getByTestId('package-row-moq'))).toBe(TILE);
             expect(names()).toEqual(['Newtonsoft.Json', 'Serilog', 'Moq']);
         });
 
@@ -757,7 +762,7 @@ describe('main panel: Updates tab', () => {
             update('Moq', '4.20.0', '4.20.72'),
         ] });
         expect(iconOf(screen.getByTestId('package-row-serilog'))).toBe(DATA);
-        expect(iconOf(screen.getByTestId('package-row-moq'))).toBe(DEFAULT_ICON);
+        expect(iconOf(screen.getByTestId('package-row-moq'))).toBe(TILE);
         expect(optionOf('Serilog')).toHaveTextContent('Serilog Contributors');
         expect(optionOf('Serilog')).toHaveAccessibleDescription(/Verified: the package id prefix is reserved by its owner/);
         expect(optionOf('Moq')).not.toHaveAccessibleDescription(/Verified/);

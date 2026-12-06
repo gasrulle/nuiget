@@ -60,7 +60,8 @@ describe('2.0 main panel: Updates tab', () => {
         for (const row of rows) {
             expect(row.blockSize, row.name).to.equal(`${token}px`);
             expect(row.height, row.name).to.be.within(token, token + 2);
-            expect(row.iconSrc, row.name).to.not.equal('');
+            // The package's own icon, or the package codicon on the neutral tile when it has none (UX-P7.4d).
+            expect(row.iconSrc !== '' || row.fallback, row.name).to.equal(true);
         }
         // The check box sits on the card's vertical centre (P9.fix-3): within 2 px of the row wrapper's centre.
         const centres = await driverOf().executeScript<{ name: string; check: number; card: number }[]>(`

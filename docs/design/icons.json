@@ -20,6 +20,7 @@
     "FilterIcon": "filter",
     "CloudDownloadIcon": "cloud-download",
     "CollapseAllIcon": "collapse-all",
-    "ExpandAllIcon": "expand-all"
+    "ExpandAllIcon": "expand-all",
+    "PackageIcon": "package"
   }
 }

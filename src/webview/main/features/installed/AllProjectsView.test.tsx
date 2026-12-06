@@ -21,9 +21,6 @@ const pkg = (id: string, version = '1.0.0'): InstalledPackage => ({ id, version,
 const installed = (projectPath: string, packages: InstalledPackage[]): InstalledResult => ({ projectPath, fidelity: 'authoritative', isCpm: false, packages });
 const PROJECTS = [{ name: 'App', path: A, workspaceFolder: 'w1' }, { name: 'Lib', path: B, workspaceFolder: 'w1' }, { name: 'Tool', path: C, workspaceFolder: 'w2' }];
 
-// The bundled default icon the host puts on the root; `defaultPackageIcon()` keeps the first value it finds.
-const DEFAULT_ICON = 'https://file+.vscode-resource.vscode-cdn.net/ext/resources/package-icon.png';
-document.body.setAttribute('data-package-icon', DEFAULT_ICON);
 
 const hostSays = (say: () => void): Promise<void> => act(async () => {
     say();
@@ -126,7 +123,9 @@ describe('main panel: All Projects', () => {
         const [app, lib] = within(screen.getByTestId('installed-list')).getAllByTestId('package-row-serilog');
         expect(app.querySelector('.nuiget-row-icon img')).toHaveAttribute('src', DATA);
         expect(within(app).getByRole('treeitem')).toHaveAccessibleDescription(/Verified/);
-        expect(lib.querySelector('.nuiget-row-icon img')).toHaveAttribute('src', DEFAULT_ICON);
+        // No icon of its own: the package codicon on the neutral tile, no image (UX-P7.4d).
+        expect(lib.querySelector('.nuiget-row-icon img')).toBeNull();
+        expect(lib.querySelector('.nuiget-row-icon .nuiget-row-icon-tile [data-codicon="package"]')).not.toBeNull();
         expect(within(lib).getByRole('treeitem')).not.toHaveAccessibleDescription(/Verified/);
     });
 

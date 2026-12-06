@@ -30,8 +30,6 @@ const DRIFTING: ProjectInstalledChunk[] = [
 ];
 const SAME: ProjectInstalledChunk[] = PROJECTS.map(project => listed(project, [pkg('Polly', '8.4.2')]));
 
-const DEFAULT_ICON = 'https://file+.vscode-resource.vscode-cdn.net/ext/resources/package-icon.png';
-document.body.setAttribute('data-package-icon', DEFAULT_ICON);
 
 const hostSays = (say: () => void): Promise<void> => act(async () => {
     say();
@@ -135,7 +133,9 @@ describe('main panel: the Consolidate tab (UX-P5.3b, F3)', () => {
         expect(screen.getByRole('listbox', { name: 'Packages at different versions' })).not.toHaveAttribute('aria-busy');
         expect(within(screen.getByTestId('package-row-newtonsoft.json')).getByText('3 versions in 3 projects')).toBeInTheDocument();
         expect(within(screen.getByTestId('package-row-serilog')).getByText('2 versions in 2 projects')).toBeInTheDocument();
-        expect(screen.getByTestId('package-row-newtonsoft.json').querySelector('.nuiget-row-icon img')).toHaveAttribute('src', DEFAULT_ICON);
+        // No icon of its own: the package codicon on the neutral tile, no image (UX-P7.4d).
+        expect(screen.getByTestId('package-row-newtonsoft.json').querySelector('.nuiget-row-icon img')).toBeNull();
+        expect(screen.getByTestId('package-row-newtonsoft.json').querySelector('.nuiget-row-icon .nuiget-row-icon-tile [data-codicon="package"]')).not.toBeNull();
         expect(screen.queryByTestId('consolidate-incomplete-banner')).toBeNull();
         expect(screen.queryByTestId('consolidate-empty')).toBeNull();
     });

@@ -136,9 +136,8 @@ function lookAttributes(): string {
 export function renderWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri, options: { script: string; style: string; rootId: string; title: string; dataset?: Record<string, string> }): string {
     const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', options.script));
     const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', options.style));
-    const iconUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'resources', 'package-icon.png'));
     const nonce = createNonce();
-    const dataset = Object.entries({ 'package-icon': iconUri.toString(), ...(options.dataset ?? {}) })
+    const dataset = Object.entries(options.dataset ?? {})
         .map(([key, value]) => ` data-${key}="${escapeAttribute(value)}"`)
         .join('');
     const csp = [
