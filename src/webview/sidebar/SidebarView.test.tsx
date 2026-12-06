@@ -888,6 +888,171 @@ describe('sidebar: Installed section', () => {
     });
 });
 
+// UX-P7.fix-3 (design-advisor and architecture-advisor opening rulings of 2026-12-06): after a row's actions menu closes, the side
+// bar's next focused moment gives that row back, before SB14's claim of the search box, whichever listener runs first; the debt
+// survives a restore and ends on a pointer or key press in the document or at a gain that finds another element focused. The
+// workbench's part is simulated: the row loses the focus to <body> when the menu opens, the window's blur, then its focus.
+describe('sidebar: the focus after a row\'s actions menu (UX-P7.fix-3)', () => {
+    const FEED = 'https://feed.example/v3/index.json';
+    let removeLayout: () => void;
+    let hasFocus: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+        removeLayout = installFakeLayout({ viewport: 240, row: 22 });
+        hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    });
+
+    afterEach(() => {
+        hasFocus.mockRestore();
+        removeLayout();
+    });
+
+    /** A side bar on project A (a CPM project) with Serilog and the central Newtonsoft.Json installed and an update for each. */
+    async function mountUpdates(): Promise<FakeHost> {
+        const host = await mountWith([pkg('Serilog', { version: '3.0.0' }), pkg('Newtonsoft.Json', { version: '13.0.1', declaration: 'central' })], { isCpm: true });
+        await waitFor(() => expect(host.requests('updates/get').length).toBeGreaterThan(0));
+        await hostSays(() => host.respond(host.requests('updates/get')[0], { projectPath: A, updates: [
+            { id: 'Serilog', installedVersion: '3.0.0', latestVersion: '3.1.0', sourceUrl: FEED },
+            { id: 'Newtonsoft.Json', installedVersion: '13.0.1', latestVersion: '13.0.3', sourceUrl: FEED },
+        ] }, 1));
+        return host;
+    }
+    const updatesList = (): HTMLElement => screen.getByTestId('sidebar-updates-list');
+    const updateOption = (id: string): HTMLElement => within(within(updatesList()).getByTestId(`package-row-${id.toLowerCase()}`)).getByRole('option');
+    const search = (): HTMLElement => screen.getByTestId('sidebar-search-input');
+    /** The menu takes the workbench's focus: the row loses it to <body> and the window blurs. */
+    const menuOpens = (): void => act(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.dispatchEvent(new FocusEvent('blur'));
+    });
+    /** The side bar's document gains the focus again (the menu, its picker or the modal closed, or the view was focused). */
+    const gain = (): void => act(() => {
+        window.dispatchEvent(new FocusEvent('focus'));
+    });
+
+    it('a right-click on an Updates row: the next focus gain gives that row back, never the search box', async () => {
+        const user = userEvent.setup();
+        await mountUpdates();
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Serilog') });
+        menuOpens();
+        expect(document.activeElement).toBe(document.body);
+        gain();
+        expect(document.activeElement).toBe(updateOption('Serilog'));
+        expect(search()).not.toHaveFocus();
+    });
+
+    it('Shift+F10 on the focused row, and Ctrl+Enter on a central row (the actions menu): the row each time', async () => {
+        const user = userEvent.setup();
+        const menus = recordRowMenus();
+        await mountUpdates();
+        await user.click(updateOption('Serilog'));
+        await user.keyboard('{Shift>}{F10}{/Shift}');
+        menuOpens();
+        gain();
+        expect(document.activeElement).toBe(updateOption('Serilog'));
+
+        await user.click(updateOption('Newtonsoft.Json'));
+        await user.keyboard('{Control>}{Enter}{/Control}');
+        expect(menus.contexts.map(context => context.packageId)).toEqual(['Serilog', 'Newtonsoft.Json']);
+        menuOpens();
+        gain();
+        expect(document.activeElement).toBe(updateOption('Newtonsoft.Json'));
+    });
+
+    it('two focused moments after the menu (a picker, then the central modal), <body> active between: the row both times', async () => {
+        const user = userEvent.setup();
+        await mountUpdates();
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Newtonsoft.Json') });
+        for (let moment = 0; moment < 2; moment++) {
+            menuOpens();
+            expect(document.activeElement).toBe(document.body);
+            gain();
+            expect(document.activeElement).toBe(updateOption('Newtonsoft.Json'));
+        }
+    });
+
+    it('the row gone before the focus gain (updated or uninstalled): the Installed list\'s tab stop, never <body>; with no row left, the search box', async () => {
+        const user = userEvent.setup();
+        const host = await mountUpdates();
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Serilog') });
+        menuOpens();
+        await hostSays(() => host.invalidate([[resourceKeys.updates(A, false), 2]]));
+        await hostSays(() => host.respond(host.requests('updates/get').at(-1)!, { projectPath: A, updates: [{ id: 'Newtonsoft.Json', installedVersion: '13.0.1', latestVersion: '13.0.3', sourceUrl: FEED }] }, 2));
+        expect(within(updatesList()).queryByTestId('package-row-serilog')).toBeNull();
+        gain();
+        // `restoreFocus`'s order from a row that left: the first list's tab stop in the document, the Installed pane's.
+        expect(document.activeElement).not.toBe(document.body);
+        expect(screen.getByTestId('sidebar-installed-list')).toContainElement(document.activeElement as HTMLElement);
+        expect(document.activeElement).toHaveAttribute('tabindex', '0');
+
+        // No list row left anywhere: the order ends on the first tabbable, the search box.
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Newtonsoft.Json') });
+        menuOpens();
+        await hostSays(() => host.invalidate([[resourceKeys.installed(A), 2], [resourceKeys.updates(A, false), 3]]));
+        await hostSays(() => host.respond(host.requests('installed/get').at(-1)!, installed(A, [], { isCpm: true }), 2));
+        await hostSays(() => host.respond(host.requests('updates/get').at(-1)!, { projectPath: A, updates: [] }, 3));
+        expect(screen.queryAllByRole('option')).toHaveLength(0);
+        gain();
+        expect(document.activeElement).toBe(search());
+    });
+
+    it('a pointer press, or a key press, in the document after the menu: the debt ends and SB14 applies', async () => {
+        const user = userEvent.setup();
+        await mountUpdates();
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Serilog') });
+        menuOpens();
+        // A pointer press: the gain it causes claims nothing; the next gain without one claims the box.
+        act(() => { fireEvent.pointerDown(document.body); });
+        gain();
+        expect(document.activeElement).toBe(document.body);
+        menuOpens();
+        gain();
+        expect(document.activeElement).toBe(search());
+
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Serilog') });
+        menuOpens();
+        // A key press: the gain gives the box, as with no debt.
+        act(() => { fireEvent.keyDown(document.body, { key: 'a' }); });
+        gain();
+        expect(document.activeElement).toBe(search());
+    });
+
+    it('the focus on another element at the gain: it stays there and nothing is owed after', async () => {
+        const user = userEvent.setup();
+        await mountUpdates();
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Serilog') });
+        menuOpens();
+        const toggle = screen.getByTestId('section-header-installed');
+        act(() => { toggle.focus(); });
+        gain();
+        expect(document.activeElement).toBe(toggle);
+        menuOpens();
+        gain();
+        expect(document.activeElement).toBe(search());
+    });
+
+    it('the document without the focus: no focus() until a gain finds it focused', async () => {
+        const user = userEvent.setup();
+        await mountUpdates();
+        await user.pointer({ keys: '[MouseRight]', target: updateOption('Serilog') });
+        menuOpens();
+        hasFocus.mockReturnValue(false);
+        gain();
+        expect(document.activeElement).toBe(document.body);
+        hasFocus.mockReturnValue(true);
+        gain();
+        expect(document.activeElement).toBe(updateOption('Serilog'));
+    });
+
+    it('a contextmenu outside a row: nothing is owed and the gain gives the box', async () => {
+        await mountUpdates();
+        act(() => { fireEvent.contextMenu(screen.getByTestId('section-header-updates')); });
+        menuOpens();
+        gain();
+        expect(document.activeElement).toBe(search());
+    });
+});
+
 describe('sidebar: what a row shows and allows', () => {
     it('shownVersion', () => {
         expect(shownVersion(pkg('A', { version: '1.2.3' }))).toBe('1.2.3');

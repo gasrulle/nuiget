@@ -5012,7 +5012,12 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                 afterEach(async function () {
                     this.timeout(60_000);
                     await dismissMenus('side bar restore').catch(() => undefined);
-                    await enterSidebarWebview(30_000).then(async () => script<boolean>(REMOVE_RECORDER)).catch(error => console.warn(`${PROBE} restore: side bar ${firstLine(error)}`));
+                    // UX-P7.fix-3 push B (architecture-advisor opening ruling of 2026-12-06, DO 7): the side bar's menu debt this case armed
+                    // ends through the product's own end, one real press in its document: a click on the search box, as `claimOnce` does.
+                    await enterSidebarWebview(30_000).then(async () => {
+                        await script<boolean>(REMOVE_RECORDER);
+                        await (await findByTestId('sidebar-search-input', 10_000)).click();
+                    }).catch(error => console.warn(`${PROBE} restore: side bar ${firstLine(error)}`));
                     await leaveWebview();
                 });
 
