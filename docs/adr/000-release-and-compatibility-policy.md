@@ -1,6 +1,6 @@
 # ADR-000: Release and compatibility policy
 
-Status: accepted · Date: 2026-10-10 · Amended: 2026-10-12 (plan item P0.9: decisions D2, D4, D9, D10, D11, D13) · Amended: 2026-10-23 (UX plan item UX-P0.5b: D25, D54; ADR-011 Decision 6)
+Status: accepted · Date: 2026-10-10 · Amended: 2026-10-12 (plan item P0.9: decisions D2, D4, D9, D10, D11, D13) · Amended: 2026-10-23 (UX plan item UX-P0.5b: D25, D54; ADR-011 Decision 6) · Amended: 2026-12-05 (UX plan item UX-P7.4c: D9 for the 2.0.0 release; D20 and D41 as amended 2026-12-05)
 
 ## Context
 
@@ -49,6 +49,8 @@ sections of the audit plan named above.
   manually, as a pre-release first. Automated sessions and agents never publish, tag a release or
   merge the release pull request.
 
+  **Amended 2026-12-05, for the 2.0.0 release only** (the owner's instruction of 2026-12-05, quoted in `docs/plans/STATUS-ux.md` row P7.4c; UX plan D20 and D41 as amended the same day): 2.0.0 ships as a regular release, with no pre-release first. For this release the owner delegated the release steps of `docs/release-checklist.md` to the planning session, which acts on his instruction and under his permission prompt for each command: it merges the release pull request (or the owner merges it), tags `v2.0.0` on the merged commit, publishes by dispatching `.github/workflows/publish.yml` on that tag (`vsce publish --oidc` under the Marketplace's Trusted Publishing policy for this repository; no publishing token is created) and creates the GitHub release. Implementing sessions still never publish, tag or merge: the worker opens the release pull request (UX-P7.5) and stops. A failed publish run is the owner's to resolve. The rule above stands for every later release until amended again.
+
 ## Consequences
 
 - No dual-protocol period: the 2.0 webviews and host speak only the 2.0 protocol, and no shim, alias
@@ -63,3 +65,4 @@ sections of the audit plan named above.
   on 1.18.x or install SDK 10.
 - A Node API newer than 20.9 fails type-checking in the main program unless it exists in the 20.19
   declarations; reviewers check such additions against the Node 20.9 documentation.
+- 2.0.0 reaches every user on VS Code 1.90 or newer as a regular update, with no pre-release soak: the storage reset and the SDK 10 floor above apply to them at once; users below 1.90 keep 1.18.9. CI's `vsix-pre-release` artifact (UX-P7.2) is still built and is not published.
