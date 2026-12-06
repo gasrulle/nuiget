@@ -1,4 +1,5 @@
 import { execFileSync } from 'child_process';
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
@@ -5412,6 +5413,242 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
                 await leaveWebview();
                 const header = await driverOf().findElement(By.css('.extension-editor .header'));
                 await driverOf().actions().move({ origin: header, x: 0, y: 0 }).perform();
+            }
+        });
+    }
+
+    // UX-P7.fix-6 (design-advisor opening ruling of 2026-12-06): the brand mark as VS Code draws it, in the `ui` lane's two passes,
+    // Dark Modern and Light Modern, read in the top document with the main panel open. Hard: each image URL names this extension's
+    // file, the installed file's bytes equal the tree's, the page loads it at its natural size, the activity bar's mask is drawn
+    // 24 x 24 and the tab's tile 16 x 16, each centred in its box within 1 px (D34). VS Code's own boxes, the tab's height and the
+    // colours are printed after the last `|`, never asserted. `brand/workbench.<cell>.png` is evidence for the owner: no golden,
+    // no sidecar, no diff. Nothing on the activity bar or the tab is pressed or hovered.
+    if (LANE === 'ui') {
+        describe('brand in the workbench (UX-P7.fix-6)', () => {
+            const BRAND_THEMES: readonly Theme[] = ['dark-modern', 'light-modern'];
+            const manifest = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as {
+                publisher: string; name: string; version: string;
+                contributes: { viewsContainers: { activitybar: Array<{ title: string; icon: string }> } };
+            };
+            const container = manifest.contributes.viewsContainers.activitybar[0];
+            const TAB_ICON = 'resources/tab-icon.png';
+            /** The main panel's title, as `MainPanelHost` creates it and the suite closes it by. */
+            const PANEL_TITLE = 'nUIget';
+            const folder = `/${manifest.publisher}.${manifest.name}-${manifest.version}/`.toLowerCase();
+            const sha256 = (file: string): string => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+            const near = (value: number): boolean => Math.abs(value) <= 1;
+            const fixed = (value: number): string => String(Math.round(value * 100) / 100);
+
+            interface Box { x: number; y: number; width: number; height: number }
+            interface MarkReading {
+                count: number; url: string; natural: [number, number] | null;
+                /** The drawn box of the image, in CSS px of the top document; null when the computed values cannot be resolved. */
+                drawn: Box | null; repeat: string; fit: string;
+                /** The box the drawn image is centred in: the activity-bar item, or the tab's icon element. */
+                frame: Box | null; tab: number; tabBox: Box | null; checked: boolean; color: string;
+            }
+            /**
+             * One top-document read of the activity-bar item (arguments[0]: the container's title) or of the main panel's tab
+             * icon (arguments[1]: 'tab', arguments[0]: the panel's title). It loads the image URL in the page for its natural size and resolves the drawn box from
+             * the computed mask or background size and position over the positioning area, the element's padding box.
+             */
+            const READ_MARK = `
+const done = arguments[arguments.length - 1];
+const title = arguments[0];
+const kind = arguments[1];
+const urlOf = value => { const m = /url\\(["']?([^"')]+)["']?\\)/.exec(value || ''); return m ? m[1] : ''; };
+const pick = () => {
+    if (kind === 'activity-bar') {
+        const items = [...document.querySelectorAll('.activitybar .action-item')].filter(item => {
+            const label = item.querySelector('.action-label');
+            return label !== null && (label.getAttribute('aria-label') || item.getAttribute('aria-label') || '').trim() === title;
+        });
+        if (items.length !== 1) return { count: items.length };
+        const label = items[0].querySelector('.action-label');
+        const cs = getComputedStyle(label);
+        return { count: 1, element: label, frame: items[0], value: cs.webkitMaskImage || cs.maskImage, size: cs.webkitMaskSize || cs.maskSize,
+            position: cs.webkitMaskPosition || cs.maskPosition, repeat: cs.webkitMaskRepeat || cs.maskRepeat, checked: items[0].classList.contains('checked'), color: cs.backgroundColor };
+    }
+    const icons = [...document.querySelectorAll('.tabs-container .tab')].filter(tab => (tab.getAttribute('aria-label') || '').trim() === title)
+        .map(tab => ({ tab, icon: tab.querySelector('.monaco-icon-label-iconpath') })).filter(entry => entry.icon !== null);
+    if (icons.length !== 1) return { count: icons.length };
+    const cs = getComputedStyle(icons[0].icon);
+    return { count: 1, element: icons[0].icon, frame: icons[0].icon, tabElement: icons[0].tab, tab: icons[0].tab.getBoundingClientRect().height, value: cs.backgroundImage, size: cs.backgroundSize,
+        position: cs.backgroundPosition, repeat: cs.backgroundRepeat, checked: false, color: '' };
+};
+const found = pick();
+if (found.count !== 1) { done({ count: found.count, url: '', natural: null, drawn: null, repeat: '', fit: '', frame: null, tab: 0, tabBox: null, checked: false, color: '' }); return; }
+const url = urlOf(found.value);
+const rectOf = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+const finish = natural => {
+    const el = found.element;
+    const cs = getComputedStyle(el);
+    const box = rectOf(el);
+    const area = { x: box.x + parseFloat(cs.borderLeftWidth), y: box.y + parseFloat(cs.borderTopWidth), width: el.clientWidth, height: el.clientHeight };
+    let drawn = null;
+    const size = found.size.trim().split(/\\s+/);
+    if (natural !== null && natural[0] > 0 && natural[1] > 0) {
+        let w; let h;
+        if (size[0] === 'contain' || size[0] === 'cover') {
+            const scale = (size[0] === 'contain' ? Math.min : Math.max)(area.width / natural[0], area.height / natural[1]);
+            w = natural[0] * scale; h = natural[1] * scale;
+        } else if (/px$/.test(size[0])) {
+            w = parseFloat(size[0]);
+            h = size[1] === undefined || size[1] === 'auto' ? w * natural[1] / natural[0] : (/px$/.test(size[1]) ? parseFloat(size[1]) : NaN);
+        } else if (size[0] === 'auto' && (size[1] === undefined || size[1] === 'auto')) {
+            w = natural[0]; h = natural[1];
+        }
+        const at = (token, free) => /%$/.test(token) ? free * parseFloat(token) / 100 : (/px$/.test(token) ? parseFloat(token) : NaN);
+        const position = found.position.trim().split(/\\s+/);
+        if (Number.isFinite(w) && Number.isFinite(h) && position.length === 2) {
+            const x = area.x + at(position[0], area.width - w);
+            const y = area.y + at(position[1], area.height - h);
+            if (Number.isFinite(x) && Number.isFinite(y)) drawn = { x, y, width: w, height: h };
+        }
+    }
+    done({ count: 1, url, natural, drawn, repeat: found.repeat, fit: size.join(' '), frame: rectOf(found.frame), tab: found.tab || 0, tabBox: found.tabElement ? rectOf(found.tabElement) : null, checked: found.checked, color: found.color });
+};
+if (url === '') { finish(null); return; }
+const image = new Image();
+image.onload = () => finish([image.naturalWidth, image.naturalHeight]);
+image.onerror = () => finish(null);
+image.src = url;`;
+
+            /** The installed file a URL names, or undefined when the URL is not a file of this extension's folder. */
+            const installedFile = (url: string): string | undefined => {
+                try {
+                    const file = decodeURIComponent(new URL(url).pathname);
+                    return file.toLowerCase().includes(folder) ? file : undefined;
+                } catch {
+                    return undefined;
+                }
+            };
+
+            /** The hard clauses of one mark, before the first `|`, and their failures. */
+            function identity(reading: MarkReading, relative: string, natural: [number, number]): { text: string; failures: string[] } {
+                const failures: string[] = [];
+                const name = path.basename(relative);
+                if (reading.count !== 1) {
+                    return { text: `not read (${reading.count} elements)`, failures: [`${reading.count} elements, one expected`] };
+                }
+                let text = `file ${name}`;
+                const file = installedFile(reading.url);
+                if (file === undefined || !file.toLowerCase().endsWith(`${folder}${relative}`.toLowerCase())) {
+                    text += ` url ${reading.url || 'none'}`;
+                    failures.push(`the URL ${reading.url || 'none'} names no ${folder}${relative}`);
+                } else if (!fs.existsSync(file)) {
+                    text += ' installed missing';
+                    failures.push(`the installed file ${file} does not exist`);
+                } else if (sha256(file) !== sha256(path.resolve(relative))) {
+                    text += ' installed differs';
+                    failures.push(`the installed ${name} differs from the tree's`);
+                } else {
+                    text += ' installed equal';
+                }
+                if (reading.natural === null) {
+                    text += ', loaded no';
+                    failures.push(`the page did not load ${name}`);
+                } else {
+                    text += `, loaded ${reading.natural[0]} x ${reading.natural[1]}`;
+                    if (reading.natural[0] !== natural[0] || reading.natural[1] !== natural[1]) {
+                        failures.push(`${name} loaded ${reading.natural[0]} x ${reading.natural[1]}, ${natural[0]} x ${natural[1]} expected`);
+                    }
+                }
+                return { text, failures };
+            }
+
+            /** The drawn box's clause: its size, the repeat, and its centre against the frame's (dx, dy in CSS px). */
+            function drawing(reading: MarkReading, label: string, size: number, fit: string | undefined): { text: string; failures: string[] } {
+                const failures: string[] = [];
+                if (reading.drawn === null || reading.frame === null) {
+                    return { text: `${label} not resolved (${reading.fit || 'none'})`, failures: [`the drawn box was not resolved from "${reading.fit}"`] };
+                }
+                const { drawn, frame } = reading;
+                const dx = drawn.x + drawn.width / 2 - (frame.x + frame.width / 2);
+                const dy = drawn.y + drawn.height / 2 - (frame.y + frame.height / 2);
+                const text = `${label} ${fixed(drawn.width)} x ${fixed(drawn.height)}${fit === undefined ? '' : ` ${reading.fit}`} ${reading.repeat}, centred ${fixed(dx)},${fixed(dy)}`;
+                if (drawn.width !== size || drawn.height !== size) {
+                    failures.push(`drawn ${fixed(drawn.width)} x ${fixed(drawn.height)}, ${size} x ${size} expected`);
+                }
+                if (fit !== undefined && reading.fit !== fit) {
+                    failures.push(`size ${reading.fit}, ${fit} expected`);
+                }
+                if (reading.repeat !== 'no-repeat') {
+                    failures.push(`repeat ${reading.repeat}, no-repeat expected`);
+                }
+                if (!near(dx) || !near(dy)) {
+                    failures.push(`centred ${fixed(dx)},${fixed(dy)}, within 1 px expected`);
+                }
+                const contained = drawn.x >= frame.x - 0.5 && drawn.y >= frame.y - 0.5
+                    && drawn.x + drawn.width <= frame.x + frame.width + 0.5 && drawn.y + drawn.height <= frame.y + frame.height + 0.5;
+                if (!contained) {
+                    failures.push('the drawn box leaves its frame');
+                }
+                return { text, failures };
+            }
+
+            const readMark = (kind: 'activity-bar' | 'tab', title: string): Promise<MarkReading> =>
+                driverOf().executeAsyncScript<MarkReading>(READ_MARK, title, kind);
+
+            afterEach(async function () {
+                this.timeout(120_000);
+                await applyTheme('dark-modern');
+                await leaveWebview();
+                console.warn('[brand] restored: theme dark-modern');
+            });
+
+            for (const theme of BRAND_THEMES) {
+                const cell = `${theme}${LOOK === 'classic' ? '-classic' : ''}`;
+                it(`brand workbench.${cell}`, async function () {
+                    this.timeout(240_000);
+                    await applyTheme(theme);
+                    await enterMainWebview();
+                    await until(NO_RUNNING_TRANSITION, 'the CSS transitions to end', 30_000);
+                    await parkMainPointer();
+                    await leaveWebview();
+                    const activity = await readMark('activity-bar', container.title);
+                    const tab = await readMark('tab', PANEL_TITLE);
+
+                    const activityIdentity = identity(activity, container.icon, [24, 24]);
+                    const activityDrawing = drawing(activity, 'mask', 24, undefined);
+                    const activityFacts = activity.frame === null ? 'item not read'
+                        : `item ${fixed(activity.frame.width)} x ${fixed(activity.frame.height)}, checked ${activity.checked ? 'yes' : 'no'}, color ${activity.color}`;
+                    if (activity.count === 1 && !/^24px( 24px)?$/.test(activity.fit)) {
+                        activityDrawing.failures.push(`mask-size ${activity.fit}, 24px expected`);
+                        activityDrawing.text += ` size ${activity.fit}`;
+                    }
+                    console.warn(`[brand] activity-bar ${cell}: ${activityIdentity.text} | ${activityDrawing.text} | ${activityFacts} (hard)`);
+
+                    const tabIdentity = identity(tab, TAB_ICON, [32, 32]);
+                    const tabDrawing = drawing(tab, 'drawn', 16, 'contain');
+                    const dpr = await script<number>('return window.devicePixelRatio;');
+                    const tabFacts = tab.frame === null ? 'box not read' : `box ${fixed(tab.frame.width)} x ${fixed(tab.frame.height)}, tab ${fixed(tab.tab)}, dpr ${dpr}`;
+                    console.warn(`[brand] tab ${cell}: ${tabIdentity.text} | ${tabDrawing.text} | ${tabFacts} (hard)`);
+
+                    // The owner's crop: the window from its top-left corner to 16 px past the tab and the item, raw pixels.
+                    const window = await script<{ width: number; height: number }>('return { width: window.innerWidth, height: window.innerHeight };');
+                    const right = Math.min(window.width, Math.ceil(Math.max(tab.tabBox === null ? 0 : tab.tabBox.x + tab.tabBox.width, activity.frame === null ? 0 : activity.frame.x + activity.frame.width) + 16));
+                    const bottom = Math.min(window.height, Math.ceil(Math.max(tab.tabBox === null ? 0 : tab.tabBox.y + tab.tabBox.height, activity.frame === null ? 0 : activity.frame.y + activity.frame.height) + 16));
+                    const dir = VSBrowser.instance.getScreenshotsDir();
+                    const outDir = path.join(path.dirname(dir), 'brand');
+                    fs.mkdirSync(outDir, { recursive: true });
+                    const windowName = `brand-workbench.${cell}.window`;
+                    await VSBrowser.instance.takeScreenshot(windowName);
+                    const file = `workbench.${cell}.png`;
+                    execFileSync(process.execPath, [
+                        path.resolve('scripts/crop-png.mjs'),
+                        path.join(dir, `${windowName}.png`),
+                        '0', '0', String(right), String(bottom),
+                        path.join(outDir, file),
+                        String(dpr),
+                    ], { stdio: 'pipe' });
+                    console.warn(`[brand] png brand/${file} ${right} x ${bottom}`);
+
+                    const failures = [...activityIdentity.failures, ...activityDrawing.failures, ...tabIdentity.failures, ...tabDrawing.failures];
+                    if (failures.length > 0) {
+                        throw new Error(`[brand] ${cell}: ${failures.join('; ')}`);
+                    }
+                });
             }
         });
     }
