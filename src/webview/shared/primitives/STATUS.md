@@ -1,4 +1,4 @@
-# STATUS — src/webview/shared/primitives (UX-P7.fix-4)   commit bea8761b (the DS text commit; the closing commit is staged on it)   2026-12-06T04:12:40+01:00
+# STATUS — src/webview/shared/primitives (UX-P7.fix-4)   commit a3f6f0c6 (the closing commit; the re-pin is staged on it)   2026-12-06T05:22:10+01:00
 
 Item: UX-P7.fix-4 "⚑-design An unselected tab's own bottom border under forced colours paints a line in the selected tab's indicator colour",
 tracker row `docs/plans/STATUS-ux.md`. Its one source change is `primitives.css` here (the capture suite, docs and the README pool are the
@@ -128,6 +128,18 @@ compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused` (both l
 
 ## Done (tested)
 
+- The closing commit (run 47605611030 on a3f6f0c6, green: `ui-output.txt` sha256 726b64e44e424806a3871686a452b84785a76e2ab0c250f3c065e3f1afd158a6,
+  `56 passing (3m)`, `165 passing (17m)`; `ui-classic-output.txt` sha256 06b3b7dbcbce658101cc16ba760275e3b51eb1fc876a5430a30189fdaf501f10,
+  `19 passing (2m)`), verbatim (`grep -xF`):
+
+  ```text
+  [forced-render] dark-modern main tab-line: none 0px rgb(0, 0, 0) drawn no | reserve 1px = selected line 1px yes | level yes (label Δtop 0, height Δ 0, box end 1px) | pixel 196,111 rgb(255, 255, 255) (hard)
+  ```
+
+  `[diff] summary: 147 compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused`; `[aria] … differs` 0; `hard measurement red`
+  0. The dark-high-contrast cell's line is first read hard at the P7 gate's dispatch. The README re-pin follows in its own commit: the five
+  image URLs move from 0ad268b8 to a3f6f0c65ae1593490272a6209273d3dd18f450a, each file at a3f6f0c6 hashing to its manifest entry;
+  `node scripts/check-readme.mjs` → `0 finding(s)`.
 - `primitives.css`: the `::before` box's `inset` reads its block-end edge from `--nuiget-tab-line-end` (0 outside forced colours); one rule
   inside `@media (forced-colors: active)` for `.nuiget-tab:not([aria-selected="true"])`: `--nuiget-tab-line-end` and `padding-block-end` the
   line width, `border-block-end-style: none`. No token, no other rule.
@@ -136,14 +148,11 @@ compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused` (both l
 
 ## Done (untested)
 
-- The closing commit: the `tab-line` line flipped to `(hard)`, with `drawn yes`, `reserve … no`, `level no` and `not measurable` as failures
-  (DO 10); `design-system.md`'s DS-HC-1, DS-GRID-1 and forced-colours paragraph in their own commit bea8761b (DO 11); DECISIONS: the 2026-12-05
-  row's unmet sentence amended and the row of 2026-12-06 (DO 12); the gotcha row "Forced colours emulated from a suite", matrix R492, CHANGELOG
-  `### Fixed` (DO 13); the README pool re-adopted from run 47598790040; the re-pin follows in its own commit.
+- Nothing of this row.
 
 ## Not started
 
-- The README re-pin to the closing commit's SHA, in its own commit once the closing run is green.
+- Nothing of this row.
 
 ## Deviations from contract/ADR/decision
 
@@ -264,5 +273,4 @@ compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused` (both l
 
 ## Exact next step
 
-UX-P7.fix-4: the closing run green with both `tab-line` lines `(hard)` (the `ui` lane's here; the dark-high-contrast cell at the P7 gate's
-dispatch), then the README re-pin commit and its run; then UX-P7.fix-5.
+UX-P7.fix-5 (this row closed; the re-pin commit's run green first).
