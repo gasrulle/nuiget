@@ -116,7 +116,8 @@
         "src/webview/shared/updates/sentence.ts": "e4d17522a6e2529403ff210b8df55fe7ab32a97a35897e141f1915e1c46d63d0",
         "src/webview/shared/updates/updateAll.ts": "e33c3777a7fa6458f1a2b92056a20bf603ee15f70e69d204cd6108de180a34be",
         "src/webview/shared/viewState.ts": "96b0f5964b0db29b4f4d97a37989bc770671c50cb43f0e7193470ec7646dc877"
-      }
+      },
+      "awaiting": "UX-P7.fix-3"
     },
     "sidebar": {
       "run": "47540037350",
@@ -206,7 +207,8 @@
         "src/webview/sidebar/rowRequests.ts": "8855e8998d9f572b6610f66f3bb045f4022e54b91d05609369cdcda0a328da00",
         "src/webview/sidebar/sidebar.css": "aa7f2b4a754af2d63c3ebef14df85cc1d41f88328c01a516160438903e4813f8",
         "src/webview/sidebar/updateRows.tsx": "8447c295dfbfc7aad06d7fc4206c13ecedc222a2bd2b027eb2cd007aa007df67"
-      }
+      },
+      "awaiting": "UX-P7.fix-3"
     }
   },
   "images": {

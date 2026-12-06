@@ -15,6 +15,7 @@ import { InstalledSection } from './InstalledSection';
 import { SettleMark } from './SettleMark';
 import { UpdatesSection } from './UpdatesSection';
 import { FirstUsefulRenderMark, useShellChrome } from '../shared/shellChrome';
+import { useRowMenuFocus } from '../shared/useRowMenuFocus';
 import type { ViewStateStore } from '../shared/viewState';
 
 /** What the view keeps across reloads in the webview's own state (`getState`/`setState`). */
@@ -81,6 +82,10 @@ export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}):
     // focuses its box whenever the view takes the focus. A gain that a pointer press in the document caused claims nothing:
     // a press on a blank spot of the Extensions view leaves its box alone. A mount while the user types in an editor leaves
     // the editor focused; under StrictMode the second run finds the box focused and does nothing.
+    // A row's actions menu comes first (UX-P7.fix-3; design-advisor and architecture-advisor opening rulings of 2026-12-06): while
+    // its debt is owed, a focus gain gives that row back (`useRowMenuFocus`, mounted below) and the box claims nothing. The claim reads
+    // the debt through `menuOwed`, so the read decides, whichever window `focus` listener runs first (this one is registered first).
+    const menuOwed = useRef<() => boolean>(() => false);
     useEffect(() => {
         let pressed = false;
         const claim = (): void => {
@@ -90,7 +95,7 @@ export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}):
             }
         };
         const onFocus = (): void => {
-            if (!pressed) {
+            if (!pressed && !menuOwed.current()) {
                 claim();
             }
         };
@@ -106,6 +111,7 @@ export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}):
             document.removeEventListener('pointerdown', onPointerDown, true);
         };
     }, [searchRef]);
+    menuOwed.current = useRowMenuFocus();
     const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
     const [layout, setLayout] = useState<SidebarLayout>(() => readLayout(viewState));
 
