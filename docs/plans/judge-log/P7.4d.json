@@ -1,0 +1,127 @@
+{
+  "item": "P7.4d",
+  "runs": [
+    {
+      "runId": "47687295606",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "dee136d8 (push 2: the fallback clause hard)",
+      "look": "modern",
+      "workflow": "wf_35f0d824-847",
+      "mode": "screen",
+      "note": "The row fallback tile (F2). The four states of the design-advisor's follow-up 1 (DO 6): main-installed-single and main-installed-all against their own artboards, main-browse-results against main-installed-details (P3.2's pairing) and main-installed-cpm against main-installed-all (P5.1a's pairing, screen mode); main-updates not judged (no fallback row). The opening ruling's two pre-rulings (DO 12) were passed to the panel and not needed: no finding stood. The two standing findings of P2.8b and P3.2 that this item fixes are disposed below.",
+      "captures": {
+        "main-installed-single": {
+          "png": "captures/47687295606/main-installed-single.dark-modern.932.png",
+          "sha256": "d3034527c29c97ae9447965c14f4286317730637a57f6981fcdb59f5d7844a39",
+          "artboard": "docs/design/artboards/main-installed-single.dark-modern.932.png",
+          "artboardSha256": "8bc54263cd33d39c1ae87d7b841cc6f4a5d6acd640a9f8543c48b8dee0a39d5b"
+        },
+        "main-installed-all": {
+          "png": "captures/47687295606/main-installed-all.dark-modern.1200.png",
+          "sha256": "7e72a91681e6384a7073922a46e98009058bba707d4cd01283d39c19ea8c8751",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        },
+        "main-browse-results": {
+          "png": "captures/47687295606/main-browse-results.dark-modern.1200.png",
+          "sha256": "242213562513a5359b81e70ae9ff535dfdaeb8d897a2183a665aa48293b79f0c",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        },
+        "main-installed-cpm": {
+          "png": "captures/47687295606/main-installed-cpm.dark-modern.1200.png",
+          "sha256": "4d1cd0a96544ae857bb10033bb9794a9e75f873be038825b12ec03c87c6fc4aa",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "candidates": 2,
+        "standing": 0,
+        "refuted": 2,
+        "singleJudge": 0
+      },
+      "singleJudge": [],
+      "refuted": [
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "main-installed-single",
+          "finding": "In the Microsoft.Extensions.A… row's facts line the authors text after the Verified mark is cut to a bare ellipsis with no character, where the artboard keeps the authors' first letter (\"M…\"), so the authors slot is drawn but says nothing.",
+          "severity": "minor",
+          "box": [
+            245,
+            429,
+            38,
+            15
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "The crop does show a bare ellipsis after the Verified mark where the artboard has 'M…', but the version (9.5.0-preview.1.25262.9) and the line width are the same in both images. The spec's composition says the authors ellipsize after the Verified mark when a long version leaves no room, and DS-ROW-5 sets a first-character floor only for compact versions, not for comfortable-row authors. The hard 932 measurement reads 'version whole ×14; line children inside ×43, sliced 0'. The leftover one-glyph difference comes from text-metric rendering, which rubric §6 excludes.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "main-installed-cpm",
+          "finding": "On every CPM row, the label badge makes line 1 about 2 px taller: the name cap top sits at row+20 and the facts line at row+42. The same-run badge-less rows (main-installed-single) and the artboard rows (Polly, Serilog, CsvHelper) put them at row+21 and row+41. So the name and the version/author line of a CPM row sit 1 px off a badge-less row's, against DS-ROW-1's 20 px line-1 box for the name with its badges.",
+          "severity": "minor",
+          "box": [
+            98,
+            192,
+            278,
+            36
+          ],
+          "rule": "DS-ROW-1",
+          "verdict": "refuted",
+          "reason": "The crop shows the Mapster row, with the CPM pill 8 px after the name and the version and authors line under it. Nothing is visibly off, and the claimed 1 px shift against another state's capture cannot be seen in this crop. At the same box the artboard crop shows a project group header, not a row, so it gives no comparison. The hard measurement DS-ROW-1@main-installed-cpm reads 'centre offsets 0 ×26; lines 2 ×13; badges: name gap 8 ×13', and DS-HEIGHT-3 reads 'rows 72 ×13'. The text block is centred exactly, and the claimed 1 px offset is within DS-ROW-1's 1 px centre tolerance anyway.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ],
+      "findings": [
+        {
+          "id": "P2.8b:main-installed-single#D4",
+          "state": "main-installed-single",
+          "finding": "[native] Packages without their own icon show a saturated orange cube, where the artboard draws a neutral dark tile with the package codicon in the icon colour; the repeated orange is the loudest colour on the surface and reads as decoration, not as a workbench list icon. | [states] Rows that show the fallback package image draw a saturated orange box glyph with no tile (Microsoft.Extensions rows 3, 5 and 6, Newtonsoft.Json, Serilog), where the artboard draws the same fallback as a neutral dark 36 px tile holding a monochrome box glyph, so colour appears in a slot the artboard keeps neutral.",
+          "severity": "major",
+          "box": [
+            46,
+            337,
+            37,
+            466
+          ],
+          "rule": "judge-only",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47687295606 (dee136d8): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
+          "ruling": "docs/plans/handoff/P7.4d.md, Advisor decisions, 2026-12-06 UX-P7.4d (design-advisor opening ruling DO 12, follow-up 1 DO 6); DECISIONS rows of 2026-12-06 \"4 (the icon, UX-P7.4a)\" and \"The row fallback (UX-P7.4d …)\""
+        },
+        {
+          "id": "P3.2:main-browse-results#D2",
+          "state": "main-browse-results",
+          "finding": "[native] Rows 2 to 10 show the bundled bright-orange raster box as the default package icon, where the artboard draws the default icon as a neutral grey tile with a codicon package glyph; nine identical saturated boxes do not read like the Extensions view's muted default icon. | [states] The Browse rows without their own icon (rows 2 to 10) draw the bright orange raster box of resources/package-icon.png with no tile, where the artboard draws a package without an icon as the codicon `package` in icon.foreground on a 36 px dark tile. The default icon reads as decoration in a colour role the workbench does not use.",
+          "severity": "major",
+          "box": [
+            46,
+            167,
+            38,
+            612
+          ],
+          "rule": "judge-only, DS-ICON-1",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47687295606 (dee136d8): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
+          "ruling": "docs/plans/handoff/P7.4d.md, Advisor decisions, 2026-12-06 UX-P7.4d (design-advisor opening ruling DO 12, follow-up 1 DO 6); DECISIONS rows of 2026-12-06 \"4 (the icon, UX-P7.4a)\" and \"The row fallback (UX-P7.4d …)\""
+        }
+      ]
+    }
+  ]
+}

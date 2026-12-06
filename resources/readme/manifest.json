@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "47598790040",
-      "commit": "12cc6f2d6e5e3c2286196b980a5e8019a6487075",
+      "run": "47687295606",
+      "commit": "dee136d8ebf087a5b3a051eb7c580eaeab5686be",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -27,21 +27,21 @@
         "src/webview/main/features/details/useUninstallFocus.ts": "9d09c69d324c1cb5096fb27c17303b45b4722b614abb056c0c2cdbf09b849529",
         "src/webview/main/features/installed/AllProjectsTransitiveSection.tsx": "233ed1517e65488b5feae5dbf0c9beb48e3a06838c547bb42919be01e49880dc",
         "src/webview/main/features/installed/BulkUninstallDialog.tsx": "3b73dc88c86567a60f8d48549f1bf1e0cf86e9790c73f65b5a254d578fd48af6",
-        "src/webview/main/features/installed/InstalledProjectSection.tsx": "a13a2f67066715ab9a9a5ae75b355b99304d02fec3eb56dd0c474ae089f85d2c",
+        "src/webview/main/features/installed/InstalledProjectSection.tsx": "9beafd2fa41475419d152b4cade5ee6ccfb6db664b33d8dd0948031114f1d0cb",
         "src/webview/main/features/installed/InstalledTab.tsx": "2304c701f78f2fecafa34135435e7107fdb8dd60f7ca188f181ff18aa364351a",
         "src/webview/main/features/installed/RestoreButton.tsx": "e1f6291ad96f87b850066342d8631a56cf51a2d4182bc472ea455da4fc93d935",
-        "src/webview/main/features/installed/TransitiveSection.tsx": "f7150277a8075ba41084323dda435a4281e4edfcc73275d4d61b14cf2384f1db",
+        "src/webview/main/features/installed/TransitiveSection.tsx": "fd9161e32330910d73c2eaad0111c661a2704ed638668051b767feae4e364676",
         "src/webview/main/features/installed/installedTree.ts": "eea41c6d89c5d6c7b93d7508ddcceb7df3cb2ba141725b8bf20451759404ea59",
         "src/webview/main/features/installed/transitiveAggregate.ts": "a4e78c21397c775e01e695466f49f41ad202ee275ced3bbc4038dba96952af59",
         "src/webview/main/features/installed/useRestore.ts": "35461811a3690941d5b65c85583d4926d68feef7be3c59c3a70bade889256572",
         "src/webview/main/features/installed/useRestoreBannerFocus.ts": "01d2da47ca39aa82fc1ca29af8ad44e902152d8547c9771b77ffdb4e9b941b05",
-        "src/webview/main/features/search/BrowseList.tsx": "5e517d5037c81104127dab21b539ac6f0b79738bc7c795a95ab42fa9b432f448",
+        "src/webview/main/features/search/BrowseList.tsx": "ea69051b914d86adc98d13c824ed96af6dbf465aa477cc030eb12e4e0f82d1ab",
         "src/webview/main/features/search/useSearchTyping.ts": "ec633538e455325d933f86aac7bc486dd72593cc9b0f14e2d510c1564a05fb09",
         "src/webview/main/features/sources/SourceSettingsDialog.tsx": "9866d24e6d1ed918f3009f196c1d107a7aef952083cc8edc97e5b3268b45ffcc",
         "src/webview/main/features/sources/SourcesControl.tsx": "ce2e87df7cf016da1599020d427742e3d4ac4573a4f1ab3d53b48cca106513ec",
-        "src/webview/main/features/updates/AllProjectsUpdates.tsx": "78ec67e9e37edab8bd036eef60857f7923beffc415854ffa7b373f788acd15b8",
-        "src/webview/main/features/updates/ConsolidateTab.tsx": "01684018dfd073815a541ce53ca7add11e718457e77205cbd3d6f8c73f16f9e6",
-        "src/webview/main/features/updates/UpdatesTab.tsx": "f87f23de72f1f5a2a549a21f9f3686d656e7e42f8679f274aafd6733f7f4e9af",
+        "src/webview/main/features/updates/AllProjectsUpdates.tsx": "634433bdf2b30be9b93b76f3dc6643ff7f830f1099e30445709d81e9476b11b3",
+        "src/webview/main/features/updates/ConsolidateTab.tsx": "bf8e525bb358dc122084109ad52fc48239fb0bcc0b903715f6e06de57254b7c9",
+        "src/webview/main/features/updates/UpdatesTab.tsx": "9580a8ea97fe2fc57886d3e141badd543c284fb01cf2b7876d10c99a87af9c07",
         "src/webview/main/features/updates/useCentralChange.ts": "08063a28a2307b6610f06c633e2547982caa4ab880baf996c6c7fa0c3be82947",
         "src/webview/main/features/updates/useCentralChangeFocus.ts": "f46b415523feca7e7556b66fda484aa72ca5b15092b4db2333989ef41e283fc0",
         "src/webview/main/index.tsx": "01d43a669476a2f77f436f1295cb1763a62d476fea75590e0df6040ecb6f8cfb",
@@ -49,6 +49,7 @@
         "src/webview/main/useHiddenDetailsFocus.ts": "0c97e353c6efd8a4d885b305df9b79e6ffc7ecfeda3e32a2cfc8746f633dc4ea",
         "src/webview/main/useLeaveFocus.ts": "5cfacdcf6ad71553f779e854664148b6e30ee4c2f4fc195c10484d4aa34532b8",
         "src/webview/main/useSplitBounds.ts": "a54e809ec02370005bfdc31d047be4fb847274067642f724bc821c7e7c93d122",
+        "src/webview/shared/PackageRowIcon.tsx": "6d8c5fdf1e1736c8cbbbef1280ccc8fdcbbe9556072642a1cddee2ca76db0012",
         "src/webview/shared/allProjects/folderGroups.tsx": "70e54eecae80480f5090a49402fb151e14dd576f2eb5b555f69e73fc1bb2e323",
         "src/webview/shared/bus/MessageBus.ts": "93587785a219a3206d36bf4ca063b26e0ab49454d883330278b6d70672a6c462",
         "src/webview/shared/bus/useMessageBus.tsx": "c1fcb7c1d9abaae016fc62f51a50deb3e95905458ed714ab84a656d73de6913f",
@@ -60,7 +61,7 @@
         "src/webview/shared/installed/uninstallConfirm.tsx": "64045356a4a7408299e0d93d63aaad533b4d78d4f9649fed868e4f7caf5bb26a",
         "src/webview/shared/installed/updateRule.ts": "261f70135cb2d06798d6424593eb175d1078f09ba203057b93c36ad92d9ac311",
         "src/webview/shared/look.ts": "22f6fb1f999cdb9e90caf2c0852ebba345547aca84214d60370e9a256066ce47",
-        "src/webview/shared/packageIcon.ts": "34517dadccd7a9d14fc2ebb141f2fa386737d11a3fc08ee10010aab4bf1196cc",
+        "src/webview/shared/packageIcon.ts": "b8a94a83e66f2bf5928db863f378b91ddfdf64a7cca03ea1aacfba8eefcc4de4",
         "src/webview/shared/primitives/Badge.tsx": "a8f14dee3580a6f959a045ddb23720a0db5d2a2e6e6475a41f2b17262b745d51",
         "src/webview/shared/primitives/Banner.tsx": "6e5007d081301fcec085ccfe90af1bf009d78d7680885d753bd5e2cad13bb984",
         "src/webview/shared/primitives/Button.tsx": "5744b0c0b2e052198c14ea51d2fad73ce0595d832ae67c76f06de8912fb15134",
@@ -87,10 +88,10 @@
         "src/webview/shared/primitives/Toolbar.tsx": "fca7732b92814ab6e39de39a1f0f0774dfe354a27e0d64774cb348bbb23ec2ca",
         "src/webview/shared/primitives/cssVars.ts": "5b3590eaca960347f18c1b0f977db782a0c4af2333175f32ecfb990a1c2142af",
         "src/webview/shared/primitives/focusHold.ts": "a399c81bd24c1ce29666bb61d5b4e85076c665fcad24d8107c4aa3c13d0aacf4",
-        "src/webview/shared/primitives/icons.tsx": "06e9b45b7588d330e4fa1e20f4e3b38fc2ac8833f9b6019a48cdff70652896fe",
+        "src/webview/shared/primitives/icons.tsx": "1a4f8ed9d4ce55e4e80eb885ce19bc387ab37020869593c0632418e9bbb1f868",
         "src/webview/shared/primitives/index.ts": "09186a81b0739319b9adc071b8e03be73c90b5e1f334a50a6cd4a1c2be9290db",
         "src/webview/shared/primitives/layers.ts": "e0c637200c500aca45a1d753672d628876379ed692ce70a7d00cb553d82fa501",
-        "src/webview/shared/primitives/primitives.css": "d221da3c3dfaa5968c16cf02669b80491a421642eba4aed44ce62ee22cec9d76",
+        "src/webview/shared/primitives/primitives.css": "33e67fe58017765302bf2322ef90477c05a7add604ab816dd6fd1fb5ba609d9e",
         "src/webview/shared/primitives/rowMenu.ts": "be73fd24baac9dcdfe6a753180bb22caafae05dba96afab7bd0b893ac8098fee",
         "src/webview/shared/search/SearchBox.tsx": "f0b9c74bfc988e262f5e83435250950d15515e05c991bd57fbefb3d1b0feedad",
         "src/webview/shared/search/parseSearchQuery.ts": "4196685b22855f28279d4060f543fef3a482a54cc5f7835cbc86a59936dc5537",
@@ -111,23 +112,23 @@
         "src/webview/shared/store/transitive.tsx": "4ce4ec9e9738d47a6fcb2745d3cb94aa476650ae0668874e29621c9cc03718dc",
         "src/webview/shared/store/updates.tsx": "38e3630f61cdbc1181a8bfa518e4b92d71adb8527e0857a7b4d36f92b4ff8820",
         "src/webview/shared/store/useResource.ts": "bfc86b431121d22ca664b76a926d1364e4446234657a5b3dd207b5df09ca5507",
-        "src/webview/shared/tokens.css": "db5ebd701047b959a09ecd89562427d781d18e144aa0b9ae7bf58c9736b06e39",
+        "src/webview/shared/tokens.css": "e0e81de2aced905501015fa392e7d3e5ab5c47b899f752c68d7c1e0a72d006dd",
         "src/webview/shared/updates/UpdateAllDialog.tsx": "94114fbc05807e8ec213e835355d7ef885f69b6861c8369583b933346eb63518",
         "src/webview/shared/updates/sentence.ts": "e4d17522a6e2529403ff210b8df55fe7ab32a97a35897e141f1915e1c46d63d0",
         "src/webview/shared/updates/updateAll.ts": "e33c3777a7fa6458f1a2b92056a20bf603ee15f70e69d204cd6108de180a34be",
         "src/webview/shared/useRowMenuFocus.ts": "68f52b159d521f94a0d791f6e355ca0da442960cd40caf92642da97a9546c318",
         "src/webview/shared/viewState.ts": "96b0f5964b0db29b4f4d97a37989bc770671c50cb43f0e7193470ec7646dc877"
-      },
-      "awaiting": "UX-P7.4d"
+      }
     },
     "sidebar": {
-      "run": "47598790040",
-      "commit": "12cc6f2d6e5e3c2286196b980a5e8019a6487075",
+      "run": "47687295606",
+      "commit": "dee136d8ebf087a5b3a051eb7c580eaeab5686be",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
       ],
       "files": {
+        "src/webview/shared/PackageRowIcon.tsx": "6d8c5fdf1e1736c8cbbbef1280ccc8fdcbbe9556072642a1cddee2ca76db0012",
         "src/webview/shared/allProjects/folderGroups.tsx": "70e54eecae80480f5090a49402fb151e14dd576f2eb5b555f69e73fc1bb2e323",
         "src/webview/shared/bus/MessageBus.ts": "93587785a219a3206d36bf4ca063b26e0ab49454d883330278b6d70672a6c462",
         "src/webview/shared/bus/useMessageBus.tsx": "c1fcb7c1d9abaae016fc62f51a50deb3e95905458ed714ab84a656d73de6913f",
@@ -139,7 +140,7 @@
         "src/webview/shared/installed/uninstallConfirm.tsx": "64045356a4a7408299e0d93d63aaad533b4d78d4f9649fed868e4f7caf5bb26a",
         "src/webview/shared/installed/updateRule.ts": "261f70135cb2d06798d6424593eb175d1078f09ba203057b93c36ad92d9ac311",
         "src/webview/shared/look.ts": "22f6fb1f999cdb9e90caf2c0852ebba345547aca84214d60370e9a256066ce47",
-        "src/webview/shared/packageIcon.ts": "34517dadccd7a9d14fc2ebb141f2fa386737d11a3fc08ee10010aab4bf1196cc",
+        "src/webview/shared/packageIcon.ts": "b8a94a83e66f2bf5928db863f378b91ddfdf64a7cca03ea1aacfba8eefcc4de4",
         "src/webview/shared/primitives/Badge.tsx": "a8f14dee3580a6f959a045ddb23720a0db5d2a2e6e6475a41f2b17262b745d51",
         "src/webview/shared/primitives/Banner.tsx": "6e5007d081301fcec085ccfe90af1bf009d78d7680885d753bd5e2cad13bb984",
         "src/webview/shared/primitives/Button.tsx": "5744b0c0b2e052198c14ea51d2fad73ce0595d832ae67c76f06de8912fb15134",
@@ -166,10 +167,10 @@
         "src/webview/shared/primitives/Toolbar.tsx": "fca7732b92814ab6e39de39a1f0f0774dfe354a27e0d64774cb348bbb23ec2ca",
         "src/webview/shared/primitives/cssVars.ts": "5b3590eaca960347f18c1b0f977db782a0c4af2333175f32ecfb990a1c2142af",
         "src/webview/shared/primitives/focusHold.ts": "a399c81bd24c1ce29666bb61d5b4e85076c665fcad24d8107c4aa3c13d0aacf4",
-        "src/webview/shared/primitives/icons.tsx": "06e9b45b7588d330e4fa1e20f4e3b38fc2ac8833f9b6019a48cdff70652896fe",
+        "src/webview/shared/primitives/icons.tsx": "1a4f8ed9d4ce55e4e80eb885ce19bc387ab37020869593c0632418e9bbb1f868",
         "src/webview/shared/primitives/index.ts": "09186a81b0739319b9adc071b8e03be73c90b5e1f334a50a6cd4a1c2be9290db",
         "src/webview/shared/primitives/layers.ts": "e0c637200c500aca45a1d753672d628876379ed692ce70a7d00cb553d82fa501",
-        "src/webview/shared/primitives/primitives.css": "d221da3c3dfaa5968c16cf02669b80491a421642eba4aed44ce62ee22cec9d76",
+        "src/webview/shared/primitives/primitives.css": "33e67fe58017765302bf2322ef90477c05a7add604ab816dd6fd1fb5ba609d9e",
         "src/webview/shared/primitives/rowMenu.ts": "be73fd24baac9dcdfe6a753180bb22caafae05dba96afab7bd0b893ac8098fee",
         "src/webview/shared/search/SearchBox.tsx": "f0b9c74bfc988e262f5e83435250950d15515e05c991bd57fbefb3d1b0feedad",
         "src/webview/shared/search/parseSearchQuery.ts": "4196685b22855f28279d4060f543fef3a482a54cc5f7835cbc86a59936dc5537",
@@ -190,7 +191,7 @@
         "src/webview/shared/store/transitive.tsx": "4ce4ec9e9738d47a6fcb2745d3cb94aa476650ae0668874e29621c9cc03718dc",
         "src/webview/shared/store/updates.tsx": "38e3630f61cdbc1181a8bfa518e4b92d71adb8527e0857a7b4d36f92b4ff8820",
         "src/webview/shared/store/useResource.ts": "bfc86b431121d22ca664b76a926d1364e4446234657a5b3dd207b5df09ca5507",
-        "src/webview/shared/tokens.css": "db5ebd701047b959a09ecd89562427d781d18e144aa0b9ae7bf58c9736b06e39",
+        "src/webview/shared/tokens.css": "e0e81de2aced905501015fa392e7d3e5ab5c47b899f752c68d7c1e0a72d006dd",
         "src/webview/shared/updates/UpdateAllDialog.tsx": "94114fbc05807e8ec213e835355d7ef885f69b6861c8369583b933346eb63518",
         "src/webview/shared/updates/sentence.ts": "e4d17522a6e2529403ff210b8df55fe7ab32a97a35897e141f1915e1c46d63d0",
         "src/webview/shared/updates/updateAll.ts": "e33c3777a7fa6458f1a2b92056a20bf603ee15f70e69d204cd6108de180a34be",
@@ -209,8 +210,7 @@
         "src/webview/sidebar/rowRequests.ts": "8855e8998d9f572b6610f66f3bb045f4022e54b91d05609369cdcda0a328da00",
         "src/webview/sidebar/sidebar.css": "aa7f2b4a754af2d63c3ebef14df85cc1d41f88328c01a516160438903e4813f8",
         "src/webview/sidebar/updateRows.tsx": "8447c295dfbfc7aad06d7fc4206c13ecedc222a2bd2b027eb2cd007aa007df67"
-      },
-      "awaiting": "UX-P7.4d"
+      }
     }
   },
   "images": {
@@ -221,8 +221,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 115888,
-      "sha256": "4f82a427db3b50e08e416eb0ff2367f88b1e79b4836802e049710d0a77ece03a",
+      "bytes": 113487,
+      "sha256": "97a8d16b60f2894cc85d2a19837d57b6195756358a9b0f4847f67d9f3782362d",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -234,8 +234,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 113753,
-      "sha256": "e6b4bb5266d8834af9aa65b59c811523c956e48af24a3033c20f025401e574bf",
+      "bytes": 111398,
+      "sha256": "9ce79728a123fc2a484e7d03db5e293e70d10ac5664d387a3a707e0eef4dcb09",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -260,8 +260,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 74247,
-      "sha256": "96915c4b017f94d9b8963d5dde6ed52397c7b4c3d7b40462a0db4876bb7a415c",
+      "bytes": 74264,
+      "sha256": "010cbbe4102606be7a3852ff7bd623a7002e888e593989120e437ffd325fd4b7",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -299,8 +299,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 120853,
-      "sha256": "c12da2fbf11ef318850c6d785f017b7552141e4470f28d7a82733c527ede4cde",
+      "bytes": 120846,
+      "sha256": "33ca77c075ce68a258155009c1a23413fe3a8e3848dde8be86eee943f70a4090",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -312,8 +312,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 116960,
-      "sha256": "a0dbaedaa7b79bc56b1901a1765257109ea817c576e49f21dba99a1b5255b5ac",
+      "bytes": 116952,
+      "sha256": "cd413e0f1693f512cbc5fc86081f0ac401f915673bfb7042b389dfb6aae25660",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -325,8 +325,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 93947,
-      "sha256": "53a7e9cafd9cb61511a533c5ce91a65c833d4316695b1e141d3bf566a97185c8",
+      "bytes": 93950,
+      "sha256": "ec3df46b7f6fe60d5d53fb2c9f81f4055112f703440ff96ee3ba347e8f6e077a",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -338,8 +338,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90727,
-      "sha256": "bce76f8c1f0a11e328b8d5860095ee531bd77a2b6b37fe3fa7a79861bbb42410",
+      "bytes": 90721,
+      "sha256": "4320c177e213149ea76a688276991e445def0c1ec646bbd1b187e065c3d1d24c",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -374,8 +374,8 @@
   "hero": {
     "file": "hero.gif",
     "screen": "main",
-    "run": "47598790040",
-    "commit": "12cc6f2d6e5e3c2286196b980a5e8019a6487075",
+    "run": "47687295606",
+    "commit": "dee136d8ebf087a5b3a051eb7c580eaeab5686be",
     "theme": "dark-modern",
     "budget": {
       "minMs": 5000,
@@ -397,27 +397,27 @@
       {
         "name": "hero-01-installed",
         "delayMs": 2500,
-        "sha256": "e9f3e744ebc76d0bb425b77b65461601809c6c1460ed23aaa286b0ff63ca2c8c"
+        "sha256": "d017542cdbbd95e54f11b99183549fb90b9ecd0159167299f3dcc3f42dbf2f9e"
       },
       {
         "name": "hero-02-search",
         "delayMs": 2000,
-        "sha256": "655b66ed0b6af0fb100dfa7eef969242fb1f05d103b47017332110484d79af54"
+        "sha256": "0f3a1785150eef75fd9f526a3e42949ed1fc8b21832fb78eb94e1898e794ee05"
       },
       {
         "name": "hero-03-browse",
         "delayMs": 2500,
-        "sha256": "7bc8d97138a9994f1a143c44c521bcc2bbdce4af27e9a2ebb840ac6b98debd5a"
+        "sha256": "3445593ba177270a6a30f921ba8d103d65db1c592cb396ae017b68eac9a6bc09"
       },
       {
         "name": "hero-04-installing",
         "delayMs": 2000,
-        "sha256": "c6d48c51657190370de6bc7eb303172018f9b2094d9deb93eb29e54efec5e9f7"
+        "sha256": "04e6020e9e81b1edcf4dcf2d84a44da767f5a3793c44d1dab79265f177cc7701"
       },
       {
         "name": "hero-05-updates",
         "delayMs": 2000,
-        "sha256": "53a7e9cafd9cb61511a533c5ce91a65c833d4316695b1e141d3bf566a97185c8"
+        "sha256": "d75c75a7de92e3a5989c9eff5f008423f7a0fe5537ffc07204ade67fc168420d"
       },
       {
         "name": "hero-06-update-all",
