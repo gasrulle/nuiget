@@ -15,7 +15,7 @@ import { artboardFile, artboardFilter, artboardJobs, ARTBOARDS, type ColourSampl
 const SELECTED = '[data-testid="package-row-newtonsoft.json"]';
 
 describe('the artboard manifest (UX-P0.27)', () => {
-    it('renders artboard A at 932 px, the five round-3 pages at 1200 px in Dark Modern and the round-4 icon pages in Dark and Light Modern, under the capture names (UX-P2.fix-8, UX-P3.1a, UX-P7.4a)', () => {
+    it('renders artboard A at 932 px, the five round-3 pages at 1200 px in Dark Modern and the round-4 and round-4b icon pages in Dark and Light Modern, under the capture names (UX-P2.fix-8, UX-P3.1a, UX-P7.4a, UX-P7.4e)', () => {
         const jobs = artboardJobs();
         expect(jobs.map(artboardFile)).toEqual([
             'main-installed-single.dark-modern.932.png',
@@ -33,10 +33,26 @@ describe('the artboard manifest (UX-P0.27)', () => {
             'icon-nu-cup.light-modern.1200.png',
             'icon-stacked.dark-modern.1200.png',
             'icon-stacked.light-modern.1200.png',
+            'icon-nu-link.dark-modern.1200.png',
+            'icon-nu-link.light-modern.1200.png',
+            'icon-nu-box.dark-modern.1200.png',
+            'icon-nu-box.light-modern.1200.png',
+            'icon-open-box.dark-modern.1200.png',
+            'icon-open-box.light-modern.1200.png',
+            'icon-lit-cube.dark-modern.1200.png',
+            'icon-lit-cube.light-modern.1200.png',
+            'icon-package-row.dark-modern.1200.png',
+            'icon-package-row.light-modern.1200.png',
+            'icon-cube-check.dark-modern.1200.png',
+            'icon-cube-check.light-modern.1200.png',
+            'icon-interlock.dark-modern.1200.png',
+            'icon-interlock.light-modern.1200.png',
+            'icon-split-tile.dark-modern.1200.png',
+            'icon-split-tile.light-modern.1200.png',
         ]);
-        expect(jobs.map(job => job.width.viewport)).toEqual(Array(15).fill(1280));
-        // Every round-1 and round-3 render writes its spec; a round-4 page only for its first theme, Dark Modern.
-        expect(jobs.map(isSpecRender)).toEqual([...Array(9).fill(true), true, false, true, false, true, false]);
+        expect(jobs.map(job => job.width.viewport)).toEqual(Array(31).fill(1280));
+        // Every round-1 and round-3 render writes its spec; a round-4 or round-4b page only for its first theme, Dark Modern.
+        expect(jobs.map(isSpecRender)).toEqual([...Array(9).fill(true), ...Array(11).fill([true, false]).flat()]);
     });
 
     it('names, for every entry, a source, its themes and a sample the artboard has', () => {
@@ -67,6 +83,14 @@ describe('the artboard manifest (UX-P0.27)', () => {
             'icon-box-list.light-modern.1200.png',
             'icon-nu-cup.light-modern.1200.png',
             'icon-stacked.light-modern.1200.png',
+            'icon-nu-link.light-modern.1200.png',
+            'icon-nu-box.light-modern.1200.png',
+            'icon-open-box.light-modern.1200.png',
+            'icon-lit-cube.light-modern.1200.png',
+            'icon-package-row.light-modern.1200.png',
+            'icon-cube-check.light-modern.1200.png',
+            'icon-interlock.light-modern.1200.png',
+            'icon-split-tile.light-modern.1200.png',
         ]);
         expect(artboardJobs(ARTBOARDS, artboardFilter({ NUIGET_ARTBOARD_STATES: ' main-installed-single , ' })).length).toBe(2);
         expect(artboardJobs(ARTBOARDS, artboardFilter({ NUIGET_ARTBOARD_STATES: 'main-transitive-details,main-installed-all' })).map(artboardFile)).toEqual([

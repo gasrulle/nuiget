@@ -46,6 +46,12 @@ const ROUND3_WIDTHS: readonly ArtboardWidth[] = [{ panel: 1200, viewport: 1280 }
 const ROUND4_CONCEPTS = ['box-list', 'nu-cup', 'stacked'] as const;
 
 /**
+ * Design round 4b, the icon (UX-P7.4e): eight concepts in the owner's four directions, two each, on the round-4 layout under
+ * `round4b/` (one tab strip and one fallback row, as round 4 settled them).
+ */
+const ROUND4B_CONCEPTS = ['nu-link', 'nu-box', 'open-box', 'lit-cube', 'package-row', 'cube-check', 'interlock', 'split-tile'] as const;
+
+/**
  * Artboard A (round 1, composition A; UX-P0.27a): the main panel at 932 px in Dark Modern, both looks. The round-3 pages
  * (UX-P2.fix-8) are A's main panel at 1200 px, its list scrolled to the product's window; each samples its current row's
  * band, `list.activeSelectionBackground`, the state's own or drawn current and declared in the page's `data-composition`.
@@ -114,6 +120,16 @@ export const ARTBOARDS: readonly ArtboardEntry[] = [
         source: `artboards/round4/icon-${concept}.dc.html`,
         panel: 'icon-page',
         // The page's accent swatch, the tile rendering's colour (provisional until UX-P7.4b).
+        sample: '[data-testid="icon-accent"]',
+        themes: ['dark-modern', 'light-modern'] as const,
+        looks: ['modern'] as const,
+        widths: ROUND3_WIDTHS,
+    })),
+    ...ROUND4B_CONCEPTS.map(concept => ({
+        state: `icon-${concept}`,
+        source: `artboards/round4b/icon-${concept}.dc.html`,
+        panel: 'icon-page',
+        // The page's accent swatch, the tile rendering's colour (kept from round 4).
         sample: '[data-testid="icon-accent"]',
         themes: ['dark-modern', 'light-modern'] as const,
         looks: ['modern'] as const,
