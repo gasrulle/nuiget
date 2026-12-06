@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeSheet, diffLine, judgeVerdict, measurementSummary, pairCells, parseArgs, PNG, renderHtml } from '../../../scripts/contact-sheet.mjs';
+import { composeSheet, diffLine, gifSize, judgeVerdict, listingScreens, measurementSummary, pairCells, parseArgs, PNG, renderHtml } from '../../../scripts/contact-sheet.mjs';
 
 /**
  * UX-P2.10: `scripts/contact-sheet.mjs`, the owner's before/after page. This test holds what the page may not get wrong: the
@@ -70,6 +70,23 @@ describe('contact-sheet (UX-P2.10)', () => {
         const unpaired = renderHtml({ checkpoint: 'slice-1', runId: '42', states: [{ state: 'main-installed-loading', verdict: 'v', summary: 's', cells: [{ cell: 'c', diff: '0 px', after: image(10, 10, 1) }] }] });
         expect(unpaired).not.toContain('type="radio"');
         expect(unpaired).toContain('no question for this state');
+    });
+
+    // UX-P7.4: the release page also shows the README preview's screens and the hero GIF, after the states, with no question.
+    it('release: lists the README preview\'s screens in order, reads a GIF\'s size, and shows them without a question', () => {
+        expect(listingScreens(['readme.light-modern.02.png', 'readme.dark-modern.01.json', 'readme.dark-modern.02.png', 'readme.dark-modern.01.png', 'other.png']))
+            .toEqual(['readme.dark-modern.01.png', 'readme.dark-modern.02.png', 'readme.light-modern.02.png']);
+        const gif = Buffer.concat([Buffer.from('GIF89a', 'ascii'), Buffer.from([0x3a, 0x03, 0xc2, 0x01])]);
+        expect(gifSize(gif)).toEqual({ width: 826, height: 450 });
+        expect(gifSize(Buffer.from('not a gif at all'))).toBeNull();
+        const html = renderHtml({
+            checkpoint: 'release', runId: '42', states: [],
+            extras: [{ title: 'The hero GIF', note: 'n', images: [{ label: 'hero.gif', image: { ...image(826, 450, 1), mime: 'image/gif' } }] }],
+        });
+        expect(html).toContain('data:image/gif;base64,');
+        expect(html).toContain('width="826" height="450"');
+        expect(html).not.toContain('type="radio"');
+        expect(html).toContain('no question here');
     });
 
     it('composes the pairs at 1:1, leaving a missing before empty', () => {
