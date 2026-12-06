@@ -1093,7 +1093,7 @@ const REACH: Record<string, Reach> = {
             // The fan-out settled: the tab's count and the level-1 groups, the two workspace folders (UX-P3.1b, as main-installed-all).
             await until('/\\d/.test(document.querySelector(\'[data-testid="updates-tab"]\').textContent) && Number(document.querySelector(\'[data-testid="updates-list"] [data-testid^="group-row-"] [role="treeitem"]\')?.getAttribute("aria-setsize")) >= 2', 'the settled fan-out');
             // The window is pinned at the Tools folder with its markers and nothing unsettled, on one probe (as main-installed-all).
-            await settleAndPrint('main-updates-all', UPDATES_ALL_SETTLED());
+            await settleAndPrint('main-updates-all', UPDATES_ALL_SETTLED(), UPDATES_ALL_FACTS);
         },
         settled: () => UPDATES_ALL_SETTLED(),
     },
@@ -2003,7 +2003,7 @@ const REACH: Record<string, Reach> = {
             // `sidebar-all-projects` (a chrome probe state, its golden kept) with its tree pinned at the Tools folder: the
             // Empty and Unsupported leaves rendered (UX-P3.7d hand-off; a new cell, never a re-pin).
             await REACH['sidebar-all-projects'].reach();
-            await settleAndPrint('sidebar-all-projects-tools', SIDEBAR_INSTALLED_TOOLS_SETTLED());
+            await settleAndPrint('sidebar-all-projects-tools', SIDEBAR_INSTALLED_TOOLS_SETTLED(), SIDEBAR_INSTALLED_TOOLS_FACTS);
             console.warn(`[reach] sidebar-all-projects-tools: ${await script<string>(PIN_FACTS('sidebar-installed-list', 'group-row-folder-tools'))}`);
             await parkSidebarPointer();
         },
@@ -2714,26 +2714,32 @@ return clauses.join('; ');
 /**
  * UX-P2.fix-6: what the tree holds when the Unsupported project's leaf never came (the tab, the pin, the project's group row);
  * since UX-P7.fix-2 also the three markers `main-installed-all` settles on and the `unsettled` clause, as the Consolidate facts
- * print it, so a settle timeout can be classed from its log (UX-P7.0b's note, architecture DO 7 a).
+ * print it, so a settle timeout can be classed from its log (UX-P7.0b's note, architecture DO 7 a). Since UX-P7.fix-5 one form for
+ * the three All Projects states that settle through `settleAndPrint`, each with its own list, count and markers (UX-P7.fix-2's note).
  */
-const LEAF_FACTS = `
+const allProjectsFacts = (listTestId: string, count: { label: string; testId: string }, cellPrefix: string, markers: readonly string[]): string => `
 const unsettled = (() => { ${UNSETTLED} })();
-const list = document.querySelector('[data-testid="installed-list"]');
-if (list === null) return 'no installed-list, unsettled "' + unsettled + '"';
+const list = document.querySelector('[data-testid="${listTestId}"]');
+if (list === null) return 'no ${listTestId}, unsettled "' + unsettled + '"';
 const box = list.getBoundingClientRect();
 const at = el => { if (el === null) return 'absent'; const rect = el.getBoundingClientRect(); return Math.round(rect.top) + '–' + Math.round(rect.bottom); };
 const project = list.querySelector('[data-testid^="group-row-project-unsupported"]');
 const item = project === null ? null : project.querySelector('[role="treeitem"]');
 const rows = list.querySelectorAll('[data-index]').length;
-return 'tab "' + (document.querySelector('[data-testid="installed-tab"]')?.textContent ?? '') + '", clip y ' + Math.round(box.top) + '–' + Math.round(box.bottom)
+return '${count.label} "' + (document.querySelector('[data-testid="${count.testId}"]')?.textContent ?? '') + '", clip y ' + Math.round(box.top) + '–' + Math.round(box.bottom)
     + ', scrollTop ' + Math.round(list.scrollTop) + ' of ' + list.scrollHeight + ', rendered ' + rows
     + ', tools folder y ' + at(list.querySelector('[data-testid="group-row-folder-tools"]'))
     + ', Unsupported group row y ' + at(project) + (item === null ? '' : ' expanded ' + item.getAttribute('aria-expanded') + ', busy ' + (project.querySelector('.nuiget-spinner') !== null))
-    + ', unsupported cells ' + [...document.querySelectorAll('[data-testid^="installed-unsupported"]')].map(el => el.dataset.testid).join(' ')
-    + ', markers ' + ['installed-provisional-unsupported.csproj', 'installed-unsupported-unsupported.csproj', 'installed-empty-empty.csproj']
+    + ', unsupported cells ' + [...document.querySelectorAll('[data-testid^="${cellPrefix}"]')].map(el => el.dataset.testid).join(' ')
+    + ', markers ' + ${JSON.stringify(markers)}
         .map(id => id + ' ' + (document.querySelector('[data-testid="' + id + '"]') === null ? 'absent' : 'present')).join(', ')
     + ', unsettled "' + unsettled + '"';
 `;
+const LEAF_FACTS = allProjectsFacts('installed-list', { label: 'tab', testId: 'installed-tab' }, 'installed-unsupported', ['installed-provisional-unsupported.csproj', 'installed-unsupported-unsupported.csproj', 'installed-empty-empty.csproj']);
+/** UX-P7.fix-5: `main-updates-all`'s own facts, its list, tab and the markers `UPDATES_ALL_SETTLED` waits for. */
+const UPDATES_ALL_FACTS = allProjectsFacts('updates-list', { label: 'tab', testId: 'updates-tab' }, 'updates-unsupported', ['updates-unsupported-unsupported.csproj', 'updates-empty-empty.csproj']);
+/** UX-P7.fix-5: `sidebar-all-projects-tools`'s own facts, the side bar's Installed tree, its pane header and the markers `SIDEBAR_INSTALLED_TOOLS_SETTLED` waits for. */
+const SIDEBAR_INSTALLED_TOOLS_FACTS = allProjectsFacts('sidebar-installed-list', { label: 'header', testId: 'section-header-installed' }, 'sidebar-installed-unsupported', ['sidebar-installed-empty-empty.csproj', 'sidebar-installed-unsupported-unsupported.csproj']);
 
 /**
  * An All Projects list pinned at the Tools folder with every marker its hard rules read rendered and nothing unsettled, in one
@@ -2859,9 +2865,9 @@ async function settleOrReport(state: string, predicate: string, facts = LEAF_FAC
  * `[reach] <state> settled: …` line: the one reading of the facts on a green run, so their markers and `unsettled` clause are
  * seen before a timeout needs them (UX-P7.fix-2).
  */
-async function settleAndPrint(state: string, predicate: string): Promise<void> {
-    await settleOrReport(state, predicate, LEAF_FACTS);
-    console.warn(`[reach] ${state} settled: ${await script<string>(LEAF_FACTS)}`);
+async function settleAndPrint(state: string, predicate: string, facts = LEAF_FACTS): Promise<void> {
+    await settleOrReport(state, predicate, facts);
+    console.warn(`[reach] ${state} settled: ${await script<string>(facts)}`);
 }
 
 /** The settle wait's budget: bounded and never fatal. */
