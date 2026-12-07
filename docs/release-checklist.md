@@ -152,3 +152,20 @@ still install links it.
   line written for the repository" and plan line 594. A planning row, not an owner action.
 - Released CHANGELOG history has older inconsistencies, left as released: 1.15.0 is listed above 1.15.1, 1.12.0 and
   1.11.0 have no date, 1.13.0 is dated 2025-03-12.
+
+## Release record — 2.0.0 (2026-12-07)
+
+Run by the planning session on the owner's "Go, release today"; the full record is UX-P7.5's row in
+`docs/plans/STATUS-ux.md` (the 30th entry).
+
+| Step | Result |
+|---|---|
+| 1 | `E2E (1.85.0)` replaced by `E2E (1.90.0)` in the `main` ruleset (web UI, the owner signed in) |
+| 2 | `labs/ux-P7-done` (e0ca0edc) contains d5f4d185 and the README's pin 49b7f192 |
+| 3 | Pull request 39 squash-merged as 093f96d5 with an explicit subject and body (1,019 commits otherwise) |
+| 4 | Tag `v2.0.0` first at 093f96d5; moved to 866f7646 after pull request 41 (`@vscode/vsce` 4.1.1), on the owner's "Bump vsce, move tag" |
+| 5 | Dry runs 47809211022 (093f96d5) and 47819530338 (866f7646), both green |
+| 6 | Run 47809533397 red (vsce 4.0.0, 400 `No api-version was supplied`), not rerun; run 47819818616 green, "Published Gasrulle.nuiget v2.0.0.", Marketplace 2.0.0 validated 12:36:38Z |
+| 7 | GitHub release v2.0.0, not a pre-release, body `## [2.0.0]`, asset the VSIX of run 47819818616, sha256 7628109c52ad14c7848dabc604af72ac1888ccffb5f46461b3e0edb105e942f6 |
+| 8 | The README re-pin left optional; the CHANGELOG boundary move is UX-P7.6 |
+| Manual checks | waived by the owner ("Waive (Recommended)") |
