@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Checks CHANGELOG.md, the Marketplace's Changelog tab, for its readers (UX-P6.6; D21, D40): in the sections above the first 1.x
-// release (`[Unreleased]`, optional, and `[2.0.0]`) no plan, finding, rule or ADR id, no source path or file name and no internal name; the
-// release headings in order (`[Unreleased]` if present, then `[2.0.0]`, then the 1.x releases) and, inside a release, its `###` headings in the
-// order Breaking changes, Added, Changed, Fixed; the 1.x sections byte-identical to `origin/main` (line ends aside). The 1.x sections
-// are held by that comparison alone: they were written before the audience rule and are never edited.
+// Checks CHANGELOG.md, the Marketplace's Changelog tab, for its readers (UX-P6.6, UX-P7.6; D21, D40): in the sections above the published
+// `## [2.0.0]` heading (`[Unreleased]`, optional, and the release being prepared, if any) no plan, finding, rule or ADR id, no source path or
+// file name and no internal name; the release headings in order (`[Unreleased]` if present, then the releases newer than 2.0.0 from the newest
+// down, then `[2.0.0]`) and, inside a release, its `###` headings in the order Breaking changes, Added, Changed, Fixed; the published part,
+// `[2.0.0]` and the 1.x releases below it, byte-identical to `origin/main` (line ends aside). The published part is held by that comparison
+// alone: it is never edited (the 1.x history also predates the audience rule).
 // One line per finding, `CHANGELOG.md:<line>: <text>`.
 //
 // Usage: node scripts/check-changelog.mjs   (exit 1 on any finding; `origin/main` must exist, CI's Lint job fetches it)
@@ -27,16 +28,39 @@ export const INTERNAL = [/\bbus\b/i, /\bslices?\b/i, /\bCatalog\b/, /\bharness\b
 /** The `###` headings of a release, in this order. */
 export const KINDS = ['Breaking changes', 'Added', 'Changed', 'Fixed'];
 
-/** The line index of the first 1.x release heading, or the line count when there is none. */
-const firstLegacy = lines => {
-    const index = lines.findIndex(line => /^## \[1\./.test(line));
+/** The newest published release: its section and every one below it are frozen (UX-P7.6; 2.0.0 published 2026-12-07). */
+export const PUBLISHED = '2.0.0';
+
+/** The line index of the published release's heading, or the line count when there is none. */
+const firstPublished = lines => {
+    const index = lines.findIndex(line => line.startsWith(`## [${PUBLISHED}]`));
     return index < 0 ? lines.length : index;
 };
 
-/** The findings of the sections above the first 1.x release: forbidden words and the heading order. */
+/** A positive number when version `a` is newer than `b` (both `major.minor.patch`). */
+const compareVersions = (a, b) => {
+    const left = a.split('.').map(Number);
+    const right = b.split('.').map(Number);
+    return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+};
+
+/** The release headings above the published one: `Unreleased` first if present, then versions newer than it, newest first. */
+const releasesInOrder = names => {
+    const versions = names[0] === 'Unreleased' ? names.slice(1) : names;
+    let previous;
+    for (const name of versions) {
+        if (!/^\d+\.\d+\.\d+$/.test(name) || compareVersions(name, PUBLISHED) <= 0 || (previous !== undefined && compareVersions(previous, name) <= 0)) {
+            return false;
+        }
+        previous = name;
+    }
+    return true;
+};
+
+/** The findings of the sections above the published release: forbidden words and the heading order. */
 export function contentFindings(changelog) {
     const lines = changelog.split(/\r?\n/);
-    const end = firstLegacy(lines);
+    const end = firstPublished(lines);
     const findings = [];
     const releases = [];
     let kinds = [];
@@ -70,30 +94,29 @@ export function contentFindings(changelog) {
         }
     }
     const names = releases.map(release => release.name);
-    const ordered = names.length === 1 ? names[0] === '2.0.0' : names.length === 2 && names[0] === 'Unreleased' && names[1] === '2.0.0';
-    if (!ordered) {
-        findings.push(`CHANGELOG.md:${releases[0]?.line ?? 1}: above the 1.x releases there is [Unreleased] (optional), then [2.0.0], and nothing else (found ${names.join(', ') || 'none'})`);
+    if (!releasesInOrder(names)) {
+        findings.push(`CHANGELOG.md:${releases[0]?.line ?? 1}: above the published [${PUBLISHED}] there is [Unreleased] (optional), then releases newer than ${PUBLISHED}, newest first, and nothing else (found ${names.join(', ')})`);
     }
     return findings;
 }
 
-/** The findings of the 1.x sections against `origin/main`'s: they are byte-identical, line ends aside. */
+/** The findings of the published part (`[2.0.0]` and the 1.x releases) against `origin/main`'s: it is byte-identical, line ends aside. */
 export function legacyFindings(changelog, base) {
     const ours = changelog.split(/\r?\n/);
     const theirs = base.split(/\r?\n/);
-    const start = firstLegacy(ours);
-    const baseStart = firstLegacy(theirs);
+    const start = firstPublished(ours);
+    const baseStart = firstPublished(theirs);
     if (baseStart === theirs.length) {
-        return ['CHANGELOG.md:1: origin/main has no 1.x release to compare with'];
+        return [`CHANGELOG.md:1: origin/main has no [${PUBLISHED}] release to compare with`];
     }
     if (start === ours.length) {
-        return ['CHANGELOG.md:1: the 1.x releases are missing'];
+        return [`CHANGELOG.md:1: the published [${PUBLISHED}] release is missing`];
     }
     const a = ours.slice(start);
     const b = theirs.slice(baseStart);
     for (let index = 0; index < Math.max(a.length, b.length); index++) {
         if (a[index] !== b[index]) {
-            return [`CHANGELOG.md:${start + index + 1}: the 1.x releases differ from origin/main (its line ${baseStart + index + 1})`];
+            return [`CHANGELOG.md:${start + index + 1}: the published releases differ from origin/main (its line ${baseStart + index + 1})`];
         }
     }
     return [];
