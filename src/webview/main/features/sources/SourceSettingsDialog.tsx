@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 import type { NuGetSource, RequestPayload } from '../../../../protocol';
-import { Banner, Dialog, EmptyState, IconButton, TrashIcon, WarningIcon } from '../../../shared/primitives';
+import { Banner, Button, Checkbox, ChevronDownIcon, ChevronRightIcon, ConfirmDialog, Dialog, EmptyState, IconButton, ProgressBar, Select, TextField, TrashIcon } from '../../../shared/primitives';
 import { useConfig } from '../../../shared/store/config';
 import { useSources } from '../../../shared/store/sources';
+import { failure } from '../../../shared/updates/sentence';
 
 export interface SourceSettingsDialogProps {
     open: boolean;
@@ -17,52 +18,45 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
 /** The test id of a source's row: its name lower-cased. */
 export const sourceRowId = (name: string): string => `source-row-${name.toLowerCase()}`;
 
-function SourceRow({ source, announce }: { source: NuGetSource; announce: (message: string) => void }): React.JSX.Element {
-    const { pending, setEnabled, remove } = useSources();
-    const [confirming, setConfirming] = useState(false);
+function SourceRow({ source, fileLabel, announce, onRemove }: { source: NuGetSource; fileLabel: string | undefined; announce: (message: string) => void; onRemove: (source: NuGetSource) => void }): React.JSX.Element {
+    const { pending, setEnabled } = useSources();
     const busy = pending.has(source.name);
     const toggleId = useId();
+    const urlId = useId();
+    const fileId = useId();
 
     const toggle = (): void => {
         setEnabled(source.name, !source.enabled).then(
             () => announce(`${source.name} ${source.enabled ? 'disabled' : 'enabled'}`),
-            (error: unknown) => announce(`${source.name} could not be ${source.enabled ? 'disabled' : 'enabled'}: ${messageOf(error)}`),
-        );
-    };
-    const confirmRemove = (): void => {
-        setConfirming(false);
-        remove(source.name, source.configFile).then(
-            () => announce(`${source.name} removed`),
-            (error: unknown) => announce(`${source.name} could not be removed: ${messageOf(error)}`),
+            (error: unknown) => announce(failure(source.name, source.enabled ? 'disabled' : 'enabled', messageOf(error))),
         );
     };
 
+    // The check box is named by the source alone; its URL and the file that declares it describe it (UX-P3.6).
     return (
         <li className="nuiget-source-row" data-testid={sourceRowId(source.name)} aria-busy={busy || undefined}>
-            <input id={toggleId} type="checkbox" checked={source.enabled} disabled={busy} onChange={toggle} />
-            <label htmlFor={toggleId} className="nuiget-source-text">
-                <span className={source.enabled ? 'nuiget-source-name' : 'nuiget-source-name nuiget-source-name--off'}>{source.name}</span>
-                <span className="nuiget-source-url">{source.url}</span>
-                {source.configFile ? <span className="nuiget-source-config">{source.configFile}</span> : null}
-            </label>
-            {confirming ? (
-                <span className="nuiget-source-confirm" role="group" aria-label={`Remove ${source.name}?`}>
-                    <span>{`Remove ${source.name} from ${source.configFile ?? 'the nearest config file'}?`}</span>
-                    <button type="button" className="nuiget-button" onClick={confirmRemove}>Remove</button>
-                    <button type="button" className="nuiget-button nuiget-button--secondary" onClick={() => setConfirming(false)}>Cancel</button>
-                </span>
-            ) : (
-                <IconButton label={`Remove ${source.name}`} disabled={busy} onClick={() => setConfirming(true)}><TrashIcon /></IconButton>
-            )}
+            {/* The box sits on the name's line, not on the whole block (DS-ALIGN-2 lead-mark, UX-P5.fix-14). */}
+            <span className="nuiget-source-check">
+                <Checkbox id={toggleId} checked={source.enabled} disabled={busy} onChange={toggle} aria-describedby={source.configFile ? `${urlId} ${fileId}` : urlId} />
+            </span>
+            <span className="nuiget-source-text">
+                <label htmlFor={toggleId} className={source.enabled ? 'nuiget-source-name' : 'nuiget-source-name nuiget-source-name--off'}>{source.name}</label>
+                <span id={urlId} className="nuiget-source-url">{source.url}</span>
+                {source.configFile ? <span id={fileId} className="nuiget-source-config">{fileLabel ?? source.configFile}</span> : null}
+            </span>
+            <IconButton label={`Remove ${source.name}`} data-testid={`source-row-remove-${source.name.toLowerCase()}`} disabled={busy} onClick={() => onRemove(source)}><TrashIcon /></IconButton>
         </li>
     );
 }
 
 /**
- * A password that is one `%VAR%` placeholder: the reader expands it from the environment in clear text only, so such a
- * value is never encrypted (N82).
+ * A password that holds a `%VAR%` placeholder anywhere: the reader expands it from the environment in clear text only, so
+ * such a value is never encrypted (N82, UX-P3.6).
  */
-const ENVIRONMENT_PLACEHOLDER = /^%[^%\s]+%$/;
+const ENVIRONMENT_PLACEHOLDER = /%[^%\s]+%/;
+
+/** Whether a password holds an environment placeholder (`%VAR%`) anywhere. */
+export const hasEnvironmentPlaceholder = (password: string): boolean => ENVIRONMENT_PLACEHOLDER.test(password.trim());
 
 function AddSourcePanel({ onDone, announce }: { onDone: () => void; announce: (message: string) => void }): React.JSX.Element {
     const { add, configFiles, loadConfigFiles, pending } = useSources();
@@ -86,13 +80,26 @@ function AddSourcePanel({ onDone, announce }: { onDone: () => void; announce: (m
     const chosenFile = configFile || configFiles?.[0]?.path || '';
     const insecure = /^http:\/\//i.test(url.trim());
     const adding = pending.has(name.trim() || url.trim());
-    const placeholder = ENVIRONMENT_PLACEHOLDER.test(password.trim());
+    const placeholder = hasEnvironmentPlaceholder(password);
 
     const submit = (event: React.FormEvent): void => {
         event.preventDefault();
+        // A submit button disabled while it holds the focus still submits its form (UX-P5.fix-20): one add at a time.
+        if (adding) {
+            return;
+        }
         const trimmed = url.trim();
         if (trimmed.length === 0) {
             setError('Enter the URL of the source.');
+            // The focus goes to the field that failed (UX-P5.fix-9 (f), design-advisor opening ruling of 2026-11-27).
+            urlRef.current?.focus();
+            return;
+        }
+        try {
+            new URL(trimmed);
+        } catch {
+            setError('Enter a valid URL, such as https://api.nuget.org/v3/index.json.');
+            urlRef.current?.focus();
             return;
         }
         const payload: RequestPayload<'sources/add'> = { url: trimmed };
@@ -123,57 +130,71 @@ function AddSourcePanel({ onDone, announce }: { onDone: () => void; announce: (m
     };
 
     return (
-        <form className="nuiget-add-source" data-testid="add-source-panel" onSubmit={submit} aria-label="Add a source">
+        // noValidate: the form validates inline, the platform's constraint bubble would block the submit (UX-P3.6).
+        <form className="nuiget-add-source" data-testid="add-source-panel" noValidate onSubmit={submit} aria-label="Add a source">
             {configFiles !== undefined && configFiles.length > 0 ? (
                 <div className="nuiget-field">
                     <label htmlFor={`${ids}-file`}>Add to config file</label>
-                    <select id={`${ids}-file`} className="nuiget-main-select" value={chosenFile} onChange={event => setConfigFile(event.target.value)}>
+                    <Select id={`${ids}-file`} value={chosenFile} onChange={setConfigFile}>
                         {configFiles.map(file => <option key={file.path} value={file.path}>{file.label}</option>)}
-                    </select>
+                    </Select>
                 </div>
             ) : null}
             <div className="nuiget-field">
                 <label htmlFor={`${ids}-url`}>URL</label>
-                <input ref={urlRef} id={`${ids}-url`} className="nuiget-input" type="url" required value={url} placeholder="https://api.nuget.org/v3/index.json" aria-invalid={error !== null || undefined} aria-describedby={error ? `${ids}-error` : undefined} onChange={event => { setUrl(event.target.value); setError(null); }} />
+                <TextField ref={urlRef} id={`${ids}-url`} data-testid="add-source-url" type="url" required value={url} placeholder="https://api.nuget.org/v3/index.json" aria-invalid={error !== null || undefined} aria-describedby={error ? `${ids}-error` : undefined} onChange={value => { setUrl(value); setError(null); }} />
+                {error ? <div id={`${ids}-error`}><Banner severity="error" data-testid="add-source-error">{error}</Banner></div> : null}
             </div>
             {insecure ? (
-                <div className="nuiget-field nuiget-field--warning">
-                    <WarningIcon />
-                    <label>
-                        <input type="checkbox" checked={allowInsecure} onChange={event => setAllowInsecure(event.target.checked)} />
+                <>
+                    <Banner severity="warning">This source uses HTTP, which is not encrypted.</Banner>
+                    {/* The dialog check box form: box and label on one line (UX-P5.fix-9 (a)). */}
+                    <label className="nuiget-dialog-option">
+                        <Checkbox checked={allowInsecure} onChange={checked => setAllowInsecure(checked)} />
                         Allow an insecure (HTTP) connection to this source
                     </label>
-                </div>
+                </>
             ) : null}
-            {error ? <p id={`${ids}-error`} className="nuiget-field-error" role="alert">{error}</p> : null}
             <div className="nuiget-field">
                 <label htmlFor={`${ids}-name`}>Name (optional)</label>
-                <input id={`${ids}-name`} className="nuiget-input" value={name} placeholder="Made from the URL when empty" onChange={event => setName(event.target.value)} />
+                <TextField id={`${ids}-name`} value={name} placeholder="Made from the URL when empty" onChange={setName} />
             </div>
-            <button type="button" className="nuiget-button nuiget-button--secondary" aria-expanded={advanced} onClick={() => setAdvanced(previous => !previous)}>Credentials</button>
+            {/* A disclosure, sized to its label: the workbench twistie before it (UX-P3.6, design-advisor follow-up 3). */}
+            <span className="nuiget-add-source-toggle">
+                <Button variant="secondary" data-testid="add-source-credentials" aria-expanded={advanced} aria-controls={`${ids}-credentials`} onClick={() => setAdvanced(previous => !previous)}>
+                    {advanced ? <ChevronDownIcon className="nuiget-add-source-chevron" /> : <ChevronRightIcon className="nuiget-add-source-chevron" />}
+                    Credentials
+                </Button>
+            </span>
             {advanced ? (
-                <>
+                <div id={`${ids}-credentials`} className="nuiget-add-source-credentials">
                     <div className="nuiget-field">
                         <label htmlFor={`${ids}-user`}>Username</label>
-                        <input id={`${ids}-user`} className="nuiget-input" autoComplete="off" value={username} onChange={event => setUsername(event.target.value)} />
+                        <TextField id={`${ids}-user`} autoComplete="off" value={username} onChange={setUsername} />
                     </div>
                     <div className="nuiget-field">
                         <label htmlFor={`${ids}-password`}>Password</label>
-                        <input id={`${ids}-password`} className="nuiget-input" type="password" autoComplete="off" value={password} placeholder="Password, or %ENV_VAR% (stored in clear text and read from the environment)" onChange={event => setPassword(event.target.value)} />
+                        <TextField id={`${ids}-password`} data-testid="add-source-password" type="password" autoComplete="off" value={password} placeholder="Password, or %ENV_VAR% (stored in clear text and read from the environment)" onChange={setPassword} />
                     </div>
+                    {/* A short label; why it cannot be ticked is its description (UX-P5.fix-9 (a), (b); DS-COPY-3 check-labels). */}
                     {password ? (
-                        <label className="nuiget-field">
-                            <input type="checkbox" checked={isWindows && storeEncrypted && !placeholder} disabled={!isWindows || placeholder} onChange={event => setStoreEncrypted(event.target.checked)} />
-                            {placeholder
-                                ? 'Stored in clear text: %VAR% is read from the environment when the source is used'
-                                : isWindows ? 'Store the password encrypted' : 'Store the password encrypted (Windows only); it is stored in clear text'}
-                        </label>
+                        <div className="nuiget-field">
+                            <label className="nuiget-dialog-option">
+                                <Checkbox checked={isWindows && storeEncrypted && !placeholder} disabled={!isWindows || placeholder} aria-describedby={!isWindows || placeholder ? `${ids}-clear-text` : undefined} onChange={checked => setStoreEncrypted(checked)} />
+                                Store the password encrypted
+                            </label>
+                            {!isWindows || placeholder ? (
+                                <span id={`${ids}-clear-text`} className="nuiget-field-note" data-testid="add-source-clear-text">
+                                    {placeholder ? 'A %VAR% placeholder is stored in clear text.' : 'Encryption needs Windows; the password is stored in clear text.'}
+                                </span>
+                            ) : null}
+                        </div>
                     ) : null}
-                </>
+                </div>
             ) : null}
             <div className="nuiget-add-source-actions">
-                <button type="button" className="nuiget-button nuiget-button--secondary" onClick={onDone}>Back</button>
-                <button type="submit" className="nuiget-button" disabled={adding}>{adding ? 'Adding…' : 'Add source'}</button>
+                <Button variant="secondary" onClick={onDone}>Back</Button>
+                <Button type="submit" data-testid="add-source-submit" disabled={adding} title={adding ? 'The source is being added.' : undefined}>{adding ? 'Adding...' : 'Add Source'}</Button>
             </div>
         </form>
     );
@@ -186,18 +207,22 @@ function AddSourcePanel({ onDone, announce }: { onDone: () => void; announce: (m
  * SDK 10 requires). The list follows the sources slice, which asks it again when the host says it changed.
  */
 export function SourceSettingsDialog({ open, onClose, announce }: SourceSettingsDialogProps): React.JSX.Element | null {
-    const { sources, status, error, refresh, enable } = useSources();
+    const { sources, status, error, refresh, enable, revalidating, remove, configFiles, loadConfigFiles } = useSources();
     const [adding, setAdding] = useState(false);
+    /** The source whose removal is being confirmed: one confirmation per dialog (UX-P3.6). */
+    const [removing, setRemoving] = useState<NuGetSource | null>(null);
+    const listRef = useRef<HTMLUListElement>(null);
     const addButton = useRef<HTMLButtonElement>(null);
     const wasAdding = useRef(false);
 
     useEffect(() => {
         if (open) {
             enable();
+            loadConfigFiles();
         } else {
             setAdding(false);
         }
-    }, [open, enable]);
+    }, [open, enable, loadConfigFiles]);
     // Back from the form: focus returns to the button that opened it, inside the dialog.
     useEffect(() => {
         if (wasAdding.current && !adding) {
@@ -206,17 +231,48 @@ export function SourceSettingsDialog({ open, onClose, announce }: SourceSettings
         wasAdding.current = adding;
     }, [adding]);
 
+    // The file's label for display only: verbatim, then case-insensitively; a file above the workspace folder has none (the path shows).
+    const labelOf = (path: string | undefined): string | undefined => (path === undefined ? undefined
+        : configFiles?.find(file => file.path === path)?.label ?? configFiles?.find(file => file.path.toLowerCase() === path.toLowerCase())?.label);
+    const confirmRemove = (): void => {
+        const source = removing;
+        setRemoving(null);
+        if (source === null) {
+            return;
+        }
+        // The row goes: focus moves to the next row's Remove, else to Add source (UX-P3.6).
+        const rows = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('.nuiget-source-row .nuiget-icon-button') ?? [])];
+        const index = rows.findIndex(button => button.dataset.testid === `source-row-remove-${source.name.toLowerCase()}`);
+        const next = rows[index + 1] ?? rows[index - 1];
+        queueMicrotask(() => (next ?? addButton.current)?.focus());
+        remove(source.name, source.configFile).then(
+            () => announce(`${source.name} removed`),
+            (removeError: unknown) => announce(failure(source.name, 'removed', messageOf(removeError))),
+        );
+    };
+
     let body: React.ReactNode;
     if (adding) {
         body = <AddSourcePanel announce={announce} onDone={() => setAdding(false)} />;
-    } else if (status === 'error' && sources === undefined) {
-        body = <Banner severity="error" action={{ label: 'Retry', onClick: refresh }}>{`The sources could not be listed: ${error?.message ?? 'unknown error'}`}</Banner>;
-    } else if (sources === undefined) {
-        body = <p role="status">Loading sources…</p>;
-    } else if (sources.length === 0) {
-        body = <EmptyState message="No NuGet sources are configured." />;
     } else {
-        body = <ul className="nuiget-source-list" aria-label="NuGet sources">{sources.map(source => <SourceRow key={source.name} source={source} announce={announce} />)}</ul>;
+        // The cells of the list (DS-STATE-1..4): a bar over the top while it loads or refreshes, the error above the kept
+        // rows, the welcome-style empty sentence; every rhythm is a gap.
+        const loading = status === 'loading' || revalidating;
+        body = (
+            <div className="nuiget-sources">
+                {loading ? <div className="nuiget-sources-progress"><ProgressBar label="Loading sources" data-testid="source-settings-progress" /></div> : null}
+                {error !== undefined && !revalidating
+                    ? <Banner severity="error" data-testid="source-settings-error" action={{ label: 'Retry', onClick: refresh }}>{failure('The package sources', 'listed', error.message)}</Banner>
+                    : null}
+                {sources === undefined && error === undefined ? <div role="status">Loading sources...</div> : null}
+                {sources?.length === 0 ? <EmptyState message="No package sources." data-testid="source-settings-empty" /> : null}
+                {sources !== undefined && sources.length > 0 ? (
+                    <ul ref={listRef} className="nuiget-source-list" data-testid="source-settings-list" aria-label="NuGet sources" aria-busy={revalidating || undefined}>
+                        {sources.map(source => <SourceRow key={source.name} source={source} fileLabel={labelOf(source.configFile)} announce={announce} onRemove={setRemoving} />)}
+                    </ul>
+                ) : null}
+            </div>
+        );
     }
 
     return (
@@ -224,12 +280,21 @@ export function SourceSettingsDialog({ open, onClose, announce }: SourceSettings
             open={open}
             onClose={onClose}
             title={adding ? 'Add a NuGet source' : 'NuGet sources'}
-            description={adding ? undefined : 'Sources of the selected project\'s config files. Remove deletes a source from the file that declares it.'}
+            description={adding ? undefined : 'These are the sources of the selected project\'s config files. Remove deletes a source from the file that declares it.'}
             closeLabel="Close NuGet sources"
             data-testid="source-settings-modal"
-            footer={adding ? undefined : <button ref={addButton} type="button" className="nuiget-button" onClick={() => setAdding(true)}>Add source</button>}
+            footer={adding ? undefined : <Button ref={addButton} data-testid="add-source-button" onClick={() => setAdding(true)}>Add Source...</Button>}
         >
             {body}
+            <ConfirmDialog
+                open={removing !== null}
+                title={`Remove ${removing?.name ?? ''}?`}
+                confirmLabel="Remove"
+                onConfirm={confirmRemove}
+                onCancel={() => setRemoving(null)}
+            >
+                {removing === null ? null : `Removes ${removing.name} from ${removing.configFile ?? 'the nearest config file'}. This cannot be undone.`}
+            </ConfirmDialog>
         </Dialog>
     );
 }

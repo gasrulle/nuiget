@@ -1,0 +1,31 @@
+{
+  "state": "main-browse-loading",
+  "lines": [
+    "main \"\" {nuiget-app}",
+    "  heading \"Manage NuGet Packages\"",
+    "  checkbox \"Restore After Operations\" [checked]",
+    "  checkbox \"Include Pre-Release\" [unchecked]",
+    "  combobox \"Project\" {project-selector}",
+    "    option \"All Projects (#)\"",
+    "    option \"Catalog.csproj\"",
+    "    option \"Empty.csproj\"",
+    "    option \"Gateway.csproj\"",
+    "    option \"Unresolved.csproj\"",
+    "    option \"Unsupported.csproj\"",
+    "    option \"Utility.csproj\"",
+    "  combobox \"Package source\" {source-selector}",
+    "    option \"All Sources\"",
+    "    option \"nuget.org\"",
+    "  button \"Manage Package Sources...\" {source-settings}",
+    "  button \"Restore Packages\" {restore-button}",
+    "  button \"Refresh\" {refresh-button}",
+    "  search \"\"",
+    "    combobox \"Search packages, or filter with @installed, @updates or @vulnerable\" [collapsed, focused] {search-input}",
+    "    button \"Clear Search\"",
+    "    button \"Filters\"",
+    "  progressbar \"Searching\" {browse-progress}",
+    "  separator \"Resize the package list\" {sash}",
+    "  region \"Package details\" {package-details-panel}",
+    "  status \"\" {status-live}"
+  ]
+}

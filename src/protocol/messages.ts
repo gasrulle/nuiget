@@ -15,6 +15,7 @@ import type {
     CpmImpactPreview,
     ExtensionConfig,
     FailedSource,
+    PackageSourceMapping,
     InstalledResult,
     InvalidationReason,
     InvalidationScope,
@@ -31,6 +32,7 @@ import type {
     ResourceKey,
     SessionIntent,
     SessionSnapshot,
+    Surface,
     TransitiveFrameworkSection,
     TransitiveResult,
     TransitiveErrorKind,
@@ -85,20 +87,6 @@ export interface ProjectListing {
     projects: Project[];
 }
 
-export type ContextMenuContext = 'browse' | 'installed' | 'updates';
-
-export interface ContextMenuRequest {
-    packageId: string;
-    installedVersion?: string;
-    latestVersion?: string;
-    context: ContextMenuContext;
-    projectPath: string;
-    versionType?: string;
-    sourceUrl?: string;
-    installedProjects?: Array<{ projectPath: string; projectName: string; version: string }>;
-    partiallyInstalled?: boolean;
-}
-
 // ─── Request map ────────────────────────────────────────────────────────────
 
 /**
@@ -112,6 +100,8 @@ export interface RequestMap {
 
     // Config & layout
     'config/get': { payload: Record<string, never>; result: ExtensionConfig };
+    /** "Do not ask me again" of the Delete confirmation (ADR-013 Decision 3): writes `nuiget.confirmUninstall` to false in the user settings; the new value follows as `config/changed`. */
+    'config/doNotConfirmUninstall': { payload: Record<string, never>; result: Record<string, never> };
     'layout/get': { payload: Record<string, never>; result: LayoutPreferences };
     'layout/set': { payload: LayoutPreferences; result: LayoutPreferences };
 
@@ -119,10 +109,10 @@ export interface RequestMap {
     'projects/list': { payload: Record<string, never>; result: ProjectListing };
 
     // Single-project resources
-    /** The provisional list, streamed before the evaluated one when an evaluation runs; a cached list is answered without a chunk (ADR-009 d.2, d.3). */
+    /** The provisional list may precede the answer as the one chunk; a cached list is answered without a chunk, and the answer is the evaluated list, or a provisional one when no evaluation ran or it failed (ADR-009 d.2, d.3). */
     'installed/get': { payload: { projectPath: string }; result: InstalledResult; chunk: { kind: 'provisional'; result: InstalledResult } };
     'updates/get': { payload: { projectPath: string; includePrerelease: boolean }; result: { projectPath: string; updates: PackageUpdate[]; sourcesUnavailable?: boolean }; chunk: { kind: 'found'; update: PackageUpdate } };
-    'transitive/get': { payload: { projectPath: string; forceRestore?: boolean }; result: TransitiveResult };
+    'transitive/get': { payload: { projectPath: string }; result: TransitiveResult };
     'transitive/metadata': { payload: { packages: Array<{ id: string; version: string }> }; result: { metadata: PackageMetadataLite[] } };
 
     // All-projects resources (streamed per project)
@@ -131,16 +121,20 @@ export interface RequestMap {
     'allProjects/transitive': { payload: Record<string, never>; result: { projectPaths: string[]; errored: Array<{ projectPath: string; errorKind: TransitiveErrorKind }> }; chunk: { kind: 'start'; projects: Project[] } | { kind: 'project'; chunk: ProjectTransitiveChunk } };
 
     // Search
-    'search/query': { payload: { query: string; sourceUrls?: string[]; includePrerelease: boolean; take?: number; exactMatch?: boolean }; result: { query: string; results: PackageSearchResult[]; sourcesUnavailable?: boolean }; chunk: { kind: 'metadata'; packages: PackageMetadataLite[] } };
+    /** `found` carries the answer's rows before enrichment, at most once and before any `metadata` chunk; the answer carries every row again (ADR-009 d.2). */
+    'search/query': { payload: { query: string; sourceUrls?: string[]; includePrerelease: boolean; take?: number; exactMatch?: boolean }; result: { query: string; results: PackageSearchResult[]; sourcesUnavailable?: boolean }; chunk: { kind: 'found'; results: PackageSearchResult[] } | { kind: 'metadata'; packages: PackageMetadataLite[] } };
     'search/autocomplete': { payload: { query: string; sources: Array<{ name: string; url: string }>; includePrerelease: boolean }; result: { query: string; groups: QuickSearchSourceResult[] } };
 
     // Package details
-    'package/versions': { payload: { packageId: string; sourceUrl?: string; includePrerelease: boolean; take?: number }; result: { packageId: string; versions: string[] } };
+    /** `vulnerableVersions` lists the answered versions that a known advisory covers; absent = unknown, `[]` = none known (D38). */
+    'package/versions': { payload: { packageId: string; sourceUrl?: string; includePrerelease: boolean; take?: number }; result: { packageId: string; versions: string[]; vulnerableVersions?: string[] } };
     'package/metadata': { payload: { packageId: string; version: string; sourceUrl?: string }; result: { metadata: PackageMetadata | null } };
     'package/readme': { payload: { packageId: string; version: string; sourceUrl?: string }; result: { readme: string | null } };
     /** Lazily fetches one README image host-side with the icon fetch's auth, size cap and policy (ADR-006). `dataUri` is `null` when the fetch failed or policy blocked it; the webview then renders a link. */
     'readme/image': { payload: { url: string; sourceUrl?: string }; result: { url: string; dataUri: string | null } }; // main
     'package/prewarm': { payload: { sourceUrl?: string }; result: Record<string, never> };
+    /** Which sources a package id may come from under package source mapping: for the chain of `projectPath`, or without it for the directory `package/versions` reads. Configuration only, no source is contacted. No generation: ask again after a `resources/invalidated` whose scope is `sources` or that lists a `sources:` key (ADR-009 d.5). */
+    'package/sourceMapping': { payload: { packageId: string; projectPath?: string }; result: { mapping: PackageSourceMapping } };
 
     // Sources
     'sources/list': { payload: Record<string, never>; result: { sources: NuGetSource[]; failed: FailedSource[] }; chunk: { kind: 'health'; failed: FailedSource[] } };
@@ -165,14 +159,16 @@ export interface RequestMap {
     // Central Package Management
     /** The projects a central version change would reach, asked before `ops/update` or `ops/install` of a centrally managed package (ADR-004 tier 3, interaction model §5). `preview` is `null` when the project does not use Central Package Management or the package has no central entry, or when the project overrides the central version with `VersionOverride` (the edit reaches that project alone, N74); the edit itself goes through `ops/*`, whose gate decides. */
     'cpm/preview': { payload: { projectPath: string; packageId: string; version: string }; result: { preview: CpmImpactPreview | null } };
+    /** Asks the user, in the host's modal, to confirm a change that sets a centrally managed version (ADR-013 Decision 4): the host takes the preview of `cpm/preview` and lists the projects the change reaches. `confirmed` is true when the user chose *Update Central Version*, and without a modal when there is no preview (not Central Package Management, no central entry, a `VersionOverride`). An error response when the preview could not be taken: nothing was asked, send nothing. The request writes nothing: the edit goes through `ops/update` or `ops/install`, whose gate decides. */
+    'cpm/confirm': { payload: { projectPath: string; packageId: string; version: string }; result: { confirmed: boolean } };
 
     // Invalidation (manual refresh from either surface)
     'refresh/all': { payload: Record<string, never>; result: Record<string, never> };
 
     // UI delegation to VS Code chrome
-    'ui/contextMenu': { payload: ContextMenuRequest; result: { handled: boolean } };                 // sidebar
     'ui/openSourceSettings': { payload: Record<string, never>; result: Record<string, never> };       // sidebar → main
-    'ui/viewPackage': { payload: { packageId: string; version?: string }; result: Record<string, never> }; // sidebar → main
+    /** `projectPath` and `tab` name the row's project and list (a sidebar Installed or Updates row); without `tab` the package opens in Browse. */
+    'ui/viewPackage': { payload: { packageId: string; version?: string; projectPath?: string; tab?: 'installed' | 'updates' }; result: Record<string, never> }; // sidebar → main
     'ui/copyToClipboard': { payload: { text: string }; result: Record<string, never> };
     'ui/openExternal': { payload: { url: string }; result: Record<string, never> };
 
@@ -196,13 +192,18 @@ export interface EventMap {
     'resources/invalidated': { scope: InvalidationScope; reason: InvalidationReason; generation: number; keys: Array<{ key: ResourceKey; generation: number }> };
     'sources/health': { failed: FailedSource[] };
     'ops/progress': OperationProgress;
-    /** Outcome of an operation started by *any* surface (the originating surface also gets it as its response). */
-    'ops/completed': OperationOutcome | BulkOutcome;
+    /**
+     * Outcome of an operation started by *any* surface (the originating surface also gets it as its response). `origin` is the
+     * surface whose row menu started an operation the host submitted itself; absent for an operation a webview asked for (its
+     * response says it) and when the host cannot name the surface (UX-P4.fix-11).
+     */
+    'ops/completed': (OperationOutcome | BulkOutcome) & { origin?: Surface };
     'config/changed': ExtensionConfig;
     'ui/navigateToPackage': { packageId: string; version?: string };
     'ui/openSourceSettings': Record<string, never>;
     'ui/focusSearch': Record<string, never>;
-    'ui/selectProject': { projectPath: string; initialTab?: 'installed' | 'updates' };
+    /** `packageId` names the row to make current on `initialTab`. */
+    'ui/selectProject': { projectPath: string; initialTab?: 'installed' | 'updates'; packageId?: string };
 }
 
 export type EventType = keyof EventMap;

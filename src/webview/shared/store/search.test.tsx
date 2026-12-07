@@ -19,7 +19,7 @@ function Search() {
     enableSources = useSources().enable;
     return (
         <div>
-            <output data-testid="status">{slice.status}{slice.revalidating ? ' revalidating' : ''}</output>
+            <output data-testid="status">{slice.status}{slice.revalidating ? ' revalidating' : ''}{slice.provisional ? ' provisional' : ''}{slice.resultsQuery !== slice.query ? ` kept ${slice.resultsQuery}` : ''}</output>
             <output data-testid="results">{slice.results.map(entry => `${entry.id}${entry.authors ? `:${entry.authors}` : ''}${entry.verified ? ':verified' : ''}`).join(',') || 'none'}</output>
             <output data-testid="unavailable">{String(slice.sourcesUnavailable)}</output>
             <output data-testid="error">{slice.error?.message ?? 'none'}</output>
@@ -81,6 +81,150 @@ describe('search slice', () => {
         expect(text('status')).toBe('ready');
         expect(text('results')).toBe('Newtonsoft.Json:James Newton-King:verified,System.Text.Json:Microsoft');
         expect(text('unavailable')).toBe('false');
+    });
+
+    it('a found chunk shows its rows before the answer, and the answer replaces them with the metadata merged (UX-P5.9a)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        const [request] = queries(host);
+
+        await hostSays(() => host.chunk(request, { kind: 'found', results: [result('Newtonsoft.Json'), result('Json.More')] }));
+        expect(text('status')).toBe('ready provisional');
+        expect(text('results')).toBe('Newtonsoft.Json,Json.More');
+        expect(text('unavailable')).toBe('false');
+        await hostSays(() => host.chunk(request, { kind: 'metadata', packages: [{ id: 'Newtonsoft.Json', version: '1.0.0', authors: 'James', verified: true }] }));
+        // The metadata waits for the answer: the first rows stay as found.
+        expect(text('results')).toBe('Newtonsoft.Json,Json.More');
+        await hostSays(() => host.respond(request, { query: 'json', results: [result('Newtonsoft.Json'), result('Json.More')], sourcesUnavailable: true }));
+
+        expect(text('status')).toBe('ready');
+        expect(text('results')).toBe('Newtonsoft.Json:James:verified,Json.More');
+        expect(text('unavailable')).toBe('true');
+    });
+
+    it('a found chunk for a text whose rows are shown changes nothing (UX-P5.9a)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.respond(queries(host)[0], { query: 'json', results: [result('Newtonsoft.Json', { authors: 'James' })] }));
+        await act(async () => slice.retry());
+        const again = queries(host)[1];
+
+        await hostSays(() => host.chunk(again, { kind: 'found', results: [result('Other.Json')] }));
+
+        expect(text('status')).toBe('ready revalidating');
+        expect(text('results')).toBe('Newtonsoft.Json:James');
+    });
+
+    it('first rows go with their request: a newer request for the same text starts without them (UX-P5.9a)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Newtonsoft.Json')] }));
+        expect(text('results')).toBe('Newtonsoft.Json');
+
+        // A committed prerelease change asks the same text again before the first answer came.
+        await hostSays(() => host.event('session/changed', snapshot(2, { includePrerelease: true })));
+
+        expect(queries(host)).toHaveLength(2);
+        expect(text('status')).toBe('loading');
+        expect(text('results')).toBe('none');
+        await hostSays(() => host.chunk(queries(host)[1], { kind: 'found', results: [result('Newtonsoft.Json', { version: '14.0.0-beta' })] }));
+        expect(text('status')).toBe('ready provisional');
+    });
+
+    it('a new text keeps the answered rows and is neither revalidating nor provisional; its first rows replace them (UX-P5.9b, X74)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.respond(queries(host)[0], { query: 'json', results: [result('Newtonsoft.Json', { authors: 'James' })], sourcesUnavailable: true }));
+
+        await act(async () => slice.search('serilog'));
+        expect(text('status')).toBe('ready kept json');
+        expect(text('results')).toBe('Newtonsoft.Json:James');
+        // The kept answer's banner is not carried over.
+        expect(text('unavailable')).toBe('false');
+
+        await hostSays(() => host.chunk(queries(host)[1], { kind: 'found', results: [result('Serilog')] }));
+        expect(text('status')).toBe('ready provisional');
+        expect(text('results')).toBe('Serilog');
+    });
+
+    it('a failure of the new text drops the kept rows; an empty earlier answer keeps nothing (UX-P5.9b, X74)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.respond(queries(host)[0], { query: 'json', results: [result('Newtonsoft.Json')] }));
+        await act(async () => slice.search('serilog'));
+        await hostSays(() => host.fail(queries(host)[1], 'failed', 'No source answered'));
+        expect(text('status')).toBe('error');
+        expect(text('results')).toBe('none');
+
+        await act(async () => slice.search('zz'));
+        await hostSays(() => host.respond(queries(host)[2], { query: 'zz', results: [] }));
+        await act(async () => slice.search('polly'));
+        expect(text('status')).toBe('loading');
+        expect(text('results')).toBe('none');
+    });
+
+    it('a failed search drops the kept rows for good: Retry shows the bar alone, not the earlier text\'s rows (UX-P5.9b)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.respond(queries(host)[0], { query: 'json', results: [result('Newtonsoft.Json')] }));
+        await act(async () => slice.search('serilog'));
+        expect(text('status')).toBe('ready kept json');
+        await hostSays(() => host.fail(queries(host)[1], 'failed', 'No source answered'));
+
+        await act(async () => slice.retry());
+
+        expect(text('status')).toBe('loading');
+        expect(text('results')).toBe('none');
+    });
+
+    it('a third text keeps the second text\'s first rows under its own text (resultsQuery), never as the asked text\'s (UX-P5.9b)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.chunk(queries(host)[0], { kind: 'found', results: [result('Newtonsoft.Json')] }));
+        await act(async () => slice.search('serilog'));
+
+        expect(text('status')).toBe('ready kept json');
+        expect(text('results')).toBe('Newtonsoft.Json');
+        expect(slice.resultsQuery).toBe('json');
+        expect(slice.query).toBe('serilog');
+    });
+
+    it('an emptied box or a clear, then a new text, keeps nothing (UX-P5.9b, X74)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        await hostSays(() => host.respond(queries(host)[0], { query: 'json', results: [result('Newtonsoft.Json')] }));
+        await act(async () => slice.search(''));
+        await act(async () => slice.search('serilog'));
+        expect(text('status')).toBe('loading');
+
+        await hostSays(() => host.respond(queries(host)[1], { query: 'serilog', results: [result('Serilog')] }));
+        await act(async () => slice.clear());
+        await act(async () => slice.search('polly'));
+        expect(text('status')).toBe('loading');
+        expect(text('results')).toBe('none');
+    });
+
+    it('a failure after a found chunk leaves the error, not the first rows (UX-P5.9a)', async () => {
+        const host = mount();
+        await withSession(host);
+        await act(async () => slice.search('json'));
+        const [request] = queries(host);
+        await hostSays(() => host.chunk(request, { kind: 'found', results: [result('Newtonsoft.Json')] }));
+        expect(text('results')).toBe('Newtonsoft.Json');
+
+        await hostSays(() => host.fail(request, 'failed', 'No source answered'));
+
+        expect(text('status')).toBe('error');
+        expect(text('results')).toBe('none');
+        expect(text('error')).toBe('No source answered');
     });
 
     it('the latest text wins: the earlier request is cancelled and its answer never shows', async () => {
@@ -213,14 +357,40 @@ describe('search slice: quick-search', () => {
         expect(text('suggestions')).toBe('nuget.org:Serilog');
     });
 
+    it('a failed suggest keeps its error, with no suggestion beside it, until the next ask (UX-P3.2)', async () => {
+        const host = mount();
+        await withSession(host);
+        await withSources(host);
+        await act(async () => slice.suggest('ser'));
+        await hostSays(() => host.respond(host.requests('search/autocomplete')[0], { query: 'ser', groups: [{ sourceName: 'nuget.org', sourceUrl: FEED, packageIds: ['Serilog'] }] }));
+        await act(async () => slice.suggest('seri'));
+        await hostSays(() => host.fail(host.requests('search/autocomplete')[1], 'failed', 'the feed did not answer'));
+        expect(slice.suggestError?.message).toBe('the feed did not answer');
+        expect(text('suggestions')).toBe('none');
+        await act(async () => slice.suggest('seril'));
+        expect(slice.suggestError).toBeUndefined();
+        expect(slice.suggesting).toBe(true);
+    });
+
+    it('clearSuggestions drops the error of a failed suggest (UX-P3.2)', async () => {
+        const host = mount();
+        await withSession(host);
+        await withSources(host);
+        await act(async () => slice.suggest('ser'));
+        await hostSays(() => host.fail(host.requests('search/autocomplete')[0], 'failed', 'the feed did not answer'));
+        expect(slice.suggestError).toBeDefined();
+        await act(async () => slice.clearSuggestions());
+        expect(slice.suggestError).toBeUndefined();
+    });
+
     it('sends nothing when the setting asks for full searches or none while typing', async () => {
         const host = mount();
         await withSession(host);
         await withSources(host);
-        await hostSays(() => host.event('config/changed', { searchDebounceMode: 'full', quickSearchResultsPerSource: 5, searchResultLimit: 50, enablePerformanceLogging: false, treeIndent: 16, isWindows: false }));
+        await hostSays(() => host.event('config/changed', { searchDebounceMode: 'full', quickSearchResultsPerSource: 5, searchResultLimit: 50, enablePerformanceLogging: false, confirmUninstall: true, treeIndent: 16, look: 'classic', density: 'default', uppercaseViewHeaders: false, alwaysShowHeaderActions: false, isWindows: false }));
         await act(async () => slice.suggest('ser'));
         expect(host.requests('search/autocomplete')).toHaveLength(0);
-        await hostSays(() => host.event('config/changed', { searchDebounceMode: 'off', quickSearchResultsPerSource: 5, searchResultLimit: 50, enablePerformanceLogging: false, treeIndent: 16, isWindows: false }));
+        await hostSays(() => host.event('config/changed', { searchDebounceMode: 'off', quickSearchResultsPerSource: 5, searchResultLimit: 50, enablePerformanceLogging: false, confirmUninstall: true, treeIndent: 16, look: 'classic', density: 'default', uppercaseViewHeaders: false, alwaysShowHeaderActions: false, isWindows: false }));
         await act(async () => slice.suggest('ser'));
         expect(host.requests('search/autocomplete')).toHaveLength(0);
     });

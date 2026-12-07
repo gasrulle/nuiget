@@ -13,7 +13,7 @@ const A = '/w/App/App.csproj';
 const FEED = 'https://api.nuget.org/v3/index.json';
 const CONTOSO = 'https://pkgs.contoso.test/v3/index.json';
 const snapshot = (rev: number, selectedProject = A): SessionSnapshot => ({ rev, selectedProject, selectedSource: 'all', includePrerelease: false, restoreEnabled: true, origin: 'host' });
-const config = (searchDebounceMode: ExtensionConfig['searchDebounceMode']): ExtensionConfig => ({ searchDebounceMode, quickSearchResultsPerSource: 5, searchResultLimit: 50, enablePerformanceLogging: false, treeIndent: 16, isWindows: false });
+const config = (searchDebounceMode: ExtensionConfig['searchDebounceMode']): ExtensionConfig => ({ searchDebounceMode, quickSearchResultsPerSource: 5, searchResultLimit: 50, enablePerformanceLogging: false, confirmUninstall: true, treeIndent: 16, look: 'classic', density: 'default', uppercaseViewHeaders: false, alwaysShowHeaderActions: false, isWindows: false });
 const SOURCES: NuGetSource[] = [{ name: 'nuget.org', url: FEED, enabled: true }];
 
 const hostSays = (say: () => void): Promise<void> => act(async () => {
@@ -223,20 +223,15 @@ describe('main panel: typing in the search box', () => {
         expect(installs(host)).toHaveLength(2);
     });
 
-    it('ctrl+enter into a CPM project with a central entry opens the preview and installs on confirm', async () => {
+    it('ctrl+enter into a CPM project asks VS Code\'s confirmation of the central change and installs when confirmed (UX-P5.11b)', async () => {
         const user = userEvent.setup();
         const host = await mountReady('quicksearch', { listed: true, isCpm: true });
         await suggestFor(host, 'ser', [{ sourceName: 'nuget.org', sourceUrl: FEED, packageIds: ['Serilog'] }]);
         await user.keyboard('{ArrowDown}{Control>}{Enter}{/Control}');
         await hostSays(() => host.respond(versionAsks(host)[0], { packageId: 'Serilog', versions: SEVEN }));
-        expect(host.requests('cpm/preview').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '4.2.0' }]);
-        const preview = { centralPropsPath: '/w/Directory.Packages.props', packageId: 'Serilog', fromVersion: '4.0.0', toVersion: '4.2.0', affectedProjects: [A] };
-        await hostSays(() => host.respond(host.requests('cpm/preview')[0], { preview }));
-        const dialog = screen.getByTestId('cpm-preview-dialog');
+        expect(host.requests('cpm/confirm').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '4.2.0' }]);
         expect(installs(host)).toHaveLength(0);
-        // The dialog asks for its own preview before it can be confirmed.
-        await hostSays(() => host.respond(host.requests('cpm/preview')[1], { preview }));
-        await user.click(within(dialog).getByTestId('cpm-preview-confirm'));
+        await hostSays(() => host.respond(host.requests('cpm/confirm')[0], { confirmed: true }));
         expect(installs(host).map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Serilog', version: '4.2.0', sourceUrl: FEED }]);
     });
 
@@ -248,7 +243,21 @@ describe('main panel: typing in the search box', () => {
         await waitFor(() => expect(said()).toBe('Select a single project to install into.'));
         expect(versionAsks(host)).toHaveLength(0);
         expect(installs(host)).toHaveLength(0);
-        expect(host.requests('cpm/preview')).toHaveLength(0);
+        expect(host.requests('cpm/confirm')).toHaveLength(0);
+    });
+
+    it('a failed ask shows the error row while browsing, and ArrowRight on it asks the trimmed text again (UX-P3.2)', async () => {
+        const user = userEvent.setup();
+        const host = await mountReady();
+        await user.type(box(), 'ser ');
+        await waitFor(() => expect(autocompletes(host)).toHaveLength(1));
+        await hostSays(() => host.fail(autocompletes(host)[0], 'failed', 'the feed did not answer'));
+        const row = screen.getByTestId('search-suggestions-error');
+        expect(row).toHaveTextContent('The suggestions could not be loaded. Press → to retry.');
+        await user.keyboard('{ArrowRight}');
+        await waitFor(() => expect(autocompletes(host)).toHaveLength(2));
+        expect(autocompletes(host)[1].payload).toMatchObject({ query: 'ser' });
+        expect(screen.queryByTestId('search-suggestions-error')).toBeNull();
     });
 
     it('the loading row shows during the first fetch and the suggestions stay while the next one runs', async () => {
@@ -257,7 +266,7 @@ describe('main panel: typing in the search box', () => {
         await user.type(box(), 'ser');
         await waitFor(() => expect(autocompletes(host)).toHaveLength(1));
         const loading = within(screen.getByRole('listbox', { name: 'Suggestions' })).getByRole('option');
-        expect(loading).toHaveTextContent('Searching…');
+        expect(loading).toHaveTextContent('Searching...');
         expect(loading).toHaveAttribute('aria-disabled', 'true');
         await hostSays(() => host.respond(autocompletes(host)[0], { query: 'ser', groups: [{ sourceName: 'nuget.org', sourceUrl: FEED, packageIds: ['Serilog'] }] }));
 

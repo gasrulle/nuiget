@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type React from 'react';
-import { ALL_PROJECTS, ProtocolRequestError, resourceKeys, type PackageMetadataLite, type Project, type ProjectInstalledChunk, type ProjectTransitiveChunk, type ProjectUpdatesChunk, type RequestChunk, type RequestResult } from '../../../protocol';
+import { ALL_PROJECTS, ProtocolRequestError, resourceKeys, type PackageMetadataLite, type Project, type ProjectBulkUpdate, type ProjectInstalledChunk, type ProjectTransitiveChunk, type ProjectUpdatesChunk, type RequestChunk, type RequestResult } from '../../../protocol';
 import { useMessageBus } from '../bus/useMessageBus';
+import { isCentral, whyNotUpdatable } from '../installed/rules';
 import { useSession } from './session';
 import { metadataKey } from './transitive';
 import { RECOVERY_DELAY_MS } from './updates';
@@ -22,6 +23,11 @@ export interface AllProjectsState {
     error: ProtocolRequestError | undefined;
     /** A request is on its way while earlier lists are shown. */
     revalidating: boolean;
+    /**
+     * Whether the direct rows' metadata has settled (UX-P5.1a): the metadata chunks precede the fan-out's answer, so true once
+     * the latest fan-out answered or a re-ask over a ready list failed; false while a request runs and after a first failure.
+     */
+    metadataSettled: boolean;
     refresh: () => void;
     /** The transitive packages of every project, streamed once `enableTransitive()` was called in this All Projects. */
     transitive: AllProjectsTransitive;
@@ -65,8 +71,17 @@ export interface AllProjectsTransitive {
     chunks: ReadonlyMap<string, ProjectTransitiveChunk>;
     errored: RequestResult<'allProjects/transitive'>['errored'];
     error: ProtocolRequestError | undefined;
-    /** What `transitive/metadata` said about the aggregate's packages, by `metadataKey`; empty while it said nothing. */
+    /**
+     * What `transitive/metadata` said about the aggregate's packages, by `metadataKey`; empty while it said nothing. A newer
+     * answer of the stream keeps it until its own ask answers; leaving All Projects drops it (UX-P5.1a).
+     */
     metadata: ReadonlyMap<string, PackageMetadataLite>;
+    /**
+     * Whether the aggregate and its metadata have ended (UX-P5.1a): true once the stream failed with no answer, or its answer
+     * lists no package, or the metadata ask for that answer answered or failed; never by a cancelled ask; false when not
+     * enabled and while the stream has neither an answer nor an error.
+     */
+    settled: boolean;
     refresh: () => void;
 }
 
@@ -143,6 +158,16 @@ export function allProjectsReducer(state: Stored, action: Action): Stored {
     return { ...state, status: state.status === 'ready' ? 'ready' : 'error', error: action.error, requesting: false };
 }
 
+/** `AllProjectsTransitive.settled` once enabled (UX-P5.1a, architecture-advisor follow-up 2 DO 4). */
+function transitiveSettled(transitive: TransitiveStored, settledAnswer: ReadonlyMap<string, ProjectTransitiveChunk> | undefined): boolean {
+    const { answered } = transitive;
+    if (answered === undefined) {
+        return transitive.status === 'error';
+    }
+    const empty = [...answered.values()].every(chunk => chunk.frameworks.every(framework => framework.packages.length === 0));
+    return empty || settledAnswer === answered;
+}
+
 const AllProjectsContext = createContext<AllProjectsState | null>(null);
 
 const asRequestError = (error: unknown): ProtocolRequestError =>
@@ -155,7 +180,7 @@ const asRequestError = (error: unknown): ProtocolRequestError =>
  * projects or any project's installed packages, keeps what it shows until the new answer, and applies the chunks
  * and the answer of its latest request only.
  */
-export function AllProjectsProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
+export function AllProjectsProvider({ children, prefetchTransitive = false }: { children: React.ReactNode; prefetchTransitive?: boolean }): React.JSX.Element {
     const bus = useMessageBus();
     const active = useSession().committed?.selectedProject === ALL_PROJECTS;
     const [stored, dispatch] = useReducer(allProjectsReducer, EMPTY);
@@ -164,6 +189,9 @@ export function AllProjectsProvider({ children }: { children: React.ReactNode })
     const [transitiveEnabled, setTransitiveEnabled] = useState(false);
     const [transitiveAsks, setTransitiveAsks] = useState(0);
     const [transitive, setTransitive] = useState<TransitiveStored>(NO_TRANSITIVE);
+    const [transitiveMetadata, setTransitiveMetadata] = useState<ReadonlyMap<string, PackageMetadataLite>>();
+    // The stream answer whose metadata ask last ended, answered or failed (UX-P5.1a).
+    const [settledAnswer, setSettledAnswer] = useState<ReadonlyMap<string, ProjectTransitiveChunk>>();
     const includePrerelease = useSession().committed?.includePrerelease ?? false;
     const [updatesAsks, setUpdatesAsks] = useState(0);
     const [updates, setUpdates] = useState<UpdatesStored>(NO_UPDATES);
@@ -176,6 +204,8 @@ export function AllProjectsProvider({ children }: { children: React.ReactNode })
             dispatch({ type: 'reset' });
             setTransitiveEnabled(false);
             setTransitive(NO_TRANSITIVE);
+            setTransitiveMetadata(undefined);
+            setSettledAnswer(undefined);
             setUpdates(previous => ({ ...NO_UPDATES, seq: previous.seq }));
             return undefined;
         }
@@ -276,9 +306,17 @@ export function AllProjectsProvider({ children }: { children: React.ReactNode })
         return () => controller.abort();
     }, [bus, active, transitiveEnabled, transitiveAsks]);
 
+    // The main panel's eager stream (UX-P5.1a, `prefetchTransitive`): enabled once the fan-out answered, never from a timer or a
+    // component; leaving All Projects resets it, and the next activation enables it again after its own first answer.
+    useEffect(() => {
+        if (prefetchTransitive && active && stored.status === 'ready') {
+            setTransitiveEnabled(true);
+        }
+    }, [prefetchTransitive, active, stored.status]);
+
     // The lite metadata of the aggregate (icon, authors, Verified, vulnerabilities): one ask for the unique packages once
-    // the stream has answered, again after each newer answer; an error is no metadata.
-    const [transitiveMetadata, setTransitiveMetadata] = useState<{ chunks: ReadonlyMap<string, ProjectTransitiveChunk>; byKey: ReadonlyMap<string, PackageMetadataLite> }>();
+    // the stream has answered, again after each newer answer; an error is no metadata. The answered metadata is kept and
+    // merged by key across newer answers (UX-P5.1a).
     const answered = transitive.answered;
     useEffect(() => {
         if (!active || answered === undefined) {
@@ -299,10 +337,24 @@ export function AllProjectsProvider({ children }: { children: React.ReactNode })
             return undefined;
         }
         const controller = new AbortController();
+        const settle = (): void => {
+            // A cancelled ask settles nothing: a newer answer or leaving All Projects asked again.
+            if (!controller.signal.aborted) {
+                setSettledAnswer(answered);
+            }
+        };
         bus.request('transitive/metadata', { packages: [...pairs.values()] }, { signal: controller.signal }).then(answer => {
-            setTransitiveMetadata({ chunks: answered, byKey: new Map(answer.result.metadata.map(entry => [metadataKey(entry.id, entry.version), entry])) });
+            setTransitiveMetadata(previous => {
+                const byKey = new Map(previous ?? []);
+                for (const entry of answer.result.metadata) {
+                    byKey.set(metadataKey(entry.id, entry.version), entry);
+                }
+                return byKey;
+            });
+            settle();
         }, () => {
-            // No metadata is no error of the list.
+            // No metadata is no error of the list; it settles.
+            settle();
         });
         return () => controller.abort();
     }, [bus, active, answered]);
@@ -339,6 +391,7 @@ export function AllProjectsProvider({ children }: { children: React.ReactNode })
         errored: stored.errored,
         error: stored.error,
         revalidating: stored.requesting && stored.status === 'ready',
+        metadataSettled: active && stored.status === 'ready' && !stored.requesting,
         refresh,
         transitive: {
             enabled: active && transitiveEnabled,
@@ -346,7 +399,8 @@ export function AllProjectsProvider({ children }: { children: React.ReactNode })
             chunks: transitive.chunks,
             errored: transitive.errored,
             error: transitive.error,
-            metadata: transitiveMetadata !== undefined && transitiveMetadata.chunks === transitive.answered ? transitiveMetadata.byKey : NO_METADATA,
+            metadata: active && transitiveMetadata !== undefined ? transitiveMetadata : NO_METADATA,
+            settled: active && transitiveEnabled && transitiveSettled(transitive, settledAnswer),
             refresh: refreshTransitive,
         },
         enableTransitive,
@@ -360,7 +414,7 @@ export function AllProjectsProvider({ children }: { children: React.ReactNode })
             revalidating: updates.requesting && updates.status === 'ready',
             refreshUpdates,
         },
-    }), [active, stored, refresh, transitiveEnabled, transitive, transitiveMetadata, refreshTransitive, enableTransitive, updates, refreshUpdates]);
+    }), [active, stored, refresh, transitiveEnabled, transitive, transitiveMetadata, settledAnswer, refreshTransitive, enableTransitive, updates, refreshUpdates]);
 
     return <AllProjectsContext.Provider value={state}>{children}</AllProjectsContext.Provider>;
 }
@@ -371,4 +425,129 @@ export function useAllProjects(): AllProjectsState {
         throw new Error('useAllProjects needs an AllProjectsProvider above it');
     }
     return state;
+}
+
+// ---- UX-P5.3a: the Consolidate model (F3, G5) -------------------------------------------------------------------------
+
+/** One version of a package under All Projects and the projects that reference it at that version. */
+export interface DriftVersion {
+    /** The version as the first project lists it: its resolved version, else the version as specified. */
+    version: string;
+    projects: ReadonlyArray<{ projectPath: string; projectName: string }>;
+}
+
+/**
+ * A reference a consolidation leaves as it is, with the sentence why: a central row, an SDK reference, an unresolved one, a floating
+ * version or range, or one conditioned on some target frameworks.
+ */
+export interface DriftHeld {
+    projectPath: string;
+    projectName: string;
+    version: string;
+    reason: string;
+}
+
+/** A package that more than one project references at more than one version. */
+export interface DriftEntry {
+    id: string;
+    /** The versions a consolidation can change, in the order of the projects. */
+    versions: readonly DriftVersion[];
+    /** The references it leaves; their known versions count towards the drift. */
+    held: readonly DriftHeld[];
+    /** How many distinct known versions the projects reference, held ones included (the row's "N versions"). */
+    versionCount: number;
+    /**
+     * The known versions in use, one per version as first seen, in the order first seen, held ones included (UX-P5.3c): the
+     * Consolidate pane's "(in use)" marks, its default target and its start version; `inUse.length` is `versionCount`.
+     */
+    inUse: readonly string[];
+    /** How many projects reference the package, held ones included (the row's "in M projects"). */
+    projectCount: number;
+}
+
+export interface VersionDrift {
+    /**
+     * Whether every project's list was read: false while the fan-out runs, after it failed, or when a project failed or is
+     * unsupported. An incomplete reading is unknown, never "no drift" (empty is not unknown).
+     */
+    complete: boolean;
+    /** The projects whose packages were not read, and why. */
+    unread: ReadonlyArray<{ projectPath: string; projectName: string; reason: string }>;
+    /** The drifting packages, by id. */
+    entries: readonly DriftEntry[];
+}
+
+/** The key two versions are equal by: NuGet compares versions without case; build metadata never orders. */
+const versionKey = (version: string): string => version.toLowerCase().replace(/\+.*$/, '');
+
+/** Whether two versions are one by the Consolidate model's key (UX-P5.3c): no case, no build metadata. The webview's one rule. */
+export const sameVersion = (a: string, b: string): boolean => versionKey(a) === versionKey(b);
+
+/**
+ * The packages whose version differs between projects under All Projects (F3 Consolidate, UX-P5.3a): from the lists the
+ * fan-out streamed, each package that at least two projects reference at at least two versions. A row whose version is set
+ * centrally (`central`) is held: a consolidation reaches it only through the central file; a `central-override` row joins
+ * (N74). An SDK reference, a row `whyNotUpdatable` refuses, a floating version or range (a consolidation would replace the pattern
+ * with a fixed version) and a reference conditioned on some target frameworks (no SDK probe shows what an add does to it) are held
+ * with their reason (UX-P5.3b). A held row's known version counts towards the drift; a version that is not known (unresolved, or a
+ * pattern without a resolved version) is no version.
+ */
+export function versionDrift(state: Pick<AllProjectsState, 'status' | 'projects' | 'chunks'>): VersionDrift {
+    const unread: Array<{ projectPath: string; projectName: string; reason: string }> = [];
+    type Gathered = { id: string; versions: Map<string, { version: string; projects: Array<{ projectPath: string; projectName: string }> }>; held: DriftHeld[]; projects: Set<string>; keys: Set<string>; inUse: string[] };
+    const byId = new Map<string, Gathered>();
+    for (const project of state.projects ?? []) {
+        const chunk = state.chunks.get(project.path);
+        const result = chunk?.result;
+        if (result === undefined || result.unsupported !== undefined) {
+            unread.push({ projectPath: project.path, projectName: project.name, reason: chunk?.error ?? result?.unsupported?.message ?? 'Its packages were not read yet.' });
+            continue;
+        }
+        for (const entry of result.packages) {
+            const version = entry.resolvedVersion || entry.version;
+            const key = versionKey(version);
+            const lower = entry.id.toLowerCase();
+            const item: Gathered = byId.get(lower) ?? { id: entry.id, versions: new Map(), held: [], projects: new Set<string>(), keys: new Set<string>(), inUse: [] };
+            byId.set(lower, item);
+            item.projects.add(project.path);
+            const pattern = entry.versionType === 'floating' || entry.versionType === 'range';
+            const known = entry.declaration !== 'unresolved' && entry.versionType !== 'unresolved' && (!pattern || Boolean(entry.resolvedVersion));
+            if (known && !item.keys.has(key)) {
+                item.keys.add(key);
+                item.inUse.push(version);
+            }
+            const reason = whyNotUpdatable(entry, result)
+                ?? (isCentral(entry) ? 'The version is set in the central package file' : undefined)
+                ?? (entry.isImplicit ? 'The reference is added by the .NET SDK' : undefined)
+                ?? (pattern ? 'The reference uses a floating version or range' : undefined)
+                ?? (entry.targetFrameworks !== undefined ? 'The reference applies to some target frameworks only' : undefined);
+            if (reason !== undefined) {
+                item.held.push({ projectPath: project.path, projectName: project.name, version, reason });
+                continue;
+            }
+            const at = item.versions.get(key) ?? { version, projects: [] };
+            item.versions.set(key, at);
+            if (!at.projects.some(listed => listed.projectPath === project.path)) {
+                at.projects.push({ projectPath: project.path, projectName: project.name });
+            }
+        }
+    }
+    const entries = [...byId.values()]
+        .filter(item => item.projects.size > 1 && item.keys.size > 1)
+        .map(item => ({ id: item.id, versions: [...item.versions.values()], held: item.held, versionCount: item.keys.size, projectCount: item.projects.size, inUse: item.inUse }))
+        .sort((a, b) => a.id.toLowerCase().localeCompare(b.id.toLowerCase()));
+    const complete = state.status === 'ready' && state.projects !== undefined && unread.length === 0;
+    return { complete, unread, entries };
+}
+
+/**
+ * The `ops/bulkUpdateAllProjects` payload that brings a drifting package to `version` (UX-P5.3a): one entry per project
+ * whose version differs, the held references left out. The version is sent as chosen: the host applies it verbatim, a lower
+ * one included.
+ */
+export function consolidationUpdates(entry: DriftEntry, version: string, sourceUrl?: string): ProjectBulkUpdate[] {
+    const target = versionKey(version);
+    return entry.versions
+        .filter(at => versionKey(at.version) !== target)
+        .flatMap(at => at.projects.map(project => ({ projectPath: project.projectPath, projectName: project.projectName, packages: [{ id: entry.id, version, ...(sourceUrl === undefined ? {} : { sourceUrl }) }] })));
 }

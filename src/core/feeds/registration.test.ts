@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import type { OutboundPolicy, TransportResult } from '../contracts';
 import { DefaultRegistrationClient, registrationToMetadata } from './registration';
@@ -140,7 +142,7 @@ describe('DefaultRegistrationClient.versions', () => {
 
         await expect(refusing.versions(source({ searchQueryService: 'q' }), 'Contoso.Lib', { includePrerelease: false, listedOnly: true })).resolves.toEqual([]);
         await expect(refusing.versions(source(), 'Contoso.Lib', { includePrerelease: false, listedOnly: false })).resolves.toEqual([]);
-        await expect(refusing.metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toBeUndefined();
+        await expect(refusing.metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toEqual({ kind: 'missing' });
 
         expect(search.searchById).not.toHaveBeenCalled();
         expect(flat.versionIndex).not.toHaveBeenCalled();
@@ -173,9 +175,10 @@ describe('DefaultRegistrationClient.metadata', () => {
             return fail('http-error', 404);
         });
 
-        const metadata = await client(transport).metadata(source(undefined, 'Basic abc'), 'Contoso.Lib', '1.0');
+        const fetched = await client(transport).metadata(source(undefined, 'Basic abc'), 'Contoso.Lib', '1.0');
 
-        expect(metadata).toEqual({
+        expect(fetched.kind).toBe('found');
+        expect(fetched.kind === 'found' ? fetched.metadata : undefined).toEqual({
             id: 'Contoso.Lib',
             version: '1.0.0',
             description: 'A summary',
@@ -194,26 +197,95 @@ describe('DefaultRegistrationClient.metadata', () => {
         expect(transport.requests.every(request => request.headers?.Authorization === 'Basic abc')).toBe(true);
     });
 
-    it('falls back to the registration index when there is no leaf and matches the version by its normalized form', async () => {
+    it('falls back to the registration index when there is no leaf and matches the version by its normalized form: found, missing without the version or a registration, failed when the index cannot be read (UX-P5.fix-45)', async () => {
         const transport = registrationFeed();
 
-        await expect(client(transport).metadata(source(), 'Contoso.Lib', '4.0')).resolves.toMatchObject({ id: 'Contoso.Lib', version: '4.0.0', description: 'Four' });
-        await expect(client(transport).metadata(source(), 'Contoso.Lib', '1.5.0')).resolves.toMatchObject({ version: '1.5.0', description: '' });
-        await expect(client(transport).metadata(source(), 'Contoso.Lib', '9.0.0')).resolves.toBeUndefined();
-        await expect(client(transport).metadata(source({ searchQueryService: 'q' }), 'Contoso.Lib', '1.0.0')).resolves.toBeUndefined();
-        await expect(client(registrationFeed({ [`${BASE}/contoso.lib/index.json`]: () => fail('timeout') })).metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toBeUndefined();
+        await expect(client(transport).metadata(source(), 'Contoso.Lib', '4.0')).resolves.toMatchObject({ kind: 'found', metadata: { id: 'Contoso.Lib', version: '4.0.0', description: 'Four' } });
+        await expect(client(transport).metadata(source(), 'Contoso.Lib', '1.5.0')).resolves.toMatchObject({ kind: 'found', metadata: { version: '1.5.0', description: '' } });
+        await expect(client(transport).metadata(source(), 'Contoso.Lib', '9.0.0')).resolves.toEqual({ kind: 'missing' });
+        await expect(client(transport).metadata(source({ searchQueryService: 'q' }), 'Contoso.Lib', '1.0.0')).resolves.toEqual({ kind: 'missing' });
+        await expect(client(registrationFeed({ [`${BASE}/contoso.lib/index.json`]: () => fail('timeout') })).metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toEqual({ kind: 'failed' });
     });
 
-    it('answers undefined for a leaf whose catalog entry cannot be read and maps nothing without an id or version', async () => {
+    it('answers missing when the policy refuses the source, and missing when the leaf failed but the index has no such version (UX-P5.fix-45)', async () => {
+        const refusing: OutboundPolicy = { allowedSourcesFor: () => [] };
+        const refused = registrationFeed();
+        await expect(client(refused, undefined, undefined, refusing).metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toEqual({ kind: 'missing' });
+        expect(refused.urls()).toEqual([]);
+
+        const leafDown = registrationFeed({ [`${BASE}/contoso.lib/9.0.0.json`]: () => fail('network') });
+        await expect(client(leafDown).metadata(source(), 'Contoso.Lib', '9.0.0')).resolves.toEqual({ kind: 'missing' });
+        expect(leafDown.urls().slice(0, 2)).toEqual([`${BASE}/contoso.lib/9.0.0.json`, `${BASE}/contoso.lib/index.json`]);
+    });
+
+    it('answers missing for an entry without an id or version (UX-P5.fix-45)', async () => {
+        const transport = new FakeTransport(request => (request.url === `${BASE}/contoso.lib/1.0.0.json` ? json({ catalogEntry: { version: '1.0.0' } }) : fail('http-error', 404)));
+
+        await expect(client(transport).metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toEqual({ kind: 'missing' });
+    });
+
+    it('answers failed for a leaf whose catalog entry cannot be read, without asking the index, and maps nothing without an id or version (UX-P5.fix-45)', async () => {
         const transport = new FakeTransport(request => request.url.endsWith('/1.0.0.json')
             ? json({ catalogEntry: 'https://feed.example/catalog/missing.json' })
             : fail('network'));
 
-        await expect(client(transport).metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toBeUndefined();
+        await expect(client(transport).metadata(source(), 'Contoso.Lib', '1.0.0')).resolves.toEqual({ kind: 'failed' });
+        expect(transport.urls()).toEqual([`${BASE}/contoso.lib/1.0.0.json`, 'https://feed.example/catalog/missing.json']);
         expect(registrationToMetadata({ version: '1.0.0' }, 'https://feed.example')).toBeUndefined();
         expect(registrationToMetadata({ id: 'X' }, 'https://feed.example')).toBeUndefined();
         expect(registrationToMetadata({ id: 'X', version: '1.0.0', dependencyGroups: 'nope' as never }, 'https://feed.example')).toEqual({
             id: 'X', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: 'https://feed.example',
         });
+    });
+});
+
+describe('DefaultRegistrationClient: deprecation (UX-P5.2a, ADR-009 d.1)', () => {
+    const fixtures = path.join(__dirname, '__fixtures__', 'deprecation');
+    const read = (...parts: string[]): Record<string, unknown> => JSON.parse(fs.readFileSync(path.join(fixtures, ...parts), 'utf8')) as Record<string, unknown>;
+    const LEAF = `${BASE}/contoso.legacy/1.0.0.json`;
+    const CATALOG = 'https://feed.example/catalog/contoso.legacy.1.0.0.json';
+    const legacyFeed = (catalog: () => ReturnType<typeof json> = () => json(read('catalog.json'))): FakeTransport => new FakeTransport(request => {
+        if (request.url === LEAF) {
+            return json(read('registration-leaf.json'));
+        }
+        return request.url === CATALOG ? catalog() : fail('http-error', 404);
+    });
+    const expected = { reasons: ['Other'], message: 'This version is no longer supported.', alternatePackage: { id: 'Contoso.Modern', range: '*' } };
+
+    it('metadata carries the catalog entry\'s deprecation, inline and behind the catalog URL', async () => {
+        const behindUrl = await client(legacyFeed()).metadata(source(), 'Contoso.Legacy', '1.0.0');
+        const inline = await client(new FakeTransport(request => request.url === LEAF
+            ? json({ catalogEntry: read('catalog.json') })
+            : fail('http-error', 404))).metadata(source(), 'Contoso.Legacy', '1.0.0');
+        const realCatalog = read('real', 'windowsazure.storage.9.3.3.catalog.json').document as Record<string, unknown>;
+
+        expect(behindUrl.kind === 'found' ? behindUrl.metadata.deprecation : undefined).toEqual(expected);
+        expect(inline.kind === 'found' ? inline.metadata.deprecation : undefined).toEqual(expected);
+        expect(registrationToMetadata(realCatalog, 'https://api.nuget.org/v3/index.json')?.deprecation).toMatchObject({ reasons: ['Legacy'], alternatePackage: { id: 'Azure.Storage.Common', range: '*' } });
+        expect(registrationToMetadata({ id: 'X', version: '1.0.0' }, 'https://feed.example')).not.toHaveProperty('deprecation');
+    });
+
+    it('deprecation answers found with and without one, missing on a 404 and failed on a transport error', async () => {
+        const current = new FakeTransport(request => request.url === `${BASE}/contoso.lib/1.0.0.json` ? json({ catalogEntry: { id: 'Contoso.Lib', version: '1.0.0' } }) : fail('http-error', 404));
+        const denyAll: OutboundPolicy = { allowedSourcesFor: () => [] };
+
+        await expect(client(legacyFeed()).deprecation(source(), 'Contoso.Legacy', '1.0.0')).resolves.toEqual({ kind: 'found', deprecation: expected });
+        await expect(client(current).deprecation(source(), 'Contoso.Lib', '1.0.0')).resolves.toEqual({ kind: 'found' });
+        await expect(client(legacyFeed()).deprecation(source(), 'Contoso.Legacy', '9.0.0')).resolves.toEqual({ kind: 'missing' });
+        await expect(client(legacyFeed()).deprecation(source({ searchQueryService: 'q' }), 'Contoso.Legacy', '1.0.0')).resolves.toEqual({ kind: 'missing' });
+        await expect(client(noNetwork).deprecation(source(), 'Contoso.Legacy', '1.0.0')).resolves.toEqual({ kind: 'failed' });
+        await expect(client(legacyFeed(() => fail('timeout'))).deprecation(source(), 'Contoso.Legacy', '1.0.0')).resolves.toEqual({ kind: 'failed' });
+        await expect(client(legacyFeed(() => fail('http-error', 500))).deprecation(source(), 'Contoso.Legacy', '1.0.0')).resolves.toEqual({ kind: 'failed' });
+        const denied = legacyFeed();
+        await expect(client(denied, undefined, undefined, denyAll).deprecation(source(), 'Contoso.Legacy', '1.0.0')).resolves.toEqual({ kind: 'missing' });
+        expect(denied.requests).toHaveLength(0);
+    });
+
+    it('deprecation reads the leaf only and never scans the index', async () => {
+        const transport = registrationFeed();
+
+        await expect(client(transport).deprecation(source(), 'Contoso.Lib', '4.0.0')).resolves.toEqual({ kind: 'missing' });
+        await expect(client(transport).deprecation(source(), 'Contoso.Lib', '1.0')).resolves.toEqual({ kind: 'missing' });
+        expect(transport.urls()).toEqual([`${BASE}/contoso.lib/4.0.0.json`, `${BASE}/contoso.lib/1.0.0.json`]);
     });
 });

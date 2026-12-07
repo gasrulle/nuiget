@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { ALL_PROJECTS } from '../protocol';
-import { MANAGE_SOURCES, pickContextMenuAction, pickProject, pickProjectsForInstall, pickSingleProject, pickSource, pickVersion } from './pickers';
+import { MANAGE_SOURCES, pickProject, pickProjectsForInstall, pickSingleProject, pickSource, pickVersion } from './pickers';
 
-type Item = vscode.QuickPickItem & { value?: string; action?: string; detail?: string };
+type Item = vscode.QuickPickItem & { value?: string; detail?: string };
 
 const showQuickPick = vi.mocked(vscode.window.showQuickPick);
 const createQuickPick = vi.mocked(vscode.window.createQuickPick);
@@ -39,7 +39,7 @@ describe('pickProject', () => {
 
     it('says that there are no projects and answers nothing', async () => {
         await expect(pickProject([], '')).resolves.toBeUndefined();
-        expect(information).toHaveBeenCalledWith('No .NET project files found in the workspace.');
+        expect(information).toHaveBeenCalledWith('nUIget: No .NET projects found in this workspace.');
     });
 
     it('several projects: All Projects first, then the projects by name, the current one active; accept answers its value', async () => {
@@ -69,14 +69,88 @@ describe('pickSource', () => {
 describe('pickVersion', () => {
     it('says that there are no versions and answers nothing', async () => {
         await expect(pickVersion('Serilog', [])).resolves.toBeUndefined();
-        expect(information).toHaveBeenCalledWith('No versions found for Serilog');
+        expect(information).toHaveBeenCalledWith('nUIget: No versions of Serilog were found.');
         expect(showQuickPick).not.toHaveBeenCalled();
+        expect(createQuickPick).not.toHaveBeenCalled();
     });
 
     it('marks the installed version and answers the version chosen', async () => {
-        showQuickPick.mockImplementationOnce(async items => (items as Item[])[0]);
+        const picker = acceptNextQuickPick(items => items[0]);
         await expect(pickVersion('Serilog', ['3.1.1', '3.0.0'], '3.0.0')).resolves.toBe('3.1.1');
-        expect(shownItems().map(item => item.description)).toEqual(['', '(installed)']);
+        expect(picker.items().map(item => item.description)).toEqual(['', '(installed)']);
+    });
+
+    /** Versions newest first: `9.<n>.0` for n from count - 1 down to 0. */
+    const versionsOf = (count: number): string[] => Array.from({ length: count }, (_, index) => `9.${count - 1 - index}.0`);
+
+    /** The next `createQuickPick`, shown without an answer: the case accepts and hides it itself, as a user would. */
+    function holdNextQuickPick() {
+        const create = createQuickPick.getMockImplementation()!;
+        let picker: { items: Item[]; activeItems: Item[]; selectedItems: Item[]; dispose: ReturnType<typeof vi.fn>; onDidAccept: ReturnType<typeof vi.fn>; onDidHide: ReturnType<typeof vi.fn> } | undefined;
+        createQuickPick.mockImplementationOnce(() => {
+            const created = create() as unknown as NonNullable<typeof picker> & { show: () => void };
+            created.show = () => undefined;
+            picker = created;
+            return created as never;
+        });
+        const held = () => {
+            if (picker === undefined) {
+                throw new Error('no quick pick was created');
+            }
+            return picker;
+        };
+        return {
+            items: () => held().items,
+            active: () => held().activeItems,
+            disposed: () => held().dispose.mock.calls.length > 0,
+            accept: (item: Item) => {
+                held().selectedItems = [item];
+                (held().onDidAccept.mock.calls[0][0] as () => void)();
+            },
+            hide: () => (held().onDidHide.mock.calls[0][0] as () => void)(),
+        };
+    }
+
+    it('lists 50 versions or fewer whole, with no Show All item and no separator (UX-P6.fix-4)', async () => {
+        const picker = acceptNextQuickPick(items => items[0]);
+        await expect(pickVersion('Serilog', versionsOf(50))).resolves.toBe('9.49.0');
+        expect(picker.items()).toHaveLength(50);
+        expect(picker.items().some(item => item.kind === vscode.QuickPickItemKind.Separator || item.label === 'Show All')).toBe(false);
+    });
+
+    it('lists the newest 50, then the installed version beyond them marked, then a separator and Show All, always shown (UX-P6.fix-4)', async () => {
+        const versions = versionsOf(60);
+        const picker = acceptNextQuickPick(() => undefined);
+        await expect(pickVersion('Serilog', versions, versions[55])).resolves.toBeUndefined();
+        const items = picker.items();
+        expect(items).toHaveLength(53);
+        expect(items.slice(0, 50).map(item => item.label)).toEqual(versions.slice(0, 50));
+        expect(items[50]).toMatchObject({ label: versions[55], description: '(installed)' });
+        expect(items[51].kind).toBe(vscode.QuickPickItemKind.Separator);
+        expect(items[52]).toMatchObject({ label: 'Show All', alwaysShow: true });
+        expect(items[52].description).toBeUndefined();
+    });
+
+    it('Show All lists every version in the same pick, answers nothing yet, and the version chosen next is the answer (UX-P6.fix-4)', async () => {
+        const versions = versionsOf(60);
+        const picker = holdNextQuickPick();
+        const answer = pickVersion('Serilog', versions, versions[55]);
+        picker.accept(picker.items().at(-1)!);
+        expect(picker.disposed()).toBe(false);
+        expect(picker.items().map(item => item.label)).toEqual(versions);
+        expect(picker.items().filter(item => item.description === '(installed)').map(item => item.label)).toEqual([versions[55]]);
+        expect(picker.active().map(item => item.label)).toEqual([versions[50]]);
+        picker.accept(picker.items()[57]);
+        await expect(answer).resolves.toBe(versions[57]);
+        expect(picker.disposed()).toBe(true);
+    });
+
+    it('hiding the pick after Show All answers nothing (UX-P6.fix-4)', async () => {
+        const picker = holdNextQuickPick();
+        const answer = pickVersion('Serilog', versionsOf(60));
+        picker.accept(picker.items().at(-1)!);
+        picker.hide();
+        await expect(answer).resolves.toBeUndefined();
     });
 });
 
@@ -103,28 +177,6 @@ describe('pickSingleProject', () => {
         expect(showQuickPick).not.toHaveBeenCalled();
         showQuickPick.mockImplementationOnce(async items => (items as Item[])[1]);
         await expect(pickSingleProject('t', 'p', [{ projectPath: '/b', projectName: 'B', version: '2.0.0' }, { projectPath: '/a', projectName: 'A' }])).resolves.toBe('/b');
-        expect(shownItems().map(item => [item.label, item.description])).toEqual([['A', ''], ['B', 'v2.0.0']]);
-    });
-});
-
-describe('pickContextMenuAction', () => {
-    const actionsFor = async (options: Parameters<typeof pickContextMenuAction>[0]): Promise<string[]> => {
-        showQuickPick.mockImplementationOnce(async () => undefined);
-        await pickContextMenuAction(options);
-        return shownItems().map(item => item.action ?? '');
-    };
-
-    it('the item sets of the three contexts, with a partly installed package and a floating version', async () => {
-        expect(await actionsFor({ packageId: 'A', context: 'browse', latestVersion: '2.0.0' })).toEqual(['install-latest', 'install-version', 'copy-id', 'view-details']);
-        expect(await actionsFor({ packageId: 'A', context: 'browse', installedVersion: '1.0.0' })).toEqual(['uninstall', 'change-version', 'copy-id', 'view-details']);
-        expect(await actionsFor({ packageId: 'A', context: 'browse', installedVersion: '1.0.0', partiallyInstalled: true })).toEqual(['install-latest', 'install-version', 'uninstall', 'change-version', 'copy-id', 'view-details']);
-        expect(await actionsFor({ packageId: 'A', context: 'installed', installedVersion: '1.0.0' })).toEqual(['change-version', 'uninstall', 'copy-id', 'view-details']);
-        expect(await actionsFor({ packageId: 'A', context: 'updates', latestVersion: '2.0.0' })).toEqual(['update-latest', 'update-version', 'uninstall', 'copy-id', 'view-details']);
-        expect(await actionsFor({ packageId: 'A', context: 'updates', latestVersion: '2.0.0', floatingOrRange: true })).toEqual(['update-version', 'uninstall', 'copy-id', 'view-details']);
-    });
-
-    it('answers the action chosen', async () => {
-        showQuickPick.mockImplementationOnce(async items => (items as Item[]).find(item => item.action === 'view-details'));
-        await expect(pickContextMenuAction({ packageId: 'A', context: 'installed', installedVersion: '1.0.0' })).resolves.toBe('view-details');
+        expect(shownItems().map(item => [item.label, item.description])).toEqual([['A', ''], ['B', '2.0.0']]);
     });
 });

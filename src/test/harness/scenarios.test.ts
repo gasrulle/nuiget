@@ -114,7 +114,7 @@ describe('two-surface harness', () => {
             }
         };
 
-        // Every recomputation of A's packages stalls here until the scenario lets it go.
+        // Every recomputation of A's packages stalls at the walk until the scenario lets it go; its provisional chunk is already out (ADR-009 d.3).
         const recomputation = harness.dotnet.hold(dotnetCalls.configPaths(path.dirname(A)));
         await trigger(first);
         await harness.settle(() => expect(recomputation.seen).toBe(1));
@@ -143,6 +143,63 @@ describe('two-surface harness', () => {
         expect(recomputation.seen).toBe(2);
     });
 
+    it('queued menu operation marks the row busy', async () => {
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj' });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const sidebar = await h.resolve('sidebar');
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+
+        // One install held inside `dotnet package add`; the menu's uninstall waits behind it.
+        const add = h.dotnet.hold(dotnetCalls.packageAdd());
+        const running = h.operate('sidebar', 'ops/install', { projectPath: A, packageId: 'P1', version: '1.0.0' });
+        await h.settle(() => expect(add.seen).toBe(1));
+        const done = h.command('nuiget.row.uninstall', { webviewSection: 'installedRow', packageId: 'Serilog', projectPath: A, installedVersion: '3.0.0', preventDefaultContextMenuItems: true, webview: 'nuiget.sidebarView' });
+        const queued = { status: 'queued', kind: 'remove', projectPaths: [A], packageIds: ['Serilog'] };
+        await h.settle(() => {
+            for (const webview of [sidebar, main]) {
+                expect(webview.events('ops/progress')).toContainEqual(expect.objectContaining(queued));
+            }
+        });
+        expect(h.statusBar.text).toBe('$(sync~spin) nUIget: Installing P1, 1 queued');
+        const reports = (): Array<{ opId: string; status: string }> => sidebar.events('ops/progress') as Array<{ opId: string; status: string }>;
+        const { opId } = reports().find(report => report.status === 'queued' && (report as unknown as { kind: string }).kind === 'remove') as { opId: string };
+        expect(opId).toMatch(UUID);
+
+        add.release();
+        await running.response;
+        await done;
+        await h.settle(() => expect(sidebar.completed().filter(outcome => outcome.opId === opId).map(statusOf)).toEqual(['completed']));
+        const statuses = reports().filter(report => report.opId === opId).map(report => report.status);
+        expect(statuses[0]).toBe('queued');
+        expect(statuses).toContain('running');
+    });
+
+    it('a row-menu outcome names the surface whose menu ran it, on both surfaces, and a webview\'s own operation carries no origin', async () => {
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj' });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const sidebar = await h.resolve('sidebar');
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+
+        // The sidebar's menu: both surfaces hear the outcome, named as the sidebar's (UX-P4.fix-11).
+        await h.command('nuiget.row.uninstall', { webviewSection: 'installedRow', packageId: 'Serilog', projectPath: A, installedVersion: '3.0.0', preventDefaultContextMenuItems: true, webview: 'nuiget.sidebarView' });
+        await h.settle(() => {
+            for (const webview of [sidebar, main]) {
+                expect(webview.events('ops/completed'), webview.surface).toContainEqual(expect.objectContaining({ kind: 'remove', packageId: 'Serilog', origin: 'sidebar' }));
+            }
+        });
+
+        // An operation a webview asked for: its response says it; the event carries no origin.
+        const asked = h.operate('main', 'ops/install', { projectPath: A, packageId: 'P1', version: '1.0.0' });
+        await asked.response;
+        await h.settle(() => expect(sidebar.events('ops/completed')).toContainEqual(expect.objectContaining({ kind: 'install', packageId: 'P1' })));
+        for (const webview of [sidebar, main]) {
+            const event = (webview.events('ops/completed') as Array<{ packageId?: string; origin?: string }>).find(outcome => outcome.packageId === 'P1');
+            expect(event, webview.surface).not.toHaveProperty('origin');
+        }
+    });
+
     it('queue saturation + exception after admission: the seventh is refused with its ticket, a throwing operation fails and the queue goes on', async () => {
         h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj' });
         const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
@@ -166,7 +223,7 @@ describe('two-surface harness', () => {
                 expect(webview.completed().filter(outcome => outcome.opId === refused.opId).map(statusOf)).toEqual(['rejected']);
             }
         });
-        expect(h.statusBar.text).toBe('$(sync~spin) nUIget: 1 running, 5 queued');
+        expect(h.statusBar.text).toBe('$(sync~spin) nUIget: Installing P1, 5 queued');
         expect(h.statusBar.hide).not.toHaveBeenCalled();
 
         add.release();
@@ -302,6 +359,41 @@ describe('two-surface harness', () => {
         expect(h.dotnet.count(dotnetCalls.configPaths(directory))).toBe(1);
         await h.settle();
         [main, sidebar].forEach(expectOneResponsePerRequest);
+    });
+
+    it('sidebar Enter opens the row\'s own tab', async () => {
+        // UX-P4.2b (architecture-advisor ruling of 2026-11-17): the sidebar asks `ui/viewPackage` with the row's project and
+        // tab; the main panel is told the tab and the row; the session stays under All Projects, moves from another project,
+        // and an unknown project or tab opens Browse as before.
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj' });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        await h.resolve('sidebar');
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        const ask = async (payload: Record<string, unknown>) => resultOf(await h!.request('sidebar', 'ui/viewPackage', payload as never).response);
+
+        // Under All Projects the session stays where it is on both surfaces; the panel gets the row's project, tab and package.
+        await h.selectProject('sidebar', ALL_PROJECTS);
+        await h.settle(() => expect(h!.services.session.snapshot.selectedProject).toBe(ALL_PROJECTS));
+        const rev = h.services.session.snapshot.rev;
+        await ask({ packageId: 'Serilog', version: '3.0.0', projectPath: B, tab: 'updates' });
+        await h.settle(() => expect(main.events('ui/selectProject').at(-1)).toEqual({ projectPath: B, initialTab: 'updates', packageId: 'Serilog' }));
+        expect(h.services.session.snapshot).toMatchObject({ selectedProject: ALL_PROJECTS, rev });
+
+        // From another project the session moves to the row's on both surfaces.
+        await h.selectProject('sidebar', A);
+        await ask({ packageId: 'Serilog', version: '3.0.0', projectPath: B, tab: 'installed' });
+        await h.settle(() => expect(main.events('ui/selectProject').at(-1)).toEqual({ projectPath: B, initialTab: 'installed', packageId: 'Serilog' }));
+        await h.expectState({ selectedProject: B, projects: [A, B] });
+
+        // A project the host does not list, or a tab it does not know: Browse, as before, and the session stays.
+        const navigations = main.events('ui/navigateToPackage').length;
+        const selections = main.events('ui/selectProject').length;
+        await ask({ packageId: 'Serilog', version: '3.0.0', projectPath: h.path('C/C.csproj'), tab: 'installed' });
+        await ask({ packageId: 'Serilog', version: '3.0.0', projectPath: A, tab: 'browse' });
+        await h.settle(() => expect(main.events('ui/navigateToPackage').length).toBe(navigations + 2));
+        expect(main.events('ui/selectProject')).toHaveLength(selections);
+        expect(h.services.session.snapshot.selectedProject).toBe(B);
     });
 
     it('surface disposed with pending ops: the operations finish, the other surface hears of them, the closed one hears nothing', async () => {
@@ -498,6 +590,38 @@ describe('two-surface harness', () => {
         expectOneResponsePerRequest(main);
     });
 
+    it('consolidate to the lower version in use: one ops/bulkUpdateAllProjects from the main panel downgrades the higher project, and both projects end authoritative at it (UX-P5.fix-18)', async () => {
+        h = await createHarness({ tree: { 'A/A.csproj': projectXml(['Serilog', '3.1.0']), 'B/B.csproj': projectXml(['Serilog', '3.0.0']) }, selectedProject: 'A/A.csproj', evaluate: true });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const sidebar = await h.resolve('sidebar');
+        const main = await h.resolve('main');
+        h.showAllProjects('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.1.0'], allProjects: { [A]: ['Serilog@3.1.0'], [B]: ['Serilog@3.0.0'] } });
+        const before = fs.readFileSync(B, 'utf8');
+        const projectName = main.projects?.find(project => project.path === A)?.name;
+        expect(projectName).toBeDefined();
+
+        // The consolidation the webview sends (`consolidationUpdates`, R372): only the project above the target changes.
+        const outcome = resultOf(await h.operate('main', 'ops/bulkUpdateAllProjects', { projectUpdates: [{ projectPath: A, projectName: projectName as string, packages: [{ id: 'Serilog', version: '3.0.0' }] }] }).response);
+        expect(outcome).toMatchObject({ status: 'completed' });
+        const adds = h.dotnet.calls.filter(dotnetCalls.packageAdd('Serilog'));
+        expect(adds).toHaveLength(1);
+        expect(adds[0].args).toEqual(expect.arrayContaining(['--version', '3.0.0', '--project', A]));
+        expect(fs.readFileSync(A, 'utf8')).toContain('Include="Serilog" Version="3.0.0"');
+        expect(fs.readFileSync(B, 'utf8')).toBe(before);
+
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'], allProjects: { [A]: ['Serilog@3.0.0'], [B]: ['Serilog@3.0.0'] } });
+        await h.settle(() => {
+            for (const [path, entry] of main.allProjects) {
+                expect('fidelity' in entry ? entry.fidelity : entry.error, `${path}: the main panel's fan-out`).toBe('authoritative');
+            }
+        });
+        await h.selectProject('sidebar', B);
+        await h.expectState({ selectedProject: B, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        expectOneResponsePerRequest(sidebar);
+        expectOneResponsePerRequest(main);
+    });
+
     it('sidebar: uninstall then watcher invalidation converges', async () => {
         h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj' });
         const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
@@ -540,6 +664,85 @@ describe('two-surface harness', () => {
             expectOneResponsePerRequest(webview);
         }
         expect(h.services.queue.isBusy).toBe(false);
+    });
+
+    it('X7: a save while the list is authoritative streams the provisional list to both surfaces, and each keeps the evaluated list until the answer', async () => {
+        h = await createHarness({ tree: { 'A/A.csproj': projectXml(['Serilog', '3.0.0'], ['Moq', '4.20.0']) }, selectedProject: 'A/A.csproj', evaluate: true });
+        const A = h.path('A/A.csproj');
+        const sidebar = await h.resolve('sidebar');
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A], installed: ['Serilog@3.0.0', 'Moq@4.20.0'] });
+        for (const webview of [sidebar, main]) {
+            expect(webview.installed?.fidelity, `${webview.surface}: before the save`).toBe('authoritative');
+        }
+        const marks = new Map([sidebar, main].map(webview => [webview, webview.received.length]));
+
+        // A save: Serilog moves to 3.1.0 and Moq leaves the file; the evaluation of the new revision is held.
+        const evaluation = h.dotnet.hold(dotnetCalls.msbuild(A));
+        h.files.writeProject(A, projectXml(['Serilog', '3.1.0']));
+        await h.advance(WATCHER_DEBOUNCE_MS);
+        await h.settle(() => expect(evaluation.seen).toBe(1));
+        // Both surfaces asked on the same invalidation: each request carries the provisional chunk once, live or replayed (ADR-009 d.3).
+        await h.settle(() => {
+            for (const webview of [sidebar, main]) {
+                expect(webview.chunksFor<'installed/get'>(webview.latestId('installed') as string), `${webview.surface}: chunks of its latest request`).toHaveLength(1);
+            }
+        });
+        for (const webview of [sidebar, main]) {
+            const chunks = webview.chunksFor<'installed/get'>(webview.latestId('installed') as string);
+            expect(chunks, `${webview.surface}: its chunk`).toEqual([{ kind: 'provisional', result: expect.objectContaining({ projectPath: A, fidelity: 'provisional' }) }]);
+            expect(packagesOf(chunks[0].result), `${webview.surface}: the provisional rows`).toEqual(['Serilog@3.1.0']);
+        }
+        for (const webview of [sidebar, main]) {
+            expect(packagesOf(webview.installed), `${webview.surface}: the list shown while the evaluation runs`).toEqual(['Serilog@3.0.0', 'Moq@4.20.0']);
+            expect(webview.installed?.fidelity).toBe('authoritative');
+            expect(webview.pending(), `${webview.surface}: its request is unanswered`).toContain(webview.latestId('installed'));
+        }
+
+        evaluation.release();
+        await h.expectState({ selectedProject: A, projects: [A], installed: ['Serilog@3.1.0'] });
+        expect(h.dotnet.count(dotnetCalls.msbuild(A))).toBe(2);
+        for (const webview of [sidebar, main]) {
+            expect(webview.installed?.fidelity, `${webview.surface}: after the answer`).toBe('authoritative');
+            const since = webview.received.slice(marks.get(webview));
+            const events = since.filter(message => message.kind === 'event' && message.type === 'resources/invalidated').map(message => (message as unknown as { payload: { keys: Array<{ key: string; generation: number }> } }).payload);
+            const listed = events.flatMap(event => event.keys).filter(entry => entry.key === resourceKeys.installed(A)).at(-1)?.generation;
+            const applied = webview.received[webview.installedHistory.at(-1)!.receivedAt] as ResponseEnvelope<'installed/get'> & { ok: true };
+            expect(applied.generation, `${webview.surface}: generation of the list that is shown`).toBe(listed);
+            expectOneResponsePerRequest(webview);
+        }
+    });
+
+    it('a surface that joins a running computation gets its provisional rows (UX-P5.0a, ADR-009 d.3)', async () => {
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', evaluate: true });
+        const A = h.path('A/A.csproj');
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, h.path('B/B.csproj')], installed: ['Serilog@3.0.0'] });
+
+        // The recomputation stalls at the walk of A's config chain; its provisional chunk goes out before it.
+        const walk = h.dotnet.hold(dotnetCalls.configPaths(path.dirname(A)));
+        const refreshing = h.request('main', 'refresh/all', {});
+        await h.settle(() => expect(walk.seen).toBe(1));
+        await h.settle(() => expect(main.chunksFor<'installed/get'>(main.latestId('installed') as string), 'main: the chunk of its request').toHaveLength(1));
+
+        // A surface that arrives now joins the running computation and gets the chunk it already streamed.
+        const sidebar = await h.resolve('sidebar');
+        await h.settle(() => {
+            const id = sidebar.latestId('installed') as string;
+            const chunks = sidebar.chunksFor<'installed/get'>(id);
+            expect(chunks, 'sidebar: its chunk').toEqual([{ kind: 'provisional', result: expect.objectContaining({ projectPath: A, fidelity: 'provisional' }) }]);
+            expect(packagesOf(chunks[0].result), 'sidebar: the provisional rows').toEqual(['Serilog@3.0.0']);
+            expect(sidebar.pending(), 'sidebar: its request is unanswered').toContain(id);
+        });
+
+        walk.release();
+        expect((await refreshing.response).ok, 'refresh/all from main').toBe(true);
+        await h.expectState({ selectedProject: A, projects: [A, h.path('B/B.csproj')], installed: ['Serilog@3.0.0'] });
+        for (const webview of [main, sidebar]) {
+            expect(webview.installed?.fidelity, `${webview.surface}: after the answer`).toBe('authoritative');
+            expectOneResponsePerRequest(webview);
+        }
+        expect(walk.seen).toBe(1);
     });
 
     it('N73: an installed computation that read the project file before a write-back is not shown as current', async () => {
@@ -708,6 +911,38 @@ describe('two-surface harness', () => {
         });
     });
 
+    it('an ok edit is announced before its invalidation is listed, in one event that names the project\'s installed and updates keys; a failed edit lists nothing (X31)', async () => {
+        const feed = createFakeFeed();
+        feed.publish('Serilog', ['3.0.0', '3.1.0']);
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', feed });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const main = await h.resolve('main');
+        await h.resolve('sidebar');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        await h.checkUpdates('main').response;
+        await h.settle();
+
+        // The order a surface reads (UX-P4.8c): the outcome, then the operation's listing, which names both lists of the project.
+        const mark = main.received.length;
+        resultOf(await h.operate('sidebar', 'ops/update', { projectPath: A, packageId: 'Serilog', version: '3.1.0' }).response);
+        await h.settle(() => expect(main.received.slice(mark).some(message => message.kind === 'event' && message.type === 'resources/invalidated')).toBe(true));
+        const after = main.received.slice(mark).filter(message => message.kind === 'event' && (message.type === 'ops/completed' || message.type === 'resources/invalidated'));
+        expect(after.map(message => message.kind === 'event' ? message.type : '').slice(0, 2)).toEqual(['ops/completed', 'resources/invalidated']);
+        const listed = (after[1] as { payload: { keys: Array<{ key: string }> } }).payload.keys.map(entry => entry.key);
+        expect(listed).toEqual(expect.arrayContaining([resourceKeys.installed(A), resourceKeys.updates(A, false)]));
+        await h.settle();
+
+        // A failed edit announces its outcome and lists nothing.
+        const failing = h.dotnet.fail(dotnetCalls.packageRemove('Serilog'));
+        const failedMark = main.received.length;
+        const failed = resultOf(await h.operate('sidebar', 'ops/remove', { projectPath: A, packageId: 'Serilog' }).response);
+        failing();
+        expect(failed).toMatchObject({ status: 'failed', edit: { ok: false } });
+        await h.settle(() => expect(main.events('ops/completed')).toContainEqual(expect.objectContaining({ opId: failed.opId })));
+        await h.settle();
+        expect(main.received.slice(failedMark).filter(message => message.kind === 'event' && message.type === 'resources/invalidated')).toEqual([]);
+    });
+
     it('updates converge across surfaces', async () => {
         const feed = createFakeFeed();
         feed.publish('Serilog', ['3.0.0', '3.1.0']);
@@ -749,6 +984,102 @@ describe('two-surface harness', () => {
         [main, sidebar].forEach(expectOneResponsePerRequest);
     });
 
+    it('past the deadline at most eight registration leaves are in flight, and the reads it left behind answer the next ask (UX-P5.fix-13 a)', async () => {
+        const feed = createFakeFeed({ holdLeaves: true });
+        const packages = Array.from({ length: 24 }, (_, index) => ({ id: `Lib${index}`, version: '1.0.0' }));
+        for (const pkg of packages) {
+            feed.publish(pkg.id, [pkg.version]);
+            feed.deprecate(pkg.id, pkg.version, ['Legacy']);
+        }
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', feed });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        const leafRequests = (): string[] => feed.requests.filter(url => /\/registration\/[^/]+\/1\.0\.0\.json$/.test(url));
+
+        const asked = h.request('main', 'transitive/metadata', { packages });
+        let answered = false;
+        void asked.response.then(() => { answered = true; });
+        await h.settle(() => expect(feed.leaves.inFlight).toBe(8));
+        await h.advance(5_001);
+        for (let step = 0; step < 50 && !answered; step++) {
+            await h.advance(1);
+        }
+        const first = resultOf(await asked.response).metadata;
+        expect(first).toHaveLength(24);
+        for (const lite of first) {
+            expect(lite, lite.id).toEqual(expect.objectContaining({ authors: 'Harness', iconUrl: FAKE_ICON_DATA_URI }));
+            expect(lite, lite.id).not.toHaveProperty('deprecation');
+        }
+        expect(feed.leaves.peak, 'leaves in flight at once').toBeLessThanOrEqual(8);
+
+        // The reads left behind run on as slots free and fill the cache.
+        feed.leaves.release();
+        await h.settle(() => expect(leafRequests()).toHaveLength(24));
+        await h.settle(() => expect(feed.leaves.inFlight).toBe(0));
+        const second = resultOf(await h.request('main', 'transitive/metadata', { packages }).response).metadata;
+        for (const lite of second) {
+            expect(lite.deprecation, lite.id).toEqual({ reasons: ['Legacy'] });
+        }
+        expect(leafRequests(), 'no new leaf request for an id already answered').toHaveLength(24);
+        expect(feed.leaves.peak).toBeLessThanOrEqual(8);
+        await h.settle();
+        expectOneResponsePerRequest(main);
+    });
+
+    it('a versions answer composed before the vulnerability data loaded is asked again once it has, never with an empty guess (UX-P5.fix-13 b)', async () => {
+        const feed = createFakeFeed({ vulnerabilities: { Serilog: [{ severity: 2, url: 'https://advisories.example/GHSA-1', versions: '(, 3.1.0)' }] } });
+        feed.publish('Serilog', ['3.0.0', '3.1.0']);
+        feed.publish('Newtonsoft.Json', ['13.0.1']);
+        feed.vulnerabilityPage = 'fail';
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', feed });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        await h.settle();
+        const harness = h;
+        const versionsOf = async (packageId: string) => resultOf(await harness.request('main', 'package/versions', { packageId, includePrerelease: false }).response);
+        const invalidations = () => main.events('resources/invalidated');
+
+        // Before the data set: no vulnerableVersions at all (unknown), never [].
+        expect(await versionsOf('Serilog')).not.toHaveProperty('vulnerableVersions');
+
+        // A load read in part stores nothing and invalidates nothing.
+        const before = invalidations().length;
+        const failed = resultOf(await h.request('main', 'package/metadata', { packageId: 'Serilog', version: '3.0.0' }).response);
+        expect(failed.metadata).not.toHaveProperty('vulnerabilities');
+        await h.advance(0);
+        expect(invalidations()).toHaveLength(before);
+        expect(await versionsOf('Serilog')).not.toHaveProperty('vulnerableVersions');
+
+        // A complete load: the waiting metadata answer goes out first, then one invalidation of the waiting id.
+        feed.vulnerabilityPage = 'hold';
+        const asked = h.request('main', 'package/metadata', { packageId: 'Serilog', version: '3.0.0' });
+        await h.settle(() => expect(feed.requests.filter(url => url.endsWith('/vulnerability/base.json')).length).toBeGreaterThanOrEqual(2));
+        feed.vulnerabilityPage = 'answer';
+        feed.releaseVulnerabilityPage();
+        const answered = await asked.response;
+        expect(answered.ok).toBe(true);
+        const answeredAt = main.received.indexOf(answered as never);
+        expect(invalidations(), 'no event before the macrotask').toHaveLength(before);
+        await h.advance(0);
+        const events = invalidations().slice(before);
+        expect(events).toHaveLength(1);
+        expect(events[0].scope).toEqual({ kind: 'metadata', packageIds: ['serilog'] });
+        expect(events[0].reason).toBe('source-changed');
+        expect(events[0].keys.map(entry => entry.key).filter(key => key.startsWith('versions:serilog|')).length, 'a versions:serilog| key').toBeGreaterThan(0);
+        const eventAt = main.received.findIndex((message, index) => index > answeredAt && message.kind === 'event' && message.type === 'resources/invalidated');
+        expect(eventAt, 'the event follows the metadata answer').toBeGreaterThan(answeredAt);
+
+        // Asked again, the versions carry the covered ones; an uncovered id has none, and nothing more is published.
+        expect((await versionsOf('Serilog')).vulnerableVersions).toEqual(['3.0.0']);
+        expect((await versionsOf('Newtonsoft.Json')).vulnerableVersions).toEqual([]);
+        await h.advance(0);
+        await h.settle();
+        expect(invalidations().slice(before)).toHaveLength(1);
+        expectOneResponsePerRequest(main);
+    });
+
     it('enrichment reaches both surfaces: updates/get and transitive/metadata carry authors, Verified and the icon the feed serves (TF7)', async () => {
         const feed = createFakeFeed();
         feed.publish('Serilog', ['3.0.0', '3.1.0']);
@@ -763,11 +1094,51 @@ describe('two-surface harness', () => {
             expect(updates, name).toEqual([expect.objectContaining({ id: 'Serilog', latestVersion: '3.1.0', authors: 'Harness', verified: true, iconUrl: FAKE_ICON_DATA_URI })]);
             const [lite] = resultOf(await h.request(name, 'transitive/metadata', { packages: [{ id: 'Serilog', version: '3.0.0' }] }).response).metadata;
             expect(lite, name).toEqual(expect.objectContaining({ id: 'Serilog', version: '3.0.0', authors: 'Harness', description: 'Serilog package', verified: true, iconUrl: FAKE_ICON_DATA_URI }));
-            // The fake index has no VulnerabilityInfo resource: no source publishes advisories, so none (P4.8 Q6; vulnerability.test.ts:133). Unknown (absent) is a source whose data could not be read.
-            expect(lite.vulnerabilities, name).toEqual([]);
+            // The fake index has no VulnerabilityInfo resource: no source offers the data, so the vulnerabilities are unknown and stay absent (UX-P5.1a; ADR-009 d.1, D38; it was none under P4.8 Q6).
+            expect(lite, name).not.toHaveProperty('vulnerabilities');
         }
         await h.settle();
         [main, sidebar].forEach(expectOneResponsePerRequest);
+    });
+
+    it('browse rows render before enrichment: one found chunk while the icons are held, then one metadata chunk and the same rows (UX-P5.9a)', async () => {
+        const feed = createFakeFeed({ textQuery: true, holdIcons: true });
+        feed.publish('Contoso.Json', ['1.0.0', '2.0.0']);
+        feed.publish('Contoso.Json.Extra', ['1.1.0']);
+        h = await createHarness({ tree: TWO_PROJECTS, selectedProject: 'A/A.csproj', feed });
+        const main = await h.resolve('main');
+        const heldBefore = feed.icons.held;
+
+        const request = h.request('main', 'search/query', { query: 'contoso', includePrerelease: false });
+        await h.settle(() => expect(feed.icons.held, 'an icon request of the searched rows is held').toBeGreaterThan(heldBefore));
+
+        const found = main.chunksFor<'search/query'>(request.id);
+        expect(found).toEqual([{ kind: 'found', results: [expect.objectContaining({ id: 'Contoso.Json', version: '2.0.0' }), expect.objectContaining({ id: 'Contoso.Json.Extra', version: '1.1.0' })] }]);
+        expect(main.responsesFor(request.id)).toEqual([]);
+        // The rows carry verified, authors and description: no lookup is asked for them (X23).
+        expect(feed.requests.filter(url => /packageid(:|%3A)contoso/i.test(url))).toEqual([]);
+
+        feed.icons.release();
+        const { results } = resultOf(await request.response);
+        const chunks = main.chunksFor<'search/query'>(request.id);
+        expect(chunks.map(chunk => chunk.kind)).toEqual(['found', 'metadata']);
+        const rows = (found[0] as { results: Array<{ id: string; version: string }> }).results;
+        expect(results.map(row => [row.id, row.version])).toEqual(rows.map(row => [row.id, row.version]));
+        // A described row is enriched with `lookup: false` and reaches the answer with its own facts, through the host (UX-P5.fix-46).
+        expect(results.map(row => ({ id: row.id, verified: row.verified, authors: row.authors, description: row.description }))).toEqual([
+            { id: 'Contoso.Json', verified: true, authors: 'Harness', description: 'Contoso.Json package' },
+            { id: 'Contoso.Json.Extra', verified: true, authors: 'Harness', description: 'Contoso.Json.Extra package' },
+        ]);
+        const metadata = chunks.find(chunk => chunk.kind === 'metadata');
+        const packages = metadata?.kind === 'metadata' ? metadata.packages : [];
+        expect(packages.map(entry => entry.id)).toEqual(['Contoso.Json', 'Contoso.Json.Extra']);
+        for (const entry of packages) {
+            expect(entry, String(entry.id)).not.toHaveProperty('verified');
+            expect(entry, String(entry.id)).not.toHaveProperty('authors');
+            expect(entry, String(entry.id)).not.toHaveProperty('description');
+        }
+        await h.settle();
+        expectOneResponsePerRequest(main);
     });
 
     it('prerelease toggle re-checks updates', async () => {
@@ -839,6 +1210,31 @@ describe('two-surface harness', () => {
         [main, sidebar].forEach(expectOneResponsePerRequest);
     });
 
+    it('a project with no package answers an empty update list while its one source is down; a project with a package says the source could not be checked (UX-P3.fix-23)', async () => {
+        const feed = createFakeFeed();
+        feed.publish('Serilog', ['3.0.0', '3.1.0']);
+        h = await createHarness({ tree: { 'A/A.csproj': projectXml(['Serilog', '3.0.0']), 'E/E.csproj': projectXml() }, selectedProject: 'E/E.csproj', feed, evaluate: true });
+        const [A, E] = [h.path('A/A.csproj'), h.path('E/E.csproj')];
+        await h.resolve('main');
+        await h.expectState({ selectedProject: E, projects: [A, E], installed: [] });
+        feed.down = true;
+        const first = resultOf(await h.checkUpdates('main').response);
+        expect(first).toMatchObject({ projectPath: E, updates: [] });
+        expect(first.sourcesUnavailable).not.toBe(true);
+        feed.down = false;
+        await h.settle();
+        const second = resultOf(await h.checkUpdates('main').response);
+        expect(second).toMatchObject({ projectPath: E, updates: [] });
+        expect(second.sourcesUnavailable).not.toBe(true);
+        // The banner stays where a row may be missing: the project with a package, its source down.
+        feed.down = true;
+        await h.selectProject('main', A);
+        await h.expectState({ selectedProject: A, projects: [A, E], installed: ['Serilog@3.0.0'] });
+        const withPackage = resultOf(await h.checkUpdates('main').response);
+        expect(withPackage).toMatchObject({ projectPath: A, updates: [], sourcesUnavailable: true });
+        await h.settle();
+    });
+
     it('sources unreachable shows banner not empty', async () => {
         const feed = createFakeFeed();
         feed.down = true;
@@ -873,6 +1269,53 @@ describe('two-surface harness', () => {
         }
         await h.settle();
         [main, sidebar].forEach(expectOneResponsePerRequest);
+    });
+
+    it('package/sourceMapping through the real host and Catalog: a mapped pattern, a pattern on no enabled source, and an unmapped project (UX-P6.fix-3)', async () => {
+        // A's config chain is one nuget.config with a package source mapping; B has no config file. The two enabled sources of A are
+        // listed as "Feed 1" (private) and "Feed 2" (shared), the names the mapping keys on; "Feed 3" is mapped but not enabled.
+        h = await createHarness({
+            tree: {
+                ...TWO_PROJECTS,
+                'A/nuget.config': [
+                    '<?xml version="1.0" encoding="utf-8"?>',
+                    '<configuration>',
+                    '  <packageSources>',
+                    `    <add key="Feed 1" value="${PRIVATE_FEED}" />`,
+                    `    <add key="Feed 2" value="${SHARED_FEED}" />`,
+                    '  </packageSources>',
+                    '  <packageSourceMapping>',
+                    '    <packageSource key="Feed 1"><package pattern="Contoso.*" /></packageSource>',
+                    '    <packageSource key="Feed 2"><package pattern="*" /></packageSource>',
+                    '    <packageSource key="Feed 3"><package pattern="Fabrikam.*" /></packageSource>',
+                    '  </packageSourceMapping>',
+                    '</configuration>',
+                    '',
+                ].join('\n'),
+            },
+            selectedProject: 'A/A.csproj',
+            sources: { A: [PRIVATE_FEED, SHARED_FEED] },
+        });
+        const [A, B] = [h.path('A/A.csproj'), h.path('B/B.csproj')];
+        // `dotnet nuget config paths` names A's file; set before any surface walks the chain, which is cached per directory.
+        h.dotnet.fail(dotnetCalls.configPaths(path.dirname(A)), { code: 0, stdout: `${h.path('A/nuget.config')}\n` });
+        const main = await h.resolve('main');
+        await h.expectState({ selectedProject: A, projects: [A, B], installed: ['Serilog@3.0.0'] });
+        const mappingOf = async (packageId: string, projectPath: string) => resultOf(await h!.request('main', 'package/sourceMapping', { packageId, projectPath }).response).mapping;
+
+        // The more specific pattern wins (NuGet's rule): Contoso.* reaches the private feed alone.
+        expect(await mappingOf('Contoso.Core', A)).toEqual({ mapped: true, pattern: 'Contoso.*', sources: [{ name: 'Feed 1', url: PRIVATE_FEED }] });
+        // Every other id falls under `*`: the shared feed alone.
+        expect(await mappingOf('Serilog', A)).toEqual({ mapped: true, pattern: '*', sources: [{ name: 'Feed 2', url: SHARED_FEED }] });
+        // A pattern whose source is not enabled leaves the package no source; the pattern is still named.
+        expect(await mappingOf('Fabrikam.Lib', A)).toEqual({ mapped: true, pattern: 'Fabrikam.*', sources: [] });
+        // No config file in B's chain: not mapped, every enabled source allowed.
+        expect(await mappingOf('Serilog', B)).toEqual({ mapped: false, sources: [{ name: expect.any(String), url: SHARED_FEED }] });
+
+        // A's answers came from its config chain, read through `dotnet nuget config paths`.
+        expect(h.dotnet.count(dotnetCalls.configPaths(path.dirname(A)))).toBeGreaterThanOrEqual(1);
+        await h.settle();
+        expectOneResponsePerRequest(main);
     });
 });
 

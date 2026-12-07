@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionSnapshot } from '../../protocol';
 import { createFakeHost, type FakeHost } from '../shared/bus/testSupport';
 import { installFakeLayout } from '../shared/primitives/testSupport';
-import { StoreProvider } from '../shared/store/StoreProvider';
+import { SidebarStoreProvider as StoreProvider } from '../shared/store/StoreProvider';
 import { readLayout, SidebarView, type ViewStateStore } from './SidebarView';
 
 const A = '/w/App/App.csproj';
@@ -37,7 +37,7 @@ describe('sidebar layout', () => {
     let removeLayout: () => void;
 
     beforeEach(() => {
-        removeLayout = installFakeLayout({ viewport: 240, row: 24 });
+        removeLayout = installFakeLayout({ viewport: 240, row: 22 });
     });
 
     afterEach(() => {
@@ -77,6 +77,21 @@ describe('sidebar layout', () => {
         await mount(storeWith(undefined));
         await user.type(screen.getByTestId('sidebar-search-input'), '@installed ');
         expect(sash()).toBeNull();
+    });
+
+    it('a collapsed section opens in its filter mode and is collapsed again after it (SB2, UX-P3.7b)', async () => {
+        const user = userEvent.setup();
+        const store = storeWith({ layout: { split: 50, installedExpanded: false, updatesExpanded: true } });
+        await mount(store);
+        const toggle = (): HTMLElement => screen.getByTestId('section-header-installed');
+        expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+        const search = screen.getByTestId('sidebar-search-input');
+        await user.type(search, '@installed Seri');
+        expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+        // Opening for the filter writes nothing: the kept layout still says collapsed.
+        expect(store.setState).not.toHaveBeenCalled();
+        await user.clear(search);
+        expect(toggle()).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('readLayout falls back to the default for missing or broken state and clamps the split', () => {

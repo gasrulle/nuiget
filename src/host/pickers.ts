@@ -9,7 +9,7 @@ import { projectDisplayName } from './services';
 
 export async function pickProject(projects: Project[], current: string): Promise<string | undefined> {
     if (projects.length === 0) {
-        void vscode.window.showInformationMessage('No .NET project files found in the workspace.');
+        void vscode.window.showInformationMessage('nUIget: No .NET projects found in this workspace.');
         return undefined;
     }
     const sorted = [...projects].sort((a, b) => a.name.localeCompare(b.name));
@@ -43,22 +43,50 @@ export async function pickSource(sources: NuGetSource[], current: string): Promi
     const items: Array<vscode.QuickPickItem & { value: string }> = [
         { label: 'All Sources', description: 'Search across all enabled sources', value: 'all', picked: current === 'all' },
         ...enabled.map(source => ({ label: source.name, description: source.url, value: source.url, picked: current === source.url })),
-        { label: '$(gear) Manage NuGet Sources…', alwaysShow: true, value: MANAGE_SOURCES },
+        { label: '$(gear) Manage Package Sources...', alwaysShow: true, value: MANAGE_SOURCES },
     ];
     const selected = await vscode.window.showQuickPick(items, { placeHolder: 'Select package source', title: 'nUIget — Package Source' });
     return selected?.value;
 }
 
+/** The versions a version pick lists before its Show All item: the details pane's bound (UX-P5.fix-42, DECISIONS 2026-12-01). */
+const VERSION_BOUND = 50;
+
 export async function pickVersion(packageId: string, versions: string[], installedVersion?: string): Promise<string | undefined> {
     if (versions.length === 0) {
-        void vscode.window.showInformationMessage(`No versions found for ${packageId}`);
+        void vscode.window.showInformationMessage(`nUIget: No versions of ${packageId} were found.`);
         return undefined;
     }
-    const selected = await vscode.window.showQuickPick(
-        versions.map(v => ({ label: v, description: v === installedVersion ? '(installed)' : '' })),
-        { placeHolder: `Select version for ${packageId}`, title: `nUIget — ${packageId} versions` },
-    );
-    return selected?.label;
+    type VersionItem = vscode.QuickPickItem & { version?: string };
+    const itemOf = (version: string): VersionItem => ({ label: version, description: version === installedVersion ? '(installed)' : '', version });
+    const all = versions.map(itemOf);
+    // The newest VERSION_BOUND, then the installed version beyond them in list order; when versions are left out, a last item widens
+    // the same pick to every version (design-advisor opening ruling of UX-P6.fix-4, DECISIONS 2026-12-04).
+    const shown = all.filter((item, index) => index < VERSION_BOUND || item.version === installedVersion);
+    const showAll: VersionItem = { label: 'Show All', alwaysShow: true };
+    const bounded = shown.length < all.length;
+    return new Promise(resolve => {
+        const picker = vscode.window.createQuickPick<VersionItem>();
+        picker.items = bounded ? [...shown, { label: '', kind: vscode.QuickPickItemKind.Separator }, showAll] : all;
+        picker.placeholder = `Select version for ${packageId}`;
+        picker.title = `nUIget — ${packageId} Versions`;
+        picker.onDidAccept(() => {
+            const selected = picker.selectedItems[0];
+            if (selected === showAll) {
+                // The same pick lists every version; the first version that was not listed before is the active one.
+                picker.items = all;
+                const firstNew = all.find(item => !shown.includes(item));
+                if (firstNew !== undefined) {
+                    picker.activeItems = [firstNew];
+                }
+                return;
+            }
+            resolve(selected?.version);
+            picker.dispose();
+        });
+        picker.onDidHide(() => { resolve(undefined); picker.dispose(); });
+        picker.show();
+    });
 }
 
 export async function pickProjectsForInstall(packageId: string, projects: Project[], installedIn: Map<string, string>): Promise<string[] | undefined> {
@@ -84,48 +112,10 @@ export async function pickSingleProject(title: string, placeHolder: string, cand
         return candidates[0].projectPath;
     }
     const selected = await vscode.window.showQuickPick(
-        [...candidates].sort((a, b) => a.projectName.localeCompare(b.projectName)).map(c => ({ label: c.projectName, description: c.version ? `v${c.version}` : '', detail: c.projectPath })),
+        [...candidates].sort((a, b) => a.projectName.localeCompare(b.projectName)).map(c => ({ label: c.projectName, description: c.version ?? '', detail: c.projectPath })),
         { placeHolder, title },
     );
     return selected?.detail;
-}
-
-export type ContextMenuAction = 'install-latest' | 'install-version' | 'uninstall' | 'change-version' | 'update-latest' | 'update-version' | 'copy-id' | 'view-details';
-
-interface ActionItem extends vscode.QuickPickItem {
-    action: ContextMenuAction;
-}
-
-export async function pickContextMenuAction(options: { packageId: string; context: 'browse' | 'installed' | 'updates'; installedVersion?: string; latestVersion?: string; partiallyInstalled?: boolean; floatingOrRange?: boolean }): Promise<ContextMenuAction | undefined> {
-    const items: ActionItem[] = [];
-    const { context, installedVersion, latestVersion } = options;
-    if (context === 'browse') {
-        if (options.partiallyInstalled && installedVersion) {
-            items.push({ label: '$(add) Install latest', description: latestVersion ?? '', action: 'install-latest' });
-            items.push({ label: '$(list-ordered) Install version…', action: 'install-version' });
-            items.push({ label: '$(close) Uninstall', description: installedVersion, action: 'uninstall' });
-            items.push({ label: '$(list-ordered) Change version…', action: 'change-version' });
-        } else if (installedVersion) {
-            items.push({ label: '$(close) Uninstall', description: installedVersion, action: 'uninstall' });
-            items.push({ label: '$(list-ordered) Change version…', action: 'change-version' });
-        } else {
-            items.push({ label: '$(add) Install latest', description: latestVersion ?? '', action: 'install-latest' });
-            items.push({ label: '$(list-ordered) Install version…', action: 'install-version' });
-        }
-    } else if (context === 'installed') {
-        items.push({ label: '$(list-ordered) Change version…', action: 'change-version' });
-        items.push({ label: '$(close) Uninstall', description: installedVersion ?? '', action: 'uninstall' });
-    } else {
-        if (!options.floatingOrRange) {
-            items.push({ label: `$(arrow-up) Update to ${latestVersion ?? 'latest'}`, action: 'update-latest' });
-        }
-        items.push({ label: '$(list-ordered) Update to version…', action: 'update-version' });
-        items.push({ label: '$(close) Uninstall', description: installedVersion ?? '', action: 'uninstall' });
-    }
-    items.push({ label: '$(clippy) Copy package ID', description: options.packageId, action: 'copy-id' });
-    items.push({ label: '$(eye) View package details', description: 'Open in the full view', action: 'view-details' });
-    const selected = await vscode.window.showQuickPick(items, { placeHolder: `${options.packageId} — actions`, title: `nUIget — ${options.packageId}` });
-    return selected?.action;
 }
 
 export { projectDisplayName };

@@ -1,0 +1,1631 @@
+{
+  "item": "P6.5",
+  "runs": [
+    {
+      "runId": "47299924619",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "bdeae9fb (UX-P6.fix-6 push run)",
+      "look": "modern",
+      "workflow": "wf_59084604-100",
+      "mode": "listing",
+      "note": "Call 1 of 4 of the opening ruling's DO 12 set (22 states at N = 19: Dark Modern 01..19, Light Modern 01, 02 and 10). Light Modern screens captured and not judged (opening DO 14): listing-readme-light-modern-03-of-19, listing-readme-light-modern-04-of-19, listing-readme-light-modern-05-of-19, listing-readme-light-modern-06-of-19, listing-readme-light-modern-07-of-19, listing-readme-light-modern-08-of-19, listing-readme-light-modern-09-of-19, listing-readme-light-modern-11-of-19, listing-readme-light-modern-12-of-19, listing-readme-light-modern-13-of-19, listing-readme-light-modern-14-of-19, listing-readme-light-modern-15-of-19, listing-readme-light-modern-16-of-19, listing-readme-light-modern-17-of-19, listing-readme-light-modern-18-of-19, listing-readme-light-modern-19-of-19. Pre-ruled accepted-as-design (opening DO 14): dark images on the light page; the hero cut by the fold; which hero frame shows (none of the standing findings is one of them). A malformed stub call (two states, one placeholder sha256) was launched by mistake before this one and stopped within seconds (task wwel2n8cj, run wf_617cc68c-748); its output is not used.",
+      "captures": {
+        "listing-readme-dark-modern-01-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.01.png",
+          "sha256": "78a85c3c5e0456076d61b52f7374f3d222c55ec2605df3818a3200bd262d520a"
+        },
+        "listing-readme-dark-modern-02-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.02.png",
+          "sha256": "aa2e8e35c5817a1569980e6d0bb37a777c1c0fe72394c2acc9e2516ef451e09b"
+        },
+        "listing-readme-dark-modern-03-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.03.png",
+          "sha256": "0efd71b17910708695aaf3c44742cfc9385dfdfe328492f0abb3c33c65326ed7"
+        },
+        "listing-readme-dark-modern-04-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.04.png",
+          "sha256": "112e221e543553aa6c44acc4ce2ee38e271c363c7253e26fdb4d9b76cb85c099"
+        },
+        "listing-readme-dark-modern-05-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.05.png",
+          "sha256": "fc019f45c936f79edaacb66e5b7ab3a0d0ee3a3ff99594bbd997e746712db704"
+        },
+        "listing-readme-dark-modern-06-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.06.png",
+          "sha256": "2d60679047905e252ad087e1aa8abf1ad3dff6610cd14d9bf650c5fbd564399b"
+        }
+      },
+      "panel": {
+        "states": 6,
+        "candidates": 5,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 4,
+        "singleJudge": 1,
+        "incomplete": 0
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-01-of-19#D1",
+          "state": "listing-readme-dark-modern-01-of-19",
+          "finding": "[states] The three Marketplace badges under the value line use inconsistent label casing and wording: the version badge's label is the long Title Case 'Visual Studio Marketplace' and does not say what its value is, while the other two are lowercase single words ('installs', 'rating'). The listing rubric asks for consistent casing and punctuation across the page.",
+          "severity": "minor",
+          "box": [
+            44,
+            120,
+            394,
+            20
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-01-of-19",
+              "finding": "The three Marketplace badges under the value line use inconsistent label casing and wording: the version badge's label is the long Title Case 'Visual Studio Marketplace' and does not say what its value is, while the other two are lowercase single words ('installs', 'rating'). The listing rubric asks for consistent casing and punctuation across the page.",
+              "severity": "minor",
+              "box": [
+                44,
+                120,
+                394,
+                20
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the first badge labelled 'Visual Studio Marketplace' with no word for its value (v1.18.9), next to lowercase one-word labels 'installs' and 'rating'. The log confirms the texts: badge 1 'Visual Studio Marketplace: v1.18.9', badge 2 'installs: 94', badge 3 'rating: ☆☆☆☆☆'. This mixed casing and wording is an L4 inconsistency, and wording on a listing is minor.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "native-1",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-01-of-19",
+          "finding": "The hero's Installed list opens mid-scroll: its top row is cut in half under the bulk-selection bar, with only a sliver of the icon and '8.0.1 · Microsoft' showing. The first screen's product image therefore starts on a clipped row, not a clean list top as in VS Code's Extensions view.",
+          "severity": "minor",
+          "box": [
+            44,
+            326,
+            288,
+            18
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "The crop does show a half-cut row ('8.0.1 · Microsoft') under the Uninstall Selected bar, but it sits inside the animated hero GIF, and which frame the capture shows is arbitrary (live content, rubric §6). The measured first screen meets L1: 'hero top 159.8, hero visible 446 of 803', with a value line and 3 badges.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "native-2",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-01-of-19",
+          "finding": "In the hero, the list pane is so narrow beside the details pane that every package name is cut to a few letters ('Microsoft.Extensio...', 'NETSt...', 'Newtonsof...'), and an author too ('Mi...'). At 1:1 on the first screen a reader cannot tell which packages the product lists, which weakens the hero as a picture of the list (L1).",
+          "severity": "minor",
+          "box": [
+            142,
+            376,
+            190,
+            230
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "The crop shows names ending in an ellipsis ('Microsoft.Extensio...', 'NETSt...', 'Newtonsof...'). That is the product's declared truncation, where the name truncates last, so rubric §6 excludes it. L1's hero requirement is met by measurement ('hero visible 446 of 803'), and the full package name 'Newtonsoft.Json' is readable in the details pane of the same frame.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-02-of-19",
+          "finding": "The hero image's lower part fills the top 357 px of this screen with an empty list and details area: only the 1 px split line at x 339 is visible, and the image has no border on a background almost the page's own colour (32,31,32 against 31,31,31). The screen therefore reads as a 350 px blank gap before 'Search and Install'. The section screenshot below it is cropped to the panel's content, so the crops are not consistent (L3) and the page cannot be scanned at this point (L2).",
+          "severity": "major",
+          "box": [
+            44,
+            0,
+            842,
+            357
+          ],
+          "rule": "L3",
+          "verdict": "refuted",
+          "reason": "The crop shows the lower part of the hero GIF, an empty list and details area beside the split line at x 339; the log gives hero top 159.8 and height 803, so this is image content, not a page gap. The GIF frame the capture happens to show is arbitrary: screen 01 catches the list mid-scroll, with a row cut under its toolbar. Neither the hero nor the Search and Install screenshot has a border, so the border treatment is the same, and the log reads 'images 8/8, broken 0' and 'scaled 0', so no image is upscaled.",
+          "method": "crop",
+          "refuterSeverity": "major"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-02-of-19",
+          "finding": "The benefit sentence under the \"Search and Install\" heading says \"add it in a few keys\", an unidiomatic phrasing for keystrokes in marketing copy that otherwise reads cleanly (L4 asks for professional, correct wording).",
+          "severity": "minor",
+          "box": [
+            44,
+            420,
+            414,
+            16
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop reads 'Find a package on any of your sources and add it in a few keys.': correctly spelled, sentence case, ending with a period. 'In a few keys' is an understandable short phrase, and it breaks no L4 check (developer content, broken image, casing, punctuation, spelling, badges), so the objection is taste with no rule to cite (rubric §6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    },
+    {
+      "runId": "47299924619",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "bdeae9fb (UX-P6.fix-6 push run)",
+      "look": "modern",
+      "workflow": "wf_bd58a71d-a9b",
+      "mode": "listing",
+      "note": "Call 2 of 4 of the opening ruling's DO 12 set (22 states at N = 19: Dark Modern 01..19, Light Modern 01, 02 and 10). Light Modern screens captured and not judged (opening DO 14): listing-readme-light-modern-03-of-19, listing-readme-light-modern-04-of-19, listing-readme-light-modern-05-of-19, listing-readme-light-modern-06-of-19, listing-readme-light-modern-07-of-19, listing-readme-light-modern-08-of-19, listing-readme-light-modern-09-of-19, listing-readme-light-modern-11-of-19, listing-readme-light-modern-12-of-19, listing-readme-light-modern-13-of-19, listing-readme-light-modern-14-of-19, listing-readme-light-modern-15-of-19, listing-readme-light-modern-16-of-19, listing-readme-light-modern-17-of-19, listing-readme-light-modern-18-of-19, listing-readme-light-modern-19-of-19. Pre-ruled accepted-as-design (opening DO 14): dark images on the light page; the hero cut by the fold; which hero frame shows (none of the standing findings is one of them).",
+      "captures": {
+        "listing-readme-dark-modern-07-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.07.png",
+          "sha256": "e59160ccd3e077b1d94659981fe6f18b1f0d344d698076c48d4e72570c07fcb7"
+        },
+        "listing-readme-dark-modern-08-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.08.png",
+          "sha256": "ef5c444399499a470be42d70d8900f5ce1316d89a4395d37561854202fba06ee"
+        },
+        "listing-readme-dark-modern-09-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.09.png",
+          "sha256": "9b1b11b97f47c469aeadbb79e9e883a1271e25a1afac903bffd56cf41be07790"
+        },
+        "listing-readme-dark-modern-10-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.10.png",
+          "sha256": "543a27f86d460bfbd61c5fb6983b36f2bd1423ea7590e119ead891e38ce64589"
+        },
+        "listing-readme-dark-modern-11-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.11.png",
+          "sha256": "221c05f3a1fc54a36c9a25915a578a06fefae17f23c9343d77bea8e8d2f9f6f6"
+        },
+        "listing-readme-dark-modern-12-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.12.png",
+          "sha256": "a3e35e535a39590afe72b86d4fb4c183723971d939a2caea01bcbcdc399746ee"
+        }
+      },
+      "panel": {
+        "states": 6,
+        "candidates": 12,
+        "standing": 2,
+        "blocking": 0,
+        "refuted": 5,
+        "singleJudge": 3,
+        "incomplete": 0
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-09-of-19#D2",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "[native] The bullet 'One operation runs at a time and the others wait, ...' wraps to three lines at the 985 px reference width. It joins four separate facts (queueing, the status bar, the in-place confirmation, the progress and failure notifications) with semicolons and commas, so it is harder to scan than the one-line bullets around it.",
+          "severity": "minor",
+          "box": [
+            70,
+            354,
+            850,
+            62
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native"
+          ],
+          "members": [
+            {
+              "id": "native-2",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-09-of-19",
+              "finding": "The bullet 'One operation runs at a time and the others wait, ...' wraps to three lines at the 985 px reference width. It joins four separate facts (queueing, the status bar, the in-place confirmation, the progress and failure notifications) with semicolons and commas, so it is harder to scan than the one-line bullets around it.",
+              "severity": "minor",
+              "box": [
+                70,
+                354,
+                850,
+                62
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "In the crop the queue bullet ('One operation runs at a time ... notification with Show Output.') wraps to three lines at the 985 px webview and chains four facts with semicolons and commas, while the bullets around it fit on one line. This is correct wording that runs longer than it needs to.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-11-of-19#D2",
+          "state": "listing-readme-dark-modern-11-of-19",
+          "finding": "[states] The Description cell of 'nUIget: Check for Package Updates' is three lines of wording that is hard to parse: it uses the elliptical possessive 'or every project's under All Projects' and adds an edge-case clause ('In a workspace without a project the panel keeps the tab it shows, or opens on Installed when it was closed.'). That is longer than the one-sentence descriptions of the other command rows, for example 'Read the projects and their packages again.'",
+          "severity": "minor",
+          "box": [
+            222,
+            292,
+            696,
+            64
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-11-of-19",
+              "finding": "The Description cell of 'nUIget: Check for Package Updates' is three lines of wording that is hard to parse: it uses the elliptical possessive 'or every project's under All Projects' and adds an edge-case clause ('In a workspace without a project the panel keeps the tab it shows, or opens on Installed when it was closed.'). That is longer than the one-sentence descriptions of the other command rows, for example 'Read the projects and their packages again.'",
+              "severity": "minor",
+              "box": [
+                222,
+                292,
+                696,
+                64
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the 'Check for Package Updates' description over three lines, with the elliptical 'every project's under All Projects' and an added edge-case sentence about a workspace without a project; this is the rubric's minor wording class (correct but longer than needed), and no measurement applies.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-12-of-19#D1",
+          "state": "listing-readme-dark-modern-12-of-19",
+          "finding": "[states] In the Search Box key table, the Action cell for the right-arrow key quotes a full error message mid-sentence (on the row \"The suggestions could not be loaded. Press → to retry.\", ask again). The quoted sentence's period and the comma that follows it make the cell hard to read, and the wording is longer than it needs to be, unlike the short imperative cells in the rest of the table.",
+          "severity": "minor",
+          "box": [
+            257,
+            380,
+            655,
+            44
+          ],
+          "rule": "judge-only",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-12-of-19",
+              "finding": "In the Search Box key table, the Action cell for the right-arrow key quotes a full error message mid-sentence (on the row \"The suggestions could not be loaded. Press → to retry.\", ask again). The quoted sentence's period and the comma that follows it make the cell hard to read, and the wording is longer than it needs to be, unlike the short imperative cells in the rest of the table.",
+              "severity": "minor",
+              "box": [
+                257,
+                380,
+                655,
+                44
+              ],
+              "rule": "judge-only",
+              "verdict": "confirmed",
+              "reason": "The crop shows the → row's Action cell running to two lines with the quoted error and the awkward '.\", ask again' run of period, quote and comma, while the other cells in the table are short imperatives. This is wording that is correct but longer than needed, which rubric §3 and §8 rate minor.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "id": "listing-readme-dark-modern-09-of-19#D1",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "[native] The 'Also Included' section has a heading that names no user benefit, no one-sentence benefit line and no image. It is an eight-bullet catch-all, and several bullets describe how the extension works rather than what the user gains: 'marked Provisional, and is replaced by the list MSBuild evaluates', 'a source that cannot be reached is a banner with Retry'. L2 asks for headings that name benefits and a benefit sentence per section. | [geometry] The 'Also Included' section (heading plus nine bullets) has a heading that names no user benefit and gives no one-sentence benefit or image, unlike a feature section under L2; it reads as a dense catch-all list whose bullets run to two or three lines each (the queue bullet to three) at the reference width.",
+          "severity": "major",
+          "box": [
+            44,
+            178,
+            880,
+            306
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native",
+            "geometry"
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
+          "rulingSeverity": "minor (the design-advisor re-rated it from major: the section form is ruled by UX-P6.4b DO 4; the bullets are fixed)",
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-09-of-19",
+              "finding": "The 'Also Included' section has a heading that names no user benefit, no one-sentence benefit line and no image. It is an eight-bullet catch-all, and several bullets describe how the extension works rather than what the user gains: 'marked Provisional, and is replaced by the list MSBuild evaluates', 'a source that cannot be reached is a banner with Retry'. L2 asks for headings that name benefits and a benefit sentence per section.",
+              "severity": "major",
+              "box": [
+                44,
+                178,
+                876,
+                306
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the heading 'Also Included' directly followed by eight bullets, with no one-sentence benefit line and no image, and bullets such as 'replaced by the list MSBuild evaluates' describe mechanism rather than benefit. Rubric §8 rates a section without a benefit as major, and the [listing] line for screen 09/19 records 'images none'.",
+              "method": "crop",
+              "refuterSeverity": "major"
+            },
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-09-of-19",
+              "finding": "The 'Also Included' section (heading plus nine bullets) has a heading that names no user benefit and gives no one-sentence benefit or image, unlike a feature section under L2; it reads as a dense catch-all list whose bullets run to two or three lines each (the queue bullet to three) at the reference width.",
+              "severity": "major",
+              "box": [
+                44,
+                178,
+                880,
+                306
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "Same box and same defect as native-1: the crop shows 'Also Included' with no benefit sentence and no image ('images none' for screen 09/19), followed by dense two- and three-line bullets.",
+              "method": "crop",
+              "refuterSeverity": "major"
+            }
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: the ruled part (the three-line queue bullet, the two mechanism bullets) no longer stands; the heading and benefit-sentence part stands as that run's 09#D1, accepted-as-design; fixed by UX-P6.fix-8"
+        },
+        {
+          "id": "listing-readme-dark-modern-11-of-19#D1",
+          "state": "listing-readme-dark-modern-11-of-19",
+          "finding": "[native] In the Commands table every command name is an inline code span that wraps onto two lines in the narrow first column (e.g. 'nUIget: Manage / NuGet Packages', 'nUIget: Check for / Package Updates'), so the code background splits across lines and the names are harder to scan than one-line command labels such as the workbench Command Palette shows. | [geometry] In the Commands table every command name in the first column (about 170 px wide, against the roughly 290 px key column of the Settings table above) wraps onto two lines, splitting its code-span background mid-name (for example 'nUIget: Install' / 'Package...'), so the command column cannot be scanned line by line the way the setting keys can.",
+          "severity": "minor",
+          "box": [
+            44,
+            172,
+            174,
+            418
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native",
+            "geometry"
+          ],
+          "disposition": "accepted-as-design",
+          "evidence": "docs/design/DECISIONS.md, 2026-12-04 \"The README's judged form (UX-P6.5)\": the generated Commands table keeps its code-span first cell and its wrapping is accepted because the README is plain Markdown",
+          "ruling": "docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)",
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-11-of-19",
+              "finding": "In the Commands table every command name is an inline code span that wraps onto two lines in the narrow first column (e.g. 'nUIget: Manage / NuGet Packages', 'nUIget: Check for / Package Updates'), so the code background splits across lines and the names are harder to scan than one-line command labels such as the workbench Command Palette shows.",
+              "severity": "minor",
+              "box": [
+                44,
+                172,
+                172,
+                418
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows every Commands-table name as a code span broken over two lines in the narrow first column (e.g. 'nUIget: Manage' / 'NuGet Packages', 'nUIget: Install' / 'Package...'), each with its background split; the log's 'overflow-x 0, tables 7/7' measures overflow only and does not contradict the wrapping.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-11-of-19",
+              "finding": "In the Commands table every command name in the first column (about 170 px wide, against the roughly 290 px key column of the Settings table above) wraps onto two lines, splitting its code-span background mid-name (for example 'nUIget: Install' / 'Package...'), so the command column cannot be scanned line by line the way the setting keys can.",
+              "severity": "minor",
+              "box": [
+                44,
+                175,
+                174,
+                415
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "Same defect as native-1: the crop shows the command column (about 170 px) wrapping every code-span name onto two lines with a split background, while the Settings keys above sit on one line; no measurement in ui-output.txt contradicts it.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "refuted": [
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-07-of-19",
+          "finding": "The main-panel screenshot of 'Manage Every Project Together' has no visible frame: its background is the page's own fill (rgb 31,31,31 on both sides of where its top and right edges must be), so its title 'Manage NuGet Packages', toolbar and search box read as page content, while the sidebar screenshot just above is set off by its own darker fill (rgb 24,24,24 against 31). The two images on this screen have different edge treatment.",
+          "severity": "major",
+          "box": [
+            44,
+            443,
+            842,
+            163
+          ],
+          "rule": "L3",
+          "verdict": "refuted",
+          "reason": "The crop shows that neither screenshot has a drawn border, so both get the same edge treatment. The only difference is the theme's own fill: the main panel's editor background is rgb 31,31,31, which equals the page, while the side bar pane is rgb 24,24,24 (sampled at x50,y470 and x44..343,y200). Rubric §6 excludes the theme's own colours, and the listing log reads 'images 8/8, broken 0', 'dpr 1, body 882, scaled 0'.",
+          "method": "crop",
+          "refuterSeverity": "major"
+        },
+        {
+          "id": "geometry-2",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-07-of-19",
+          "finding": "The sidebar screenshot's crop is loose at the bottom. About 45 px of empty pane follows the last row (System.Text.Json, y about 198), down to the image's bottom edge at y 245. The main-panel screenshot below has no comparable empty margin, so the two crops differ.",
+          "severity": "minor",
+          "box": [
+            44,
+            200,
+            300,
+            46
+          ],
+          "rule": "L3",
+          "verdict": "refuted",
+          "reason": "The crop shows the side bar pane's own background, rgb 24,24,24, running from the last row (about y 203) to the image's bottom at y 245. The comparison the finding rests on cannot be checked here, because the main-panel image runs past this screen's bottom edge (viewport 606) and its bottom margin is not visible. That leaves an untestable claim with no visible inconsistency.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "The first Requirements bullet's parenthetical 'VS Code 1.85 to 1.89 keep nUIget 1.18.9' is unclear: 'keep' does not tell a user on an older VS Code that the Marketplace installs or leaves them on version 1.18.9. L5 asks for requirements stated as a user sees them, and wording such as 'stay on nUIget 1.18.9' would say it plainly.",
+          "severity": "minor",
+          "box": [
+            84,
+            540,
+            502,
+            19
+          ],
+          "rule": "L5",
+          "verdict": "refuted",
+          "reason": "The crop reads 'Visual Studio Code 1.90 or newer (VS Code 1.85 to 1.89 keep nUIget 1.18.9).' This states the floor as a user sees it and says plainly which version older editors keep, so it meets L5. Preferring 'stay on' is taste with no rule behind it (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-10-of-19",
+          "finding": "The nuiget.searchDebounceMode description writes the workbench part as lowercase \"sidebar\" (\"The sidebar searches as you type in every mode.\"), while the same screen capitalises the other workbench parts (\"Activity Bar\", \"Command Palette\", \"Explorer\") and VS Code calls this part the Side Bar, so the page's casing of UI names is inconsistent.",
+          "severity": "minor",
+          "box": [
+            457,
+            466,
+            435,
+            40
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows \"The sidebar searches as you type in every mode.\" as described, but this is not a casing inconsistency. The same screen also writes other generic workbench areas in lowercase (\"editor title bar\", \"details pane\", \"main panel\") and capitalises only named views and commands (Command Palette, Explorer, Activity Bar). The README spells \"sidebar\" the same way everywhere (README.md lines 88 and 138). No measurement covers copy casing, and no rule-backed defect is visible.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-12-of-19",
+          "finding": "Under the one Keyboard heading the two consecutive key tables split their columns at different places (Action column starts at x≈386 in \"Anywhere in VS Code\" and at x≈257 in \"Search Box\"; the table above uses yet another split at x≈227). The Key/Action edge moves from table to table, which makes the shortcut reference harder to scan as one list.",
+          "severity": "minor",
+          "box": [
+            44,
+            137,
+            882,
+            170
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "The crop does show the Action column at x≈386 in the 'Anywhere in VS Code' table and x≈257 in 'Search Box', but these are separate auto-sized Markdown tables. No listing question (L1–L5), artboard element or exemplar requires columns to line up across tables, so rubric §6 excludes this as taste with no rule. The log line '[listing] screen dark-modern 12/19' has no measurement for it.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    },
+    {
+      "runId": "47299924619",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "bdeae9fb (UX-P6.fix-6 push run)",
+      "look": "modern",
+      "workflow": "wf_18b32dc3-2e3",
+      "mode": "listing",
+      "note": "Call 3 of 4 of the opening ruling's DO 12 set (22 states at N = 19: Dark Modern 01..19, Light Modern 01, 02 and 10). Light Modern screens captured and not judged (opening DO 14): listing-readme-light-modern-03-of-19, listing-readme-light-modern-04-of-19, listing-readme-light-modern-05-of-19, listing-readme-light-modern-06-of-19, listing-readme-light-modern-07-of-19, listing-readme-light-modern-08-of-19, listing-readme-light-modern-09-of-19, listing-readme-light-modern-11-of-19, listing-readme-light-modern-12-of-19, listing-readme-light-modern-13-of-19, listing-readme-light-modern-14-of-19, listing-readme-light-modern-15-of-19, listing-readme-light-modern-16-of-19, listing-readme-light-modern-17-of-19, listing-readme-light-modern-18-of-19, listing-readme-light-modern-19-of-19. Pre-ruled accepted-as-design (opening DO 14): dark images on the light page; the hero cut by the fold; which hero frame shows (none of the standing findings is one of them).",
+      "captures": {
+        "listing-readme-dark-modern-13-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.13.png",
+          "sha256": "66cdbeca91edfaadc0062b969ae17aed3dc7e18dcc6085ebe0589a1d6e058b7f"
+        },
+        "listing-readme-dark-modern-14-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.14.png",
+          "sha256": "4cf2bffc4ef088391f929e82952ac6ec597fa039837f16c4222b77f5af148e56"
+        },
+        "listing-readme-dark-modern-15-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.15.png",
+          "sha256": "a4a6448ab40b083dae2b894778060097406ac446371a0dfde6cc1df6fc7f3b7d"
+        },
+        "listing-readme-dark-modern-16-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.16.png",
+          "sha256": "129b208614f0ca35bfb000fdc22f2be896ff5b3d58694a2d253fb9d5ea2f4b53"
+        },
+        "listing-readme-dark-modern-17-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.17.png",
+          "sha256": "a353022e871d0cae35eb823582f23943e5a52386cdedadd0138c1a57f9874b9f"
+        },
+        "listing-readme-dark-modern-18-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.18.png",
+          "sha256": "42bacfb22f24e2cd48e930020358d3672431889a7063fe3c63d5052faef9857a"
+        }
+      },
+      "panel": {
+        "states": 6,
+        "candidates": 12,
+        "standing": 3,
+        "blocking": 0,
+        "refuted": 4,
+        "singleJudge": 2,
+        "incomplete": 0
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D1",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[states] The Ctrl+Enter row's action text says \"a centrally managed change shows the projects it reaches first (main panel)\". \"Reaches first\" is unclear: it reads as an order of projects rather than a preview shown before the change is applied. It is the hardest sentence to parse in a table where the other rows use plain verb phrases.",
+          "severity": "minor",
+          "box": [
+            253,
+            541,
+            620,
+            58
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-2",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Ctrl+Enter row's action text says \"a centrally managed change shows the projects it reaches first (main panel)\". \"Reaches first\" is unclear: it reads as an order of projects rather than a preview shown before the change is applied. It is the hardest sentence to parse in a table where the other rows use plain verb phrases.",
+              "severity": "minor",
+              "box": [
+                253,
+                541,
+                620,
+                58
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Ctrl+Enter row reading \"a centrally managed change shows the projects it reaches first (main panel)\". \"Reaches first\" parses as an order of projects, not as a preview shown before the change. That is a wording-clarity issue under L4, which the listing rubric rates minor. No measurement bears on it.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-15-of-19#D2",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "[states] The nuget.config list item's Password bullet tells the Marketplace reader that nUIget decrypts with DPAPI 'with the entropy NuGet that NuGet itself uses'. That is an implementation detail the user cannot act on, and it reads as a developer note in user-facing copy. The sentence could stop at decrypting the value for the current user on Windows.",
+          "severity": "minor",
+          "box": [
+            124,
+            529,
+            784,
+            40
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-15-of-19",
+              "finding": "The nuget.config list item's Password bullet tells the Marketplace reader that nUIget decrypts with DPAPI 'with the entropy NuGet that NuGet itself uses'. That is an implementation detail the user cannot act on, and it reads as a developer note in user-facing copy. The sentence could stop at decrypting the value for the current user on Windows.",
+              "severity": "minor",
+              "box": [
+                124,
+                529,
+                784,
+                40
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Password bullet reading 'decrypts it with DPAPI for the current user, with the entropy NuGet that NuGet itself uses', an implementation clause the reader cannot act on. That is correct wording but longer than needed, which is minor under §3.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "id": "listing-readme-dark-modern-14-of-19#D1",
+          "state": "listing-readme-dark-modern-14-of-19",
+          "finding": "[native] The Uninstall row of the Keyboard table says \"on both surfaces\", the repository's internal word for the main panel and the side bar, where the rest of the page names them (\"Main panel: ...\" in the Space row); a Marketplace reader does not know what a surface is, and the long parenthetical around it is wordier than the other rows. | [states] The Delete row of the keyboard table describes its scope as \"an installed search result of one project on both surfaces\": \"surfaces\" is the repository's own word for the main panel and the side bar, which a Marketplace reader does not know (the next row says \"Main panel\" plainly), and the long parenthetical reads as an internal spec rather than user copy.",
+          "severity": "minor",
+          "box": [
+            254,
+            11,
+            662,
+            40
+          ],
+          "rule": "L4",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-14-of-19",
+              "finding": "The Uninstall row of the Keyboard table says \"on both surfaces\", the repository's internal word for the main panel and the side bar, where the rest of the page names them (\"Main panel: ...\" in the Space row); a Marketplace reader does not know what a surface is, and the long parenthetical around it is wordier than the other rows.",
+              "severity": "minor",
+              "box": [
+                760,
+                12,
+                108,
+                17
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Uninstall cell's 'on both surfaces' with 'surfaces' left unexplained. The README uses 'surface' nowhere else, and the next row says 'Main panel:' plainly, so a Marketplace reader meets an internal term (L4, wording).",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-14-of-19",
+              "finding": "The Delete row of the keyboard table describes its scope as \"an installed search result of one project on both surfaces\": \"surfaces\" is the repository's own word for the main panel and the side bar, which a Marketplace reader does not know (the next row says \"Main panel\" plainly), and the long parenthetical reads as an internal spec rather than user copy.",
+              "severity": "minor",
+              "box": [
+                254,
+                11,
+                662,
+                40
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Delete/Uninstall cell's long parenthetical ending in 'on both surfaces', an undefined internal term (it appears only here in README.md). This is the same wording defect as native-1.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: 'surfaces' is gone (README.md:142, now on screen 13); the cell's length stands as that run's 13#D3, fix ordered; fixed by UX-P6.fix-8"
+        },
+        {
+          "id": "listing-readme-dark-modern-15-of-19#D1",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "[native] The nuget.config sample's MyPrivateFeed line is cut off at the code block's right edge (\"...nuget/v3/index.j\"), so at the 985 px reference width the reader has to scroll the block sideways to see the whole source URL. A short sample URL or a wrapped attribute would make the block readable at a glance. | [geometry] The nuget.config example code block is wider than the 882 px reading column: the MyPrivateFeed line is cut at \"index.j\" and the block needs a horizontal scroll bar, so at the reference width a reader does not see the whole example value without scrolling sideways.",
+          "severity": "minor",
+          "box": [
+            44,
+            30,
+            886,
+            208
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native",
+            "geometry"
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-15-of-19",
+              "finding": "The nuget.config sample's MyPrivateFeed line is cut off at the code block's right edge (\"...nuget/v3/index.j\"), so at the 985 px reference width the reader has to scroll the block sideways to see the whole source URL. A short sample URL or a wrapped attribute would make the block readable at a glance.",
+              "severity": "minor",
+              "box": [
+                44,
+                30,
+                886,
+                208
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the nuget.config code block's MyPrivateFeed line cut at \"nuget/v3/index.j\" with a horizontal scroll bar under the block; the measured 'overflow-x 0' is about the page, not about scrolling inside the block, so it does not contradict this.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "geometry-2",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-15-of-19",
+              "finding": "The nuget.config example code block is wider than the 882 px reading column: the MyPrivateFeed line is cut at \"index.j\" and the block needs a horizontal scroll bar, so at the reference width a reader does not see the whole example value without scrolling sideways.",
+              "severity": "minor",
+              "box": [
+                60,
+                120,
+                866,
+                116
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The same defect as native-1: the crop shows the example URL cut at \"index.j\" and the block's own horizontal scroll bar at y≈228. Page-level 'overflow-x 0' measures the page, not the inside of the block.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: no longer standing; fixed by UX-P6.fix-8"
+        },
+        {
+          "id": "listing-readme-dark-modern-17-of-19#D1",
+          "state": "listing-readme-dark-modern-17-of-19",
+          "finding": "[native] The Troubleshooting table's Issue column writes the messages a user sees in two styles: `Could not start \"dotnet\"` is set as inline code while \"Unsupported project\" and \"requires .NET SDK 10 or newer\" are plain quoted text. Rubric L4 asks for consistent punctuation and styling. | [states] In the Troubleshooting table's Issue column, the error message 'Could not start \"dotnet\"' is set as an inline code span, while the other quoted messages in the same column ('Some package sources could not be checked', 'requires .NET SDK 10 or newer', 'Unsupported project') are plain text in quotation marks, so one column frames on-screen messages in two styles.",
+          "severity": "minor",
+          "box": [
+            53,
+            430,
+            195,
+            158
+          ],
+          "rule": "L4",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 5 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 5 (UX-P6.5)); fixed per docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)",
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-17-of-19",
+              "finding": "The Troubleshooting table's Issue column writes the messages a user sees in two styles: `Could not start \"dotnet\"` is set as inline code while \"Unsupported project\" and \"requires .NET SDK 10 or newer\" are plain quoted text. Rubric L4 asks for consistent punctuation and styling.",
+              "severity": "minor",
+              "box": [
+                54,
+                430,
+                194,
+                158
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Issue cell 'Could not start \"dotnet\"' set as a grey monospace inline code span, while the cells below, 'requires .NET SDK 10 or newer' and \"Unsupported project\", are plain proportional text in quotation marks. That is two styles for on-screen messages in one column. No listing measurement covers inline styling (the log reads only 'headings 24/24, tables 7/7, code blocks 2/2'). Under §8 this is a wording-level listing defect, so minor.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-17-of-19",
+              "finding": "In the Troubleshooting table's Issue column, the error message 'Could not start \"dotnet\"' is set as an inline code span, while the other quoted messages in the same column ('Some package sources could not be checked', 'requires .NET SDK 10 or newer', 'Unsupported project') are plain text in quotation marks, so one column frames on-screen messages in two styles.",
+              "severity": "minor",
+              "box": [
+                53,
+                431,
+                194,
+                19
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the same code span, 'Could not start \"dotnet\"' in monospace on a grey chip. In the full screen the other quoted messages in that column ('Some package sources could not be checked', 'requires .NET SDK 10 or newer', 'Unsupported project') are plain text in quotes. This is the same defect as native-1 and is minor under §8.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47326979382: no longer standing; fixed by UX-P6.fix-8"
+        }
+      ],
+      "refuted": [
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Escape row's action text ends \"in an empty box, leave it\", which is ambiguous: a reader cannot tell whether Escape leaves the box (moves focus out) or leaves the box unchanged. Every other row in the keyboard table names a concrete result (\"Move to the package list\", \"Return to the search box\").",
+          "severity": "minor",
+          "box": [
+            257,
+            10,
+            480,
+            17
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows the Escape row of the search-box table reading \"Close the list; with the list closed, clear the box; in an empty box, leave it\". In a table of keys that move focus, \"leave it\" reads as leaving the box, so the ambiguity is a matter of taste with no rule behind it (rubric §6). The finding's premise is also wrong: the next table's rows are multi-clause as well (Enter, the left arrow).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "native-2",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-14-of-19",
+          "finding": "The Uninstall cell mixes punctuation styles: its first sentence ends with a period, its second (\"Asks first, with ... (nuget.confirmUninstall)\") ends without one, while the neighbouring rows (Space, Shift+F10) are fragments with no period at all, so the table uses neither form consistently.",
+          "severity": "minor",
+          "box": [
+            250,
+            8,
+            670,
+            68
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows the Uninstall cell with an inner sentence ending in a period and no final period. That is the table's own pattern: the Package Lists Enter row also has inner periods and no final one, and every row ends without a period, so the punctuation is consistent (L4 holds).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-14-of-19",
+          "finding": "The feature section 'Package Sources and Private Feeds' goes straight from its heading to the 'NuGet Sources' subheading and a paragraph about how the dotnet CLI is asked ('nUIget asks the dotnet CLI for the sources ...'), with no one-sentence user benefit and no image; L2 asks every feature section for one benefit sentence and one image.",
+          "severity": "major",
+          "box": [
+            44,
+            165,
+            872,
+            142
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "The crop shows 'Package Sources and Private Feeds' going straight to the 'NuGet Sources' reference text. This section sits among the reference sections after Settings, Commands and Keyboard, not among the feature sections (Search and Install through Manage Every Project Together), which carry the benefit sentence and image. L2's per-feature benefit and image rule does not apply to it, and the measured line reads headings 24/24, images 8/8.",
+          "method": "crop",
+          "refuterSeverity": "major"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "The subsection heading \"How Credentials Are Resolved\" names a mechanism rather than a user benefit, and its body is a three-level nested list packed with long inline-code environment variable names and implementation detail (DPAPI, entropy, fallback order), with no one-sentence benefit; at the 882 px reference width it reads as reference documentation, not a scannable listing section as L2 asks.",
+          "severity": "major",
+          "box": [
+            44,
+            252,
+            882,
+            354
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "The crop shows an h3 reference subsection under the 'Package Sources and Private Feeds' feature section (screen 14). Its paragraphs are one or two lines at body 882, and the environment variable names are settings a user must type. L2's one-sentence-benefit requirement is about feature sections, so the complaint that this heading names a mechanism is taste with no rule to cite (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    },
+    {
+      "runId": "47299924619",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "bdeae9fb (UX-P6.fix-6 push run)",
+      "look": "modern",
+      "workflow": "wf_512535fd-2d5",
+      "mode": "listing",
+      "note": "Call 4 of 4 of the opening ruling's DO 12 set (22 states at N = 19: Dark Modern 01..19, Light Modern 01, 02 and 10). Light Modern screens captured and not judged (opening DO 14): listing-readme-light-modern-03-of-19, listing-readme-light-modern-04-of-19, listing-readme-light-modern-05-of-19, listing-readme-light-modern-06-of-19, listing-readme-light-modern-07-of-19, listing-readme-light-modern-08-of-19, listing-readme-light-modern-09-of-19, listing-readme-light-modern-11-of-19, listing-readme-light-modern-12-of-19, listing-readme-light-modern-13-of-19, listing-readme-light-modern-14-of-19, listing-readme-light-modern-15-of-19, listing-readme-light-modern-16-of-19, listing-readme-light-modern-17-of-19, listing-readme-light-modern-18-of-19, listing-readme-light-modern-19-of-19. Pre-ruled accepted-as-design (opening DO 14): dark images on the light page; the hero cut by the fold; which hero frame shows (none of the standing findings is one of them).",
+      "captures": {
+        "listing-readme-dark-modern-19-of-19": {
+          "png": "captures/47299924619/listing/readme.dark-modern.19.png",
+          "sha256": "9e3a5e69ff7ddf02cdbbe985e6cf1aaa63cf45796b7758992da059735953d017"
+        },
+        "listing-readme-light-modern-01-of-19": {
+          "png": "captures/47299924619/listing/readme.light-modern.01.png",
+          "sha256": "57044b39ab07216115cff3cc87b23f1e254cef44bd12d823795a4c1a0ea3c082"
+        },
+        "listing-readme-light-modern-02-of-19": {
+          "png": "captures/47299924619/listing/readme.light-modern.02.png",
+          "sha256": "0046f24f7d2fe40af4b12970f4c61e6ca8466692ec91d3831260ec977443e8bd"
+        },
+        "listing-readme-light-modern-10-of-19": {
+          "png": "captures/47299924619/listing/readme.light-modern.10.png",
+          "sha256": "ed2a76a8621ed1bed42f586c5ed9885f7659cc321d0e310e563b463965585fd2"
+        }
+      },
+      "panel": {
+        "states": 4,
+        "candidates": 1,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 1,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "native-1",
+          "lens": "native",
+          "state": "listing-readme-light-modern-01-of-19",
+          "finding": "In the hero's top on the first screen, the list column is so narrow that every package name is cut (\"Microsoft.Extensio...\", \"NETSt...\", \"Newtonsof...\", author \"Mi...\"), and the top row is cut off under the bulk toolbar. The value line and badges are readable, but the product's main list is not, at the place L1 expects the hero to show what the extension does.",
+          "severity": "minor",
+          "box": [
+            44,
+            298,
+            288,
+            308
+          ],
+          "rule": "L1",
+          "verdict": "refuted",
+          "reason": "The box [44,298,288,308] lies inside the 985x606 PNG and does show ellipsised names in the hero's narrow list column. But L1 asks only for the value line, the hero and the badges on the first screen, and the hard listing lines say all are there: 'value line 84.8..106.8, badges 119.8..139.8 (3), hero top 159.8, hero visible 446 of 803', 'badges 3, placeholder 0'. The cut names are the product's own name ellipsis inside an arbitrary frame of the hero GIF, and package names are live content under rubric §6. The details pane beside the list still shows clearly what the product does.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    },
+    {
+      "runId": "47326979382",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "cd909cef (UX-P6.fix-8 change-commit push run)",
+      "look": "modern",
+      "workflow": "wf_2a779cc5-5bb",
+      "mode": "listing",
+      "note": "The re-judge of follow-up 5 DO 6: only the Dark Modern screens that hold the four edited places of UX-P6.fix-8, found from the [listing] screen lines and by opening them: 09 (Also Included), 13 (README.md:141 and :142; the shorter Also Included moved the Delete row up from screen 14), 15 (README.md:170 and :184), 17 (README.md:222). Screen 14 holds none of them. One call, session model, every sha256 matched.",
+      "captures": {
+        "listing-readme-dark-modern-09-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.09.png",
+          "sha256": "ff8416748ef5b2fa73a3759114888f98654dee69cbe2608481f2b603ef8f65ce"
+        },
+        "listing-readme-dark-modern-13-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.13.png",
+          "sha256": "7660b19da0ec2ba014dc88d37984396a4bd3ac00cd02f03c7381490b103db037"
+        },
+        "listing-readme-dark-modern-15-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.15.png",
+          "sha256": "92e1ee3be6c43c853a846d4496bcf3792103b5c0fd3f746f21e62f709ff5d1ff"
+        },
+        "listing-readme-dark-modern-17-of-19": {
+          "png": "captures/47326979382/listing/readme.dark-modern.17.png",
+          "sha256": "22585003db799e9e26a2119c4c0cfb26978d64f6c38332b3140b4822dce72501"
+        }
+      },
+      "panel": {
+        "states": 4,
+        "candidates": 19,
+        "standing": 3,
+        "blocking": 0,
+        "refuted": 7,
+        "singleJudge": 4,
+        "incomplete": 0
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D4",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[native] The Key column puts prose inside the key cell ('(Cmd+↓ on macOS) in the search box', '(Cmd+↑ on macOS) in a list'), which wraps each cell to two lines and buries the key chips in text. The other rows show only key chips, so the column no longer scans as a list of keys.",
+          "severity": "minor",
+          "box": [
+            54,
+            218,
+            170,
+            100
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native"
+          ],
+          "members": [
+            {
+              "id": "native-4",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Key column puts prose inside the key cell ('(Cmd+↓ on macOS) in the search box', '(Cmd+↑ on macOS) in a list'), which wraps each cell to two lines and buries the key chips in text. The other rows show only key chips, so the column no longer scans as a list of keys.",
+              "severity": "minor",
+              "box": [
+                54,
+                218,
+                170,
+                100
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Ctrl+↓ and Ctrl+↑ Key cells wrapping to two lines with the prose '(Cmd+↓ on macOS) in the search box' and '... in a list', so these key chips sit inside running text.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-15-of-19#D1",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "[states] List item 2 reads \"nuget.config. The <packageSourceCredentials> entry of the source's name:\", a garbled fragment (an entry is not \"of\" a name; it should say the entry named after the source), against the listing rule of correct, plain copy.",
+          "severity": "minor",
+          "box": [
+            66,
+            358,
+            548,
+            20
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-15-of-19",
+              "finding": "List item 2 reads \"nuget.config. The <packageSourceCredentials> entry of the source's name:\", a garbled fragment (an entry is not \"of\" a name; it should say the entry named after the source), against the listing rule of correct, plain copy.",
+              "severity": "minor",
+              "box": [
+                66,
+                358,
+                548,
+                20
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows \"nuget.config. The <packageSourceCredentials> entry of the source's name:\" as an awkward fragment: the entry is named after the source, it is not \"of\" its name. This is a wording slip under L4, minor by §8.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-15-of-19#D2",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "[states] In list item 3, \"separated by semicolons\" sits inside the parenthesis after NUGET_CREDENTIALPROVIDER_VSTS_HOSTS, so it reads as if only the alternative variable takes a semicolon-separated list, not ARTIFACTS_CREDENTIALPROVIDER_HOSTS as well; the wording is ambiguous.",
+          "severity": "minor",
+          "box": [
+            84,
+            493,
+            758,
+            20
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-2",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-15-of-19",
+              "finding": "In list item 3, \"separated by semicolons\" sits inside the parenthesis after NUGET_CREDENTIALPROVIDER_VSTS_HOSTS, so it reads as if only the alternative variable takes a semicolon-separated list, not ARTIFACTS_CREDENTIALPROVIDER_HOSTS as well; the wording is ambiguous.",
+              "severity": "minor",
+              "box": [
+                84,
+                493,
+                758,
+                20
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows \"ARTIFACTS_CREDENTIALPROVIDER_HOSTS (or NUGET_CREDENTIALPROVIDER_VSTS_HOSTS, separated by semicolons).\" With the clause inside the parenthesis, it reads as if it applies only to the alternative variable. This is an L4 punctuation and wording ambiguity, minor.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-17-of-19#D1",
+          "state": "listing-readme-dark-modern-17-of-19",
+          "finding": "[states] The Issue cell \"\\\"Unsupported project\\\"\" is a bare quoted string, while every other Issue cell in the same table is a short sentence naming what the user sees (A banner says..., An error says..., A version shows \"unresolved\"), so the column's framing and punctuation are inconsistent.",
+          "severity": "minor",
+          "box": [
+            54,
+            465,
+            146,
+            19
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-2",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-17-of-19",
+              "finding": "The Issue cell \"\\\"Unsupported project\\\"\" is a bare quoted string, while every other Issue cell in the same table is a short sentence naming what the user sees (A banner says..., An error says..., A version shows \"unresolved\"), so the column's framing and punctuation are inconsistent.",
+              "severity": "minor",
+              "box": [
+                54,
+                465,
+                146,
+                19
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Issue cell as only the quoted string \"Unsupported project\", while the neighbouring Issue cells in the same table are clauses that say what the user sees (\"A project shows ...\", \"An error says ...\", \"A version shows ...\"); the row breaks the column's framing, a wording-level L4 inconsistency.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "id": "listing-readme-dark-modern-09-of-19#D1",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "[native] The section heading 'Also Included' names a catch-all, not a user benefit, unlike the benefit headings above it ('Search and Install', 'Know What You Install', 'Keep Packages Up to Date', 'Manage Every Project Together'), and the section that follows is a bare list with no one-sentence benefit or image. | [geometry] The \"Also Included\" section (heading plus an 8-bullet list) has a heading that names no user benefit and opens with no one-sentence benefit line, so it reads as a catch-all list rather than the benefit-heading pattern L2 asks of each section; the Requirements section below is fine for L5.",
+          "severity": "minor",
+          "box": [
+            44,
+            178,
+            872,
+            262
+          ],
+          "rule": "L2",
+          "lenses": [
+            "native",
+            "geometry"
+          ],
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-09-of-19",
+              "finding": "The section heading 'Also Included' names a catch-all, not a user benefit, unlike the benefit headings above it ('Search and Install', 'Know What You Install', 'Keep Packages Up to Date', 'Manage Every Project Together'), and the section that follows is a bare list with no one-sentence benefit or image.",
+              "severity": "minor",
+              "box": [
+                44,
+                180,
+                132,
+                22
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the heading 'Also Included' at x 44, y 180. It names a catch-all, where the headings before it name user benefits (L2). The defect is in the heading's wording, and the section works as a supplementary list, so it is minor.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-09-of-19",
+              "finding": "The \"Also Included\" section (heading plus an 8-bullet list) has a heading that names no user benefit and opens with no one-sentence benefit line, so it reads as a catch-all list rather than the benefit-heading pattern L2 asks of each section; the Requirements section below is fine for L5.",
+              "severity": "minor",
+              "box": [
+                44,
+                178,
+                872,
+                262
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the same defect as native-1: the 'Also Included' heading is followed straight away by an 8-bullet list, with no benefit sentence and no image. The heading's wording is the one L2 issue; the layout around it holds, and the listing lines report 'headings 24/24, overflow-x 0'.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "disposition": "accepted-as-design",
+          "evidence": "docs/design/DECISIONS.md, 2026-12-04 \"The README's judged form (UX-P6.5)\": Also Included is a list of one-sentence bullets without an image or a benefit sentence",
+          "ruling": "docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5)"
+        },
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D1",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[native] The Enter row's Action cell mixes full sentences ending in a period ('...search results).', '...on its own tab.') with a closing fragment that has none ('On a group row: expand or collapse it'), so punctuation is inconsistent inside one cell and against the one-fragment cells above it ('Move to the previous or next row'). | [native] The Delete row's Action cell ends a period-terminated sentence ('Uninstall (...).') with an unterminated one ('Asks first, with \"Do not ask me again\" (nuget.confirmUninstall)'), the same mixed sentence and fragment punctuation as the Enter row. | [states] The Enter row's Action cell mixes punctuation: its first two sentences end with a period, but the last one (\"On a group row: expand or collapse it\") has none. Every other cell in this table is a single fragment with no period.",
+          "severity": "minor",
+          "box": [
+            248,
+            330,
+            668,
+            40
+          ],
+          "rule": "L4",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Enter row's Action cell mixes full sentences ending in a period ('...search results).', '...on its own tab.') with a closing fragment that has none ('On a group row: expand or collapse it'), so punctuation is inconsistent inside one cell and against the one-fragment cells above it ('Move to the previous or next row').",
+              "severity": "minor",
+              "box": [
+                248,
+                330,
+                668,
+                40
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Enter Action cell ending '...search results).' and '...on its own tab.' with periods, then 'On a group row: expand or collapse it' with none, while the one-line cells above have no period; no listing measurement covers punctuation.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "native-2",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Delete row's Action cell ends a period-terminated sentence ('Uninstall (...).') with an unterminated one ('Asks first, with \"Do not ask me again\" (nuget.confirmUninstall)'), the same mixed sentence and fragment punctuation as the Enter row.",
+              "severity": "minor",
+              "box": [
+                248,
+                530,
+                660,
+                64
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Delete Action cell with '...use the actions menu).' ending in a period and 'Asks first, with \"Do not ask me again\" (nuget.confirmUninstall)' ending without one. This is the same mixed sentence and fragment punctuation as the Enter row.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Enter row's Action cell mixes punctuation: its first two sentences end with a period, but the last one (\"On a group row: expand or collapse it\") has none. Every other cell in this table is a single fragment with no period.",
+              "severity": "minor",
+              "box": [
+                249,
+                331,
+                667,
+                30
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Enter cell's first two sentences ending in periods and the last one, 'On a group row: expand or collapse it', ending without one: the same punctuation inconsistency native-1 names.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))",
+          "disposition": "fixed",
+          "evidence": "re-run 47351761100: no longer standing (UX-P6.fix-9 put the Enter and Delete cells in the fragment form, two lines each; screen 13, 0 standing)"
+        },
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D3",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[native] The Enter, Ctrl+Enter and Delete Action cells are multi-clause paragraphs of two to three wrapped lines with nested parentheses and semicolons. In a key-reference table every other row is a short one-line fragment, so these rows break the table's scan rhythm at the reference width. | [geometry] In the Package Lists keyboard table, the Action cell of the Delete row packs a three-line run of sentences with two parenthetical asides and an inline setting id, while the other rows are one-line actions; the table stops being scannable at this row. | [states] The Delete row's Action cell is a nested parenthetical (\"Uninstall (Installed and Updates, and an installed search result of one project ...; under All Projects a search result says to use the actions menu)\"). It is followed by a sentence that ends without a period (\"Asks first, with \\\"Do not ask me again\\\" (nuiget.confirmUninstall)\"). The wording is longer and harder to scan than the one-line fragments in the rows above, and its punctuation is inconsistent.",
+          "severity": "minor",
+          "box": [
+            44,
+            330,
+            882,
+            271
+          ],
+          "rule": "L2, L4",
+          "lenses": [
+            "native",
+            "geometry",
+            "states"
+          ],
+          "members": [
+            {
+              "id": "native-3",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Enter, Ctrl+Enter and Delete Action cells are multi-clause paragraphs of two to three wrapped lines with nested parentheses and semicolons. In a key-reference table every other row is a short one-line fragment, so these rows break the table's scan rhythm at the reference width.",
+              "severity": "minor",
+              "box": [
+                248,
+                330,
+                668,
+                264
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Enter, Ctrl+Enter and Delete Action cells as two-to-three-line multi-clause paragraphs with semicolons and nested parentheses, set against the one-line fragments of the other rows. That works against L2's short-paragraph rule; nothing measured contradicts it ('overflow-x 0' concerns overflow only).",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "In the Package Lists keyboard table, the Action cell of the Delete row packs a three-line run of sentences with two parenthetical asides and an inline setting id, while the other rows are one-line actions; the table stops being scannable at this row.",
+              "severity": "minor",
+              "box": [
+                44,
+                524,
+                882,
+                77
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Delete row's Action cell as three wrapped lines with two parenthetical asides and the inline setting id nuget.confirmUninstall, denser than the surrounding rows. This is the same verbose-cell scan defect, though not every other row is a single line (the Enter, ← and Ctrl+Enter rows also wrap).",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            },
+            {
+              "id": "states-2",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Delete row's Action cell is a nested parenthetical (\"Uninstall (Installed and Updates, and an installed search result of one project ...; under All Projects a search result says to use the actions menu)\"). It is followed by a sentence that ends without a period (\"Asks first, with \\\"Do not ask me again\\\" (nuiget.confirmUninstall)\"). The wording is longer and harder to scan than the one-line fragments in the rows above, and its punctuation is inconsistent.",
+              "severity": "minor",
+              "box": [
+                249,
+                531,
+                656,
+                62
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Delete cell's nested parenthetical 'Uninstall (Installed and Updates, ...; under All Projects ...)' running across three lines, which is the main point of this finding (verbose cell, hard to scan). Its punctuation point repeats D1.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "ruling": "fix ordered, README fix row awaiting placement; design-advisor follow-up 6 (docs/plans/handoff/P6.5.md, Advisor decisions, 2026-12-04 design-advisor follow-up 6 (UX-P6.5))",
+          "disposition": "fixed",
+          "evidence": "re-run 47351761100: no longer standing (UX-P6.fix-9 put the Enter and Delete cells in the fragment form, two lines each; screen 13, 0 standing)"
+        }
+      ],
+      "refuted": [
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "The first Requirements bullet calls the editor 'Visual Studio Code' and then 'VS Code' in the same sentence, and '(VS Code 1.85 to 1.89 keep nUIget 1.18.9)' reads as if the editor keeps the extension, instead of telling the user to stay on nUIget 1.18.9; the requirement should be stated plainly, as L5 asks.",
+          "severity": "minor",
+          "box": [
+            84,
+            496,
+            502,
+            18
+          ],
+          "rule": "L5",
+          "verdict": "refuted",
+          "reason": "The crop reads 'Visual Studio Code 1.90 or newer (VS Code 1.85 to 1.89 keep nUIget 1.18.9).' This states the editor floor plainly and accurately (VS Code itself keeps the last compatible version). Writing the full product name and then its short form is normal practice, so no L5 defect is visible.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-2",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-09-of-19",
+          "finding": "The Central Package Management bullet's 'a change of a central version first lists every project it reaches' is hard to follow and does not say the user is shown the affected projects before the change is made. It is correct but needs rewording.",
+          "severity": "minor",
+          "box": [
+            84,
+            99,
+            816,
+            40
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop reads 'a change of a central version first lists every project it reaches'. 'First lists' does say the affected projects are shown before the change, so the finding's claim is not borne out, and the rest is taste with no rule to cite (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-3",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Ctrl+Enter row's Action cell uses internal wording that a Marketplace reader cannot follow (\"a centrally managed change first lists the projects it reaches (main panel) or opens the actions menu (sidebar)\"). Its two clauses are joined by a semicolon. The plain one-line fragments in the rows above show the shorter form expected.",
+          "severity": "minor",
+          "box": [
+            249,
+            476,
+            652,
+            38
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "In the crop, the Ctrl+Enter cell's wording ('centrally managed change', 'main panel', 'actions menu', 'sidebar') names features users see and NuGet's own central package management. It is not developer content as L4 defines it (build, test, plan ids, file paths, internal names), so the internal-wording claim does not hold. Its length is already covered by D3.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "native-1",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "The 'How Credentials Are Resolved' section reads as a dense reference spec rather than scannable listing copy: a three-level nested list of long inline-code environment variable names and multi-line sentences (e.g. 'or a path above or below it, is used'), where L2 asks for short paragraphs and table form for configuration-like items.",
+          "severity": "minor",
+          "box": [
+            44,
+            150,
+            890,
+            454
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "The crop shows a reference subsection (screen 15 of 19, under \"Package Sources and Private Feeds\") that opens with a one-sentence lead-in and then an ordered three-step list of short items. L2 asks for tables only for settings and commands, and the log measures \"tables 7/7\". Environment variable names are not settings, so the finding is taste with no rule (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "The 'How Credentials Are Resolved' block is a three-level nested list packed with 13 inline code spans (environment variable names, a config element, a plugin DLL path). Its heading names a mechanism rather than a user benefit, and no one-sentence summary comes before the detail, so at 985 px it reads as a wall of reference text, not a scannable section as L2 asks (headings that name benefits, short paragraphs).",
+          "severity": "minor",
+          "box": [
+            44,
+            150,
+            880,
+            456
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "The crop contradicts the finding's central claim: the one-sentence summary \"For an http: or https: source, nUIget looks for credentials in three places, in this order, and uses the first it finds:\" sits directly under the heading. The items are short and numbered. L2's benefit-heading and one-image test applies to feature sections, not to this reference subsection, and \"wall of text\" is a matter of taste (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-3",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-15-of-19",
+          "finding": "The Password bullet and the Azure Artifacts Credential Provider bullets describe how the code works inside (DPAPI decryption for the current user, the plugin probe order and full plugin path, a 10-second non-interactive budget). This is reference detail at implementation depth on a Marketplace page, where a sentence or two about what the user has to set would do.",
+          "severity": "minor",
+          "box": [
+            104,
+            425,
+            720,
+            180
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows facts a user acts on in a private-feed reference section. The DPAPI note says when a stored password works, the plugin paths say where to install the provider, and the 10-second limit explains a skipped source. None of it is developer content as L4 defines it (build, test, plan ids, internal names), and \"less depth would do\" is taste with no rule (§6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-17-of-19",
+          "finding": "In the Troubleshooting table's \"requires .NET SDK 10\" row, the Solution cell opens with the ungrammatical clause \"The SDK its directory resolves (for example through global.json) is older than 10\" (it is missing \"that\" and \"to\"), which falls short of rubric §8 L4's correct-spelling and professional-copy standard.",
+          "severity": "minor",
+          "box": [
+            318,
+            374,
+            592,
+            66
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows \"The SDK its directory resolves (for example through global.json) is older than 10. Install SDK 10 or change global.json; ...\"; that sentence is an object relative clause with \"that\" left out, which is standard English, and the transitive \"resolves\" needs no \"to\", so I see no spelling or grammar error, only terse wording that no L4 rule cites.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    },
+    {
+      "runId": "47351761100",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "0894774e (UX-P6.fix-9 change-commit push run)",
+      "look": "modern",
+      "workflow": "wf_3777d0d6-1b8",
+      "mode": "listing",
+      "note": "The re-judge of follow-up 6 DO 6: only the Dark Modern screen that holds the Enter to Delete rows of the Package Lists table, found from the [listing] screen lines (screen 13, headings \"Package Lists\") and by opening it: screen 13 holds every row of the table. One call, one state, session model, the sha256 matched. The optional edits of UX-P6.fix-9 (screens 15 and 17) are not re-judged (follow-up 6 DO 6).",
+      "captures": {
+        "listing-readme-dark-modern-13-of-19": {
+          "png": "captures/47351761100/listing/readme.dark-modern.13.png",
+          "sha256": "4b440bbfdfbb0bbfe1d4fa6994bb226ab7c0e3ca9ca7b4eaeb034bd6b991fb16"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 6,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 5,
+        "singleJudge": 1,
+        "incomplete": 0
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-13-of-19#D1",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "[geometry] The Key column of the keyboard table is held to about 210 px while the Action column has spare width, so the platform variant wraps mid-parenthesis ('Ctrl+Enter (Cmd+Enter on' / 'macOS)', 'Delete (Cmd+Backspace on' / 'macOS)', and the '(Cmd+↓ on macOS) in the search box' and '(Cmd+↑ on macOS) in a list' cells). The key and its qualifier no longer read as one unit, unlike the one-line key cells above them ('Home / End', 'Page Up / Page Down').",
+          "severity": "minor",
+          "box": [
+            44,
+            212,
+            212,
+            367
+          ],
+          "rule": "L2",
+          "lenses": [
+            "geometry"
+          ],
+          "members": [
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-13-of-19",
+              "finding": "The Key column of the keyboard table is held to about 210 px while the Action column has spare width, so the platform variant wraps mid-parenthesis ('Ctrl+Enter (Cmd+Enter on' / 'macOS)', 'Delete (Cmd+Backspace on' / 'macOS)', and the '(Cmd+↓ on macOS) in the search box' and '(Cmd+↑ on macOS) in a list' cells). The key and its qualifier no longer read as one unit, unlike the one-line key cells above them ('Home / End', 'Page Up / Page Down').",
+              "severity": "minor",
+              "box": [
+                44,
+                212,
+                212,
+                367
+              ],
+              "rule": "L2",
+              "verdict": "confirmed",
+              "reason": "The crop shows the Key column about 210 px wide beside an Action column of about 660 px with spare room. The platform qualifier wraps mid-parenthesis ('Ctrl+Enter (Cmd+Enter on' / 'macOS)', 'Delete (Cmd+Backspace on' / 'macOS)', and the Ctrl+↓ and Ctrl+↑ cells), so the key and its variant do not read as one unit, unlike the one-line Home / End and Page Up / Page Down cells.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "native-1",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Action cells for Enter, Ctrl+Enter and Delete each join two or three clauses with semicolons and wrap to two lines (for example 'Main panel: show the package's details; sidebar: open the package in the main panel, on its own tab; on a group row: expand or collapse it'), so these rows are harder to scan than the one-clause rows above them. The wording is correct but longer than L2's 'short at the reference width' asks for.",
+          "severity": "minor",
+          "box": [
+            265,
+            330,
+            652,
+            242
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "In the crop the Enter, arrow, Ctrl+Enter and Delete Action cells each run to two lines at the 882 px body, which is short at the reference width. Each clause names a different surface or row behaviour, so none can be cut without losing information, and no rule asks for one clause per table cell. 'Harder to scan' is a matter of taste, and the log reads 'tables 7/7, overflow-x 0'.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-2",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "Several Action cells hold two or three conditional clauses joined by semicolons ('Main panel: ...; sidebar: ...; on a group row: ...' for Enter, the Ctrl+Enter and Delete rows). Each one runs to two lines, so a reader has to parse the cell instead of scanning the single action that the shorter rows above give ('Move a page of rows', 'Jump to the first or last row').",
+          "severity": "minor",
+          "box": [
+            256,
+            324,
+            670,
+            255
+          ],
+          "rule": "L2",
+          "verdict": "refuted",
+          "reason": "Same cells as native-1. The crop shows two-line Action cells, which are short at the 882 px body. The semicolon clauses carry distinct per-surface behaviours, so the wording is not longer than needed, and no hard measurement or rule demands single-clause cells ('tables 7/7, overflow-x 0').",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Enter row's Action cell packs three colon-labelled clauses joined by semicolons ('Main panel: ...; sidebar: ...; on a group row: ...') into one two-line cell. Unlike the one-clause fragments in the rows above it, the cell reads as a spec note rather than a scannable key description.",
+          "severity": "minor",
+          "box": [
+            263,
+            330,
+            636,
+            42
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The Enter cell reads 'Main panel: show the package's details; sidebar: open the package in the main panel, on its own tab; on a group row: expand or collapse it', two lines of plain user wording. Each labelled clause is a behaviour the reader needs, so it does not read as developer content, and calling it a 'spec note' is a matter of taste.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-2",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Ctrl+Enter row's Action cell uses internal phrasing a Marketplace reader cannot parse ('a centrally managed change first lists the projects it reaches (main panel) or opens the actions menu (sidebar)'), with two parenthetical surface tags after a semicolon. It is longer than needed next to the short fragments in the same table.",
+          "severity": "minor",
+          "box": [
+            263,
+            475,
+            656,
+            42
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows a readable two-line sentence. 'Centrally managed change', '(main panel)' and '(sidebar)' are user-facing terms for the two places the user acts, not internal names, so L4's developer-content test is not met and no shorter wording with the same information is evident.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-3",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-13-of-19",
+          "finding": "The Delete row's Action cell drops a raw setting id in inline code ('(nuiget.confirmUninstall)') into a keyboard table. It then ends with an unclear clause ('under All Projects a search result says to use the actions menu'), so the wording is longer and less plain than the other rows.",
+          "severity": "minor",
+          "box": [
+            263,
+            530,
+            620,
+            42
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows 'nuiget.confirmUninstall' in inline code. That is the user-facing setting a reader can look up, not a build, plan, path or internal id under L4. The closing clause is plain if terse, and the cell is two lines at the 882 px body, so nothing visible makes it a wording defect.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ]
+    }
+  ]
+}

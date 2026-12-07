@@ -1,0 +1,27 @@
+{
+  "state": "icon-nu-box",
+  "theme": "dark-modern",
+  "width": 1200,
+  "source": "docs/design/artboards/round4b/icon-nu-box.dc.html",
+  "vscode": "1.140.0",
+  "chromium": "150",
+  "platform": "linux",
+  "run": "47641693230",
+  "composition": "Round 4b, concept 1b, nU box: a box and its lifted lid, front view: the lid a wide squared n, the box a squared U. One source, nu-box.svg (24 grid, one fill), drawn on every surface as a CSS mask over a colour. The tile rendering (Marketplace, Extensions card, the tab) is the glyph in #FFFFFF on a tile of the accent #0E8F80, radius 0.1875 and glyph 0.625 of the tile's size, as round 4 declares them; the accent is kept, and round 4 settled the tab (T1, the tile at 16) and the fallback (F2, the package codicon on the neutral tile). The neighbour icons are cut from the README pool's CI crops (resources/readme/main-marketing-installed and -browse at a3f6f0c6, run 47598790040). Activity bar 48/24, the tab's 16 and the card's 36 are not read in the exemplar (DS-ROW-1 gives 36); the narrow card's 24 is docs/design/workbench/modern.json exemplar.sideBarWidths.250. The Marketplace colours are a mock, not measured. The swatch icon-accent is the render's colour sample.",
+  "looks": {
+    "modern": {
+      "icon-accent": {
+        "rect": {
+          "x": 345.1,
+          "y": 28,
+          "w": 16,
+          "h": 16
+        },
+        "inset": 345.1,
+        "padding": "0px 0px 0px 0px",
+        "gap": "normal normal",
+        "tokens": []
+      }
+    }
+  }
+}

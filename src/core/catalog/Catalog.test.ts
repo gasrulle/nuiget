@@ -1,12 +1,13 @@
 import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
-import type { Logger, ProjectEvaluator, ProjectExecutionContext, QueryCoordinator, QueryHandle, SourceProvider } from '../contracts';
+import type { Logger, ProjectEvaluator, ProjectExecutionContext, QueryCoordinator, QueryHandle, SdkInfo, SourceProvider } from '../contracts';
 import { StaleQueryError } from '../contracts';
 import type { InstalledResult, NuGetSource, PackageMetadata, PackageMetadataLite, PackageUpdate, Project, TransitiveResult } from '../../protocol/domain';
 import { resourceKeys } from '../../protocol/domain';
 import type { RequestChunk } from '../../protocol/messages';
 import type { ProjectContextResult } from '../project';
 import { DefaultQueryCoordinator } from '../queries';
+import { Emitter } from '../util/events';
 import type { ResolvedSource, ServiceEndpoints, ServiceIndexClient } from '../feeds';
 import type { NuGetConfigDocument } from '../sources';
 import { Catalog, FeedContexts, type CatalogDeps, type FeedClients, type PolicyClients } from './index';
@@ -34,7 +35,13 @@ const authoritativeOf = (projectPath: string): InstalledResult => ({
         { id: 'Implicit.Sdk', version: '8.0.0', versionType: 'standard', declaration: 'project', isImplicit: true },
     ],
 });
+/** A fan-out chunk by what it says: a project chunk by its result's fidelity, the others by their kind. */
+const kindOf = (chunk: RequestChunk<'allProjects/installed'>): string | undefined => chunk.kind === 'project' ? chunk.chunk.result?.fidelity : chunk.kind;
 const contextOf = (projectPath: string): ProjectExecutionContext => ({ projectPath, projectDir: path.dirname(projectPath), configFiles: [], sourceUrls: [], revision: 'abcdef0123456789' });
+const SUPPORTED_SDK: SdkInfo = { version: '10.0.401', major: 10, supported: true, cpmAwareAdd: true, cpmAwareAddProvenance: 'verified' };
+const SDK_8: SdkInfo = { version: '8.0.425', major: 8, supported: false, cpmAwareAdd: false, cpmAwareAddProvenance: 'unverified' };
+/** Lets every pending promise reaction run. */
+const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
 function deferred<T>() {
     let resolve!: (value: T) => void;
@@ -88,6 +95,7 @@ interface FeedRigOptions {
 
 /** Feed clients over `vi.fn` fakes, one shared `PolicyClients`, and a real `FeedContexts` over fake config reading. */
 function feedRig(options: FeedRigOptions = {}) {
+    const vulnerabilityLoads = new Emitter<void>();
     const listings = options.listings ?? { [appDir]: [remote('feed')] };
     const chains = options.chains ?? {};
     const unhealthy = new Set(options.unhealthy ?? []);
@@ -106,11 +114,11 @@ function feedRig(options: FeedRigOptions = {}) {
             searchById: vi.fn<PolicyClients['search']['searchById']>(async () => ({ kind: 'missing' })),
             lookup: vi.fn<PolicyClients['search']['lookup']>(async () => undefined),
         },
-        registration: { versions: vi.fn(), metadata: vi.fn() },
+        registration: { versions: vi.fn(), metadata: vi.fn(), deprecation: vi.fn() },
         updates: { check: vi.fn<PolicyClients['updates']['check']>(async () => ({ updates: [], sourcesUnavailable: false })) },
         icons: { icon: vi.fn(async () => undefined), reset: vi.fn() },
         resolver: {
-            metadata: vi.fn<PolicyClients['resolver']['metadata']>(async () => undefined),
+            metadata: vi.fn<PolicyClients['resolver']['metadata']>(async () => ({ metadata: undefined, partial: false })),
             versions: vi.fn<PolicyClients['resolver']['versions']>(async () => ({ versions: [], sourcesUnavailable: false })),
             readme: vi.fn<PolicyClients['resolver']['readme']>(async () => '# Readme'),
         },
@@ -123,7 +131,7 @@ function feedRig(options: FeedRigOptions = {}) {
         serviceIndex,
         credentials: { getAuthHeader: vi.fn(async () => undefined), prewarm: vi.fn(), clear: vi.fn() },
         flat: {} as FeedClients['flat'],
-        vulnerabilities: { forPackage: vi.fn<FeedClients['vulnerabilities']['forPackage']>(async () => ({ vulnerabilities: [], sourcesUnavailable: false })), clear: vi.fn() },
+        vulnerabilities: { forPackage: vi.fn<FeedClients['vulnerabilities']['forPackage']>(async () => ({ vulnerabilities: [], sourcesUnavailable: false })), vulnerableAmong: vi.fn<FeedClients['vulnerabilities']['vulnerableAmong']>(() => undefined), onDidLoad: vulnerabilityLoads.event, clear: vi.fn() },
         readme: { extract: vi.fn() },
         readmeImages: { fetch: vi.fn(async () => 'data:image/png;base64,AAAA'), clear: vi.fn() },
         offline: { metadata: vi.fn() },
@@ -138,10 +146,11 @@ function feedRig(options: FeedRigOptions = {}) {
     const contexts = {
         get: vi.fn(options.getContext ?? (async (projectPath: string): Promise<ProjectContextResult> => ({ context: { ...contextOf(projectPath), configFiles: chains[path.dirname(projectPath)] ?? [] } }))),
         configFilesFor: vi.fn(async (directory: string) => chains[directory] ?? []),
+        sdkFor: vi.fn(async (): Promise<SdkInfo | undefined> => SUPPORTED_SDK),
     };
     const configs = { readChain: vi.fn(async (files: readonly string[]) => files.map(file => options.documents?.[file]).filter((document): document is NuGetConfigDocument => document !== undefined)) };
     const feedContexts = new FeedContexts({ contexts, sources, configs, feeds });
-    return { feeds, clients, serviceIndex, sources, contexts, feedContexts, policies, resolvedOf };
+    return { feeds, clients, serviceIndex, sources, contexts, feedContexts, policies, resolvedOf, vulnerabilityLoads };
 }
 
 function makeDeps(overrides: Partial<CatalogDeps> = {}): CatalogDeps {
@@ -151,7 +160,7 @@ function makeDeps(overrides: Partial<CatalogDeps> = {}): CatalogDeps {
         feedContexts: rig.feedContexts,
         coordinator: new DefaultQueryCoordinator(),
         inspector: { inspect: vi.fn(async (projectPath: string) => provisionalOf(projectPath)) },
-        contexts: { get: vi.fn(async (projectPath: string): Promise<ProjectContextResult> => ({ context: contextOf(projectPath) })) },
+        contexts: { get: vi.fn(async (projectPath: string): Promise<ProjectContextResult> => ({ context: contextOf(projectPath) })), sdkFor: vi.fn(async (): Promise<SdkInfo | undefined> => SUPPORTED_SDK) },
         sources: fakeSources(),
         assets: {
             getPackageDependencies: vi.fn(async () => new Map([['a', ['b']]])),
@@ -259,15 +268,144 @@ describe('Catalog.installed', () => {
         expect(deps.inspector.inspect).toHaveBeenCalledTimes(1);
     });
 
-    it('a reader that joins during the evaluation gets the authoritative result without upgrade', async () => {
+    it('a reader that joins the running computation gets its provisional chunk and an upgrade (UX-P5.0a)', async () => {
         const evaluation = deferred<InstalledResult>();
         const catalog = new Catalog(makeDeps({ evaluator: fakeEvaluator(() => evaluation.promise) }));
         const first = await catalog.installed(appPath);
-        const joiner = catalog.installed(appPath);
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const joiner = await catalog.installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toEqual([{ kind: 'provisional', result: provisionalOf(appPath) }]);
+        expect(joiner.result.fidelity).toBe('provisional');
         evaluation.resolve(authoritativeOf(appPath));
-        expect((await joiner).result.fidelity).toBe('authoritative');
-        expect((await joiner).upgrade).toBeUndefined();
+        expect((await joiner.upgrade)?.fidelity).toBe('authoritative');
         expect((await first.upgrade)?.fidelity).toBe('authoritative');
+        expect(chunks).toHaveLength(1);
+    });
+
+    it('emits the provisional chunk before the walk of the config chain ends', async () => {
+        const walk = deferred<ProjectContextResult>();
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({ evaluator, contexts: { get: vi.fn(() => walk.promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) } });
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const { result, upgrade } = await new Catalog(deps).installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toEqual([{ kind: 'provisional', result: provisionalOf(appPath) }]);
+        expect(result).toEqual(provisionalOf(appPath));
+        expect(evaluator.evaluate).not.toHaveBeenCalled();
+        walk.resolve({ context: contextOf(appPath) });
+        expect((await upgrade)?.fidelity).toBe('authoritative');
+        expect(chunks).toHaveLength(1);
+    });
+
+    it('emits no chunk before the walk when the inspection is unsupported, the SDK is unsupported or the SDK answer could not be had', async () => {
+        const parseFailed: InstalledResult = { projectPath: appPath, packages: [], fidelity: 'provisional', isCpm: false, unsupported: { reason: 'parse-failed', message: 'the project file or an imported props file could not be read or parsed' } };
+        const unsupported = { reason: 'sdk-too-old' as const, message: 'requires .NET SDK 10 or newer' };
+        const cases: Array<{ name: string; inspected?: InstalledResult; sdk: SdkInfo | undefined; walked: ProjectContextResult; chunksAfter: number }> = [
+            { name: 'inspection unsupported', inspected: parseFailed, sdk: SUPPORTED_SDK, walked: { context: contextOf(appPath) }, chunksAfter: 0 },
+            { name: 'SDK unsupported', sdk: SDK_8, walked: { context: contextOf(appPath), unsupported }, chunksAfter: 0 },
+            { name: 'SDK answer not had', sdk: undefined, walked: { context: contextOf(appPath) }, chunksAfter: 1 },
+        ];
+        for (const entry of cases) {
+            const walk = deferred<ProjectContextResult>();
+            const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+            const deps = makeDeps({
+                evaluator,
+                ...(entry.inspected ? { inspector: { inspect: vi.fn(async () => entry.inspected as InstalledResult) } } : {}),
+                contexts: { get: vi.fn(() => walk.promise), sdkFor: vi.fn(async () => entry.sdk) },
+            });
+            const chunks: Array<RequestChunk<'installed/get'>> = [];
+            const answer = new Catalog(deps).installed(appPath, chunk => chunks.push(chunk));
+            await flush();
+            expect(chunks, `${entry.name}: before the walk`).toEqual([]);
+            walk.resolve(entry.walked);
+            const { upgrade } = await answer;
+            await upgrade;
+            expect(chunks, `${entry.name}: after the walk`).toHaveLength(entry.chunksAfter);
+        }
+    });
+
+    it('emits one chunk per computation', async () => {
+        const evaluation = deferred<InstalledResult>();
+        const catalog = new Catalog(makeDeps({ evaluator: fakeEvaluator(() => evaluation.promise) }));
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const { upgrade } = await catalog.installed(appPath, chunk => chunks.push(chunk));
+        evaluation.resolve(authoritativeOf(appPath));
+        await upgrade;
+        expect(chunks).toEqual([{ kind: 'provisional', result: provisionalOf(appPath) }]);
+    });
+
+    it('a walk that fails after the chunk ends the upgrade with the provisional result and starts no evaluation', async () => {
+        const walk = deferred<ProjectContextResult>();
+        const logger = fakeLogger();
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({ evaluator, logger, contexts: { get: vi.fn(() => walk.promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) } });
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const { result, upgrade } = await new Catalog(deps).installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toHaveLength(1);
+        walk.reject(new Error('dotnet nuget list source failed'));
+        expect(await upgrade).toEqual(result);
+        expect((await upgrade)?.fidelity).toBe('provisional');
+        expect(evaluator.evaluate).not.toHaveBeenCalled();
+        expect(logger.warn).toHaveBeenCalledWith(`Execution context of ${appPath} could not be built: dotnet nuget list source failed`);
+        expect(chunks).toHaveLength(1);
+    });
+
+    it('a cache hit gets no chunk and no upgrade after the computation settled', async () => {
+        const catalog = new Catalog(makeDeps({ evaluator: fakeEvaluator(async context => authoritativeOf(context.projectPath)) }));
+        await (await catalog.installed(appPath)).upgrade;
+        const chunks: Array<RequestChunk<'installed/get'>> = [];
+        const hit = await catalog.installed(appPath, chunk => chunks.push(chunk));
+        expect(chunks).toEqual([]);
+        expect(hit.upgrade).toBeUndefined();
+        expect(hit.result.fidelity).toBe('authoritative');
+    });
+
+    it('a caller after an invalidation never gets the superseded computation\'s chunk', async () => {
+        const walks = [deferred<ProjectContextResult>(), deferred<ProjectContextResult>()];
+        let walk = 0;
+        let inspection = 0;
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({
+            evaluator,
+            inspector: { inspect: vi.fn(async (projectPath: string) => ({ ...provisionalOf(projectPath), packages: provisionalOf(projectPath).packages.slice(0, ++inspection) })) },
+            contexts: { get: vi.fn(() => walks[walk++].promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) },
+        });
+        const catalog = new Catalog(deps);
+        const firstChunks: Array<RequestChunk<'installed/get'>> = [];
+        await catalog.installed(appPath, chunk => firstChunks.push(chunk));
+        expect(firstChunks).toHaveLength(1);
+        catalog.invalidate({ kind: 'project', projectPaths: [appPath] }, 'file-watcher');
+        const secondChunks: Array<RequestChunk<'installed/get'>> = [];
+        const second = await catalog.installed(appPath, chunk => secondChunks.push(chunk));
+        expect(secondChunks).toHaveLength(1);
+        expect(secondChunks[0].result.packages).toHaveLength(2);
+        expect(second.generation).toBe(2);
+        walks[0].resolve({ context: contextOf(appPath) });
+        walks[1].resolve({ context: contextOf(appPath) });
+        expect((await second.upgrade)?.fidelity).toBe('authoritative');
+        expect(secondChunks).toHaveLength(1);
+    });
+
+    it('a computation abandoned by its last reader hands its chunk to no later starter', async () => {
+        const walks = [deferred<ProjectContextResult>(), deferred<ProjectContextResult>()];
+        let walk = 0;
+        const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
+        const deps = makeDeps({ evaluator, contexts: { get: vi.fn(() => walks[walk++].promise), sdkFor: vi.fn(async () => SUPPORTED_SDK) } });
+        const catalog = new Catalog(deps);
+        const controller = new AbortController();
+        const firstChunks: Array<RequestChunk<'installed/get'>> = [];
+        const first = await catalog.installed(appPath, chunk => firstChunks.push(chunk), controller.signal);
+        expect(firstChunks).toHaveLength(1);
+        controller.abort();
+        await flush();
+        const laterChunks: Array<RequestChunk<'installed/get'>> = [];
+        const later = await catalog.installed(appPath, chunk => laterChunks.push(chunk));
+        expect(later.generation).toBe(first.generation);
+        expect(deps.contexts.get).toHaveBeenCalledTimes(2);
+        expect(laterChunks).toHaveLength(1);
+        walks[1].resolve({ context: contextOf(appPath) });
+        expect((await later.upgrade)?.fidelity).toBe('authoritative');
+        expect(laterChunks).toHaveLength(1);
+        walks[0].resolve({ context: contextOf(appPath) });
     });
 
     it('answers with the provisional result alone when there is no evaluator', async () => {
@@ -294,7 +432,7 @@ describe('Catalog.installed', () => {
     it('installed: sdk-too-old keeps packages and marks unsupported', async () => {
         const unsupported = { reason: 'sdk-too-old' as const, message: 'requires .NET SDK 10 or newer' };
         const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
-        const deps = makeDeps({ evaluator, contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported }) } });
+        const deps = makeDeps({ evaluator, contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported }), sdkFor: async () => SDK_8 } });
         const { result, upgrade } = await new Catalog(deps).installed(appPath);
         expect(result.packages.length).toBeGreaterThan(0);
         expect(result.packages).toEqual(provisionalOf(appPath).packages);
@@ -309,7 +447,7 @@ describe('Catalog.installed', () => {
         const deps = makeDeps({
             evaluator,
             inspector: { inspect: async () => parseFailed },
-            contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported: { reason: 'sdk-too-old', message: 'requires .NET SDK 10 or newer' } }) },
+            contexts: { get: async projectPath => ({ context: contextOf(projectPath), unsupported: { reason: 'sdk-too-old', message: 'requires .NET SDK 10 or newer' } }), sdkFor: async () => SDK_8 },
         });
         const { result, upgrade } = await new Catalog(deps).installed(appPath);
         expect(result).toEqual(parseFailed);
@@ -320,7 +458,8 @@ describe('Catalog.installed', () => {
     it('installed: context failure keeps the provisional result', async () => {
         const logger = fakeLogger();
         const evaluator = fakeEvaluator(async context => authoritativeOf(context.projectPath));
-        const deps = makeDeps({ evaluator, logger, contexts: { get: async () => { throw new Error('dotnet nuget list source failed, --password hunter2'); } } });
+        // The SDK answer could not be had, so no chunk precedes the walk (ADR-009 d.3); the chunk path of a failed walk is the UX-P5.0a case below.
+        const deps = makeDeps({ evaluator, logger, contexts: { get: async () => { throw new Error('dotnet nuget list source failed, --password hunter2'); }, sdkFor: async () => undefined } });
         const { result, upgrade } = await new Catalog(deps).installed(appPath);
         expect(result).toEqual(provisionalOf(appPath));
         expect(upgrade).toBeUndefined();
@@ -511,11 +650,70 @@ describe('Catalog all-projects fan-outs', () => {
         expect(result).toEqual({ projectPaths: [appPath, libPath], errored: [{ projectPath: libPath, error: 'EACCES, token=[REDACTED]' }] });
     });
 
+    // UX-P4.9 (X43): rewritten in place; the evaluation is released by the test, so the order is controlled, not raced.
     it('allProjectsInstalled sends a second chunk when an evaluation delivers the authoritative result', async () => {
         const chunks: Array<RequestChunk<'allProjects/installed'>> = [];
-        const deps = makeDeps({ discoverProjects: async () => [app], evaluator: fakeEvaluator(async context => authoritativeOf(context.projectPath)) });
-        await new Catalog(deps).allProjectsInstalled(chunk => { chunks.push(chunk); }, new AbortController().signal);
-        expect(chunks.map(chunk => chunk.kind === 'project' ? chunk.chunk.result?.fidelity : chunk.kind)).toEqual(['start', 'provisional', 'authoritative', 'metadata']);
+        const evaluation = deferred<InstalledResult>();
+        const deps = makeDeps({ discoverProjects: async () => [app], evaluator: fakeEvaluator(() => evaluation.promise) });
+        const done = new Catalog(deps).allProjectsInstalled(chunk => { chunks.push(chunk); }, new AbortController().signal);
+        // The provisional rows' lite metadata arrives while the evaluation still runs.
+        await vi.waitFor(() => expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'metadata']));
+        evaluation.resolve(authoritativeOf(appPath));
+        await done;
+        expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'metadata', 'authoritative', 'metadata']);
+    });
+
+    it('allProjectsInstalled: a second metadata chunk carries only the rows the evaluation added or re-versioned (X43, UX-P4.9)', async () => {
+        const chunks: Array<RequestChunk<'allProjects/installed'>> = [];
+        const evaluation = deferred<InstalledResult>();
+        const deps = makeDeps({ discoverProjects: async () => [app], evaluator: fakeEvaluator(() => evaluation.promise) });
+        const done = new Catalog(deps).allProjectsInstalled(chunk => { chunks.push(chunk); }, new AbortController().signal);
+        await vi.waitFor(() => expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'metadata']));
+        evaluation.resolve(authoritativeOf(appPath));
+        await done;
+        const rows = chunks.flatMap(chunk => chunk.kind === 'metadata' ? [chunk.packages.map(entry => `${entry.id}@${entry.version}`)] : []);
+        // newtonsoft.json@13.0.3 was asked with the provisional rows (any case); only the implicit SDK reference is new.
+        expect(rows).toEqual([['Newtonsoft.Json@13.0.3', 'StyleCop.Analyzers@1.2.0'], ['Implicit.Sdk@8.0.0']]);
+        expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'metadata', 'authoritative', 'metadata']);
+    });
+
+    it('allProjectsInstalled: a row the evaluation re-versions is asked again at its new version (X43, UX-P4.9)', async () => {
+        const chunks: Array<RequestChunk<'allProjects/installed'>> = [];
+        const evaluation = deferred<InstalledResult>();
+        const deps = makeDeps({ discoverProjects: async () => [app], evaluator: fakeEvaluator(() => evaluation.promise) });
+        const done = new Catalog(deps).allProjectsInstalled(chunk => { chunks.push(chunk); }, new AbortController().signal);
+        await vi.waitFor(() => expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'metadata']));
+        const provisional = provisionalOf(appPath);
+        evaluation.resolve({ ...provisional, fidelity: 'authoritative', packages: provisional.packages.map(pkg => pkg.id === 'Newtonsoft.Json' ? { ...pkg, version: '13.0.4', resolvedVersion: '13.0.4' } : pkg) });
+        await done;
+        const rows = chunks.flatMap(chunk => chunk.kind === 'metadata' ? [chunk.packages.map(entry => `${entry.id}@${entry.version}`)] : []);
+        expect(rows).toEqual([['Newtonsoft.Json@13.0.3', 'StyleCop.Analyzers@1.2.0'], ['Newtonsoft.Json@13.0.4']]);
+    });
+
+    it('allProjectsInstalled: an evaluation with the rows already asked sends no second metadata chunk (X43, UX-P4.9)', async () => {
+        const chunks: Array<RequestChunk<'allProjects/installed'>> = [];
+        const evaluation = deferred<InstalledResult>();
+        const deps = makeDeps({ discoverProjects: async () => [app], evaluator: fakeEvaluator(() => evaluation.promise) });
+        const done = new Catalog(deps).allProjectsInstalled(chunk => { chunks.push(chunk); }, new AbortController().signal);
+        await vi.waitFor(() => expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'metadata']));
+        evaluation.resolve({ ...provisionalOf(appPath), fidelity: 'authoritative' });
+        await done;
+        expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'metadata', 'authoritative']);
+    });
+
+    it('allProjectsInstalled: when the first enrichment fails, every row of the authoritative list is asked after it (X43, UX-P4.9)', async () => {
+        const rig = feedRig();
+        rig.clients.enricher.enrich.mockRejectedValueOnce(new Error('the feed did not answer'));
+        const chunks: Array<RequestChunk<'allProjects/installed'>> = [];
+        const evaluation = deferred<InstalledResult>();
+        const deps = makeDeps({ feeds: rig.feeds, feedContexts: rig.feedContexts, discoverProjects: async () => [app], evaluator: fakeEvaluator(() => evaluation.promise), logger: fakeLogger() });
+        const done = new Catalog(deps).allProjectsInstalled(chunk => { chunks.push(chunk); }, new AbortController().signal);
+        await vi.waitFor(() => expect(rig.clients.enricher.enrich).toHaveBeenCalledTimes(1));
+        evaluation.resolve(authoritativeOf(appPath));
+        await done;
+        const rows = chunks.flatMap(chunk => chunk.kind === 'metadata' ? [chunk.packages.map(entry => `${entry.id}@${entry.version}`)] : []);
+        expect(rows).toEqual([['newtonsoft.json@13.0.3', 'Implicit.Sdk@8.0.0']]);
+        expect(chunks.map(kindOf)).toEqual(['start', 'provisional', 'authoritative', 'metadata']);
     });
 
     it('allProjectsTransitive streams protocol chunks and lists the projects that failed', async () => {
@@ -598,6 +796,44 @@ describe('Catalog feed reads', () => {
         expect(rig.clients.updates.check).toHaveBeenCalledWith([rig.resolvedOf(remote('feed'))], expect.any(Array), false, expect.any(Function), expect.any(AbortSignal));
     });
 
+    it('updates: a project known to have no package answers empty without asking a source, even an unhealthy one (UX-P3.fix-23)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [remote('down')] }, unhealthy: [remote('down').url] });
+        const inspector = { inspect: vi.fn(async (projectPath: string): Promise<InstalledResult> => ({ ...provisionalOf(projectPath), fidelity: 'authoritative', packages: [] })) };
+        const deps = makeDeps({ sources: rig.sources, contexts: rig.contexts, feeds: rig.feeds, feedContexts: rig.feedContexts, inspector });
+        const resolve = vi.spyOn(rig.feedContexts, 'resolve');
+
+        const result = await new Catalog(deps).updates(appPath, false);
+
+        expect(result).toMatchObject({ projectPath: appPath, updates: [], sourcesUnavailable: false });
+        expect(resolve).not.toHaveBeenCalled();
+        expect(rig.clients.updates.check).not.toHaveBeenCalled();
+    });
+
+    it('updates: a provisional or an unsupported empty list is not "no packages" and keeps sourcesUnavailable when its one source is unhealthy (UX-P3.fix-23)', async () => {
+        const unsupported = { reason: 'parse-failed' as const, message: 'the project file or an imported props file could not be read or parsed' };
+        for (const answer of [{ fidelity: 'provisional' as const }, { fidelity: 'authoritative' as const, unsupported }]) {
+            const rig = feedRig({ listings: { [appDir]: [remote('down')] }, unhealthy: [remote('down').url] });
+            const inspector = { inspect: vi.fn(async (projectPath: string): Promise<InstalledResult> => ({ ...provisionalOf(projectPath), packages: [], ...answer })) };
+            const deps = makeDeps({ sources: rig.sources, contexts: rig.contexts, feeds: rig.feeds, feedContexts: rig.feedContexts, inspector });
+            const resolve = vi.spyOn(rig.feedContexts, 'resolve');
+
+            const result = await new Catalog(deps).updates(appPath, false);
+
+            expect(result.sourcesUnavailable, answer.fidelity).toBe(true);
+            expect(resolve, answer.fidelity).toHaveBeenCalled();
+        }
+    });
+
+    it('updates: a project with a package keeps sourcesUnavailable when its one source is unhealthy (UX-P3.fix-23)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [remote('down')] }, unhealthy: [remote('down').url] });
+        const inspector = { inspect: vi.fn(async (projectPath: string): Promise<InstalledResult> => ({ ...provisionalOf(projectPath), fidelity: 'authoritative' })) };
+        const deps = makeDeps({ sources: rig.sources, contexts: rig.contexts, feeds: rig.feeds, feedContexts: rig.feedContexts, inspector });
+
+        const result = await new Catalog(deps).updates(appPath, false);
+
+        expect(result.sourcesUnavailable).toBe(true);
+    });
+
     it('updates: a context that cannot be built answers unavailable, not empty', async () => {
         const rig = feedRig({ getContext: async () => { throw new Error('dotnet nuget config paths failed'); } });
 
@@ -663,6 +899,94 @@ describe('Catalog feed reads', () => {
         expect(rig.clients.resolver.versions).toHaveBeenCalledWith([rig.resolvedOf(s1)], 'Contoso.Lib', { includePrerelease: false, listedOnly: false, signal: expect.any(AbortSignal) });
     });
 
+    it('versions reads vulnerableVersions from the resolved sources under a mapping (UX-P5.10a)', async () => {
+        const rig = feedRig({
+            listings: { [appDir]: [s1, s2] },
+            chains: { [appDir]: ['/w/nuget.config'] },
+            documents: { '/w/nuget.config': mappingDocument('/w/nuget.config', { s1: ['Contoso.*'] }) },
+        });
+        rig.clients.resolver.versions.mockResolvedValue({ versions: ['1.0.0'], sourcesUnavailable: false });
+        rig.feeds.vulnerabilities.vulnerableAmong.mockReturnValue([]);
+
+        await catalogWith(rig).catalog.versions(appDir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+
+        // The id is sent to s1 alone, the data set of both sources is read.
+        expect(rig.clients.resolver.versions.mock.calls.map(call => call[0])).toEqual([[rig.resolvedOf(s1)]]);
+        expect(rig.feeds.vulnerabilities.vulnerableAmong).toHaveBeenCalledWith([rig.resolvedOf(s1), rig.resolvedOf(s2)], 'Contoso.Lib', ['1.0.0']);
+    });
+
+    it('versions under a mapping waits for the data of a resolved source the id is not sent to, and asks again once it loads (UX-P5.10a)', async () => {
+        vi.useFakeTimers();
+        try {
+            const rig = feedRig({
+                listings: { [appDir]: [s1, s2] },
+                chains: { [appDir]: ['/w/nuget.config'] },
+                documents: { '/w/nuget.config': mappingDocument('/w/nuget.config', { s1: ['Contoso.*'] }) },
+                endpoints: { [s2.url]: { searchQueryService: 'https://s2.example/query', vulnerabilityInfoUrl: 'https://s2.example/vulnerability/index.json' } },
+            });
+            rig.clients.resolver.versions.mockResolvedValue({ versions: ['1.0.0'], sourcesUnavailable: false });
+            const coordinator = new DefaultQueryCoordinator();
+            const invalidate = vi.spyOn(coordinator, 'invalidate');
+
+            const answer = await catalogWith(rig, coordinator).catalog.versions(appDir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+            expect(answer).not.toHaveProperty('vulnerableVersions');
+            rig.vulnerabilityLoads.fire();
+            await vi.runAllTimersAsync();
+
+            // s1 has no VulnerabilityInfo; s2 has it and resolved, though the id is never sent there.
+            expect(invalidate).toHaveBeenCalledWith({ kind: 'metadata', packageIds: ['contoso.lib'] }, 'source-changed');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    describe('sourceMapping (UX-P5.10a)', () => {
+        const mapped = (mapping: Record<string, string[]>, sources: NuGetSource[] = [s1, s2]) => feedRig({
+            listings: { [appDir]: sources },
+            chains: { [appDir]: ['/w/nuget.config'] },
+            documents: { '/w/nuget.config': mappingDocument('/w/nuget.config', mapping) },
+        });
+        const named = (source: NuGetSource) => ({ name: source.name, url: source.url });
+
+        it('sourceMapping: no mapping lists every enabled source', async () => {
+            const rig = feedRig({ listings: { [appDir]: [s1, remote('off', false), s2] } });
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Contoso.Lib')).resolves.toEqual({ mapped: false, sources: [named(s1), named(s2)] });
+        });
+
+        it('sourceMapping: a mapping lists the winning pattern and its enabled sources', async () => {
+            const rig = mapped({ s1: ['Contoso.*'], s2: ['*'] });
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'contoso.lib')).resolves.toEqual({ mapped: true, pattern: 'Contoso.*', sources: [named(s1)] });
+        });
+
+        it('sourceMapping: a winning pattern whose sources are disabled is mapped with no source', async () => {
+            const off = remote('off', false);
+            const rig = mapped({ off: ['Contoso.*'], s2: ['*'] }, [off, s2]);
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Contoso.Lib')).resolves.toEqual({ mapped: true, pattern: 'Contoso.*', sources: [] });
+        });
+
+        it('sourceMapping: no matching pattern is mapped without a pattern', async () => {
+            const rig = mapped({ s1: ['Contoso.*'] });
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Other.Lib')).resolves.toEqual({ mapped: true, sources: [] });
+        });
+
+        it('sourceMapping contacts no source and opens no query', async () => {
+            const rig = mapped({ s1: ['Contoso.*'] });
+            const coordinator = new DefaultQueryCoordinator();
+            const query = vi.spyOn(coordinator, 'query');
+
+            await catalogWith(rig, coordinator).catalog.sourceMapping(appDir, 'Contoso.Lib');
+
+            expect(rig.serviceIndex.resolve).not.toHaveBeenCalled();
+            expect(query).not.toHaveBeenCalled();
+        });
+
+        it('sourceMapping rejects when the chain cannot be read', async () => {
+            const rig = mapped({ s1: ['Contoso.*'] });
+            rig.contexts.configFilesFor.mockRejectedValueOnce(new Error('nuget config paths failed'));
+            await expect(catalogWith(rig).catalog.sourceMapping(appDir, 'Contoso.Lib')).rejects.toThrow('nuget config paths failed');
+        });
+    });
+
     it('versions: a source the policy refuses is neither asked nor read', async () => {
         const rig = feedRig({
             listings: { [appDir]: [s1, s2] },
@@ -695,10 +1019,47 @@ describe('Catalog feed reads', () => {
         expect(excludedRig.clients.resolver.versions).not.toHaveBeenCalled();
     });
 
+    it('versions answers vulnerableVersions from loaded data and an empty list when none is covered', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1, s2] } });
+        rig.clients.resolver.versions.mockImplementation(async sources => ({ versions: sources[0].source.url === s1.url ? ['2.0.0', '1.0.0'] : ['3.0.0'], sourcesUnavailable: false }));
+        rig.feeds.vulnerabilities.vulnerableAmong.mockImplementation((_sources, id) => (id === 'Lib' ? ['1.0.0'] : []));
+        const { catalog } = catalogWith(rig);
+        const signal = new AbortController().signal;
+
+        await expect(catalog.versions(appDir, 'Lib', undefined, false, signal)).resolves.toEqual({ versions: ['3.0.0', '2.0.0', '1.0.0'], sourcesUnavailable: false, vulnerableVersions: ['1.0.0'] });
+        await expect(catalog.versions(appDir, 'Safe', undefined, false, signal)).resolves.toEqual({ versions: ['3.0.0', '2.0.0', '1.0.0'], sourcesUnavailable: false, vulnerableVersions: [] });
+        // The data of the resolved sources (ADR-009 d.1, UX-P5.10a), over the merged answer.
+        expect(rig.feeds.vulnerabilities.vulnerableAmong).toHaveBeenCalledWith([rig.resolvedOf(s1), rig.resolvedOf(s2)], 'Lib', ['3.0.0', '2.0.0', '1.0.0']);
+    });
+
+    it('versions leaves vulnerableVersions absent while the data is unknown and does not wait for it', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        rig.clients.resolver.versions.mockResolvedValue({ versions: ['1.0.0'], sourcesUnavailable: false });
+        rig.feeds.vulnerabilities.vulnerableAmong.mockReturnValue(undefined);
+        rig.feeds.vulnerabilities.forPackage.mockImplementation(() => new Promise(() => undefined));
+
+        const answer = await catalogWith(rig).catalog.versions(appDir, 'Lib', undefined, false, new AbortController().signal);
+
+        expect(answer).toEqual({ versions: ['1.0.0'], sourcesUnavailable: false });
+        expect(answer).not.toHaveProperty('vulnerableVersions');
+        expect(rig.feeds.vulnerabilities.forPackage).not.toHaveBeenCalled();
+    });
+
+    it('the per-source versions resources keep the plain lists', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        rig.clients.resolver.versions.mockResolvedValue({ versions: ['1.0.0'], sourcesUnavailable: false });
+        rig.feeds.vulnerabilities.vulnerableAmong.mockReturnValue(['1.0.0']);
+        const { catalog, coordinator } = catalogWith(rig);
+
+        await expect(catalog.versions(appDir, 'Lib', undefined, false, new AbortController().signal)).resolves.toMatchObject({ vulnerableVersions: ['1.0.0'] });
+
+        expect(coordinator.peek(resourceKeys.versions('Lib', s1.url, false))?.value).toEqual({ versions: ['1.0.0'], sourcesUnavailable: false });
+    });
+
     it('metadata: the first allowed source in order answers and is cached under its own key', async () => {
         const rig = feedRig({ listings: { [appDir]: [s1, s2] } });
         const fromS2: PackageMetadata = { id: 'Lib', version: '1.0.0', description: 'S2', authors: '', dependencies: [], sourceUrl: s2.url };
-        rig.clients.resolver.metadata.mockImplementation(async sources => (sources[0]?.source.url === s2.url ? fromS2 : undefined));
+        rig.clients.resolver.metadata.mockImplementation(async sources => ({ metadata: sources[0]?.source.url === s2.url ? fromS2 : undefined, partial: false }));
         const { catalog, coordinator } = catalogWith(rig);
         const signal = new AbortController().signal;
 
@@ -713,7 +1074,7 @@ describe('Catalog feed reads', () => {
     it('metadata: an offline or missing answer is delivered and never cached', async () => {
         const rig = feedRig({ listings: { [appDir]: [s1] } });
         const offline: PackageMetadata = { id: 'Lib', version: '1.0.0', description: 'restored', authors: '', dependencies: [], offline: true };
-        rig.clients.resolver.metadata.mockResolvedValue(offline);
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: offline, partial: false });
         const { catalog, coordinator } = catalogWith(rig);
         const signal = new AbortController().signal;
 
@@ -721,14 +1082,31 @@ describe('Catalog feed reads', () => {
         expect(coordinator.peek(resourceKeys.metadata('Lib', '1.0.0', s1.url))).toBeUndefined();
         expect(rig.clients.resolver.metadata).toHaveBeenLastCalledWith([], 'Lib', '1.0.0');
 
-        rig.clients.resolver.metadata.mockResolvedValue(undefined);
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: undefined, partial: false });
         await expect(catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal)).resolves.toBeUndefined();
         expect(coordinator.peek(resourceKeys.metadata('Lib', '1.0.0', s1.url))).toBeUndefined();
     });
 
+    it('metadata: a partial answer (the nuspec after a failed registration read) is delivered, never cached, and ends the search without the offline copy (UX-P5.fix-45, ADR-009 d.8)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1, s2] } });
+        const fromNuspec: PackageMetadata = { id: 'Lib', version: '1.0.0', description: 'from the nuspec', authors: 'Ada', dependencies: [], sourceUrl: s1.url };
+        rig.clients.resolver.metadata.mockImplementation(async sources => (sources[0]?.source.url === s1.url ? { metadata: fromNuspec, partial: true } : { metadata: undefined, partial: false }));
+        rig.feeds.vulnerabilities.forPackage.mockResolvedValue({ vulnerabilities: [], sourcesUnavailable: false });
+        const { catalog, coordinator } = catalogWith(rig);
+        const signal = new AbortController().signal;
+
+        await expect(catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal)).resolves.toEqual({ ...fromNuspec, vulnerabilities: [] });
+        expect(coordinator.peek(resourceKeys.metadata('Lib', '1.0.0', s1.url))).toBeUndefined();
+        expect(rig.clients.resolver.metadata.mock.calls.map(call => call[0][0]?.source.url)).toEqual([s1.url]);
+
+        await catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal);
+        expect(rig.clients.resolver.metadata.mock.calls.map(call => call[0][0]?.source.url)).toEqual([s1.url, s1.url]);
+        expect(rig.clients.resolver.metadata).not.toHaveBeenCalledWith([], 'Lib', '1.0.0');
+    });
+
     it('metadata: vulnerabilities are present when known and absent when unavailable', async () => {
         const rig = feedRig({ listings: { [appDir]: [s1] } });
-        rig.clients.resolver.metadata.mockResolvedValue({ id: 'Lib', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: s1.url });
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: { id: 'Lib', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: s1.url }, partial: false });
         const known = { advisoryUrl: 'https://advisories.example/1', severity: 'High' as const };
         rig.feeds.vulnerabilities.forPackage.mockResolvedValueOnce({ vulnerabilities: [known], sourcesUnavailable: false }).mockResolvedValueOnce({ vulnerabilities: [], sourcesUnavailable: true });
         const { catalog } = catalogWith(rig);
@@ -737,6 +1115,20 @@ describe('Catalog feed reads', () => {
         await expect(catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal)).resolves.toMatchObject({ vulnerabilities: [known] });
         await expect(catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal)).resolves.not.toHaveProperty('vulnerabilities');
         expect(rig.feeds.vulnerabilities.forPackage).toHaveBeenCalledWith([rig.resolvedOf(s1)], 'Lib', '1.0.0', signal);
+    });
+
+    it('search and metadata answer the deprecation their clients report, unchanged (UX-P5.2a)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        const legacy = { reasons: ['Legacy'], message: 'Use Next.', alternatePackage: { id: 'Next', range: '*' } };
+        rig.clients.search.search.mockResolvedValue({ results: [{ id: 'Lib', version: '2.0.0', versions: [], description: '', authors: '', deprecation: legacy }], sourcesUnavailable: false });
+        rig.clients.resolver.metadata.mockResolvedValue({ metadata: { id: 'Lib', version: '1.0.0', description: '', authors: '', dependencies: [], sourceUrl: s1.url, deprecation: legacy }, partial: false });
+        rig.feeds.vulnerabilities.forPackage.mockResolvedValue({ vulnerabilities: [], sourcesUnavailable: false });
+        const { catalog } = catalogWith(rig);
+        const signal = new AbortController().signal;
+
+        const searched = await catalog.search(appDir, { query: 'lib', includePrerelease: false, take: 10 }, () => undefined, signal);
+        expect(searched.results[0].deprecation).toEqual(legacy);
+        await expect(catalog.metadata(appDir, 'Lib', '1.0.0', undefined, signal)).resolves.toMatchObject({ deprecation: legacy, vulnerabilities: [] });
     });
 
     it('search: partitions the directory\'s sources into API, CLI fallback and excluded, runs the CLI in the directory and emits one metadata chunk before resolving', async () => {
@@ -748,14 +1140,81 @@ describe('Catalog feed reads', () => {
         rig.clients.searchEnricher.enrich.mockImplementation(async (_sources, packages): Promise<PackageMetadataLite[]> => packages.map(({ id, version }) => ({ id, version, authors: 'Ada' })));
         const signal = new AbortController().signal;
 
-        const result = await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: true, take: 10 }, packages => events.push(`metadata ${packages.length}`), signal).then(value => {
+        const result = await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: true, take: 10 }, chunk => events.push(chunk.kind === 'metadata' ? `metadata ${chunk.packages.length}` : `found ${chunk.results.length}`), signal).then(value => {
             events.push('resolved');
             return value;
         });
 
         expect(rig.clients.search.search).toHaveBeenCalledWith([rig.resolvedOf(s1)], [plain, localFeed], { query: 'lib', includePrerelease: true, take: 10, exactMatch: undefined, signal }, appDir);
         expect(result).toEqual({ results: [expect.objectContaining({ id: 'Lib' })], sourcesUnavailable: true });
-        expect(events).toEqual(['metadata 1', 'resolved']);
+        expect(events).toEqual(['found 1', 'metadata 1', 'resolved']);
+    });
+
+    it('search emits one found chunk with the answer\'s rows before enrichment starts (UX-P5.9a)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        const rows = [{ id: 'Lib', version: '1.0.0', versions: [], description: '', authors: '' }, { id: 'Lib.Extra', version: '2.0.0', versions: [], description: '', authors: '' }];
+        rig.clients.search.search.mockResolvedValue({ results: rows, sourcesUnavailable: false });
+        const events: string[] = [];
+        rig.clients.searchEnricher.enrich.mockImplementation(async (_sources, packages): Promise<PackageMetadataLite[]> => {
+            events.push('enrich');
+            return packages.map(({ id, version }) => ({ id, version, authors: 'Ada' }));
+        });
+        const chunks: unknown[] = [];
+
+        const result = await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: false, take: 10 }, chunk => {
+            events.push(chunk.kind);
+            chunks.push(chunk);
+        }, new AbortController().signal);
+
+        expect(events).toEqual(['found', 'enrich', 'metadata']);
+        expect(chunks[0]).toEqual({ kind: 'found', results: rows });
+        expect(result.results.map(row => [row.id, row.version])).toEqual([['Lib', '1.0.0'], ['Lib.Extra', '2.0.0']]);
+    });
+
+    it('a search without a row emits no found chunk (UX-P5.9a)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        rig.clients.search.search.mockResolvedValue({ results: [], sourcesUnavailable: false });
+        const emit = vi.fn();
+
+        await catalogWith(rig).catalog.search(appDir, { query: 'none', includePrerelease: false, take: 10 }, emit, new AbortController().signal);
+
+        expect(emit).not.toHaveBeenCalled();
+    });
+
+    it('an aborted search emits no found chunk (UX-P5.9a)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        const controller = new AbortController();
+        rig.clients.search.search.mockImplementation(async () => {
+            controller.abort();
+            return { results: [{ id: 'Lib', version: '1.0.0', versions: [], description: '', authors: '' }], sourcesUnavailable: false };
+        });
+        const emit = vi.fn();
+
+        await catalogWith(rig).catalog.search(appDir, { query: 'lib', includePrerelease: false, take: 10 }, emit, controller.signal).catch(() => undefined);
+
+        expect(emit.mock.calls.filter(([chunk]) => (chunk as { kind: string }).kind === 'found')).toEqual([]);
+    });
+
+    it('a row that carries verified, authors and description is enriched without a lookup; a row that lacks one keeps it (UX-P5.9a, X23)', async () => {
+        const rig = feedRig({ listings: { [appDir]: [s1] } });
+        const full = { id: 'Full', version: '1.0.0', versions: [], description: 'Does things.', authors: 'Ada', verified: true, sourceUrl: s1.url };
+        rig.clients.search.search.mockResolvedValue({ results: [
+            full,
+            { ...full, id: 'NoVerified', verified: undefined },
+            { ...full, id: 'NoAuthors', authors: '' },
+            { ...full, id: 'NoDescription', description: '' },
+            { ...full, id: 'FromCli', sourceUrl: undefined },
+        ], sourcesUnavailable: false });
+
+        await catalogWith(rig).catalog.search(appDir, { query: 'x', includePrerelease: false, take: 10 }, () => undefined, new AbortController().signal);
+
+        expect(rig.clients.searchEnricher.enrich).toHaveBeenCalledWith(expect.anything(), [
+            { id: 'Full', version: '1.0.0', lookup: false },
+            { id: 'NoVerified', version: '1.0.0' },
+            { id: 'NoAuthors', version: '1.0.0' },
+            { id: 'NoDescription', version: '1.0.0' },
+            { id: 'FromCli', version: '1.0.0' },
+        ], expect.anything());
     });
 
     it('search: a selected source that is not enabled in the directory is ignored', async () => {
@@ -786,6 +1245,18 @@ describe('Catalog feed reads', () => {
         await expect(catalogWith(rig).catalog.transitiveMetadata(appDir, packages)).resolves.toEqual(packages);
 
         expect(rig.clients.enricher.enrich).toHaveBeenCalledWith([rig.resolvedOf(remote('feed'))], packages, undefined);
+        expect(rig.clients.searchEnricher.enrich).not.toHaveBeenCalled();
+    });
+
+    it('transitive metadata carries the installed version\'s deprecation', async () => {
+        const rig = feedRig();
+        const legacy = { reasons: ['Legacy'], message: 'Use B.', alternatePackage: { id: 'B', range: '*' } };
+        rig.clients.enricher.enrich.mockImplementation(async (_sources, packages) => packages.map(({ id, version }) => (id === 'A' ? { id, version, deprecation: legacy } : { id, version })));
+
+        const entries = await catalogWith(rig).catalog.transitiveMetadata(appDir, [{ id: 'A', version: '1.0.0' }, { id: 'C', version: '2.0.0' }]);
+
+        expect(entries).toEqual([{ id: 'A', version: '1.0.0', deprecation: legacy }, { id: 'C', version: '2.0.0' }]);
+        expect(entries[1]).not.toHaveProperty('deprecation');
         expect(rig.clients.searchEnricher.enrich).not.toHaveBeenCalled();
     });
 
@@ -866,6 +1337,84 @@ describe('Catalog feed reads', () => {
         expect(kinds).not.toContain(`metadata:${libPath}`);
         expect(chunks.find(chunk => chunk.kind === 'metadata')).toEqual({ kind: 'metadata', projectPath: appPath, packages: [{ id: 'Newtonsoft.Json', version: '13.0.3', authors: 'Ada' }, { id: 'StyleCop.Analyzers', version: '1.2.0', authors: 'Ada' }] });
         expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('could not be read'));
+    });
+});
+
+describe('Catalog: a versions answer asked again once the vulnerability data loads (UX-P5.fix-13 b)', () => {
+    const dir = path.resolve('/w/V');
+    const feed = remote('vfeed');
+    const withData = { [feed.url]: { searchQueryService: 'https://vfeed.example/query', vulnerabilityInfoUrl: 'https://vfeed.example/vulnerability/index.json' } };
+    /** Lets the flush's one macrotask run. */
+    const nextTask = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+    function setup(endpoints?: Record<string, ServiceEndpoints>) {
+        const rig = feedRig({ listings: { [dir]: [feed] }, ...(endpoints ? { endpoints } : {}) });
+        rig.clients.resolver.versions.mockImplementation(async () => ({ versions: ['1.0.0', '2.0.0'], sourcesUnavailable: false }));
+        const coordinator = new DefaultQueryCoordinator();
+        const invalidate = vi.spyOn(coordinator, 'invalidate');
+        const deps = makeDeps({ coordinator, sources: rig.sources, contexts: rig.contexts, feeds: rig.feeds, feedContexts: rig.feedContexts });
+        return { rig, invalidate, catalog: new Catalog(deps) };
+    }
+
+    it('a versions answer without vulnerableVersions is invalidated once the data loads', async () => {
+        const { rig, invalidate, catalog } = setup(withData);
+        const first = await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        expect(first).not.toHaveProperty('vulnerableVersions');
+        rig.vulnerabilityLoads.fire();
+        expect(invalidate, 'not inside the load\'s own turn').not.toHaveBeenCalled();
+        await nextTask();
+        expect(invalidate.mock.calls).toEqual([[{ kind: 'metadata', packageIds: ['contoso.lib'] }, 'source-changed']]);
+        // The data now answers: the next ask carries it, and a further load invalidates nothing.
+        vi.mocked(rig.feeds.vulnerabilities.vulnerableAmong).mockReturnValue(['1.0.0']);
+        const again = await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        expect(again.vulnerableVersions).toEqual(['1.0.0']);
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).toHaveBeenCalledTimes(1);
+    });
+
+    it('a load with no waiting id invalidates nothing', async () => {
+        const { rig, invalidate } = setup(withData);
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).not.toHaveBeenCalled();
+    });
+
+    it('an id whose sources offer no vulnerability data is not remembered', async () => {
+        const { rig, invalidate, catalog } = setup();
+        const answer = await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        expect(answer).not.toHaveProperty('vulnerableVersions');
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).not.toHaveBeenCalled();
+    });
+
+    it('two loads in one turn invalidate once, and past 256 waiting ids the oldest leaves first', async () => {
+        const { rig, invalidate, catalog } = setup(withData);
+        const signal = new AbortController().signal;
+        for (let index = 0; index <= 256; index++) {
+            await catalog.versions(dir, `Pkg${index}`, undefined, false, signal);
+        }
+        // A re-asked id moves to the newest place: Pkg0 stays, Pkg1 is now the oldest and leaves.
+        await catalog.versions(dir, 'Pkg0', undefined, false, signal);
+        rig.vulnerabilityLoads.fire();
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).toHaveBeenCalledTimes(1);
+        const scope = invalidate.mock.calls[0][0] as { kind: 'metadata'; packageIds: string[] };
+        expect(scope.packageIds).toHaveLength(256);
+        expect(scope.packageIds).toContain('pkg0');
+        expect(scope.packageIds).not.toContain('pkg1');
+        expect(scope.packageIds.at(-1)).toBe('pkg0');
+    });
+
+    it('a sources invalidation forgets the waiting ids', async () => {
+        const { rig, invalidate, catalog } = setup(withData);
+        await catalog.versions(dir, 'Contoso.Lib', undefined, false, new AbortController().signal);
+        catalog.invalidate({ kind: 'sources' }, 'source-changed');
+        expect(invalidate).toHaveBeenCalledTimes(1);
+        rig.vulnerabilityLoads.fire();
+        await nextTask();
+        expect(invalidate).toHaveBeenCalledTimes(1);
     });
 });
 

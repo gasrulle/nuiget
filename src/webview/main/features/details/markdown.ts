@@ -81,15 +81,44 @@ export function upgradeHttpToHttps(text: string): string {
     return text.replace(new RegExp(`http://(?:www\\.)?(${HTTPS_HOSTS})`, 'gi'), 'https://$1');
 }
 
-/** The README as sanitized HTML: no script, style, form element or `style` attribute survives. */
+/**
+ * A README's headings under the details pane's h2: its top heading becomes the h3 and every other one keeps its distance,
+ * capped at h6; each carries its source level in `data-level`, which the README's type is keyed on (UX-P4.6, A17;
+ * design-advisor ruling of 2026-11-18). Run on the sanitized HTML, so raw HTML headings move too; the sanitizer drops a
+ * README's own `data-level`, and the shift writes it.
+ */
+export function shiftHeadings(html: string): string {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const headings = [...template.content.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')];
+    if (headings.length === 0) {
+        return html;
+    }
+    const levelOf = (heading: Element): number => Number(heading.tagName.slice(1));
+    const shift = 3 - Math.min(...headings.map(levelOf));
+    for (const heading of headings) {
+        const level = levelOf(heading);
+        const moved = document.createElement(`h${Math.min(6, level + shift)}`);
+        for (const attribute of [...heading.attributes]) {
+            moved.setAttribute(attribute.name, attribute.value);
+        }
+        moved.setAttribute('data-level', String(level));
+        moved.append(...heading.childNodes);
+        heading.replaceWith(moved);
+    }
+    return template.innerHTML;
+}
+
+/** The README as sanitized HTML: no script, style, form element or `style` attribute survives; its top heading is an h3. */
 export function renderMarkdownToHtml(text: string): string {
     const html = markdownRenderer().parse(upgradeHttpToHttps(text), { async: false });
-    return DOMPurify.sanitize(html, {
+    return shiftHeadings(DOMPurify.sanitize(html, {
         ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
         FORBID_TAGS: ['style', 'form', 'input', 'textarea', 'select', 'button'],
         // `srcset` would load images past `rewriteImages`, which the CSP refuses.
-        FORBID_ATTR: ['style', 'srcset'],
-    });
+        // `data-level` is the heading shift's own marker: a README cannot set it (UX-P4.6).
+        FORBID_ATTR: ['style', 'srcset', 'data-level'],
+    }));
 }
 
 const languageOf = (code: Element): string => {
@@ -150,6 +179,28 @@ export function addCopyButtons(container: HTMLElement): void {
         button.setAttribute('aria-label', `Copy ${language} code`);
         pre.replaceWith(wrapper);
         wrapper.append(button, pre);
+    }
+}
+
+/**
+ * Marks every list item whose only content is one link (whitespace and one trailing nested list aside) with
+ * `nuiget-readme-link-item`, so its link stands on a 24 px line (WCAG 2.5.8, UX-P3.4); a loose list's one paragraph is read
+ * through. A link inside a sentence stays inline.
+ */
+export function markLinkItems(container: HTMLElement): void {
+    const contentOf = (element: Element): ChildNode[] =>
+        [...element.childNodes].filter(node => node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() !== '');
+    for (const item of container.querySelectorAll('li')) {
+        const nodes = contentOf(item);
+        const last = nodes.at(-1);
+        if (last instanceof HTMLElement && (last.tagName === 'UL' || last.tagName === 'OL')) {
+            nodes.pop();
+        }
+        // A loose list wraps an item's text in one paragraph: read through it.
+        const content = nodes.length === 1 && nodes[0] instanceof HTMLParagraphElement ? contentOf(nodes[0]) : nodes;
+        if (content.length === 1 && content[0] instanceof HTMLAnchorElement) {
+            item.classList.add('nuiget-readme-link-item');
+        }
     }
 }
 

@@ -7,21 +7,30 @@
  * without regard to case. Whether a source is enabled is not this function's concern.
  */
 export function matchMapping(mapping: ReadonlyMap<string, readonly string[]>, packageId: string): Set<string> {
+    return winningPattern(mapping, packageId)?.sources ?? new Set<string>();
+}
+
+/**
+ * The pattern that wins for a package id, as the configuration writes it (the first writer's spelling when two differ
+ * in case only), and the sources (lower-cased) that declare it; undefined when no pattern matches (UX-P5.10a). The one
+ * rule `matchMapping` and `package/sourceMapping` share.
+ */
+export function winningPattern(mapping: ReadonlyMap<string, readonly string[]>, packageId: string): { pattern: string; sources: Set<string> } | undefined {
     const id = packageId.toLowerCase();
     let best = -1;
-    let winners = new Set<string>();
+    let winner: { pattern: string; sources: Set<string> } | undefined;
     for (const [source, patterns] of mapping) {
         for (const pattern of patterns) {
             const rank = rankOf(pattern.toLowerCase(), id);
             if (rank > best) {
                 best = rank;
-                winners = new Set([source.toLowerCase()]);
-            } else if (rank === best && rank >= 0) {
-                winners.add(source.toLowerCase());
+                winner = { pattern, sources: new Set([source.toLowerCase()]) };
+            } else if (rank === best && rank >= 0 && winner !== undefined) {
+                winner.sources.add(source.toLowerCase());
             }
         }
     }
-    return winners;
+    return winner;
 }
 
 /** -1 when the pattern does not match; otherwise the length of its prefix, and more than any prefix for an exact id. */

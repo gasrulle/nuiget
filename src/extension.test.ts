@@ -11,7 +11,7 @@ import { activateWith, proxyConfigured, type ActivatedExtension, type Activation
 import { LEGACY_GLOBAL_KEYS, LEGACY_WORKSPACE_KEYS } from './host/legacyState';
 import { MainPanelHost } from './host/MainPanelHost';
 import { readExtensionConfig } from './host/services';
-import { makeRequest, type BulkOutcome, type EventPayload, type EventType, type InstalledResult, type OperationOutcome, type OutboundEnvelope, type RequestPayload, type RequestType } from './protocol';
+import { ALL_PROJECTS, makeRequest, type BulkOutcome, type EventPayload, type EventType, type InstalledResult, type OperationOutcome, type OperationProgress, type OutboundEnvelope, type RequestPayload, type RequestType } from './protocol';
 import {
     commands as mockCommands,
     createMockExtensionContext,
@@ -21,6 +21,7 @@ import {
     workspace as mockWorkspace,
 } from './test/__mocks__/vscode';
 import { createFakeDotnet, dotnetCalls, type FakeDotnet } from './test/harness/fakeDotnet';
+import { createFakeFeed } from './test/harness/fakeFeed';
 import { createFakePanel } from './test/harness/fakePanel';
 
 const SDK_CACHE_KEY = 'nuiget.sdkVersionCache.v2';
@@ -153,7 +154,7 @@ describe('extension (2.0 composition root)', () => {
         await start();
 
         const registered = mockCommands.registerCommand.mock.calls.map(call => call[0]);
-        expect(contributed).toHaveLength(12);
+        expect(contributed).toHaveLength(24);
         expect([...registered].sort()).toEqual([...contributed].sort());
     });
 
@@ -200,6 +201,45 @@ describe('extension (2.0 composition root)', () => {
         expect(eventsOf(sidebar, 'config/changed')).toEqual([expect.objectContaining({ searchResultLimit: 20, enablePerformanceLogging: false })]);
     });
 
+    it('look change reaches an open webview', async () => {
+        await start();
+        const sidebar = resolveSidebar();
+        const panel = await openPanel();
+        let settings: Record<string, unknown> = {};
+        vi.mocked(vscode.workspace.getConfiguration).mockImplementation(((section?: string) => ({
+            get: <T>(key: string, fallback?: T) => (settings[`${section}.${key}`] ?? fallback) as T,
+            has: () => false,
+            inspect: () => undefined,
+            update: async () => undefined,
+        })) as unknown as typeof vscode.workspace.getConfiguration);
+        const configListener = vi.mocked(vscode.workspace.onDidChangeConfiguration).mock.calls.at(-1)![0];
+        const changed = (key: string, value: unknown) => {
+            settings = { ...settings, [key]: value };
+            configListener({ affectsConfiguration: section => section === key });
+        };
+        const last = (webview: MockWebview) => eventsOf(webview, 'config/changed').at(-1);
+
+        changed('workbench.experimental.modernUI', true);
+        changed('window.density.layout', 'compact');
+        changed('workbench.experimental.modernUIUppercaseViewHeaders', true);
+        changed('workbench.view.alwaysShowHeaderActions', true);
+
+        for (const webview of [sidebar, panel.webview as unknown as MockWebview]) {
+            const events = eventsOf(webview, 'config/changed');
+            expect(events).toHaveLength(4);
+            expect(events.map(event => [event.look, event.density, event.uppercaseViewHeaders, event.alwaysShowHeaderActions])).toEqual([
+                ['modern', 'default', false, false],
+                ['modern', 'compact', false, false],
+                ['modern', 'compact', true, false],
+                ['modern', 'compact', true, true],
+            ]);
+        }
+        // A key outside the look and the extension's own settings announces nothing.
+        configListener({ affectsConfiguration: section => section === 'workbench.colorTheme' });
+        expect(eventsOf(sidebar, 'config/changed')).toHaveLength(4);
+        expect(last(sidebar)).toEqual(last(panel.webview as unknown as MockWebview));
+    });
+
     it('readExtensionConfig takes searchDebounceMode as contributed, and anything else as quicksearch (N57)', () => {
         const withMode = (mode: unknown) => {
             vi.mocked(vscode.workspace.getConfiguration).mockImplementationOnce((() => ({
@@ -213,6 +253,20 @@ describe('extension (2.0 composition root)', () => {
         expect(withMode('instant').searchDebounceMode).toBe('quicksearch');
         // Unset: the contributed defaults (`package.json`), the result limit included.
         expect(readExtensionConfig()).toMatchObject({ searchDebounceMode: 'quicksearch', quickSearchResultsPerSource: 5, searchResultLimit: 20, enablePerformanceLogging: false });
+    });
+
+    it('readExtensionConfig reads nuiget.confirmUninstall, on when unset as the manifest contributes it (UX-P4.1)', () => {
+        const withConfirm = (value: unknown) => {
+            vi.mocked(vscode.workspace.getConfiguration).mockImplementationOnce((() => ({
+                get: <T>(key: string, fallback?: T) => (key === 'confirmUninstall' && value !== undefined ? value : fallback) as T,
+            })) as unknown as typeof vscode.workspace.getConfiguration);
+            return readExtensionConfig().confirmUninstall;
+        };
+        expect(withConfirm(undefined)).toBe(true);
+        expect(withConfirm(false)).toBe(false);
+        expect(withConfirm(true)).toBe(true);
+        const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as { contributes: { configuration: { properties: Record<string, { default?: unknown }> } } };
+        expect(manifest.contributes.configuration.properties['nuiget.confirmUninstall'].default).toBe(true);
     });
 
     it('proxyConfigured follows http.proxySupport, http.proxy and the proxy environment', () => {
@@ -324,14 +378,14 @@ describe('extension (2.0 composition root)', () => {
     });
 
     /** A scratch project App with Serilog 3.0.0 and Newtonsoft.Json 12.0.1, the sidebar and the panel open; `send` answers with the response. */
-    async function operationsFromSidebar() {
+    async function operationsFromSidebar(overrides?: Partial<ActivationOverrides>) {
         scratch = await createScratchDir('root-feedback');
         const project = path.join(scratch.dir, 'App', 'App.csproj');
         await writeTree(scratch.dir, {
             'App/App.csproj': '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="Serilog" Version="3.0.0" /><PackageReference Include="Newtonsoft.Json" Version="12.0.1" /></ItemGroup></Project>',
         });
         projectFiles = [project];
-        await start({ workspaceState: { 'nuiget.selectedProject': project } });
+        await start({ workspaceState: { 'nuiget.selectedProject': project }, overrides });
         const sidebar = resolveSidebar();
         await openPanel();
         const [receive] = vi.mocked(sidebar.onDidReceiveMessage).mock.calls.at(-1) as unknown as [(message: unknown) => void];
@@ -341,7 +395,7 @@ describe('extension (2.0 composition root)', () => {
             await vi.waitFor(() => expect(sent().some(message => message.kind === 'response' && message.id === id)).toBe(true), { timeout: 10_000 });
             return sent().find(message => message.kind === 'response' && message.id === id) as { ok: boolean; result: OperationOutcome | BulkOutcome };
         };
-        return { project, send };
+        return { project, send, sent };
     }
 
     it('bulk update shows progress and a summary toast', async () => {
@@ -365,6 +419,120 @@ describe('extension (2.0 composition root)', () => {
         expect(mockWindow.showWarningMessage).not.toHaveBeenCalled();
     });
 
+    it('the palette commands run through the composed services', async () => {
+        const { project, sent } = await operationsFromSidebar();
+        // Restore Packages: the selected project, through the real queue; the host reports it queued with its project, then its outcome once.
+        await mockCommands.executeCommand('nuiget.restorePackages');
+        await vi.waitFor(() => expect(sent().some(message => message.kind === 'event' && message.type === 'ops/progress' && (message.payload as OperationProgress).status === 'queued' && (message.payload as OperationProgress).kind === 'restore' && ((message.payload as OperationProgress).projectPaths ?? []).includes(project))).toBe(true), { timeout: 10_000 });
+        await vi.waitFor(() => expect(sent().filter(message => message.kind === 'event' && message.type === 'ops/completed')).toHaveLength(1), { timeout: 10_000 });
+        expect(dotnet.calls.filter(dotnetCalls.restore())).toHaveLength(1);
+    });
+
+    it('Update All Packages submits the selected project\'s candidates through the composed services', async () => {
+        const feed = createFakeFeed();
+        feed.publish('Serilog', ['3.0.0', '4.0.0']);
+        feed.publish('Newtonsoft.Json', ['12.0.1', '13.0.3']);
+        const { project, sent } = await operationsFromSidebar({ transport: new FakeTransport(feed.handler) });
+        mockWindow.showInformationMessage.mockClear();
+        mockWindow.showInformationMessage.mockResolvedValueOnce('Update' as never);
+
+        await mockCommands.executeCommand('nuiget.updateAllPackages');
+
+        const [message, options, button] = mockWindow.showInformationMessage.mock.calls[0] as unknown as [string, { modal: boolean; detail: string }, string];
+        // A project is named by its file (`discovery.ts`).
+        expect(message).toBe('Update 2 packages in App.csproj?');
+        expect(options.modal).toBe(true);
+        expect(options.detail.split('\n').sort()).toEqual(['Newtonsoft.Json 12.0.1 → 13.0.3', 'Serilog 3.0.0 → 4.0.0']);
+        expect(button).toBe('Update');
+        const progress = () => sent().flatMap(entry => (entry.kind === 'event' && entry.type === 'ops/progress' ? [entry.payload as OperationProgress] : []));
+        await vi.waitFor(() => expect(progress().some(report => report.status === 'queued' && report.kind === 'update' && (report.projectPaths ?? []).includes(project) && [...(report.packageIds ?? [])].sort().join(',') === 'Newtonsoft.Json,Serilog')).toBe(true), { timeout: 10_000 });
+        await vi.waitFor(() => expect(sent().filter(entry => entry.kind === 'event' && entry.type === 'ops/completed')).toHaveLength(1), { timeout: 10_000 });
+        const adds = dotnet.calls.filter(dotnetCalls.packageAdd());
+        expect(adds).toHaveLength(2);
+        const versionOf = (id: string) => {
+            const [call] = adds.filter(dotnetCalls.packageAdd(id));
+            return call.args[call.args.indexOf('--version') + 1];
+        };
+        expect(versionOf('Serilog')).toBe('4.0.0');
+        expect(versionOf('Newtonsoft.Json')).toBe('13.0.3');
+    });
+
+    it('Update All Packages leaves a centrally managed package out and says so (N76)', async () => {
+        scratch = await createScratchDir('root-palette-cpm');
+        const project = path.join(scratch.dir, 'App', 'App.csproj');
+        await writeTree(scratch.dir, {
+            'Directory.Packages.props': '<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include="Newtonsoft.Json" Version="12.0.1" /></ItemGroup></Project>',
+            'App/App.csproj': '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="Newtonsoft.Json" /></ItemGroup></Project>',
+        });
+        projectFiles = [project];
+        dotnet.msbuild = 'files';
+        dotnet.root = scratch.dir;
+        const feed = createFakeFeed();
+        feed.publish('Newtonsoft.Json', ['12.0.1', '13.0.3']);
+        const { services } = await start({ workspaceState: { 'nuiget.selectedProject': project }, overrides: { transport: new FakeTransport(feed.handler) } });
+        const sidebar = resolveSidebar();
+        mockWindow.showInformationMessage.mockClear();
+
+        await mockCommands.executeCommand('nuiget.updateAllPackages');
+
+        expect(mockWindow.showInformationMessage).toHaveBeenCalledWith('nUIget: No update for App.csproj can join a bulk update. Update them one by one on the Updates tab.');
+        expect(mockWindow.showInformationMessage.mock.calls.some(call => (call[1] as { modal?: boolean } | undefined)?.modal === true)).toBe(false);
+        expect(dotnet.count(dotnetCalls.packageAdd())).toBe(0);
+        expect(eventsOf(sidebar, 'ops/progress')).toEqual([]);
+        // The evaluation ran: the list that decides `central` is the authoritative one.
+        expect(dotnet.count(dotnetCalls.msbuild(project))).toBeGreaterThanOrEqual(1);
+        const answer = await services.catalog.installed(project);
+        const list = answer.upgrade === undefined ? answer.result : await answer.upgrade;
+        expect(list.fidelity).toBe('authoritative');
+        expect(list.packages.find(entry => entry.id === 'Newtonsoft.Json')).toMatchObject({ declaration: 'central' });
+    });
+
+    /** The panel open and ready (it answered `session/get`, so events are sent, not queued), the side bar resolved, both mocks cleared. */
+    async function readySurfaces() {
+        const sidebar = resolveSidebar();
+        const panel = await openPanel();
+        const [receive] = vi.mocked(panel.webview.onDidReceiveMessage).mock.calls.at(-1) as unknown as [(message: unknown) => void];
+        receive(makeRequest('session/get', {}, 'ready'));
+        const posted = () => (panel.webview.postMessage as Mock).mock.calls.map(call => call[0] as OutboundEnvelope);
+        await vi.waitFor(() => expect(posted().some(message => message.kind === 'response' && message.id === 'ready')).toBe(true), { timeout: 10_000 });
+        (panel.webview.postMessage as Mock).mockClear();
+        (sidebar.postMessage as Mock).mockClear();
+        panel.reveal.mockClear();
+        return { panel, sidebar };
+    }
+
+    it('Check for Package Updates under All Projects opens the Updates tab and invalidates the workspace', async () => {
+        const { services } = await start({ workspaceState: { 'nuiget.selectedProject': ALL_PROJECTS } });
+        expect(services.session.snapshot.selectedProject).toBe(ALL_PROJECTS);
+        const { panel, sidebar } = await readySurfaces();
+        const before = { ...services.session.snapshot };
+
+        await mockCommands.executeCommand('nuiget.checkForUpdates');
+
+        expect(eventsOf(panel.webview, 'ui/selectProject')).toEqual([{ projectPath: ALL_PROJECTS, initialTab: 'updates' }]);
+        await vi.waitFor(() => expect(eventsOf(sidebar, 'resources/invalidated')).toHaveLength(1));
+        expect(eventsOf(sidebar, 'resources/invalidated')[0]).toMatchObject({ scope: { kind: 'workspace' }, reason: 'manual-refresh' });
+        expect(services.session.snapshot).toEqual(before);
+        expect(eventsOf(panel.webview, 'session/changed')).toEqual([]);
+        expect(eventsOf(sidebar, 'session/changed')).toEqual([]);
+        expect(panel.reveal).toHaveBeenCalledTimes(1);
+    });
+
+    it('Check for Package Updates without a project invalidates the workspace and leaves the panel\'s tab', async () => {
+        projectFiles = [];
+        const { services } = await start();
+        expect(services.session.snapshot.selectedProject).toBe('');
+        const { panel, sidebar } = await readySurfaces();
+
+        await mockCommands.executeCommand('nuiget.checkForUpdates');
+
+        await vi.waitFor(() => expect(eventsOf(sidebar, 'resources/invalidated')).toHaveLength(1));
+        expect(eventsOf(sidebar, 'resources/invalidated')[0]).toMatchObject({ scope: { kind: 'workspace' }, reason: 'manual-refresh' });
+        expect(eventsOf(panel.webview, 'ui/selectProject')).toEqual([]);
+        expect(panel.reveal).toHaveBeenCalledTimes(1);
+        expect(services.session.snapshot.selectedProject).toBe('');
+    });
+
     it('failed op shows warning and reveals output', async () => {
         dotnet.fail(dotnetCalls.packageAdd('Serilog'));
         const { project, send } = await operationsFromSidebar();
@@ -376,7 +544,7 @@ describe('extension (2.0 composition root)', () => {
         expect(response).toMatchObject({ ok: true, result: { status: 'failed' } });
 
         await vi.waitFor(() => expect(mockWindow.showWarningMessage).toHaveBeenCalledTimes(1));
-        expect(mockWindow.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('nUIget: Install of Serilog in App failed'), 'Show output');
+        expect(mockWindow.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('nUIget: Install of Serilog in App failed'), 'Show Output');
         expect(channel().show).toHaveBeenCalledWith(true);
         expect(mockWindow.showInformationMessage).not.toHaveBeenCalled();
         expect(mockWindow.withProgress).not.toHaveBeenCalled();
@@ -704,6 +872,24 @@ describe('extension (2.0 composition root)', () => {
         expect(panel.webview.postMessage).not.toHaveBeenCalled();
     });
 
+    it('a host-started single success without an origin is said in the status bar; one with an origin and a webview-asked one are not (UX-P4.fix-11)', async () => {
+        const { services } = await start();
+        const said = vi.mocked(vscode.window.setStatusBarMessage);
+        said.mockClear();
+        const outcome = (opId: string) => ({ opId, kind: 'remove' as const, status: 'completed' as const, projectPath: '/w/App/App.csproj', packageId: 'Serilog' });
+        // A webview's operation: its outcome is announced with no host report before it.
+        services.announceOperation(outcome('asked'));
+        expect(said).not.toHaveBeenCalled();
+        // The row menu's: the host reports it queued (submitFromHost), then its outcome.
+        services.announceProgress({ opId: 'menu', status: 'queued', kind: 'remove', projectPaths: ['/w/App/App.csproj'], packageIds: ['Serilog'] });
+        services.announceOperation(outcome('menu'));
+        expect(said.mock.calls).toEqual([['nUIget: Uninstalled Serilog from App.', 5000]]);
+        // The row menu's with a surface named: that surface's live region says it, the status bar does not (UX-P4.fix-11).
+        services.announceProgress({ opId: 'menu2', status: 'queued', kind: 'remove', projectPaths: ['/w/App/App.csproj'], packageIds: ['Serilog'] });
+        services.announceOperation({ ...outcome('menu2'), origin: 'sidebar' });
+        expect(said).toHaveBeenCalledTimes(1);
+    });
+
     it('the status bar shows the queue and hides when it is idle', async () => {
         const extension = await start();
         const item = mockWindow.createStatusBarItem.mock.results.at(-1)!.value;
@@ -713,7 +899,7 @@ describe('extension (2.0 composition root)', () => {
         await vi.waitFor(() => expect(item.text).toBe('$(sync~spin) nUIget: operation running'));
         expect(item.show).toHaveBeenCalled();
         const second = submitHeld(extension);
-        await vi.waitFor(() => expect(item.text).toBe('$(sync~spin) nUIget: 1 running, 1 queued'));
+        await vi.waitFor(() => expect(item.text).toBe('$(sync~spin) nUIget: operation running, 1 queued'));
 
         first.gate.resolve();
         await first.ticket.completion;

@@ -6,10 +6,11 @@
  * while the coordinator caches the final value. A feed-dependent read resolves its sources, outbound policy and
  * credentials from one feed context per `nuget.config` chain (ADR-009 d.5): through `ProjectContextProvider.get` for a
  * project-scoped read, through the directory the host names for a read without a project. An incomplete feed answer is
- * delivered but never cached (`IncompleteResultError`, ADR-009 d.8).
+ * delivered but never cached (`IncompleteResultError`, ADR-009 d.8), metadata a source gave while its registration could
+ * not be read included (UX-P5.fix-45).
  */
 
-import type { Logger, ProjectEvaluator, ProjectInspector, QueryCoordinator, QueryHandle, SourceProvider } from '../contracts';
+import type { Logger, ProjectEvaluator, ProjectInspector, QueryContext, QueryCoordinator, QueryHandle, SourceProvider } from '../contracts';
 import { StaleQueryError } from '../contracts';
 import type {
     FailedSource,
@@ -20,15 +21,18 @@ import type {
     PackageMetadata,
     PackageMetadataLite,
     PackageSearchResult,
+    PackageSourceMapping,
     PackageUpdate,
     Project,
     QuickSearchSourceResult,
+    ResourceKey,
     TransitiveErrorKind,
     TransitiveResult,
 } from '../../protocol/domain';
 import { resourceKeys } from '../../protocol/domain';
 import { filterAllowedSources, type ResolvedSource } from '../feeds';
 import { withConfigFiles } from '../sources';
+import { winningPattern } from '../sources/mapping';
 import type { RequestChunk } from '../../protocol/messages';
 import { redact } from '../logging';
 import { getProjectDependencyMap, type AssetsReader, type ProjectContextProvider } from '../project';
@@ -42,7 +46,7 @@ export interface CatalogDeps {
     inspector: ProjectInspector;
     /** Absent until the MSBuild evaluator exists (P6.2); `installed` then answers with the provisional result alone. */
     evaluator?: ProjectEvaluator;
-    contexts: Pick<ProjectContextProvider, 'get'>;
+    contexts: Pick<ProjectContextProvider, 'get' | 'sdkFor'>;
     sources: SourceProvider;
     assets: Pick<AssetsReader, 'getPackageDependencies' | 'getTransitivePackages'>;
     /** Project discovery for the whole workspace (host adapter over `workspace.findFiles`). */
@@ -66,8 +70,9 @@ export interface InstalledQueryResult {
     /** The generation of the computation that `result` (and `upgrade`) belongs to. */
     generation: number;
     /**
-     * Present only when an evaluation has started. Resolves with the authoritative result, or with
-     * `result` again when the evaluation fails or is superseded; never rejects.
+     * Present whenever the caller received the provisional chunk, live or replayed to a joiner of the running computation
+     * (ADR-009 d.3). Resolves with the computation's value: the authoritative result, or a provisional one when the context
+     * could not be built, the evaluation failed or the generation was superseded; never rejects.
      */
     upgrade?: Promise<InstalledResult>;
 }
@@ -93,6 +98,9 @@ export interface SearchQueryResult {
     sourcesUnavailable?: boolean;
 }
 
+/** A row of a lite-metadata ask: the id in lower case and the version asked. */
+const rowKey = (id: string, version: string): string => `${id.toLowerCase()}@${version}`;
+
 /**
  * A feed-dependent computation that ends with an incomplete answer (`sourcesUnavailable`, offline or no metadata) throws
  * this carrier, so the coordinator stores nothing (it caches successes only); `queryWithRetry` is the one place that
@@ -108,12 +116,38 @@ export class IncompleteResultError<T> extends Error {
 }
 
 const ALL_PROJECTS_CONCURRENCY = 4;
+/** The ids a versions answer left waiting for vulnerability data, at most (UX-P5.fix-13). */
+const MAX_WAITING_FOR_VULNERABILITIES = 256;
 /** Results of a search that names no `take`: the contributed default of `nuiget.searchResultLimit`; the host always passes one (`handlers.ts:295`). */
 const DEFAULT_SEARCH_TAKE = 20;
 const STALE_ATTEMPTS = 3;
 
 export class Catalog {
-    constructor(private readonly deps: CatalogDeps) {}
+    /** The provisional chunk of each running `installed` computation, stamped with its generation (ADR-009 d.3, UX-P5.0a). */
+    private readonly runningProvisional = new Map<ResourceKey, { generation: number; chunk: RequestChunk<'installed/get'> }>();
+
+    /** Lower-cased ids whose `versions` answer had no `vulnerableVersions` while a source offers the data (UX-P5.fix-13). */
+    private readonly waitingForVulnerabilities = new Set<string>();
+    private flushPending = false;
+
+    constructor(private readonly deps: CatalogDeps) {
+        // A versions answer composed before the data set loaded is asked again once it has: the ids that waited are
+        // invalidated one macrotask later, so the answers waiting on that load go out first (positive knowledge only).
+        deps.feeds.vulnerabilities.onDidLoad(() => {
+            if (this.waitingForVulnerabilities.size === 0 || this.flushPending) {
+                return;
+            }
+            this.flushPending = true;
+            setTimeout(() => {
+                this.flushPending = false;
+                const packageIds = [...this.waitingForVulnerabilities];
+                this.waitingForVulnerabilities.clear();
+                if (packageIds.length > 0) {
+                    this.invalidate({ kind: 'metadata', packageIds }, 'source-changed');
+                }
+            }, 0);
+        });
+    }
 
     // ─── projects & sources ─────────────────────────────────────────────────
 
@@ -143,17 +177,18 @@ export class Catalog {
     // ─── single project ─────────────────────────────────────────────────────
 
     /**
-     * Installed packages of a project. Resolves as soon as the provisional (static) result exists;
-     * when an evaluation has started, `upgrade` delivers the authoritative result, which is also
-     * what the coordinator caches for later readers.
+     * Installed packages of a project. Resolves as soon as the provisional (static) result exists, which may be before the
+     * walk of the config chain ends (ADR-009 d.3); `upgrade` then delivers the computation's value, the authoritative result
+     * when the evaluation succeeds, which is also what the coordinator caches for later readers.
      */
     async installed(projectPath: string, emit?: (chunk: RequestChunk<'installed/get'>) => void, signal?: AbortSignal): Promise<InstalledQueryResult> {
+        const key = resourceKeys.installed(projectPath);
         for (let attempt = 1; ; attempt++) {
             let provisionalArrived!: (result: InstalledResult) => void;
             const provisional = new Promise<InstalledResult>(resolve => { provisionalArrived = resolve; });
             const handle = this.deps.coordinator.query<InstalledResult, RequestChunk<'installed/get'>>(
-                resourceKeys.installed(projectPath),
-                (ctx, emitChunk) => this.computeInstalled(projectPath, ctx.signal, emitChunk),
+                key,
+                (ctx, emitChunk) => this.computeInstalled(projectPath, ctx, emitChunk),
                 chunk => {
                     if (chunk.kind === 'provisional') {
                         provisionalArrived(chunk.result);
@@ -161,13 +196,21 @@ export class Catalog {
                     emit?.(chunk);
                 },
             );
+            // A joiner of the running computation gets the chunk it already streamed (ADR-009 d.2, d.3): a starter finds
+            // nothing kept (the compute emits only after an await) and a cache hit finds it dropped (the compute's finally
+            // runs before the coordinator settles).
+            const kept = this.runningProvisional.get(key);
+            if (kept !== undefined && kept.generation === handle.generation) {
+                provisionalArrived(kept.chunk.result);
+                emit?.(kept.chunk);
+            }
             releaseWhenDone(handle, signal);
             try {
                 const first = await Promise.race([
                     provisional.then(result => ({ result, final: false })),
                     handle.value.then(result => ({ result, final: true })),
                 ]);
-                // A joiner and a cache hit see no provisional chunk: the value they get is the final one.
+                // A cache hit sees no chunk: the value it gets is the final one. A caller that got the chunk, live or kept, gets `upgrade`.
                 return first.final
                     ? { result: first.result, generation: handle.generation }
                     : { result: first.result, generation: handle.generation, upgrade: handle.value.catch(() => first.result) };
@@ -183,8 +226,12 @@ export class Catalog {
         }
     }
 
-    private async computeInstalled(projectPath: string, signal: AbortSignal, emit: (chunk: RequestChunk<'installed/get'>) => void): Promise<InstalledResult> {
+    private async computeInstalled(projectPath: string, ctx: QueryContext, emit: (chunk: RequestChunk<'installed/get'>) => void): Promise<InstalledResult> {
+        const key = resourceKeys.installed(projectPath);
+        // One synchronous stretch: the SDK answer shares the walk's probe (the runner answers from its cache or its
+        // in-flight entry), so the chunk's "supported" never disagrees with the context's `unsupported`.
         const inspection = this.deps.inspector.inspect(projectPath);
+        const sdkAnswer = this.deps.contexts.sdkFor(projectPath);
         const walk = this.deps.contexts.get(projectPath);
         // The computation's own walk of the config chain is registered while it runs: a directory read meanwhile joins
         // it instead of walking a second time. The chain comes from the walk itself, never from the caught promise
@@ -192,35 +239,59 @@ export class Catalog {
         void this.deps.feedContexts.register(projectPath, walk.then(result => result.context.configFiles)).catch((error: unknown) => {
             this.deps.logger?.debug(redact(`Feed context of ${projectPath} could not be registered: ${describe(error)}`));
         });
-        const [inspected, context] = await Promise.all([
-            inspection,
-            // A source listing that fails must not hide the package list.
-            walk.catch((error: unknown) => {
-                this.deps.logger?.warn(redact(`Execution context of ${projectPath} could not be built: ${describe(error)}`));
-                return undefined;
-            }),
-        ]);
-        // What the inspector calls unsupported stays as it is; an SDK below 10 keeps the packages (D13).
-        const provisional: InstalledResult = !inspected.unsupported && context?.unsupported ? { ...inspected, unsupported: context.unsupported } : inspected;
-        const evaluator = this.deps.evaluator;
-        if (evaluator === undefined || provisional.unsupported || context === undefined) {
-            return provisional;
-        }
-        emit({ kind: 'provisional', result: provisional });
+        // A source listing that fails must not hide the package list. The handler is attached here: the walk is awaited
+        // only after the inspection and the SDK answer.
+        const context = walk.catch((error: unknown) => {
+            this.deps.logger?.warn(redact(`Execution context of ${projectPath} could not be built: ${describe(error)}`));
+            return undefined;
+        });
+        let entry: { generation: number; chunk: RequestChunk<'installed/get'> } | undefined;
+        const drop = (): void => {
+            if (entry !== undefined && this.runningProvisional.get(key) === entry) {
+                this.runningProvisional.delete(key);
+            }
+        };
+        // An abandoned computation (its last reader released) keeps the generation: its chunk must not reach a new starter.
+        ctx.signal.addEventListener('abort', drop, { once: true });
+        const emitOnce = (result: InstalledResult): void => {
+            if (entry !== undefined || ctx.signal.aborted) {
+                return;
+            }
+            entry = { generation: ctx.generation, chunk: { kind: 'provisional', result } };
+            this.runningProvisional.set(key, entry);
+            emit(entry.chunk);
+        };
         try {
-            const evaluated = await evaluator.evaluate(context.context, signal);
-            // The evaluated row is complete; the inspection contributes the restore's resolved version only.
-            const byId = new Map(provisional.packages.map(pkg => [pkg.id.toLowerCase(), pkg]));
-            return {
-                ...evaluated,
-                packages: evaluated.packages.map(pkg => {
-                    const prior = byId.get(pkg.id.toLowerCase());
-                    const resolvedVersion = pkg.resolvedVersion ?? prior?.resolvedVersion;
-                    return resolvedVersion === undefined ? pkg : { ...pkg, resolvedVersion };
-                }),
-            };
-        } catch {
-            return provisional;
+            const evaluator = this.deps.evaluator;
+            const [inspected, sdk] = await Promise.all([inspection, sdkAnswer]);
+            // X32 (ADR-009 d.3): the chunk before the walk only for a project the inspection and a supported SDK clear.
+            if (evaluator !== undefined && !inspected.unsupported && sdk?.supported === true) {
+                emitOnce(inspected);
+            }
+            const built = await context;
+            // What the inspector calls unsupported stays as it is; an SDK below 10 keeps the packages (D13).
+            const provisional: InstalledResult = !inspected.unsupported && built?.unsupported ? { ...inspected, unsupported: built.unsupported } : inspected;
+            if (evaluator === undefined || provisional.unsupported || built === undefined) {
+                return provisional;
+            }
+            emitOnce(provisional);
+            try {
+                const evaluated = await evaluator.evaluate(built.context, ctx.signal);
+                // The evaluated row is complete; the inspection contributes the restore's resolved version only.
+                const byId = new Map(provisional.packages.map(pkg => [pkg.id.toLowerCase(), pkg]));
+                return {
+                    ...evaluated,
+                    packages: evaluated.packages.map(pkg => {
+                        const prior = byId.get(pkg.id.toLowerCase());
+                        const resolvedVersion = pkg.resolvedVersion ?? prior?.resolvedVersion;
+                        return resolvedVersion === undefined ? pkg : { ...pkg, resolvedVersion };
+                    }),
+                };
+            } catch {
+                return provisional;
+            }
+        } finally {
+            drop();
         }
     }
 
@@ -241,6 +312,10 @@ export class Catalog {
         // `installed` first: its computation registers the chain, so the feed context below walks nothing.
         const { result, upgrade } = await this.installed(projectPath, undefined, signal);
         const final = upgrade ? await upgrade : result;
+        // A project known to have no package has nothing to check: its answer is empty, never "could not be checked" (UX-P3.fix-23).
+        if (final.fidelity === 'authoritative' && final.unsupported === undefined && final.packages.length === 0) {
+            return { projectPath, updates: [], sourcesUnavailable: false };
+        }
         const context = await this.deps.feedContexts.forProject(projectPath).catch((error: unknown) => {
             this.deps.logger?.warn(redact(`Feed context of ${projectPath} could not be built: ${describe(error)}`));
             return undefined;
@@ -318,13 +393,29 @@ export class Catalog {
                 if (!signal.aborted) {
                     emit({ kind: 'project', chunk: { ...origin, result } });
                 }
-                const authoritative = await upgrade;
-                // An evaluation that failed resolves with the provisional result again; nothing new to say then.
-                if (authoritative !== undefined && authoritative !== result && !signal.aborted) {
-                    emit({ kind: 'project', chunk: { ...origin, result: authoritative } });
+                if (upgrade === undefined) {
+                    if (!signal.aborted) {
+                        await this.emitInstalledMetadata(project.path, result, emit, signal);
+                    }
+                    return;
+                }
+                // X43 (UX-P4.9): the provisional rows' lite metadata starts with them and is never awaited before the
+                // authoritative chunk (ADR-009 d.1); the rows the evaluation adds or re-versions follow in a second chunk.
+                const first = signal.aborted ? Promise.resolve(undefined) : this.emitInstalledMetadata(project.path, result, emit, signal);
+                let authoritative: InstalledResult | undefined;
+                let delivered: ReadonlySet<string> | undefined;
+                try {
+                    authoritative = await upgrade;
+                    // An evaluation that failed resolves with the provisional result again; nothing new to say then.
+                    if (authoritative !== undefined && authoritative !== result && !signal.aborted) {
+                        emit({ kind: 'project', chunk: { ...origin, result: authoritative } });
+                    }
+                } finally {
+                    // Every chunk precedes the answer: the first enrichment is awaited whatever the evaluation did.
+                    delivered = await first;
                 }
                 if (!signal.aborted) {
-                    await this.emitInstalledMetadata(project.path, authoritative ?? result, emit, signal);
+                    await this.emitInstalledMetadata(project.path, authoritative ?? result, emit, signal, delivered);
                 }
             } catch (error) {
                 const message = redact(describe(error));
@@ -337,14 +428,18 @@ export class Catalog {
         return { projectPaths: projects.map(project => project.path), errored };
     }
 
-    /** Lite metadata of a project's rows as a `metadata` chunk; a failed enrichment is logged, the list is already shown. */
-    private async emitInstalledMetadata(projectPath: string, result: InstalledResult, emit: (chunk: RequestChunk<'allProjects/installed'>) => void, signal: AbortSignal): Promise<void> {
+    /**
+     * Lite metadata of a project's rows as a `metadata` chunk, leaving out the rows of `skip` (`id@version`, the id in lower
+     * case); answers the rows it delivered, or `undefined` when the enrichment failed, which is logged: the list is already
+     * shown.
+     */
+    private async emitInstalledMetadata(projectPath: string, result: InstalledResult, emit: (chunk: RequestChunk<'allProjects/installed'>) => void, signal: AbortSignal, skip?: ReadonlySet<string>): Promise<ReadonlySet<string> | undefined> {
         const rows = result.packages.flatMap(pkg => {
             const version = pkg.resolvedVersion ?? pkg.version;
-            return parseVersion(version) ? [{ id: pkg.id, version }] : [];
+            return parseVersion(version) && !skip?.has(rowKey(pkg.id, version)) ? [{ id: pkg.id, version }] : [];
         });
         if (rows.length === 0) {
-            return;
+            return new Set();
         }
         try {
             const context = await this.deps.feedContexts.forProject(projectPath);
@@ -353,8 +448,10 @@ export class Catalog {
             if (!signal.aborted) {
                 emit({ kind: 'metadata', projectPath, packages });
             }
+            return new Set(rows.map(row => rowKey(row.id, row.version)));
         } catch (error) {
             this.deps.logger?.warn(redact(`Lite metadata of ${projectPath} could not be read: ${describe(error)}`));
+            return undefined;
         }
     }
 
@@ -425,8 +522,13 @@ export class Catalog {
 
     // ─── search & package details (not coordinator resources: keyed by user input) ───
 
-    /** Search the directory's sources: API sources through their search service, the rest (local included) through the CLI. */
-    async search(directory: string, options: SearchQueryOptions, emitMetadata: (packages: PackageMetadataLite[]) => void, signal: AbortSignal): Promise<SearchQueryResult> {
+    /**
+     * Search the directory's sources: API sources through their search service, the rest (local included) through the CLI. The
+     * rows go out once as a `found` chunk before enrichment starts, then the lite metadata as one `metadata` chunk, then the
+     * answer with the same rows (ADR-009 d.2, UX-P5.9a). A row whose search answer already carries `verified`, authors and a
+     * description is enriched without a lookup (X23): the lookup would fill nothing it lacks.
+     */
+    async search(directory: string, options: SearchQueryOptions, emit: (chunk: RequestChunk<'search/query'>) => void, signal: AbortSignal): Promise<SearchQueryResult> {
         const context = await this.deps.feedContexts.forDirectory(directory);
         const { selected, resolved, excluded } = await this.deps.feedContexts.resolve(context, options.sourceUrls, signal);
         const apiSources = resolved.filter(source => source.endpoints.searchQueryService);
@@ -440,9 +542,13 @@ export class Catalog {
             exactMatch: options.exactMatch,
             signal,
         }, directory);
-        const lite = await context.clients.searchEnricher.enrich(resolved, outcome.results.map(result => ({ id: result.id, version: result.version })), signal);
+        if (outcome.results.length > 0 && !signal.aborted) {
+            emit({ kind: 'found', results: outcome.results });
+        }
+        const described = (result: PackageSearchResult): boolean => result.sourceUrl !== undefined && result.verified !== undefined && result.authors.length > 0 && result.description.length > 0;
+        const lite = await context.clients.searchEnricher.enrich(resolved, outcome.results.map(result => (described(result) ? { id: result.id, version: result.version, lookup: false as const } : { id: result.id, version: result.version })), signal);
         if (lite.length > 0) {
-            emitMetadata(lite);
+            emit({ kind: 'metadata', packages: lite });
         }
         const sourcesUnavailable = outcome.sourcesUnavailable || excluded.length > 0;
         return sourcesUnavailable ? { results: outcome.results, sourcesUnavailable } : { results: outcome.results };
@@ -456,10 +562,14 @@ export class Catalog {
 
     /**
      * Every version of a package (unlisted included) on the allowed sources of the directory, or on the one named. One
-     * resource per source (`resourceKeys.versions(id, source.url, …)`); the `'all'` key is never written (N70).
+     * resource per source (`resourceKeys.versions(id, source.url, …)`); the `'all'` key is never written (N70). The answer
+     * names the versions an advisory covers (`vulnerableVersions`) from the vulnerability data, already loaded, of the sources
+     * that resolved: the data set is downloaded whole and no id is sent for it, so the mapping does not narrow it, as for the
+     * details and the lite metadata (UX-P5.10a). Composed after the merge and outside the per-source resources; absent while
+     * that data is unknown, never waited for (UX-P5.2a, ADR-009 d.1, D38).
      */
-    async versions(directory: string, packageId: string, sourceUrl: string | undefined, includePrerelease: boolean, signal: AbortSignal): Promise<{ versions: string[]; sourcesUnavailable: boolean }> {
-        const { context, allowed, excluded } = await this.allowedSources(directory, packageId, sourceUrl, signal);
+    async versions(directory: string, packageId: string, sourceUrl: string | undefined, includePrerelease: boolean, signal: AbortSignal): Promise<{ versions: string[]; sourcesUnavailable: boolean; vulnerableVersions?: string[] }> {
+        const { context, resolved, allowed, excluded } = await this.allowedSources(directory, packageId, sourceUrl, signal);
         const answers = await Promise.all(allowed.map(source => queryWithRetry(() => this.deps.coordinator.query<{ versions: string[]; sourcesUnavailable: boolean }>(
             resourceKeys.versions(packageId, source.source.url, includePrerelease),
             async ctx => {
@@ -479,13 +589,23 @@ export class Catalog {
                 versions.push(version);
             }
         }
-        return { versions: sortDescending(versions), sourcesUnavailable: answers.some(answer => answer.value.sourcesUnavailable) || excluded.length > 0 };
+        const sorted = sortDescending(versions);
+        const answer: { versions: string[]; sourcesUnavailable: boolean; vulnerableVersions?: string[] } = { versions: sorted, sourcesUnavailable: answers.some(answer => answer.value.sourcesUnavailable) || excluded.length > 0 };
+        const vulnerableVersions = this.deps.feeds.vulnerabilities.vulnerableAmong(resolved, packageId, sorted);
+        if (vulnerableVersions !== undefined) {
+            answer.vulnerableVersions = vulnerableVersions;
+        } else if (resolved.some(source => source.endpoints.vulnerabilityInfoUrl)) {
+            this.rememberWaiting(packageId);
+        }
+        return answer;
     }
 
     /**
      * Details of one package version: the first allowed source in order whose answer is not offline, each source one
      * resource (`resourceKeys.metadata(id, version, source.url)`); when none answered, the offline copy, outside the
-     * coordinator. Vulnerabilities are present when known and absent when unknown.
+     * coordinator. A source's partial answer (its nuspec or search service after its registration failed) is delivered
+     * and not cached, and ends the search like any other answer (ADR-009 d.8, UX-P5.fix-45). Vulnerabilities are present
+     * when known and absent when unknown.
      */
     async metadata(directory: string, packageId: string, version: string, sourceUrl: string | undefined, signal: AbortSignal): Promise<PackageMetadata | undefined> {
         const { context, resolved, allowed } = await this.allowedSources(directory, packageId, sourceUrl, signal);
@@ -494,12 +614,16 @@ export class Catalog {
             const { value } = await queryWithRetry(() => this.deps.coordinator.query<PackageMetadata | undefined>(
                 resourceKeys.metadata(packageId, version, source.source.url),
                 async ctx => {
-                    const answer = await context.clients.resolver.metadata([source], packageId, version, ctx.signal);
-                    // Only metadata this source gave may be cached: the coordinator has no lifetime for an offline copy.
-                    if (answer === undefined || answer.offline === true) {
+                    const outcome = await context.clients.resolver.metadata([source], packageId, version, ctx.signal);
+                    // Only a complete answer this source gave may be cached: the coordinator has no lifetime for an offline copy.
+                    if (outcome.metadata === undefined || outcome.metadata.offline === true) {
                         throw new IncompleteResultError<PackageMetadata | undefined>(undefined);
                     }
-                    return answer;
+                    // A nuspec or search answer after a failed registration read is delivered, never cached (ADR-009 d.8, UX-P5.fix-45).
+                    if (outcome.partial) {
+                        throw new IncompleteResultError<PackageMetadata | undefined>(outcome.metadata);
+                    }
+                    return outcome.metadata;
                 },
             ), signal);
             if (value !== undefined) {
@@ -507,7 +631,7 @@ export class Catalog {
                 break;
             }
         }
-        found ??= await context.clients.resolver.metadata([], packageId, version);
+        found ??= (await context.clients.resolver.metadata([], packageId, version)).metadata;
         if (found === undefined) {
             return undefined;
         }
@@ -543,6 +667,22 @@ export class Catalog {
         return this.deps.feeds.serviceIndex.health.failed();
     }
 
+    /**
+     * Which sources a package id may come from under the directory's package source mapping (`package/sourceMapping`,
+     * UX-P5.10a, ADR-009 d.5): the policy every feed read is filtered by, over the context's sources, from configuration
+     * alone. No source is resolved or contacted and no query opens; a context that cannot be built rejects.
+     */
+    async sourceMapping(directory: string, packageId: string): Promise<PackageSourceMapping> {
+        const context = await this.deps.feedContexts.forDirectory(directory);
+        const sources = context.policy.allowedSourcesFor(packageId, context.sources).map(source => ({ name: source.name, url: source.url }));
+        const mapping = context.merged.mapping;
+        if (mapping === undefined) {
+            return { mapped: false, sources };
+        }
+        const pattern = winningPattern(mapping, packageId)?.pattern;
+        return pattern === undefined ? { mapped: true, sources } : { mapped: true, pattern, sources };
+    }
+
     private async allowedSources(directory: string, packageId: string, sourceUrl: string | undefined, signal: AbortSignal): Promise<{ context: FeedContext; resolved: ResolvedSource[]; allowed: ResolvedSource[]; excluded: NuGetSource[] }> {
         const context = await this.deps.feedContexts.forDirectory(directory);
         const { resolved, excluded } = await this.deps.feedContexts.resolve(context, sourceUrl ? [sourceUrl] : undefined, signal);
@@ -551,9 +691,23 @@ export class Catalog {
 
     // ─── invalidation ───────────────────────────────────────────────────────
 
+    /** Remember an id whose versions answer waits for vulnerability data; the oldest leaves past 256. */
+    private rememberWaiting(packageId: string): void {
+        const id = packageId.toLowerCase();
+        this.waitingForVulnerabilities.delete(id);
+        this.waitingForVulnerabilities.add(id);
+        if (this.waitingForVulnerabilities.size > MAX_WAITING_FOR_VULNERABILITIES) {
+            const oldest = this.waitingForVulnerabilities.values().next().value;
+            if (oldest !== undefined) {
+                this.waitingForVulnerabilities.delete(oldest);
+            }
+        }
+    }
+
     /** The single entry for invalidation (ADR-009). */
     invalidate(scope: InvalidationScope, reason: InvalidationReason): void {
         if (scope.kind === 'sources' || scope.kind === 'workspace') {
+            this.waitingForVulnerabilities.clear();
             this.deps.sources.invalidate();
             this.deps.feedContexts.clear();
             this.deps.feeds.reset();

@@ -29,6 +29,13 @@ export interface SearchState {
     error: ProtocolRequestError | undefined;
     /** The same text is asked again (another source or prerelease flag, or Retry) while its earlier results stay shown. */
     revalidating: boolean;
+    /** The rows shown are a first search's, found before their enrichment; the answer replaces them (D56, UX-P5.9a). */
+    provisional: boolean;
+    /**
+     * The text the shown rows answer: `query`, except while a new text is asked and the last answered text's rows stay on screen
+     * until its own rows (X74, UX-P5.9b).
+     */
+    resultsQuery: string;
     search: (query: string, options?: SearchOptions) => void;
     clear: () => void;
     retry: () => void;
@@ -36,6 +43,8 @@ export interface SearchState {
     suggestions: readonly QuickSearchSourceResult[];
     /** A quick-search is on its way. */
     suggesting: boolean;
+    /** The last quick-search failed: kept until the next ask or a clear, with no suggestion beside it (UX-P3.2). */
+    suggestError: ProtocolRequestError | undefined;
     /**
      * Ask the quick-search for the text over the committed source (every enabled source under `all`). Nothing is
      * sent while the source list is unknown or names no source, or when the setting asks for full searches.
@@ -56,6 +65,8 @@ interface Answered {
     query: string;
     results: readonly PackageSearchResult[];
     sourcesUnavailable: boolean;
+    /** The `found` chunk's rows of this attempt, before its answer (UX-P5.9a). */
+    attempt?: number;
 }
 
 const SearchContext = createContext<SearchState | null>(null);
@@ -101,18 +112,25 @@ export function withMetadata(results: readonly PackageSearchResult[], lite: read
  * The search slice: one browse search per surface over the sources and prerelease flag the host has committed. A
  * search is keyed by what the user typed, so it is not a resource of the host's coordinator: no generation, and the
  * latest text wins (the request before it is cancelled). The `metadata` chunk precedes the answer and is merged onto
- * its results. A committed change of source or prerelease flag asks the shown text again without blanking the list.
+ * its results. A committed change of source or prerelease flag asks the shown text again without blanking the list. A
+ * first search shows the `found` chunk's rows until its answer (D56, UX-P5.9a): never over rows of the same text, and never
+ * after its request failed or went. A new text keeps the rows on screen until its own first rows or answer, never under its
+ * failure, and an emptied box or a clear drops them for good (X74, UX-P5.9b).
  */
 export function SearchProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
     const bus = useMessageBus();
     const committed = useSession().committed;
     const [asked, setAsked] = useState<Asked>();
     const [answered, setAnswered] = useState<Answered>();
+    const [found, setFound] = useState<Answered>();
+    const [kept, setKept] = useState<Answered>();
+    // The rows on screen, when there are any: what a new text keeps (UX-P5.9b).
+    const onScreen = useRef<Answered | undefined>(undefined);
     const [failure, setFailure] = useState<{ attempt: number; error: ProtocolRequestError }>();
     const [requesting, setRequesting] = useState(false);
     const { sources } = useSources();
     const { config } = useConfig();
-    const [suggested, setSuggested] = useState<{ groups: readonly QuickSearchSourceResult[]; pending: boolean }>({ groups: NO_SUGGESTIONS, pending: false });
+    const [suggested, setSuggested] = useState<{ groups: readonly QuickSearchSourceResult[]; pending: boolean; error?: ProtocolRequestError }>({ groups: NO_SUGGESTIONS, pending: false });
     const suggestion = useRef<AbortController>(undefined);
 
     const ready = committed !== undefined;
@@ -127,6 +145,8 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
         let lite: PackageMetadataLite[] = [];
         setRequesting(true);
         setFailure(undefined);
+        // First rows belong to their request: a new one, the same text included, starts without them.
+        setFound(undefined);
         bus.request('search/query', {
             query: asked.query,
             sourceUrls: source === 'all' ? undefined : [source],
@@ -135,7 +155,11 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
         }, {
             signal: controller.signal,
             onChunk: chunk => {
-                lite = [...lite, ...chunk.packages];
+                if (chunk.kind === 'found') {
+                    setFound({ query: asked.query, results: chunk.results, sourcesUnavailable: false, attempt: asked.attempt });
+                } else {
+                    lite = [...lite, ...chunk.packages];
+                }
             },
         }).then(
             ({ result }) => {
@@ -147,6 +171,8 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
                     return;
                 }
                 setFailure({ attempt: asked.attempt, error: error instanceof ProtocolRequestError ? error : new ProtocolRequestError('failed', String(error)) });
+                // A failure drops the kept rows for good: a Retry shows the bar alone (UX-P5.9b, architecture-advisor ruling DO 1).
+                setKept(undefined);
                 setRequesting(false);
             },
         );
@@ -156,13 +182,18 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
     const search = useCallback((query: string, options: SearchOptions = {}): void => {
         const text = query.trim();
         if (text.length === 0) {
+            onScreen.current = undefined;
+            setKept(undefined);
             setAsked(undefined);
             return;
         }
+        setKept(onScreen.current?.query === text ? undefined : onScreen.current);
         const exactMatch = options.exactMatch === true;
         setAsked(previous => ({ query: text, exactMatch, version: exactMatch ? options.version : undefined, attempt: (previous?.attempt ?? 0) + 1 }));
     }, []);
     const clear = useCallback((): void => {
+        onScreen.current = undefined;
+        setKept(undefined);
         setAsked(undefined);
         setAnswered(undefined);
         setFailure(undefined);
@@ -187,12 +218,14 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
         suggestion.current?.abort();
         const controller = new AbortController();
         suggestion.current = controller;
-        setSuggested(previous => ({ groups: previous.groups, pending: true }));
+        // A new ask drops the last failure (UX-P3.2).
+        setSuggested(previous => ({ groups: previous.error === undefined ? previous.groups : NO_SUGGESTIONS, pending: true }));
         bus.request('search/autocomplete', { query: text, sources: named, includePrerelease: committed?.includePrerelease ?? false }, { signal: controller.signal }).then(
             ({ result }) => setSuggested({ groups: result.groups, pending: false }),
-            () => {
+            (error: unknown) => {
                 if (!controller.signal.aborted) {
-                    setSuggested({ groups: NO_SUGGESTIONS, pending: false });
+                    // The failure is kept for the box to say so, with no stale suggestion beside it (UX-P3.2).
+                    setSuggested({ groups: NO_SUGGESTIONS, pending: false, error: error instanceof ProtocolRequestError ? error : new ProtocolRequestError('failed', String(error)) });
                 }
             },
         );
@@ -201,14 +234,16 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
     useEffect(() => () => suggestion.current?.abort(), []);
 
     const state = useMemo<SearchState>(() => {
-        const quick = { suggestions: suggested.groups, suggesting: suggested.pending, suggest, clearSuggestions };
+        const quick = { suggestions: suggested.groups, suggesting: suggested.pending, suggestError: suggested.error, suggest, clearSuggestions };
         if (asked === undefined) {
-            return { query: '', exactMatch: false, version: undefined, status: 'idle', results: NO_RESULTS, sourcesUnavailable: false, error: undefined, revalidating: false, search, clear, retry, ...quick };
+            return { query: '', exactMatch: false, version: undefined, status: 'idle', results: NO_RESULTS, sourcesUnavailable: false, error: undefined, revalidating: false, provisional: false, resultsQuery: '', search, clear, retry, ...quick };
         }
-        const shown = answered !== undefined && answered.query === asked.query ? answered : undefined;
         const error = failure?.attempt === asked.attempt ? failure.error : undefined;
+        const first = answered?.query !== asked.query && requesting && found?.query === asked.query && found.attempt === asked.attempt ? found : undefined;
+        const shown = answered !== undefined && answered.query === asked.query ? answered : first;
+        const rows = shown ?? (error === undefined && kept?.query !== asked.query ? kept : undefined);
         let status: SearchState['status'] = 'loading';
-        if (shown !== undefined) {
+        if (rows !== undefined) {
             status = 'ready';
         } else if (error !== undefined) {
             status = 'error';
@@ -218,16 +253,21 @@ export function SearchProvider({ children }: { children: React.ReactNode }): Rea
             exactMatch: asked.exactMatch,
             version: asked.version,
             status,
-            results: shown?.results ?? NO_RESULTS,
+            results: rows?.results ?? NO_RESULTS,
             sourcesUnavailable: shown?.sourcesUnavailable ?? false,
             error,
-            revalidating: shown !== undefined && requesting,
+            revalidating: shown !== undefined && first === undefined && requesting,
+            provisional: first !== undefined,
+            resultsQuery: rows?.query ?? asked.query,
             search,
             clear,
             retry,
             ...quick,
         };
-    }, [asked, answered, failure, requesting, search, clear, retry, suggested, suggest, clearSuggestions]);
+    }, [asked, answered, found, kept, failure, requesting, search, clear, retry, suggested, suggest, clearSuggestions]);
+    useEffect(() => {
+        onScreen.current = state.results.length > 0 ? { query: state.resultsQuery, results: state.results, sourcesUnavailable: false } : undefined;
+    }, [state]);
 
     return <SearchContext.Provider value={state}>{children}</SearchContext.Provider>;
 }

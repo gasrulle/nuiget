@@ -1,0 +1,26 @@
+{
+  "release": "0.0.46-49",
+  "icons": {
+    "ChevronRightIcon": "chevron-right",
+    "ChevronDownIcon": "chevron-down",
+    "ChevronLeftIcon": "chevron-left",
+    "SettingsGearIcon": "settings-gear",
+    "WarningIcon": "warning",
+    "ErrorIcon": "error",
+    "CloseIcon": "close",
+    "CheckIcon": "check",
+    "CheckAllIcon": "check-all",
+    "InfoIcon": "info",
+    "RefreshIcon": "refresh",
+    "LoadingIcon": "loading",
+    "TrashIcon": "trash",
+    "VerifiedIcon": "verified-filled",
+    "PlusIcon": "add",
+    "ArrowUpIcon": "arrow-up",
+    "FilterIcon": "filter",
+    "CloudDownloadIcon": "cloud-download",
+    "CollapseAllIcon": "collapse-all",
+    "ExpandAllIcon": "expand-all",
+    "PackageIcon": "package"
+  }
+}

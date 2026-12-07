@@ -75,21 +75,18 @@ describe('transitive slice', () => {
         expect(host.cancelled()).toContain(first.id);
     });
 
-    it('restore asks transitive/get with forceRestore once and the rows stay until the answer', async () => {
+    it('the slice never asks with forceRestore: an invalidation of the project\'s transitive key lists again and the rows stay until the answer', async () => {
         const host = await mount();
         await hostSays(() => current.enable());
         await hostSays(() => host.respond(host.requests('transitive/get')[0], transitive(A, [], { dataSourceAvailable: false, frameworks: [] }), 1));
-        await hostSays(() => current.restore());
-        expect(host.requests('transitive/get').map(request => request.payload)).toEqual([{ projectPath: A }, { projectPath: A, forceRestore: true }]);
+        // A restore is the feature's ops/restore (UX-P4.fix-10); what reaches the slice is the host's invalidation after it.
+        await hostSays(() => host.invalidate([[resourceKeys.transitive(A), 2]]));
+        expect(host.requests('transitive/get').map(request => request.payload)).toEqual([{ projectPath: A }, { projectPath: A }]);
         expect(text()).toBe('true ready - true meta:0');
         await hostSays(() => host.respond(host.requests('transitive/get')[1], transitive(A, ['X']), 2));
+        expect(text()).toBe('true ready X false meta:0');
         await hostSays(() => current.refresh());
-        // Once: the next request is a plain listing again.
-        expect(host.requests('transitive/get')[2].payload).toEqual({ projectPath: A });
-        // Restore on a closed section opens it and asks with forceRestore.
-        await hostSays(() => host.event('session/changed', snapshot(2, B)));
-        await hostSays(() => current.restore());
-        expect(host.requests('transitive/get').at(-1)?.payload).toEqual({ projectPath: B, forceRestore: true });
+        expect(host.requests('transitive/get').every(request => !('forceRestore' in request.payload))).toBe(true);
     });
 
     it('transitive/metadata answering unsupported is no metadata, and the rows come from transitive/get alone', async () => {
@@ -105,6 +102,70 @@ describe('transitive slice', () => {
         await hostSays(() => host.respond(host.requests('transitive/get')[1], transitive(A, ['X']), 2));
         await hostSays(() => host.respond(host.requests('transitive/metadata')[1], { metadata: [{ id: 'X', version: '1.0.0', iconUrl: 'https://api.nuget.org/x.png' }] }));
         expect(current.metadata.get('x@1.0.0')?.iconUrl).toBe('https://api.nuget.org/x.png');
+    });
+
+    it('settled: an unrestored, failed or empty list settles without a metadata ask', async () => {
+        const host = await mount();
+        expect(current.settled).toBe(false);
+        await hostSays(() => current.enable());
+        expect(current.settled).toBe(false);
+        await hostSays(() => host.respond(host.requests('transitive/get')[0], transitive(A, [], { frameworks: [], dataSourceAvailable: false }), 1));
+        expect(current.settled).toBe(true);
+        await hostSays(() => host.invalidate([[resourceKeys.transitive(A), 2]]));
+        // An unusable list settles at once, without waiting for the metadata ask its rows still make.
+        await hostSays(() => host.respond(host.requests('transitive/get')[1], transitive(A, ['X'], { errorKind: 'parse-failed' }), 2));
+        expect(current.settled).toBe(true);
+        expect(host.requests('transitive/metadata')).toHaveLength(1);
+        await hostSays(() => host.invalidate([[resourceKeys.transitive(A), 3]]));
+        await hostSays(() => host.respond(host.requests('transitive/get')[2], transitive(A, []), 3));
+        expect(current.settled).toBe(true);
+        // The unrestored and the empty list asked nothing.
+        expect(host.requests('transitive/metadata')).toHaveLength(1);
+
+        // A list that fails before any result settles as well.
+        await hostSays(() => host.event('session/changed', snapshot(2, B)));
+        expect(current.settled).toBe(false);
+        await hostSays(() => current.enable());
+        await hostSays(() => host.fail(host.requests('transitive/get')[3], 'failed', 'boom'));
+        expect(current.settled).toBe(true);
+    });
+
+    it('settled: a usable list settles when its metadata answers or rejects, never by a cancelled ask', async () => {
+        const host = await mount();
+        await hostSays(() => current.enable());
+        await hostSays(() => host.respond(host.requests('transitive/get')[0], transitive(A, ['X']), 1));
+        expect(current.settled).toBe(false);
+        await hostSays(() => host.respond(host.requests('transitive/metadata')[0], { metadata: [{ id: 'X', version: '1.0.0' }] }));
+        expect(current.settled).toBe(true);
+
+        // While the list revalidates the old result stays, and so does its settle.
+        await hostSays(() => host.invalidate([[resourceKeys.transitive(A), 2]]));
+        expect(current.settled).toBe(true);
+        await hostSays(() => host.respond(host.requests('transitive/get')[1], transitive(A, ['X', 'Y']), 2));
+        expect(current.settled).toBe(false);
+        const cancelled = host.requests('transitive/metadata')[1];
+        await hostSays(() => host.invalidate([[resourceKeys.transitive(A), 3]]));
+        await hostSays(() => host.respond(host.requests('transitive/get')[2], transitive(A, ['X', 'Y', 'Z']), 3));
+        expect(host.cancelled()).toContain(cancelled.id);
+        await hostSays(() => host.respond(cancelled, { metadata: [] }));
+        expect(current.settled).toBe(false);
+        await hostSays(() => host.fail(host.requests('transitive/metadata')[2], 'unsupported'));
+        expect(current.settled).toBe(true);
+    });
+
+    it('a new list keeps the project\'s answered metadata until its own answer, and another project starts empty', async () => {
+        const host = await mount();
+        await hostSays(() => current.enable());
+        await hostSays(() => host.respond(host.requests('transitive/get')[0], transitive(A, ['X']), 1));
+        await hostSays(() => host.respond(host.requests('transitive/metadata')[0], { metadata: [{ id: 'X', version: '1.0.0', iconUrl: 'x.png' }] }));
+        expect(current.metadata.size).toBe(1);
+        await hostSays(() => host.invalidate([[resourceKeys.transitive(A), 2]]));
+        await hostSays(() => host.respond(host.requests('transitive/get')[1], transitive(A, ['X', 'Y']), 2));
+        expect(current.metadata.get('x@1.0.0')?.iconUrl).toBe('x.png');
+        await hostSays(() => host.respond(host.requests('transitive/metadata')[1], { metadata: [{ id: 'Y', version: '1.0.0' }] }));
+        expect([...current.metadata.keys()].sort()).toEqual(['x@1.0.0', 'y@1.0.0']);
+        await hostSays(() => host.event('session/changed', snapshot(2, B)));
+        expect(current.metadata.size).toBe(0);
     });
 
     it('another project resets the section to collapsed and asks nothing', async () => {

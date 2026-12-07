@@ -1,0 +1,15 @@
+{
+  "state": "sidebar-browse-revalidating",
+  "lines": [
+    "main \"\" {nuiget-sidebar}",
+    "  search \"\"",
+    "    combobox \"Search packages, or filter with @installed or @updates\" [collapsed, focused] {sidebar-search-input}",
+    "    button \"Clear Search\"",
+    "    button \"Filters\"",
+    "  progressbar \"Searching again\" {sidebar-browse-progress}",
+    "  listbox \"Search results for Newtonsoft.Json\" [busy] {sidebar-browse-list}",
+    "    option \"Newtonsoft.Json #\"",
+    "    option × # (live)",
+    "  status \"\" {status-live}"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+ "item": "P5.fix-19",
+ "runs": [
+  {
+   "runId": "46178558286",
+   "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+   "tree": "2bb50d72 (push 2)",
+   "look": "modern",
+   "workflow": "wf_70b4f119-29f",
+   "mode": "screen",
+   "note": "The two Consolidate cells against main-installed-details.dark-modern.1200, as at UX-P5.3c.",
+   "captures": {
+    "main-consolidate-details": {
+     "png": "captures/46178558286/main-consolidate-details.dark-modern.1200.png",
+     "sha256": "8fdd4b5301c37679c273a106848191ee476b923ed110b922b1a80eddf73a8915",
+     "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+     "artboardSha256": "329b6412a9d7edd1d9ea885e59347010c9e098b4d14fdac127d651a3f37e410a"
+    },
+    "main-consolidate-dialog": {
+     "png": "captures/46178558286/main-consolidate-dialog.dark-modern.1200.png",
+     "sha256": "8893019fac0b3b4e0981d1a103e0ccc5f87d533c6e513fa84843a49d3a497881",
+     "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+     "artboardSha256": "329b6412a9d7edd1d9ea885e59347010c9e098b4d14fdac127d651a3f37e410a"
+    }
+   },
+   "panel": {
+    "candidates": 3,
+    "standing": 1,
+    "refuted": 1,
+    "singleJudge": 0,
+    "incomplete": 0,
+    "blocking": 0
+   },
+   "singleJudge": [],
+   "findings": [
+    {
+     "id": "main-consolidate-details#D1",
+     "state": "main-consolidate-details",
+     "finding": "[native] In the Details tab, the Consolidate lead's lists (Projects, Not Changed) put their values at x 569 while the facts block right below (Version, Authors, License...) puts its values at x 551, so one scrolling details column shows two value columns 18 px apart. The Extensions editor's More Info, the DS-ALIGN-1 exemplar, draws one table with one value column. | [geometry] The Details tab panel draws two label-value lists with different value columns, one above the other: the Projects and Not Changed values start at x=570, while the facts values below (Version, Authors, License, ...) start at x=552. The two value edges are 18 px apart in one panel. In the artboard the facts grid is the only value column.",
+     "severity": "minor",
+     "box": [
+      441,
+      258,
+      421,
+      358
+     ],
+     "rule": "judge-only",
+     "lenses": [
+      "native",
+      "geometry"
+     ],
+     "disposition": "accepted-as-design",
+     "evidence": "DS-ALIGN-1 as committed at c9862ab1: the lists of one details section share a value column; the lead and the facts are two blocks, and the facts block is DetailsInfo's own list in every details state. The section clause reads value left spread 0 (2 lists, 4 values) on run 46178558286. Joining the lead and the facts is routed as a planning row (docs/plans/handoff/P5.fix-19.md).",
+     "ruling": "docs/plans/handoff/P5.fix-19.md, Advisor decisions, design-advisor GOLDEN ruling of 2026-11-28 (DECISION, WHY 4, DO 3)"
+    }
+   ],
+   "refuted": [
+    {
+     "id": "geometry-1",
+     "state": "main-consolidate-details",
+     "finding": "The Consolidate list rows have no check box, yet their package icons start at x=46 (name at 98), so an empty 30 px check column sits between the list edge and the icon. DS-INSET-1 puts the icon 16 px from the list column when a row has no check box, and the banner glyph above the rows does start at 16. In the artboard, 46 is the icon position only because a check box sits at 16-33.",
+     "severity": "major",
+     "box": [
+      16,
+      157,
+      66,
+      109
+     ],
+     "rule": "DS-INSET-1",
+     "lens": "geometry",
+     "verdict": "refuted",
+     "reason": "The crop shows the Newtonsoft.Json and Serilog icons at x about 46 with empty space before them, matching the artboard's icon x of 46; DS-ROW-2 says a row without a check box keeps the check column's space so icons line up across views (Listbox checkColumn='reserved', DECISIONS 2026-11-06), so the gap is declared, not a defect."
+    }
+   ]
+  }
+ ]
+}

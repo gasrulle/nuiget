@@ -1,0 +1,61 @@
+{
+  "item": "P5.fix-43",
+  "runs": [
+    {
+      "runId": "46697914645",
+      "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+      "tree": "571a00f1 (the proving push)",
+      "look": "modern",
+      "workflow": "wf_fe009006-c8a",
+      "mode": "screen",
+      "note": "No artboard draws a Browse row: the three Browse cells against main-installed-details.dark-modern.1200, the pairing of the earlier Browse logs (design-advisor opening ruling, DO 11).",
+      "captures": {
+        "main-browse-hover-install": {
+          "png": "captures/46697914645/main-browse-hover-install.dark-modern.1200.png",
+          "sha256": "d64c05870377217533c996342648d3aed2881a5ad1e580a53390d2636d663648",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        },
+        "main-browse-hover": {
+          "png": "captures/46697914645/main-browse-hover.dark-modern.1200.png",
+          "sha256": "ca1d67bd7f7396c85740e9fe7398fe32cc6afacc726a021a0d3f5b08d5279d4c",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        },
+        "main-browse-details": {
+          "png": "captures/46697914645/main-browse-details.dark-modern.1200.png",
+          "sha256": "25913bee0a2745e7ced14e9742a2e9909eee7869a72d3cb4ad49f8079eaf3e7c",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        }
+      },
+      "panel": {
+        "candidates": 1,
+        "standing": 0,
+        "refuted": 1,
+        "singleJudge": 0,
+        "incomplete": 0,
+        "blocking": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "main-browse-details#states-1",
+          "state": "main-browse-details",
+          "finding": "[states] The first Browse row writes the download count as \"10023.1M downloads\" (ellipsized) while the details pane writes 10,023,098,992: two count styles for one value.",
+          "severity": "minor",
+          "box": [
+            146,
+            125,
+            114,
+            14
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "A compact number in the list and the full number in the details is the Extensions view pattern; DS-COPY-5 passes; download counts are live content (rubric §6). The billions unit is UX-P5.fix-44."
+        }
+      ]
+    }
+  ]
+}

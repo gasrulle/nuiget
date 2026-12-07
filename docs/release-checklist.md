@@ -1,107 +1,154 @@
 # Release checklist — nUIget 2.0.0
 
-Plan item P8.3 (`docs/plans/2026-10-11-nuiget-2.0-execution-plan.md`), ADR-000 D9: CI builds the VSIX and uploads it as
-the `vsix` artifact; the owner merges the release pull request and publishes by hand. Sessions and agents never
-publish, tag a release or merge the release pull request.
+UX plan items P7.4c and P7.5 (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md`), decisions D20, D41 and D54, and
+ADR-000 D9 as amended on 2026-12-05: 2.0.0 is a regular release, with no pre-release first. CI builds the VSIX (artifact
+`vsix`); `.github/workflows/publish.yml` publishes it from the release tag through the Marketplace's Trusted Publishing
+policy (`vsce publish --oidc`). The release steps below are the planning session's, on the owner's instruction and under
+his permission prompt for each command; implementing sessions never publish, tag, merge or close the release pull
+request, and nobody creates or asks for a publishing token.
 
 ## Filled by the session
 
-Refilled at P10.1 (2026-10-17) after phase P9 (1.x parity, owner-approved) and P10.0 (regression matrix).
+Filled in the release commit (P7.5), from that commit's gates and its CI run (gates run 2026-12-07 on the tree of the release
+commit; the rows on the pull request were filled in UX-P7.5's closing commit, once its run was green).
 
 | Check | Result |
 |---|---|
-| Version | `2.0.0` in `package.json`, `package-lock.json` (`version` and `packages[""].version`); unchanged since P8.3 |
-| CHANGELOG | `## [2.0.0] - 2026-10-17` with `### Breaking changes`, `### Added`, `### Changed`, `### Fixed`; the P9 entries folded in from `[Unreleased]`, which is empty above it |
-| Release commit | the P10.1 commit on `labs/2.0` (its SHA and CI run are in `docs/plans/STATUS.md`, row P10.1, and in the release pull request's description) |
-| `npx tsc --noEmit` | exit 0 |
-| `npm run check-types` | exit 0 |
-| `npx eslint src` | exit 0 |
-| `npm run lint` | exit 0 |
-| `npm test` | exit 0; 137 files, 2030 passed, 9 skipped (platform and `NUIGET_SDK_TESTS` predicates) |
-| `npm run bench` | exit 0 |
-| `npm run docs:check` | exit 0 |
-| `npm run check:matrix` | exit 0; 169 rows: 166 covered, 0 gap, 3 manual-credentials (`docs/plans/regression-matrix.md`, after the P10 phase review) |
-| `node esbuild.mjs --production --analyze` | extension 297018, webview 548943, sidebar 333252 bytes, all under their ceilings (322502 / 577766 / 351245) |
-| `npm run package:vsix` | exit 0; `nuiget-v2.0.0.vsix`, 17 files, 581.31 KB |
-| `npm run check:vsix` | OK |
-| `npm run test:e2e`, `npm run test:ui` | run by CI on every push; the UI job screenshots 15 named states |
-| Approved screenshots | CI run [39025149785](https://github.com/gasrulle/nuiget/actions/runs/39025149785), artifact `ui-screenshots`; the owner wrote "P9 approved" on 2026-10-17 |
-| Release pull request | [#18](https://github.com/gasrulle/nuiget/pull/18), `labs/2.0` → `main`, not a draft |
+| Version | `2.0.0` in `package.json` and `package-lock.json` (`version` and `packages[""].version`): all three read `2.0.0` |
+| CHANGELOG | `## [2.0.0] - 2026-12-07`; `[Unreleased]` folded into it (two Changed and four Fixed entries) and its heading removed, so `[2.0.0]` stands alone above the 1.x releases |
+| Release commit | `07a71e88` on `labs/ux` (UX-P7.5); push run 47779622508 green; its SHA and the runs in `docs/plans/STATUS-ux.md` (row P7.5) |
+| `npx tsc --noEmit`, `npm run check-types`, `npx eslint src`, `npm run lint` | exit 0, exit 0, exit 0, exit 0 |
+| `npm test`, `npm run bench` | exit 0: `Test Files  197 passed (197)`, `Tests  3360 passed \| 9 skipped (3369)`, `[axe-coverage] 82 files, 42 rules passed somewhere, 0 missing`; exit 0: `Duration  80.10s` |
+| `npm run docs:check`, `npm run check:matrix`, `node scripts/check-changelog.mjs`, `node scripts/check-readme.mjs`, `node scripts/check-readme-images.mjs` | exit 0 each: `docs/protocol.md is up to date`; `498 rows: 495 covered, 0 gap, 3 manual-credentials; 0 finding(s)`; `check-changelog: 0 finding(s)`; `check-readme: 0 finding(s)`; `check-readme-images: 0 finding(s)` |
+| `node esbuild.mjs --production --analyze` | `dist/extension.js 311528 / 320512`, `dist/webview.js 631687 / 638976`, `dist/sidebar.js 375441 / 382976` (bytes / ceiling) |
+| `npm run package:vsix`, `npm run check:vsix` | exit 0 (`Packaged: nuiget-v2.0.0.vsix (16 files, 467.58 KB)`, local build, not the release asset) and `check:vsix: OK` |
+| CI on the release pull request | run 47785252127 (`pull_request`, 07a71e88) green on every job it runs (`Lint`, both `Test` jobs, `E2E (1.90.0)`, `E2E (stable)`, `UI`, `Build & Package` among them; the Tier B lanes and the negative control skipped, as on every non-dispatch run); its `vsix` artifact id 16044966578, 478,131 B, archive digest sha256:5b4a7dc8e03280a93b28211b28d6fa948ba41c8515d3fd324f639a0b2f0a40f7. The release asset is `publish.yml`'s own build from the tag (step 7). The pull request reads `BLOCKED` until the ruleset requires `E2E (1.90.0)` instead of `E2E (1.85.0)` (step 1) |
+| README images | every image URL pinned to the adopting commit's full SHA (`node scripts/check-readme.mjs` → 0): five URLs on `49b7f1923378322e6323e7e18e4015893117ca43`, contained in the pushed tag `labs/ux-P7-done` |
+| Release pull request | `labs/ux` → `main`: https://github.com/gasrulle/nuiget/pull/39 |
 
 ## Manual checks before publishing — the only ones
 
-Everything else is automated (`docs/plans/regression-matrix.md`). These three rows need a real credentialed package
-source, which CI does not have; they are copied from the matrix verbatim. For each: configure the source as the row
-says, open a project that uses it, and check that search, the version list, the details, the icon and an install work
-with no authentication error in the nUIget output channel. The manual screen-reader pass (plan item P7.4) is a 2.0.1
-item, not a release check.
+Everything else is automated (`docs/plans/regression-matrix.md`) and run by CI on every push. These checks need a real
+credentialed source, the real quick pick, or the real workbench's focus, which CI cannot give. They stay the owner's to
+run or waive.
 
-| Matrix row | Check | Automated part |
-|---|---|---|
-| R166 | A private feed with a clear-text `nuget.config` credential: search, versions, details, icons and install against the real feed | `src/core/credentials/DefaultCredentialProvider.test.ts`: config: clear-text password becomes a Basic header |
-| R167 | A Windows `nuget.config` password encrypted by `dotnet nuget add source --password` (DPAPI): the real feed answers | `src/core/sources/NuGetConfigReader.test.ts`: dpapi (Windows, SDK 10): a password that dotnet nuget add source encrypted decrypts to the value that was stored |
-| R168 | An Azure Artifacts feed through the credential provider plugin: the real feed answers | `src/core/credentials/DefaultCredentialProvider.test.ts`: provider: runs the netcore plugin through the runner with the URL as one argv element |
+| Check | How |
+|---|---|
+| R166, R167, R168 (the matrix's `manual-credentials` rows) | A private feed with a clear-text `nuget.config` credential; a Windows `nuget.config` password encrypted by `dotnet nuget add source --password` (DPAPI); an Azure Artifacts feed through the credential provider plugin. For each, open a project that uses the source: search, the version list, the details, the icon and an install work with no authentication error in the nUIget output channel. |
+| Show All in the actions menu's version pick (UX-P6.fix-4) | On an Installed row: the actions menu, Update to Version..., type part of a version, then Show All: the typed filter is kept and the active item is scrolled into view. jsdom and the `vscode` mock cannot show the real quick pick, and no UI test may pick (it writes); cancel the pick. |
+| The focus after the central version modal, on every opener | In a workspace with Central Package Management, by keyboard: the details button, an Updates row's action, the actions menu (Shift+F10), the side bar's menu, Ctrl+Enter on an Updates row, a Browse row's install and the search box's install; each time decline the modal with Escape and note where the focus is. The main panel should land on the control or row that asked; VS Code leaves the panel's document unfocused after its own modal on about 3 of 7 CI runs (UX-P7.3 (o)), and this check says whether a user sees that. The side bar's menu path gives the row back since UX-P7.fix-3. |
+| Optional: the twelve "kept: unsure if 1.x had it" `### Fixed` entries | `docs/plans/handoff/P6.6-changelog-map.md` lists them; strike any that 1.18.9 already had. Nothing to do if unsure. |
 
-## Owner
+## Release steps
 
-### 1. Merge the release pull request
+The planning session runs these on the owner's instruction (ADR-000 D9 as amended by UX-P7.4c). Each command raises its
+own permission prompt, which is the owner's consent for that command; no allow rule is added for any of them.
 
-- `main` allows squash merges only, so all of 2.0 lands as one commit. The per-item history stays on `labs/2.0` and
-  its `labs/2.0-P*-done` tags: keep the branch and the tags.
-- Required checks on `main` (ruleset 12524593): `Lint`, `Build & Package`, `Test (ubuntu-latest)`,
-  `Test (windows-latest)`, strict. The rules "extra approval for unattributed changes" and "review thread resolution"
-  are on and were not checked against this pull request; the admin bypass covers them if they block.
-- Branch 2.0.1 work from `main` after the merge, never from `labs/2.0`, or its pull request shows every 2.0 commit
-  again.
+### 1. Replace the required E2E check (first)
 
-### 2. Get the VSIX
+The `main` ruleset (id 12524593, read 2026-12-05) requires the checks `Lint`, `Build & Package`, `Test (ubuntu-latest)`,
+`Test (windows-latest)`, `E2E (1.85.0)`, `E2E (stable)` and `UI`. Since the floor moved to VS Code 1.90.0 (D54) the job is
+`E2E (1.90.0)`, so `E2E (1.85.0)` never reports and the release pull request cannot merge until it is replaced.
+GitHub → Settings → Rules → Rulesets → `main` → Require status checks to pass: remove `E2E (1.85.0)`, add
+`E2E (1.90.0)`, save. The owner does it in GitHub's web UI, or the planning session in the browser pane on his
+instruction; never through `gh api` (the guard denies every request other than a read).
 
-Download the `vsix` artifact (`nuiget-v2.0.0.vsix`) from the last CI run of the release pull request
-(Actions → the run → Artifacts).
+### 2. Keep the adopting commit reachable (before the merge)
 
-### 3. Publish: pick one route
-
-The CI artifact is packaged without `--pre-release` (`.github/workflows/ci.yml`, `npx vsce package`), and vsce 4.0.0
-refuses `vsce publish --pre-release` for a VSIX that was not packaged as a pre-release. The Marketplace also needs
-different versions for a pre-release and a regular release ("Versions must be different between pre-release and
-regular releases", VS Code publishing docs).
-
-**Route A — pre-release first (ADR-000 D9 as written).** On the merged `main`:
+The repository deletes a pull request's head branch on merge (`delete_branch_on_merge: true`, read 2026-12-06), so the
+squash merge deletes `labs/ux` by itself. The README's images are pinned to the full SHA of the `labs/ux` commit that
+adopted the image pool (D41 as amended on 2026-12-05), and a squash merge puts no `labs/ux` commit on `main`: after the
+merge that commit stays reachable only through a `labs/ux-*-done` tag. Before merging, re-read the pinned commit from
+`README.md` and check that a `labs/ux-*` tag on `origin` (the P7 phase tag `labs/ux-P7-done`) contains it and `d5f4d185`,
+the UX-P7.3 adoption commit. `git tag --contains` reads local tags, so fetch the remote's tags first:
 
 ```bash
-npm ci --no-audit --no-fund
+git fetch --tags origin
 ```
 
 ```bash
-npx vsce package --pre-release --out nuiget-v2.0.0-pre-release.vsix
+git tag --contains d5f4d185
 ```
 
 ```bash
-npm run check:vsix
+git tag --contains "$(grep -o 'raw.githubusercontent.com/gasrulle/nuiget/[0-9a-f]\{40\}' README.md | head -n 1 | cut -d/ -f4)"
+```
+
+Both must list a `labs/ux-*` tag that `git ls-remote --tags origin 'labs/ux-*'` also lists; otherwise do not merge. The owner may instead turn the repository setting off (his).
+A pin to `v2.0.0` is never written before the tag exists: the capture suite's README preview reads it as broken
+(`[listing] … broken 0` red). The optional re-pin to the tag is step 8's, after publishing.
+
+### 3. Merge the release pull request
+
+- The planning session squash-merges it on the owner's instruction (his answer of 2026-12-06; D43 as amended), or the
+  owner clicks Squash and merge himself:
+
+```bash
+gh pr merge --squash
+```
+
+- `main` allows squash merges only (ruleset `main`), so the whole UX overhaul lands as one commit; it also requires
+  review threads to be resolved and dismisses stale reviews on push.
+- Branch later work from `main` after the merge, never from `labs/ux`, or its pull request shows every UX commit again.
+
+### 4. Tag the merged commit
+
+Tag the squash commit on `main` `v2.0.0` before publishing (D41). The `tags` ruleset (id 12525027) restricts tag
+creation; the repository admin role bypasses it.
+
+```bash
+git fetch origin main
 ```
 
 ```bash
-npx vsce publish --pre-release --packagePath nuiget-v2.0.0-pre-release.vsix
+git tag v2.0.0 origin/main
 ```
 
-The Marketplace upload page works too; the VSIX carries the pre-release flag.
-**The regular release must then be 2.0.1 or later**, through a new `bump-version` pull request branched from
-`main`, whose CI `vsix` artifact is the release.
+```bash
+git push origin v2.0.0
+```
 
-**Route B — regular release directly.** Publish the CI artifact `nuiget-v2.0.0.vsix` as the regular release (upload
-page, or `npx vsce publish --packagePath nuiget-v2.0.0.vsix`). This skips D9's "pre-release first"; only the owner
-may elect it.
+### 5. Dry run of the publishing workflow
 
-### 4. Tag and GitHub release
+`publish.yml` runs on the tag only: it checks that the tag names `package.json`'s version and lies on `main`'s history,
+then builds, checks the VSIX contents and the bundle ceilings, packages `nuiget-v2.0.0.vsix`, writes its sha256 into the
+run's summary and uploads it as the artifact `vsix`. A dry run stops there.
 
-After publishing, tag the merged commit on `main` `v2.0.0` (route A: `v2.0.0` for the pre-release, `v2.0.1` for the
-later release) and create the GitHub release with the CHANGELOG section. Open VSX, if used, is the owner's too.
+```bash
+gh workflow run publish.yml --ref v2.0.0 -f dry_run=true
+```
 
-### 5. Known after the release
+Watch the run to green and note its id and the VSIX's sha256 in the tracker's P7.5 row.
 
-- The CHANGELOG lists no fix of a bug that only unreleased 2.0 code had (owner's rule, P8.3): the eleven of P8.3 and
-  the seven of P9 (package size, a project bounced after discovery, the sidebar's transitive prefetch, and the four
-  P9.fix layouts) were left out; their end state is in `### Changed`. The prerelease-version fix that 1.18.9 users lack
-  stays under `### Fixed` (owner, 2026-10-16).
+### 6. Publish
+
+The same workflow with `dry_run` false publishes the package it built and checked (`vsce publish --oidc --packagePath`)
+under the Marketplace's Trusted Publishing policy "Release workflow" (publisher Gasrulle, repository `gasrulle/nuiget`,
+workflow `publish.yml`, no environment).
+
+```bash
+gh workflow run publish.yml --ref v2.0.0 -f dry_run=false
+```
+
+A failed run is the owner's to resolve: it is never read as environmental and never rerun by a session. His fallback is
+the Marketplace's publisher management page: upload the `vsix` artifact of the green dry run as an update of nUIget;
+never a token. The next release needs a higher version (2.0.1 or later), through a `bump-version` pull request branched
+from `main`.
+
+### 7. GitHub release
+
+Create the GitHub release for `v2.0.0`, not marked as a pre-release, with the CHANGELOG's `## [2.0.0]` section as its
+body and the `vsix` artifact of the green publishing run as its asset; record the run id and the file's sha256 in the
+tracker's P7.5 row. `docs/images/nuiget.gif` stays in the repository: the 1.18.9 README that VS Code 1.85 to 1.89 users
+still install links it.
+
+### 8. After publishing
+
+- Optional: re-pin the README's image URLs from the adopting commit's SHA to `v2.0.0` on `main`, only once the tag
+  exists, in a change of its own; the published listing keeps the SHA-pinned images until the next release.
+- The `## [2.0.0]` CHANGELOG section is published and freezes. `scripts/check-changelog.mjs` holds the 1.x sections
+  byte-identical to `origin/main` and stops its content rules at the first `## [1.` heading (`firstLegacy`); after the
+  publication that boundary moves to the published `## [2.0.0]` heading, together with the gotcha row "A CHANGELOG
+  line written for the repository" and plan line 594. A planning row, not an owner action.
 - Released CHANGELOG history has older inconsistencies, left as released: 1.15.0 is listed above 1.15.1, 1.12.0 and
   1.11.0 have no date, 1.13.0 is dated 2025-03-12.

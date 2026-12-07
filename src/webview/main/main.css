@@ -5,11 +5,14 @@
  */
 
 body {
+    /* The main panel is an editor surface: every control, in a dialog or not, rings after a click too (DS-FOCUS-3, UX-P5.fix-10). */
+    --nuiget-focus-after-click: solid;
     margin: 0;
     padding: 0;
 }
 
 .nuiget-main {
+    --nuiget-message-inset: var(--nuiget-inset);
     display: flex;
     flex-direction: column;
     height: 100vh;
@@ -19,29 +22,40 @@ body {
     line-height: var(--nuiget-line-height);
 }
 
+/* Artboard A's header: one box for the control row and the search row, 8/8 around and 8 between, the divider role under it (DS-DIVIDER-4). */
 .nuiget-main-header {
+    position: relative;
     display: flex;
     flex: none;
+    flex-direction: column;
+    row-gap: var(--nuiget-space-4);
+    padding: var(--nuiget-space-4) var(--nuiget-inset);
+    border-block-end: var(--nuiget-line-width) solid var(--nuiget-color-divider);
+}
+
+.nuiget-main-header-row {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--nuiget-space-4);
-    padding: var(--nuiget-space-4) var(--nuiget-inset) var(--nuiget-space-2);
 }
 
-.nuiget-main-select {
-    min-width: 0;
-    max-width: 20em;
-    min-height: var(--nuiget-target-min);
-    padding: 0 var(--nuiget-space-3);
-    border: 1px solid var(--nuiget-color-dropdown-border);
-    border-radius: var(--nuiget-radius-sm);
-    background: var(--nuiget-color-dropdown-bg);
-    color: var(--nuiget-color-dropdown-fg);
-    font: inherit;
+/* Every wrapped control line ends at the inset (DS-INSET-3 c). */
+.nuiget-main-controls {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    min-inline-size: 0;
+    gap: var(--nuiget-space-4);
 }
 
-.nuiget-main-select:disabled {
-    color: var(--nuiget-color-fg-muted);
+/* The gear and refresh 4 apart, one group. */
+.nuiget-main-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--nuiget-space-2);
 }
 
 .nuiget-main-toggle {
@@ -51,97 +65,41 @@ body {
     min-height: var(--nuiget-target-min);
 }
 
-/* Check boxes drawn as VS Code's own (MH11): the box in the check-box colours, the mark its foreground; every check box of the panel and its dialogs. */
-.nuiget-main input[type="checkbox"],
-.nuiget-dialog input[type="checkbox"] {
-    appearance: none;
-    display: inline-grid;
-    place-content: center;
-    flex: none;
-    inline-size: var(--nuiget-icon-size-md);
-    block-size: var(--nuiget-icon-size-md);
-    margin: 0;
-    border: 1px solid var(--nuiget-color-checkbox-border);
-    border-radius: var(--nuiget-radius-sm);
-    background: var(--nuiget-color-checkbox-bg);
-    forced-color-adjust: none;
-}
-
-/* The mark: a rotated border in the check-box foreground (1.x). */
-.nuiget-main input[type="checkbox"]:checked::after,
-.nuiget-dialog input[type="checkbox"]:checked::after {
-    content: "";
-    inline-size: var(--nuiget-space-2);
-    block-size: var(--nuiget-space-4);
-    margin-block-start: calc(var(--nuiget-space-1) * -1);
-    border: solid var(--nuiget-color-checkbox-fg);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
-.nuiget-main input[type="checkbox"]:disabled,
-.nuiget-dialog input[type="checkbox"]:disabled {
-    border-style: dashed;
-    border-color: var(--nuiget-color-fg-muted);
-}
-
-.nuiget-main input[type="checkbox"]:focus-visible,
-.nuiget-dialog input[type="checkbox"]:focus-visible {
-    outline: 1px solid var(--nuiget-color-focus);
-    outline-offset: 1px;
-}
-
-/* The heading takes the free space, so the controls sit at the end of the header (1.x). */
+/* DS-TYPE-7, DS-TYPE-9. */
 .nuiget-main-title {
+    flex: none;
     margin: 0;
-    margin-inline-end: auto;
     font-size: var(--nuiget-font-size-md);
-    font-weight: 600;
+    font-weight: var(--nuiget-font-weight-semibold);
 }
 
 .nuiget-source-health {
-    color: var(--nuiget-color-warning);
+    --nuiget-icon-button-color: var(--nuiget-color-icon-warning);
+    display: inline-flex;
 }
 
-/* The revalidation bar lies over the bottom edge, so the list does not move when it comes and goes. */
-/* A line under the search row separates the header from the lists (1.x); the revalidation bar lies above it, in the padding. */
 .nuiget-main-search {
-    position: relative;
     flex: none;
-    padding: var(--nuiget-space-2) var(--nuiget-inset);
-    border-block-end: 1px solid var(--nuiget-color-border);
 }
 
-.nuiget-main-search .nuiget-progress {
+/* The Installed list's bar lies over the list area's top edge, so the rows do not move when it comes and goes (DS-STATE-2). */
+.nuiget-installed > .nuiget-installed-lists {
+    position: relative;
+}
+
+.nuiget-installed-progress {
     position: absolute;
-    inset-inline: var(--nuiget-inset);
-    bottom: 0;
+    inset-inline: 0;
+    inset-block-start: 0;
+    z-index: 1;
 }
 
-.nuiget-main-search-input {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: var(--nuiget-target-min);
-    padding: 0 var(--nuiget-space-3);
-    border: 1px solid var(--nuiget-color-input-border);
-    border-radius: var(--nuiget-radius-sm);
-    background: var(--nuiget-color-input-bg);
-    color: var(--nuiget-color-input-fg);
-    font: inherit;
-}
-
-.nuiget-main-search-input::placeholder {
-    color: var(--nuiget-color-input-placeholder);
-}
-
-.nuiget-main-select:focus-visible,
-.nuiget-main-search-input:focus {
-    outline: 1px solid var(--nuiget-color-focus);
-    outline-offset: -1px;
-}
-
-/* The list takes the share the sash reports; the details take the rest. */
+/*
+ * The list takes the share the sash reports; the details take the rest. A named container: below the sum of both pane minimums
+ * the details pane and the sash are not shown (UX-P3.fix-15).
+ */
 .nuiget-main-split {
+    container: nuiget-split / inline-size;
     display: flex;
     flex: 1;
     min-height: 0;
@@ -152,30 +110,42 @@ body {
     display: flex;
     flex: none;
     flex-direction: column;
-    width: var(--nuiget-split, 50%);
+    /* The sash's share, clamped in px: the list keeps 170, the details 220 (UX-P3.3b); below 391 px the query below gives the list the split. */
+    width: clamp(var(--nuiget-list-pane-min), var(--nuiget-split, 50%), calc(100% - var(--nuiget-details-pane-min) - var(--nuiget-line-width)));
     min-width: 0;
+    min-inline-size: var(--nuiget-list-pane-min);
     background: var(--nuiget-color-bg-sidebar);
 }
 
 /*
- * The common left inset (P9.fix-6): the tab label starts at the inset (the tab has its own padding and a 1 px border),
- * and so does the chevron of every section header of the list pane; the details pane and the sidebar keep theirs.
+ * A column: the details keep their header in view and scroll their tab; the transitive view and the empty state scroll here.
+ * A named container: the welcome content yields its inset in a pane narrower than the workbench's 170 px part minimum,
+ * the details pane at the editor's narrowest (UX-P2.fix-4).
  */
-.nuiget-main-list .nuiget-tablist {
-    padding-inline-start: calc(var(--nuiget-inset) - var(--nuiget-space-4) - var(--nuiget-space-hairline));
-}
-
-.nuiget-main-list .nuiget-section-toggle {
-    padding-inline-start: var(--nuiget-inset);
-}
-
-/* A column: the details keep their header in view and scroll their tab; the transitive view and the empty state scroll here. */
 .nuiget-main-details {
+    --nuiget-empty-inset-block: var(--nuiget-inset-details);
+    container: nuiget-pane / inline-size;
     display: flex;
     flex: 1;
     flex-direction: column;
     min-width: 0;
     overflow: auto;
+}
+
+/*
+ * Below the list minimum + the details minimum + the line (170 + 220 + 1) the two panes cannot both keep their minimums: the
+ * details pane and the sash are not shown and the list takes the split (DS-OVERFLOW-3's hide by priority; UX-P3.fix-15). After
+ * the base rules it narrows; the pane stays mounted, so its tab and scroll survive a resize.
+ */
+@container nuiget-split (max-width: 390px) {
+    .nuiget-main-details,
+    .nuiget-main-split > .nuiget-sash {
+        display: none;
+    }
+
+    .nuiget-main-list {
+        width: 100%;
+    }
 }
 
 /* ── Installed tab ── */
@@ -189,62 +159,20 @@ body {
 
 .nuiget-installed > .nuiget-toolbar {
     flex: none;
-    padding: var(--nuiget-space-2) var(--nuiget-inset);
-    /* The primary action ends at the list's right edge (P9.fix-4). */
-    padding-inline-end: var(--nuiget-space-3);
 }
 
-.nuiget-installed-lists,
-.nuiget-installed-project,
-.nuiget-installed-project-content {
+.nuiget-installed-lists {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
 }
 
-/*
- * The Installed tab and All Projects Updates: one scroll container for every section, and every list as high as its
- * rows. The list is not its own scroll element then, so the virtualizer renders all of its rows, as the 1.x panel did,
- * and the transitive sections follow the last direct row (P9.fix-2). The Updates tab of one project keeps its list
- * scrolling on its own.
- */
-.nuiget-installed--sections .nuiget-installed-lists {
-    overflow: auto;
-}
-
-.nuiget-installed--sections .nuiget-installed-project,
-.nuiget-installed--sections .nuiget-installed-project-content,
-.nuiget-installed--sections .nuiget-listbox {
-    flex: none;
-    overflow: visible;
-}
-
-/* Transitive packages: after the direct rows, in the same scroller; the last direct row's own line separates them. */
-.nuiget-transitive {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-}
-
-.nuiget-transitive .nuiget-listbox {
-    flex: none;
-    overflow: visible;
-}
-
-/* The bulk uninstall dialog: one short list per project. */
-.nuiget-bulk-lead {
-    margin: 0;
-}
-
-.nuiget-bulk-list {
-    margin: var(--nuiget-space-2) 0 var(--nuiget-space-4);
-    padding-inline-start: var(--nuiget-space-6);
-}
-
 /* ── Browse results ── */
 
+/* Positioned for the list's bar, which lies over its top edge (DS-STATE-2, UX-P3.2). */
 .nuiget-browse {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -254,29 +182,60 @@ body {
 /* ── Details pane ── */
 
 .nuiget-details {
+    --nuiget-message-inset: var(--nuiget-inset-details);
+    --nuiget-skeleton-inset: var(--nuiget-inset-details);
+    --nuiget-tab-strip-inset: var(--nuiget-inset-details);
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
 }
 
-/* The title, the installed row and the version row stay in view; the Details and README content scroll under them. */
+/*
+ * The title, the installed row and the version row stay in view; the Details and README content scroll under them. A tab
+ * panel's first block starts at the content inset below the strip in every state (DS-INSET-4 panel-top, UX-P5.fix-3): the
+ * error banner and the skeleton read it from their carriers, and the loading bar lies over the panel's top edge.
+ */
 .nuiget-details .nuiget-tabpanel {
+    --nuiget-message-inset-block: var(--nuiget-inset-details);
+    --nuiget-skeleton-inset-block: var(--nuiget-inset-details);
+    position: relative;
     overflow: auto;
+}
+
+/* The details and README loading bar over the tab panel's top edge, as the Installed list's bar (DS-STATE-2, UX-P5.fix-3). */
+.nuiget-details-progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    z-index: 1;
 }
 
 .nuiget-details-header {
     flex: none;
     display: flex;
     flex-direction: column;
-    gap: var(--nuiget-space-3);
-    padding: var(--nuiget-space-4) var(--nuiget-inset);
+    gap: var(--nuiget-space-4);
+    padding: var(--nuiget-inset-details);
+    /* The header's banners start at the title's x. */
+    --nuiget-message-inset: 0;
 }
 
+/* One line: the name ellipsizes, a badge beside it keeps its width (the round-3 transitive page). */
 .nuiget-details-title {
+    display: flex;
+    align-items: center;
+    gap: var(--nuiget-space-4);
     margin: 0;
     font-size: var(--nuiget-font-size-lg);
-    overflow-wrap: anywhere;
+    font-weight: var(--nuiget-font-weight-semibold);
+}
+
+.nuiget-details-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /*
@@ -287,8 +246,20 @@ body {
 .nuiget-details-actions {
     display: grid;
     grid-template-columns: max-content minmax(0, max-content) max-content max-content;
-    gap: var(--nuiget-space-3) var(--nuiget-space-4);
+    gap: var(--nuiget-space-2) var(--nuiget-space-4);
     align-items: center;
+}
+
+/* The installed version starts where the select's text does. */
+.nuiget-details-value {
+    padding-inline-start: var(--nuiget-space-3);
+}
+
+/* Below 250 px of the pane the header is one column: label, value and each button on its own row (design-system §8). */
+@container nuiget-pane (max-width: 250px) {
+    .nuiget-details-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .nuiget-details-label {
@@ -296,135 +267,245 @@ body {
     color: var(--nuiget-color-fg-muted);
 }
 
-/* The facts rows of the transitive details view (`TransitiveDetails.tsx`) stay flex rows. */
-.nuiget-details-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--nuiget-space-4);
-}
-
-.nuiget-details-row > .nuiget-details-label {
-    min-width: 5em;
-}
-
 .nuiget-details-note {
     margin: 0;
     color: var(--nuiget-color-fg-muted);
 }
 
-.nuiget-details-info,
+.nuiget-details-info {
+    /*
+     * A banner in the loaded facts (the offline warning) is a block of the facts: it sits on their padding on both axes, with
+     * no padding of its own, and its wrapper sets it apart from the next block (DS-INSET-4 facts-banner, UX-P5.fix-7).
+     */
+    --nuiget-message-inset-block: 0;
+    --nuiget-message-inset: 0;
+    padding: var(--nuiget-inset-details);
+    overflow-wrap: anywhere;
+}
+
+/* The README is the tab's scroller: its box is the panel's, as artboard A draws it (UX-P3.4). */
 .nuiget-readme {
-    padding: var(--nuiget-space-4) var(--nuiget-inset);
+    flex: 1;
+    min-height: 0;
+    padding: var(--nuiget-inset-details);
+    overflow: auto;
     overflow-wrap: anywhere;
 }
 
 .nuiget-details-description {
-    margin-top: 0;
+    margin: 0 0 var(--nuiget-space-5);
 }
 
-.nuiget-details-facts {
-    display: grid;
-    gap: var(--nuiget-space-2);
-    margin: 0;
-}
-
-.nuiget-details-fact {
+/*
+ * A banner of the facts, then the next block 12 below: the description's own step (DS-INSET-4 facts-banner, UX-P5.fix-7); a
+ * deprecation's message follows its banner 4 below (UX-P5.2b, design DO 4).
+ */
+.nuiget-details-notice {
     display: flex;
+    flex-direction: column;
+    gap: var(--nuiget-space-2);
+    margin: 0 0 var(--nuiget-space-5);
+}
+
+/* A caption, then its content 8 below; sections 16 apart. The container carries the space, so the caption owns no margin. */
+.nuiget-details-section {
+    display: flex;
+    flex-direction: column;
     gap: var(--nuiget-space-4);
+    margin-top: var(--nuiget-details-section-gap, var(--nuiget-space-6));
 }
 
-.nuiget-details-fact dt {
-    min-width: 7em;
-    color: var(--nuiget-color-fg-muted);
+/* The transitive body continues the header block: no top padding, its first section flush. */
+.nuiget-details-info--continued {
+    --nuiget-details-section-gap: 0;
+    padding-block-start: 0;
 }
 
-.nuiget-details-fact dd {
-    margin: 0;
+/* A Consolidate row's Projects section leads the Details tab panel at the content inset in every metadata state; the next block keeps its own 20 (UX-P5.3c, DS-INSET-4 lead). */
+.nuiget-details-lead {
+    --nuiget-details-section-gap: 0;
+    /* "Not Changed" at the section's caption step: 8 to its list, 16 below the Projects list (UX-P5.3c, judge D2). */
+    --nuiget-details-block-gap: var(--nuiget-space-4);
+    --nuiget-details-block-start: var(--nuiget-space-4);
+    /*
+     * The two tracks' root, or a subgrid of the info box's when it leads the loaded facts (UX-P5.fix-32, DS-ALIGN-1 pane): the info box
+     * then sets the carriers, its own padding standing in for the lead's and the lead's end space the next block's 20.
+     */
+    display: grid;
+    grid-template-columns: var(--nuiget-details-lead-columns, max-content minmax(0, 1fr));
+    column-gap: var(--nuiget-space-5);
+    padding: var(--nuiget-details-lead-inset, var(--nuiget-inset-details)) var(--nuiget-details-lead-inset, var(--nuiget-inset-details)) 0;
+    margin-block-end: var(--nuiget-details-lead-end, 0);
+    overflow-wrap: anywhere;
 }
 
-.nuiget-details-section h3 {
-    margin: var(--nuiget-space-6) 0 var(--nuiget-space-2);
-    font-size: var(--nuiget-font-size-md);
+/* A held reference's reason on its own line under its version (UX-P5.3c, judge D1). */
+.nuiget-details-lead .nuiget-details-note {
+    display: block;
 }
 
-/* A dependency group's toggle (a level-4 SectionHeader): the framework moniker keeps its case, unlike a section title. */
-.nuiget-details-group h4 {
-    margin: 0;
-    font-size: var(--nuiget-font-size-md);
-    font-weight: normal;
+/*
+ * The lead's lists share one value column (UX-P5.fix-19, DS-ALIGN-1 section): the section is the grid, its block passes the two
+ * tracks down, each list takes them as a subgrid; every child spans both tracks and the column gap is the list's own.
+ */
+.nuiget-details-lead .nuiget-details-section {
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: var(--nuiget-space-5);
 }
 
-.nuiget-details-group .nuiget-section-toggle {
-    text-transform: none;
+.nuiget-details-lead .nuiget-details-block {
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: var(--nuiget-space-5);
+}
+
+.nuiget-details-lead > *,
+.nuiget-details-lead .nuiget-details-section > *,
+.nuiget-details-lead .nuiget-details-block > * {
+    grid-column: 1 / -1;
+}
+
+/*
+ * The loaded facts led by a Consolidate lead: one two-track grid for the whole Details tab panel, the lead and the facts list taking its
+ * tracks as subgrids, every other child spanning both; the children's own margins keep their steps (UX-P5.fix-32, DS-ALIGN-1 pane).
+ */
+.nuiget-details-info--led {
+    --nuiget-details-lead-columns: subgrid;
+    --nuiget-details-lead-inset: 0;
+    --nuiget-details-lead-end: var(--nuiget-inset-details);
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--nuiget-space-5);
+}
+
+.nuiget-details-info--led > * {
+    grid-column: 1 / -1;
+}
+
+/* The lists of a lead, alone or leading the facts, and the facts it leads take the shared tracks (UX-P5.fix-19, UX-P5.fix-32, DS-ALIGN-1). */
+.nuiget-details-lead,
+.nuiget-details-info--led {
+    --nuiget-property-list-columns: subgrid;
+}
+
+/* The dependency groups stack at the compact row height. */
+.nuiget-details-groups {
+    display: flex;
+    flex-direction: column;
+}
+
+/* A dependency group's chevron starts at the facts' x, and its count badge sits 4 px after its name (artboard round 3, UX-P3.3a). */
+.nuiget-details-group {
+    --nuiget-section-header-inset: 0;
+    --nuiget-section-heading-flex: 0 1 auto;
+    --nuiget-section-count-start: 0;
+}
+
+/* An expanded group's items start at its title's x: the chevron and the gap after it. */
+.nuiget-details-group > .nuiget-details-list {
+    padding-inline-start: var(--nuiget-space-7);
+}
+
+/* A Required by block: its caption 12 below the section caption, its items 4 apart. */
+.nuiget-details-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nuiget-details-block-gap, var(--nuiget-space-2));
+    margin-top: var(--nuiget-details-block-start, var(--nuiget-space-2));
 }
 
 .nuiget-details-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nuiget-space-2);
     margin: 0;
-    padding-inline-start: var(--nuiget-space-6);
+    padding: 0;
+    list-style: none;
 }
 
 .nuiget-details-vulnerability {
     display: flex;
     align-items: center;
     gap: var(--nuiget-space-2);
-    color: var(--nuiget-color-warning);
+    color: var(--nuiget-color-fg);
 }
 
-.nuiget-details a,
+/* An advisory line's glyph takes its severity's problems colour, as the row badge does (DS-STATE-4 advisories, UX-P5.2b). */
+.nuiget-details-advisory-glyph {
+    flex: none;
+    color: var(--nuiget-details-advisory-color, var(--nuiget-color-icon-warning));
+}
+
+.nuiget-details-vulnerability--error {
+    --nuiget-details-advisory-color: var(--nuiget-color-icon-error);
+}
+
+.nuiget-details-vulnerability--warning {
+    --nuiget-details-advisory-color: var(--nuiget-color-icon-warning);
+}
+
+.nuiget-details-vulnerability--info {
+    --nuiget-details-advisory-color: var(--nuiget-color-icon-info);
+}
+
+.nuiget-details a {
+    color: var(--nuiget-color-link);
+}
+
+/* A focused link rings in focusBorder like every other control; links live in the main panel only, which rings after a
+   click too (DS-FOCUS-3), hence `:focus` (UX-P4.4, A16; design-advisor ruling of 2026-11-17, DO 11). */
+a:focus {
+    outline: var(--nuiget-line-width) solid var(--nuiget-color-focus);
+    outline-offset: calc(var(--nuiget-line-width) * -1);
+}
+
+/* A README link is underlined: its colour alone is under 3:1 against the body in most themes (WCAG 1.4.1, UX-P3.4). */
 .nuiget-readme a {
     color: var(--nuiget-color-link);
+    text-decoration: underline;
+}
+
+/* A list item that is only a link holds it on a 24 px line (WCAG 2.5.8; marked by markLinkItems, UX-P3.4). */
+.nuiget-readme-link-item > a,
+.nuiget-readme-link-item > p > a {
+    display: inline-block;
+    line-height: var(--nuiget-target-min);
 }
 
 /* ── README ── */
 
 .nuiget-readme img {
     max-width: 100%;
-    border-radius: var(--nuiget-radius-sm);
+    border-radius: var(--nuiget-radius-xs);
 }
 
-/* Typography of a README (1.x): headings marked on the left, inline code, tables, quotes, lists and rules on tokens. */
-.nuiget-readme h1,
-.nuiget-readme h2,
-.nuiget-readme h3,
-.nuiget-readme h4,
-.nuiget-readme h5,
-.nuiget-readme h6 {
-    margin: var(--nuiget-space-6) 0 var(--nuiget-space-4);
+/* Typography of a README: headings on the type ramp at 600 (DS-TYPE-2, UX-P3.4); inline code, tables, quotes, lists and rules on tokens.
+   The renderer makes a README's top heading the h3 under the pane's h2 and marks each heading with its source level
+   (`data-level`); the sizes follow the author's level, not the tag (UX-P4.6, A17). */
+.nuiget-readme [data-level] {
+    margin: var(--nuiget-space-6) 0 var(--nuiget-space-5);
     font-weight: 600;
     line-height: 1.25;
 }
 
-.nuiget-readme h1 {
-    padding-left: var(--nuiget-space-5);
-    border-left: 4px solid var(--nuiget-color-link);
-    font-size: 1.6em;
+.nuiget-readme [data-level="1"] {
+    font-size: var(--nuiget-font-size-xl);
 }
 
-.nuiget-readme h1:first-child {
+.nuiget-readme [data-level="2"] {
+    font-size: var(--nuiget-font-size-lg);
+}
+
+.nuiget-readme [data-level="3"],
+.nuiget-readme [data-level="4"],
+.nuiget-readme [data-level="5"],
+.nuiget-readme [data-level="6"] {
+    font-size: var(--nuiget-font-size-md);
+}
+
+.nuiget-readme > :first-child {
     margin-top: 0;
-}
-
-.nuiget-readme h2 {
-    padding-left: var(--nuiget-space-5);
-    border-left: 3px solid var(--nuiget-color-link);
-    font-size: 1.4em;
-}
-
-.nuiget-readme h3 {
-    padding-left: var(--nuiget-space-5);
-    border-left: 3px solid var(--nuiget-color-border);
-    font-size: 1.2em;
-}
-
-.nuiget-readme h4 {
-    font-size: 1.05em;
-}
-
-.nuiget-readme h5,
-.nuiget-readme h6 {
-    color: var(--nuiget-color-fg-muted);
-    font-size: 1em;
 }
 
 .nuiget-readme p,
@@ -444,8 +525,9 @@ body {
 
 .nuiget-readme code {
     padding: var(--nuiget-space-hairline) var(--nuiget-space-2);
-    border: 1px solid var(--nuiget-color-border);
-    border-radius: var(--nuiget-radius-sm);
+    color: var(--nuiget-color-code-fg);
+    border: var(--nuiget-line-width) solid var(--nuiget-color-border);
+    border-radius: var(--nuiget-radius-xs);
     background: var(--nuiget-color-code-bg);
     font-family: var(--nuiget-font-family-mono);
     font-size: var(--nuiget-font-size-sm);
@@ -460,14 +542,14 @@ body {
 .nuiget-readme table {
     width: 100%;
     margin: 0 0 var(--nuiget-space-5);
-    border: 1px solid var(--nuiget-color-border);
+    border: var(--nuiget-line-width) solid var(--nuiget-color-border);
     border-collapse: collapse;
 }
 
 .nuiget-readme th,
 .nuiget-readme td {
     padding: var(--nuiget-space-2) var(--nuiget-space-4);
-    border-bottom: 1px solid var(--nuiget-color-border);
+    border-bottom: var(--nuiget-line-width) solid var(--nuiget-color-border);
     text-align: left;
 }
 
@@ -476,26 +558,26 @@ body {
     font-weight: 600;
 }
 
-.nuiget-readme tbody tr:nth-child(even) {
+.nuiget-readme :where(tbody tr:nth-child(even)) {
     background: var(--nuiget-color-table-row-alt-bg);
 }
 
 .nuiget-readme blockquote {
     margin: 0 0 var(--nuiget-space-5);
     padding: var(--nuiget-space-4) var(--nuiget-space-5);
-    border-left: 4px solid var(--nuiget-color-blockquote-border);
+    border-left: var(--nuiget-line-width) solid var(--nuiget-color-blockquote-border);
     background: var(--nuiget-color-blockquote-bg);
     color: var(--nuiget-color-fg-muted);
 }
 
-.nuiget-readme blockquote p:last-child {
+.nuiget-readme blockquote > :where(:last-child) {
     margin-bottom: 0;
 }
 
 .nuiget-readme hr {
     margin: var(--nuiget-space-6) 0;
     border: 0;
-    border-top: 2px solid var(--nuiget-color-border);
+    border-top: var(--nuiget-line-width) solid var(--nuiget-color-border);
 }
 
 .nuiget-readme-code {
@@ -507,7 +589,7 @@ body {
     padding: var(--nuiget-space-4);
     padding-top: calc(var(--nuiget-target-min) + var(--nuiget-space-2));
     overflow-x: auto;
-    border-radius: var(--nuiget-radius-sm);
+    border-radius: var(--nuiget-radius-xs);
     background: var(--nuiget-color-code-bg);
     color: var(--nuiget-color-code-fg);
     font-family: var(--nuiget-font-family-mono);
@@ -522,27 +604,34 @@ body {
     right: var(--nuiget-space-2);
     min-height: var(--nuiget-target-min);
     padding: 0 var(--nuiget-space-3);
-    border: 1px solid var(--nuiget-color-border);
-    border-radius: var(--nuiget-radius-sm);
+    border: var(--nuiget-line-width) solid var(--nuiget-color-border);
+    border-radius: var(--nuiget-radius-xs);
     background: var(--nuiget-color-widget-bg);
     color: var(--nuiget-color-widget-fg);
     font: inherit;
     font-size: var(--nuiget-font-size-sm);
     cursor: pointer;
+    --nuiget-copy-icon-rest: inline-flex;
+    --nuiget-copy-icon-done: none;
 }
 
-.nuiget-readme-copy:focus-visible {
-    outline: 1px solid var(--nuiget-color-focus);
+/* The copy icon until the code is copied, then the check mark for two seconds: carriers, not a descendant state. */
+.nuiget-readme-copy[data-copied] {
+    --nuiget-copy-icon-rest: none;
+    --nuiget-copy-icon-done: inline-flex;
 }
 
-.nuiget-readme-copy-icon {
-    display: inline-flex;
+/* The copy button rings on any focus, a click included: the main panel rings after a click (DS-FOCUS-3, UX-P5.fix-11). */
+.nuiget-readme-copy:focus {
+    outline: var(--nuiget-line-width) solid var(--nuiget-color-focus);
 }
 
-/* The copy icon until the code is copied, then the check mark for two seconds. */
-.nuiget-readme-copy[data-copied] .nuiget-readme-copy-icon--copy,
-.nuiget-readme-copy:not([data-copied]) .nuiget-readme-copy-icon--check {
-    display: none;
+.nuiget-readme-copy-icon--copy {
+    display: var(--nuiget-copy-icon-rest);
+}
+
+.nuiget-readme-copy-icon--check {
+    display: var(--nuiget-copy-icon-done);
 }
 
 .nuiget-readme .nuiget-hljs-keyword,
@@ -590,14 +679,32 @@ body {
 
 /* ── NuGet sources dialog ── */
 
-.nuiget-source-list {
+/* The list mode's cells (UX-P3.6): the bar overlays the top and moves nothing; a banner or an empty sentence sits on the
+   dialog's own inset. The dialog is the scroller. A banner is a block of the body: no block padding of its own, the body's
+   gap above and below it (DS-GRID-2a `dialog-body`, UX-P5.fix-40). */
+.nuiget-sources {
+    --nuiget-message-inset: 0;
+    --nuiget-message-inset-block: 0;
+    --nuiget-empty-inset-inline: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--nuiget-block-gap-outer);
+}
+
+.nuiget-sources-progress {
+    position: absolute;
+    inset: 0 0 auto 0;
+}
+
+/* The sources list and the several-projects list share one list layout (V67, UX-P3.12b); the latter scrolls on its own. */
+.nuiget-source-list,
+.nuiget-multi-install {
     display: flex;
     flex-direction: column;
     gap: var(--nuiget-space-2);
-    max-height: 50vh;
     margin: 0;
     padding: 0;
-    overflow-y: auto;
     list-style: none;
 }
 
@@ -607,7 +714,12 @@ body {
     gap: var(--nuiget-space-4);
     min-height: var(--nuiget-target-min);
     padding: var(--nuiget-space-2) 0;
-    border-bottom: 1px solid var(--nuiget-color-border);
+}
+
+/* A mark that leads a text block sits on the block's first line: the check box on the name's line; Remove stays centred (UX-P5.fix-14). */
+.nuiget-source-check {
+    display: flex;
+    align-self: flex-start;
 }
 
 .nuiget-source-text {
@@ -628,97 +740,48 @@ body {
     overflow-wrap: anywhere;
 }
 
-.nuiget-source-confirm {
-    display: flex;
-    align-items: center;
-    gap: var(--nuiget-space-3);
-}
-
 .nuiget-add-source {
+    /* The form's messages sit at the field's edge, the form carries the inset (DS-INSET-1 form-message, UX-P5.fix-9). */
+    --nuiget-message-inset: 0;
+    --nuiget-message-inset-block: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--nuiget-space-4);
-    min-width: min(28em, 80vw);
+    gap: var(--nuiget-block-gap-outer);
+}
+
+/* The Credentials disclosure: sized to its label, its chevron 4 before it (UX-P3.6). */
+.nuiget-add-source-toggle {
+    align-self: flex-start;
+}
+
+.nuiget-add-source-chevron {
+    margin-inline-end: var(--nuiget-space-2);
+    vertical-align: middle;
+}
+
+.nuiget-add-source-credentials {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nuiget-block-gap-outer);
 }
 
 .nuiget-field {
     display: flex;
     flex-direction: column;
-    gap: var(--nuiget-space-1);
-}
-
-.nuiget-field--warning {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--nuiget-space-2);
-    color: var(--nuiget-color-warning);
-}
-
-.nuiget-field-error {
-    margin: 0;
-    color: var(--nuiget-color-error);
-}
-
-.nuiget-input {
-    box-sizing: border-box;
-    min-height: var(--nuiget-target-min);
-    padding: 0 var(--nuiget-space-3);
-    border: 1px solid var(--nuiget-color-input-border);
-    border-radius: var(--nuiget-radius-sm);
-    background: var(--nuiget-color-input-bg);
-    color: var(--nuiget-color-input-fg);
-    font: inherit;
-}
-
-.nuiget-input::placeholder {
-    color: var(--nuiget-color-input-placeholder);
-}
-
-.nuiget-input:focus {
-    outline: 1px solid var(--nuiget-color-focus);
-    outline-offset: -1px;
+    gap: var(--nuiget-block-gap-inner);
 }
 
 .nuiget-add-source-actions {
     display: flex;
     justify-content: flex-end;
-    gap: var(--nuiget-space-3);
-}
-
-/* ── All Projects: one heading per workspace folder ── */
-
-.nuiget-installed-folder-title {
-    margin: var(--nuiget-space-4) var(--nuiget-space-4) var(--nuiget-space-1) var(--nuiget-inset);
-    color: var(--nuiget-color-fg-muted);
-    font-size: var(--nuiget-font-size-sm);
-    font-weight: 600;
-    text-transform: uppercase;
-}
-
-/*
- * An All Projects project header is a tree level (1.x, MI12): normal case at the body size, as the sidebar's; the
- * folder caption above it stays in capitals. No hover: VS Code's pane headers have none (P9.10).
- */
-.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading {
-    font-size: var(--nuiget-font-size-md);
-    font-weight: normal;
-}
-
-.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle {
-    text-transform: none;
+    gap: var(--nuiget-space-4);
 }
 
 /* ── Install in several projects ── */
 
 .nuiget-multi-install {
-    display: flex;
-    flex-direction: column;
-    gap: var(--nuiget-space-2);
     max-height: 50vh;
-    margin: 0;
-    padding: 0;
     overflow-y: auto;
-    list-style: none;
 }
 
 .nuiget-multi-install-row {
@@ -728,8 +791,18 @@ body {
     min-height: var(--nuiget-target-min);
 }
 
+/* A project that cannot be picked reads disabled; its note keeps the muted colour (DS-COLOR-6, UX-P3.5). */
+.nuiget-multi-install-row--blocked {
+    color: var(--nuiget-color-fg-disabled);
+}
+
 .nuiget-multi-install-note {
     margin-inline-start: auto;
     color: var(--nuiget-color-fg-muted);
     font-size: var(--nuiget-font-size-sm);
+}
+
+/* A check box's description under its label, in the description colour (UX-P5.fix-9 (b)). */
+.nuiget-field-note {
+    color: var(--nuiget-color-fg-muted);
 }

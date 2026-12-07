@@ -1,13 +1,11 @@
 <!--
-  PR Template — optimized for autonomous coding agent review.
-  The reviewing agent should parse each section to build a complete understanding
-  of the change before inspecting the diff. Cross-reference ARCHITECTURE.md for
-  component interactions and .github/copilot-instructions.md for known gotchas.
+  Pull request template for nUIget 2.0. A reviewer, human or agent, reads each section before the diff.
+  ARCHITECTURE.md describes the tree; .github/copilot-instructions.md lists the gotchas and the gates.
 -->
 
-## PR Type
+## Type
 
-<!-- Check exactly ONE box. -->
+<!-- Check exactly one box. -->
 
 - [ ] Feature
 - [ ] Bug fix
@@ -18,145 +16,81 @@
 
 ## Description
 
-<!-- What changed and why. Be specific — the reviewing agent has no prior context. -->
+<!-- What changed and why. Be specific: the reviewer has no prior context. -->
 
 
 
-## Related Issue
+## Related issue
 
-<!-- Link the issue this PR addresses. Use closing keywords when applicable. -->
-<!-- Examples: Closes #123 | Fixes #456 | Related to #789 -->
-<!-- Leave "None" if no issue exists. -->
+<!-- Closes #123, Fixes #456, Related to #789; "None" when there is no issue. -->
 
 None
 
-## Change Manifest
+## Change manifest
 
-<!--
-  Structured summary of every file touched, grouped by component.
-  The reviewing agent parses this BEFORE reading the diff to understand scope.
-  Add or remove rows as needed. Delete components that are not affected.
--->
+<!-- Every area touched, with its files. Delete the rows the change does not touch. -->
 
-| Component | Files Modified | Summary of Changes |
-|-----------|---------------|-------------------|
-| Extension Core | `src/extension.ts` | |
-| Main Panel | `src/webview/NuGetPanel.ts` | |
-| Main Webview (React) | `src/webview/app/App.tsx`, `src/webview/app/components/…` | |
-| Sidebar Backend | `src/webview/NuGetSidebarPanel.ts` | |
-| Sidebar Webview (React) | `src/webview/sidebar/SidebarApp.tsx`, `src/webview/sidebar/components/…` | |
-| NuGet Service / API | `src/services/NuGetService.ts` | |
-| Package Operations | `src/services/NuGetOperations.ts` | |
-| Config / Sources | `src/services/NuGetConfigParser.ts`, `src/services/NuGetTypes.ts` | |
-| HTTP / Networking | `src/services/Http2Client.ts` | |
-| Credentials / Auth | `src/services/CredentialService.ts` | |
-| Caching | `src/services/WorkspaceCache.ts` | |
-| Utilities | `src/services/NuGetUtils.ts` | |
-| Styles | `src/webview/app/App.css`, `src/webview/sidebar/SidebarApp.css` | |
-| Types | `src/webview/app/types.ts` | |
-| Icons | `src/webview/app/icons.tsx` | |
-| Markdown Rendering | `src/webview/app/markdownSetup.ts` | |
-| Build / Config | `esbuild.mjs`, `tsconfig.json`, `package.json` | |
-| Documentation | `README.md`, `CHANGELOG.md`, `ARCHITECTURE.md` | |
+| Area | Files | Summary |
+|------|-------|---------|
+| Composition root | `src/extension.ts` | |
+| Core (CLI runner, project model, sources, feeds, catalog, operations) | `src/core/**` | |
+| Protocol (frozen contract) | `src/protocol/**` | |
+| Host (main panel and sidebar hosts, menus, pickers, feedback) | `src/host/**` | |
+| Shared webview code (tokens, primitives, bus, store) | `src/webview/shared/**` | |
+| Main panel | `src/webview/main/**` | |
+| Sidebar | `src/webview/sidebar/**` | |
+| Tests and harness | `src/test/**`, `*.test.ts(x)`, `*.bench.ts` | |
+| Build and packaging | `esbuild.mjs`, `package.json`, `.vscodeignore`, `scripts/**` | |
+| CI | `.github/workflows/**` | |
+| Documentation | `README.md`, `CHANGELOG.md`, `ARCHITECTURE.md`, `docs/**` | |
 
-## Testing & Verification Checklist
+## Verification
 
-<!-- ALL boxes must be checked before merge. -->
+<!-- Every box is checked before merge; paste a failing command's output instead of checking it. -->
 
-- [ ] `npm run package:vsix` succeeds without errors
-- [ ] Manual testing steps documented in the section below
-- [ ] Tested in Extension Host with a workspace containing `.csproj` files
-- [ ] `CHANGELOG.md` updated under `## [Unreleased]` following the [changelog rules](/.github/copilot-instructions.md)
-- [ ] `ARCHITECTURE.md` updated (if new components, message types, state patterns, or data flows were added)
-- [ ] `README.md` updated (if user-facing behavior changed)
-- [ ] Screenshots or recordings attached below (if UI changes)
-- [ ] Performance impact assessed in the Performance Notes section below
+- [ ] `npx tsc --noEmit` and `npm run check-types` exit 0
+- [ ] `npx eslint src` reports no error and no warning
+- [ ] `npm test` and `npm run bench` pass
+- [ ] `npm run package:vsix` and `npm run check:vsix` succeed
+- [ ] `npm run docs:check`, `npm run check:matrix` and `node scripts/check-changelog.mjs` exit 0
+- [ ] CI green, the `UI` job included (it runs `npm run test:ui`)
+- [ ] `CHANGELOG.md` updated under `## [Unreleased]` for a change a user can notice, written for the user
+- [ ] `ARCHITECTURE.md` updated for a new message, state pattern, service or data flow
+- [ ] `README.md` updated for a user-facing change, a new setting or a new command
 
-## Manual Testing Steps
+## Manual testing steps
 
-<!--
-  Numbered steps to reproduce and verify the change in the VS Code Extension Host.
-  Be precise — the reviewing agent validates these against the diff.
--->
+<!-- Numbered steps a reviewer can follow in the Extension Host (F5) on a folder with .csproj, .fsproj or .vbproj files. -->
 
-1. Open a workspace containing `.csproj` / `.fsproj` / `.vbproj` files in the Extension Host (F5)
-2. Command Palette → "nUIget: Manage NuGet Packages"
-3. <!-- Add your verification steps here -->
+1. Open a workspace with a .NET project in the Extension Host.
+2. Run `nUIget: Manage NuGet Packages` from the Command Palette, or open the nUIget view in the activity bar.
+3. <!-- Your steps. -->
 
-## Screenshots / Recordings
+## Screenshots
 
-<!--
-  Required for UI changes. Drag-and-drop images or screen recordings.
-  For non-UI changes, write "N/A — no UI changes".
--->
+<!-- For a UI change, cite the CI run and its `ui-screenshots` artifact; "N/A, no UI change" otherwise. -->
 
-N/A — no UI changes
+N/A, no UI change
 
-## Security Review Checklist
+## Security
 
-<!--
-  ALL boxes must be checked. This extension handles credentials, HTTP requests,
-  and webview content — security is critical.
--->
+<!-- Check every box that applies; explain any box left unchecked. -->
 
-- [ ] No new user input processed without validation (see `NuGetUtils.ts` validators)
-- [ ] No credentials or secrets exposed in logs, state, or error messages (see `CredentialService.ts` redaction)
-- [ ] Webview Content-Security-Policy (CSP) unchanged, or changes reviewed for safety
-- [ ] HTTP / external requests use existing safe patterns (`Http2Client`, `fetchJsonHttp1` with redirect limits)
-- [ ] No XSS vectors introduced — `renderMarkdownToHtml()` pipeline (`DOMPurify` + `marked`) intact
-- [ ] No new `innerHTML` or `dangerouslySetInnerHTML` usage outside the sanitized pipeline
-- [ ] No new `eval()`, `Function()`, or dynamic code execution
+- [ ] Input from a webview is validated before use (package ids, versions, paths; see the gotcha rows on ids in paths)
+- [ ] No credential reaches a log, a toast or persisted state (redaction of CLI output and argv)
+- [ ] `dotnet` runs through the CLI module with argv, never through a shell
+- [ ] HTTP goes through the core transport; no new agent, `fetch` or `rejectUnauthorized`
+- [ ] The webview Content-Security-Policy is unchanged, or the change is explained below
+- [ ] No new `innerHTML` or `dangerouslySetInnerHTML` outside the sanitized README pipeline
 
-## Performance Notes
+## Performance
 
-<!--
-  Brief assessment of performance impact. Examples:
-  - "No performance impact — documentation-only change"
-  - "Added LRU cache for X to reduce redundant API calls"
-  - "New DOM elements added to list rendering — tested with 500+ packages, no jank"
-  If uncertain, describe what was measured and how.
--->
+<!-- The impact and how it was measured: bundle sizes from `node esbuild.mjs --production --analyze`, a bench, or "none". -->
 
 
 
-## Additional Context
+## Additional context
 
-<!--
-  Anything else the reviewing agent should know: design decisions, trade-offs,
-  alternatives considered, migration notes, or links to relevant discussions.
--->
+<!-- Design decisions, trade-offs, alternatives, ADRs or plan items it follows. -->
 
 
-
----
-
-<details>
-<summary><strong>Agent Routing Hints</strong> (expand for component-to-file mapping)</summary>
-
-Use these hints to locate relevant source files when reviewing the diff:
-
-| Component | Primary Files |
-|-----------|--------------|
-| Main Panel | `src/webview/NuGetPanel.ts`, `src/webview/app/App.tsx`, `src/webview/app/components/` |
-| Sidebar | `src/webview/NuGetSidebarPanel.ts`, `src/webview/sidebar/SidebarApp.tsx`, `src/webview/sidebar/components/` |
-| NuGet Service / API | `src/services/NuGetService.ts`, `src/services/NuGetOperations.ts` |
-| Config / Sources | `src/services/NuGetConfigParser.ts`, `src/services/NuGetTypes.ts` |
-| CLI / dotnet Integration | `src/services/NuGetService.ts` (search for `exec`/`spawn` calls) |
-| Extension Core | `src/extension.ts` |
-| HTTP / Networking | `src/services/Http2Client.ts` |
-| Credentials / Auth | `src/services/CredentialService.ts` |
-| Caching | `src/services/WorkspaceCache.ts` |
-| Utilities / Validators | `src/services/NuGetUtils.ts` |
-| Shared Types | `src/services/NuGetTypes.ts`, `src/webview/app/types.ts` |
-| Package Operations | `src/services/NuGetOperations.ts` |
-| Markdown Rendering | `src/webview/app/markdownSetup.ts` |
-| Icons (SVG) | `src/webview/app/icons.tsx` |
-
-**Key references:**
-- [`ARCHITECTURE.md`](/ARCHITECTURE.md) — Component interactions, message protocol, state management, caching strategies, auth flow
-- [`.github/copilot-instructions.md`](/.github/copilot-instructions.md) — Known gotchas, pitfalls, build commands, verification steps
-- Cross-panel sync: operations use `notifySidebarOfChange(operation)` (not `refreshSidebar()`). See `NuGetOperations.ts`.
-- Bulk results include `failedPackageIds` / `perProjectFailedIds` for optimistic UI updates.
-- `.csproj` parsing is primary; `dotnet list package` is fallback (NU1900 workaround).
-
-</details>

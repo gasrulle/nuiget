@@ -1,0 +1,112 @@
+{
+    "item": "P5.fix-6",
+    "runs": [
+        {
+            "runId": "46323931762",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "e13f58a0 (commit 1b, the second reading run)",
+            "look": "modern",
+            "workflow": "wf_880f86b8-75b",
+            "mode": "screen",
+            "note": "The six re-drawn artboards against their states' product crops of the same run (the first ruling's DO 6, follow-up 1 DO 6); the artboards are this run's, copied in commit 2. No finding stands on a class this item redrew.",
+            "captures": {
+                "main-installed-single": {
+                    "png": "captures/46323931762/ui-screenshots/main-installed-single.dark-modern.932.png",
+                    "sha256": "b8c233ca1d35eaffe0c1f0ffb610a2f3694f0fadab1c29efcd9822164d33bae1",
+                    "artboard": "docs/design/artboards/main-installed-single.dark-modern.932.png",
+                    "artboardSha256": "8bc54263cd33d39c1ae87d7b841cc6f4a5d6acd640a9f8543c48b8dee0a39d5b"
+                },
+                "main-installed-details": {
+                    "png": "captures/46323931762/ui-screenshots/main-installed-details.dark-modern.1200.png",
+                    "sha256": "5f2b776657178a02004a6bcecee19c957d28bd3488c7c410c1bb483d9a976ef8",
+                    "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+                    "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+                },
+                "main-installed-all": {
+                    "png": "captures/46323931762/ui-screenshots/main-installed-all.dark-modern.1200.png",
+                    "sha256": "1bb93c488acb1c0d72cae0d9f1f48314af451dd2d07168a47941cf567833e522",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+                },
+                "main-transitive-details": {
+                    "png": "captures/46323931762/ui-screenshots/main-transitive-details.dark-modern.1200.png",
+                    "sha256": "89b557ac4cc3ab8d42fe3c7c744d44f5206c4ac3d2c7b46aacd59ec3e9adcbf6",
+                    "artboard": "docs/design/artboards/main-transitive-details.dark-modern.1200.png",
+                    "artboardSha256": "4918ce8e3710f47a38c24d9a17302ad34146e01ae21e928ee213e3f5d2fe384d"
+                },
+                "main-transitive-expanded": {
+                    "png": "captures/46323931762/ui-screenshots/main-transitive-expanded.dark-modern.1200.png",
+                    "sha256": "7493e05cdd52a9e5e39ba365c9c42b6d88f34023eb4e1de7ed2bb1e8320dfa52",
+                    "artboard": "docs/design/artboards/main-transitive-expanded.dark-modern.1200.png",
+                    "artboardSha256": "f8f16c38e7aa5b4aa02c99119accc4320a65acc1e36db4f12cc4d1fad61db26c"
+                },
+                "main-updates": {
+                    "png": "captures/46323931762/ui-screenshots/main-updates.dark-modern.1200.png",
+                    "sha256": "d2030104fc4deed6823fbcfb34703c42edc8b12f18a251c02e70c8cf61ff1672",
+                    "artboard": "docs/design/artboards/main-updates.dark-modern.1200.png",
+                    "artboardSha256": "bbee2a5d9f4a93e6f0a8af5677a82738446e863892307d91316845087f5813a1"
+                }
+            },
+            "panel": {
+                "candidates": 3,
+                "standing": 0,
+                "refuted": 3,
+                "singleJudge": 0,
+                "incomplete": 0,
+                "blocking": 0
+            },
+            "singleJudge": [],
+            "findings": [],
+            "refuted": [
+                {
+                    "id": "native-1",
+                    "state": "main-installed-single",
+                    "finding": "The Installed tab carries a full 1 px focusBorder ring (#0078d4 on all four sides, x 6 to 144, y 77 to 111) in this rest state. The artboard's Installed tab at the same rect draws only the active-tab underline, with no ring, so the capture shows a focus treatment the approved rest-state scene does not have.",
+                    "severity": "minor",
+                    "box": [
+                        6,
+                        77,
+                        139,
+                        35
+                    ],
+                    "rule": "judge-only",
+                    "lens": "native",
+                    "verdict": "refuted",
+                    "reason": "The crop does show a 1 px blue ring around the INSTALLED tab and the artboard shows only the underline, but the hard measurement for this state and width asserts that exact ring as intended: 'DS-FOCUS-1@main-installed-single/tabs: tab [installed-tab]: outline 1 solid rgb(0, 120, 212) offset -1 (target 1 solid #0078d4 offset -1) (hard)'. The ring is the measured design of the rest state, not a stray focus treatment."
+                },
+                {
+                    "id": "states-1",
+                    "state": "main-installed-single",
+                    "finding": "In the fourth row (Microsoft.Extensions.A...), the authors text after the Verified mark is cut down to a bare ellipsis with no character left ('9.5.0-preview.1.25262.9 · [verified] ...'). The artboard draws 'M...' in the same place, so the capture shows an ellipsis that carries no information.",
+                    "severity": "minor",
+                    "box": [
+                        248,
+                        429,
+                        28,
+                        14
+                    ],
+                    "rule": "DS-ROW-5",
+                    "lens": "states",
+                    "verdict": "refuted",
+                    "reason": "The crop shows the fourth row's authors reduced to a bare '...' after the Verified mark, where the artboard has 'M...'. The spec's composition declares that the authors ellipsize after the Verified mark when a long version leaves no room, and DS-ROW-5 sets no minimum character for the authors. How much text survives follows the live version and author widths (§6), and the hard line 'DS-ROW-5@main-installed-single: 14 rows, 7 names cut; badges clipped 0; version whole ×14; line children inside ×43, sliced 0' is green."
+                },
+                {
+                    "id": "states-2",
+                    "state": "main-installed-single",
+                    "finding": "The capture draws a 1 px focusBorder ring around the whole INSTALLED tab (x 6-144, y 77-111). In this rest state the artboard draws only the tab's 1 px active underline and no focus ring, so the capture shows an interaction state that the artboard's rest composition does not have.",
+                    "severity": "minor",
+                    "box": [
+                        6,
+                        77,
+                        139,
+                        35
+                    ],
+                    "rule": "judge-only",
+                    "lens": "states",
+                    "verdict": "refuted",
+                    "reason": "This is the same box and the same ring as native-1: the crop shows the 1 px focusBorder ring on the INSTALLED tab. It is the state's hard-measured focus treatment ('DS-FOCUS-1@main-installed-single/tabs: outline 1 solid rgb(0, 120, 212) offset -1 (target 1 solid #0078d4 offset -1) (hard)'), so it is not an unintended interaction state."
+                }
+            ]
+        }
+    ]
+}

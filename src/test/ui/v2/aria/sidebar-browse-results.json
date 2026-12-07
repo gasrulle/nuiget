@@ -1,0 +1,14 @@
+{
+  "state": "sidebar-browse-results",
+  "lines": [
+    "main \"\" {nuiget-sidebar}",
+    "  search \"\"",
+    "    combobox \"Search packages, or filter with @installed or @updates\" [collapsed, focused] {sidebar-search-input}",
+    "    button \"Clear Search\"",
+    "    button \"Filters\"",
+    "  listbox \"Search results for Serilog\" {sidebar-browse-list}",
+    "    option \"Serilog #\"",
+    "    option × # (live)",
+    "  status \"\" {status-live}"
+  ]
+}

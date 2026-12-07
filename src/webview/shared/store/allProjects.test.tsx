@@ -1,9 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ALL_PROJECTS, resourceKeys, type InstalledResult, type ProjectInstalledChunk, type SessionSnapshot } from '../../../protocol';
+import { ALL_PROJECTS, resourceKeys, type InstalledPackage, type InstalledResult, type ProjectInstalledChunk, type SessionSnapshot } from '../../../protocol';
 import { createFakeHost, type FakeHost } from '../bus/testSupport';
 import { MessageBusProvider } from '../bus/useMessageBus';
-import { AllProjectsProvider, useAllProjects, type AllProjectsState } from './allProjects';
+import { AllProjectsProvider, consolidationUpdates, useAllProjects, sameVersion, versionDrift, type AllProjectsState, type VersionDrift } from './allProjects';
+import { useOps, useOpsActions } from './ops';
+import { StoreProvider } from './StoreProvider';
 import { RECOVERY_DELAY_MS } from './updates';
 import { SessionProvider } from './session';
 
@@ -28,9 +30,9 @@ const hostSays = (say: () => void): Promise<void> => act(async () => {
 });
 const text = (): string => screen.getByTestId('all').textContent ?? '';
 
-async function mount(selected: string): Promise<FakeHost> {
+async function mount(selected: string, prefetchTransitive?: boolean): Promise<FakeHost> {
     const host = createFakeHost();
-    render(<MessageBusProvider bus={host.bus}><SessionProvider><AllProjectsProvider><Probe /></AllProjectsProvider></SessionProvider></MessageBusProvider>);
+    render(<MessageBusProvider bus={host.bus}><SessionProvider><AllProjectsProvider prefetchTransitive={prefetchTransitive}><Probe /></AllProjectsProvider></SessionProvider></MessageBusProvider>);
     await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1, selected)));
     return host;
 }
@@ -60,6 +62,19 @@ describe('allProjects slice', () => {
         const second = single.requests('allProjects/installed')[1];
         await hostSays(() => single.chunk(second, { kind: 'metadata', projectPath: B, packages: [{ id: 'Moq', version: '1.0.0', description: 'Mocking' }] }));
         expect(current.metadata.get(B)?.get('moq')?.description).toBe('Mocking');
+    });
+
+    it('two metadata chunks of one project merge: the provisional rows\' first, the rows the evaluation added after it (X43, UX-P4.9)', async () => {
+        const host = await mount(ALL_PROJECTS);
+        const request = host.requests('allProjects/installed')[0];
+        await hostSays(() => host.chunk(request, { kind: 'start', projects: [{ name: 'A', path: A }] }));
+        await hostSays(() => host.chunk(request, { kind: 'project', chunk: chunkOf(A, ['Serilog']) }));
+        await hostSays(() => host.chunk(request, { kind: 'metadata', projectPath: A, packages: [{ id: 'Serilog', version: '3.0.0', authors: 'Serilog Contributors' }] }));
+        await hostSays(() => host.chunk(request, { kind: 'project', chunk: chunkOf(A, ['Serilog', 'Implicit.Sdk']) }));
+        await hostSays(() => host.chunk(request, { kind: 'metadata', projectPath: A, packages: [{ id: 'Implicit.Sdk', version: '8.0.0', authors: 'Microsoft' }] }));
+        await hostSays(() => host.respond(request, { projectPaths: [A], errored: [] }));
+        expect(current.metadata.get(A)?.get('serilog')?.authors).toBe('Serilog Contributors');
+        expect(current.metadata.get(A)?.get('implicit.sdk')?.authors).toBe('Microsoft');
     });
 
     it('asks again when an invalidation names projects or any installed key, and keeps the chunks meanwhile', async () => {
@@ -172,6 +187,100 @@ describe('allProjects slice', () => {
         expect(host.requests('transitive/metadata')[1].payload.packages.map(entry => entry.id)).toEqual(['Serilog.Core', 'Shared', 'Other']);
     });
 
+    describe('settle signals and the eager stream (UX-P5.1a)', () => {
+        const frameworks = (ids: string[]) => [{ targetFramework: 'net8.0', packages: ids.map(id => ({ id, version: '1.0.0', requiredByChain: ['Serilog'] })) }];
+        const streamChunk = (projectPath: string, ids: string[]) => ({ kind: 'project' as const, chunk: { projectPath, projectName: projectPath.split('/')[2], frameworks: frameworks(ids), dataSourceAvailable: true } });
+
+        it('prefetchTransitive: the stream is asked once after the fan-out answered, without a click, and never without the prop', async () => {
+            const eager = await mount(ALL_PROJECTS, true);
+            expect(eager.requests('allProjects/transitive')).toHaveLength(0);
+            await list(eager, 0, ['Serilog'], ['Moq']);
+            expect(eager.requests('allProjects/transitive')).toHaveLength(1);
+            expect(current.transitive.enabled).toBe(true);
+            // A re-ask of the fan-out asks the stream no second time.
+            await hostSays(() => current.refresh());
+            await list(eager, 1, ['Serilog'], ['Moq']);
+            expect(eager.requests('allProjects/transitive')).toHaveLength(1);
+        });
+
+        it('metadataSettled: false until the fan-out answers, false while a re-ask runs, true again on its answer or failure', async () => {
+            const host = await mount(ALL_PROJECTS);
+            expect(current.metadataSettled).toBe(false);
+            await list(host, 0, ['Serilog'], ['Moq']);
+            expect(current.metadataSettled).toBe(true);
+            await hostSays(() => current.refresh());
+            expect(current.metadataSettled).toBe(false);
+            await list(host, 1, ['Serilog'], ['Moq']);
+            expect(current.metadataSettled).toBe(true);
+            await hostSays(() => current.refresh());
+            await hostSays(() => host.fail(host.requests('allProjects/installed')[2], 'failed', 'boom'));
+            expect(current.metadataSettled).toBe(true);
+            // A first request that fails is not settled.
+            await hostSays(() => host.event('session/changed', snapshot(2, A)));
+            await hostSays(() => host.event('session/changed', snapshot(3, ALL_PROJECTS)));
+            await hostSays(() => host.fail(host.requests('allProjects/installed')[3], 'failed', 'boom'));
+            expect(current.metadataSettled).toBe(false);
+        });
+
+        it('transitive.settled: a failed stream or an empty aggregate settles without a metadata ask', async () => {
+            const host = await mount(ALL_PROJECTS);
+            await list(host, 0, ['Serilog'], ['Moq']);
+            expect(current.transitive.settled).toBe(false);
+            await act(async () => current.enableTransitive());
+            expect(current.transitive.settled).toBe(false);
+            await hostSays(() => host.fail(host.requests('allProjects/transitive')[0], 'failed', 'boom'));
+            expect(current.transitive.settled).toBe(true);
+            await act(async () => current.transitive.refresh());
+            await hostSays(() => host.chunk(host.requests('allProjects/transitive')[1], streamChunk(A, [])));
+            await hostSays(() => host.respond(host.requests('allProjects/transitive')[1], { projectPaths: [A], errored: [] }));
+            expect(current.transitive.settled).toBe(true);
+            expect(host.requests('transitive/metadata')).toHaveLength(0);
+        });
+
+        it('transitive.settled: the aggregate settles when its metadata answers or rejects, never by a cancelled ask', async () => {
+            const host = await mount(ALL_PROJECTS);
+            await list(host, 0, ['Serilog'], ['Moq']);
+            await act(async () => current.enableTransitive());
+            await hostSays(() => host.chunk(host.requests('allProjects/transitive')[0], streamChunk(A, ['X'])));
+            await hostSays(() => host.respond(host.requests('allProjects/transitive')[0], { projectPaths: [A], errored: [] }));
+            expect(current.transitive.settled).toBe(false);
+            await hostSays(() => host.respond(host.requests('transitive/metadata')[0], { metadata: [{ id: 'X', version: '1.0.0' }] }));
+            expect(current.transitive.settled).toBe(true);
+            // A newer answer cancels the ask of the one before it; that late answer settles nothing.
+            await act(async () => current.transitive.refresh());
+            expect(current.transitive.settled).toBe(true);
+            await hostSays(() => host.chunk(host.requests('allProjects/transitive')[1], streamChunk(A, ['X', 'Y'])));
+            await hostSays(() => host.respond(host.requests('allProjects/transitive')[1], { projectPaths: [A], errored: [] }));
+            expect(current.transitive.settled).toBe(false);
+            const cancelled = host.requests('transitive/metadata')[1];
+            await act(async () => current.transitive.refresh());
+            await hostSays(() => host.chunk(host.requests('allProjects/transitive')[2], streamChunk(A, ['X', 'Y', 'Z'])));
+            await hostSays(() => host.respond(host.requests('allProjects/transitive')[2], { projectPaths: [A], errored: [] }));
+            expect(host.cancelled()).toContain(cancelled.id);
+            await hostSays(() => host.respond(cancelled, { metadata: [] }));
+            expect(current.transitive.settled).toBe(false);
+            await hostSays(() => host.fail(host.requests('transitive/metadata')[2], 'unsupported'));
+            expect(current.transitive.settled).toBe(true);
+        });
+
+        it('a newer stream answer keeps the answered metadata until its own answer; leaving All Projects drops it', async () => {
+            const host = await mount(ALL_PROJECTS);
+            await list(host, 0, ['Serilog'], ['Moq']);
+            await act(async () => current.enableTransitive());
+            await hostSays(() => host.chunk(host.requests('allProjects/transitive')[0], streamChunk(A, ['X'])));
+            await hostSays(() => host.respond(host.requests('allProjects/transitive')[0], { projectPaths: [A], errored: [] }));
+            await hostSays(() => host.respond(host.requests('transitive/metadata')[0], { metadata: [{ id: 'X', version: '1.0.0', authors: 'Ada' }] }));
+            await act(async () => current.transitive.refresh());
+            await hostSays(() => host.chunk(host.requests('allProjects/transitive')[1], streamChunk(A, ['X', 'Y'])));
+            await hostSays(() => host.respond(host.requests('allProjects/transitive')[1], { projectPaths: [A], errored: [] }));
+            expect(current.transitive.metadata.get('x@1.0.0')?.authors).toBe('Ada');
+            await hostSays(() => host.respond(host.requests('transitive/metadata')[1], { metadata: [{ id: 'Y', version: '1.0.0', authors: 'Bo' }] }));
+            expect([...current.transitive.metadata.keys()].sort()).toEqual(['x@1.0.0', 'y@1.0.0']);
+            await hostSays(() => host.event('session/changed', snapshot(2, A)));
+            expect(current.transitive.metadata.size).toBe(0);
+        });
+    });
+
     it('leaving All Projects closes the transitive stream; coming back starts closed', async () => {
         const host = await mount(ALL_PROJECTS);
         await act(async () => current.enableTransitive());
@@ -261,5 +370,179 @@ describe('allProjects slice', () => {
             await act(async () => { vi.advanceTimersByTime(RECOVERY_DELAY_MS); });
             expect(host.requests('allProjects/updates')).toHaveLength(2);
         });
+    });
+});
+
+describe('the Consolidate model (UX-P5.3a, F3)', () => {
+    const C = '/w/C/C.csproj';
+    const projects = [{ name: 'A', path: A }, { name: 'B', path: B }, { name: 'C', path: C }];
+    const pkg = (id: string, version: string, more: Partial<InstalledPackage> = {}): InstalledPackage => ({ id, version, versionType: 'standard', declaration: 'project', ...more });
+    const listed = (projectPath: string, packages: InstalledPackage[], more: Partial<InstalledResult> = {}): ProjectInstalledChunk => ({
+        projectPath, projectName: projectPath.split('/')[2], result: { projectPath, fidelity: 'authoritative', isCpm: false, packages, ...more },
+    });
+    const ready = (chunks: ProjectInstalledChunk[], status: AllProjectsState['status'] = 'ready') => ({ status, projects, chunks: new Map(chunks.map(chunk => [chunk.projectPath, chunk])) });
+
+    it('lists a package that two projects reference at two versions, by id, with each version\'s projects in project order', () => {
+        const drift = versionDrift(ready([
+            listed(A, [pkg('Serilog', '3.1.0'), pkg('Moq', '4.20.0')]),
+            listed(B, [pkg('serilog', '4.0.0'), pkg('Moq', '4.20.0')]),
+            listed(C, [pkg('Serilog', '3.1.0'), pkg('xunit', '2.9.0')]),
+        ]));
+        expect(drift.complete).toBe(true);
+        expect(drift.unread).toEqual([]);
+        // Moq agrees, xunit is in one project: neither drifts.
+        expect(drift.entries).toEqual([{
+            id: 'Serilog',
+            versions: [
+                { version: '3.1.0', projects: [{ projectPath: A, projectName: 'A' }, { projectPath: C, projectName: 'C' }] },
+                { version: '4.0.0', projects: [{ projectPath: B, projectName: 'B' }] },
+            ],
+            held: [],
+            versionCount: 2,
+            projectCount: 3,
+            inUse: ['3.1.0', '4.0.0'],
+        }]);
+    });
+
+    it('compares the resolved version, without case or build metadata, and counts a project once per version', () => {
+        const drift = versionDrift(ready([
+            listed(A, [pkg('Moq', '4.20', { resolvedVersion: '4.20.0' })]),
+            listed(B, [pkg('Moq', '4.20.0+build.7')]),
+            listed(C, [pkg('Moq', '1.0.0-Beta'), pkg('NUnit', '4.0.0'), pkg('NUnit', '3.14.0', { targetFrameworks: ['net48'] })]),
+        ]));
+        // 4.20 resolving to 4.20.0 and 4.20.0+build.7 are one version; 1.0.0-Beta is another. NUnit is in C alone: two versions of
+        // one project (per target framework) are no drift between projects.
+        expect(drift.entries.map(entry => `${entry.id} ${entry.versions.map(at => `${at.version}:${at.projects.map(project => project.projectName).join('+')}`).join(' ')}`)).toEqual(['Moq 4.20.0:A+B 1.0.0-Beta:C']);
+    });
+
+    it('holds a central row, an SDK reference and an unresolved one with their reasons; a central-override row joins (N74)', () => {
+        const drift = versionDrift(ready([
+            listed(A, [pkg('Serilog', '3.1.0', { declaration: 'central', definedIn: '/w/Directory.Packages.props' }), pkg('NETStandard.Library', '2.0.3', { isImplicit: true, declaration: 'props' })], { isCpm: true }),
+            listed(B, [pkg('Serilog', '4.0.0', { declaration: 'central-override' }), pkg('NETStandard.Library', '2.0.0', { isImplicit: true, declaration: 'props' })], { isCpm: true }),
+            listed(C, [pkg('Serilog', '', { versionType: 'unresolved', declaration: 'unresolved' })]),
+        ]));
+        expect(drift.entries.map(entry => entry.id)).toEqual(['NETStandard.Library', 'Serilog']);
+        const [sdk, serilog] = drift.entries;
+        expect(sdk.versions).toEqual([]);
+        expect(sdk.held.map(held => held.reason)).toEqual(['The reference is added by the .NET SDK', 'The reference is added by the .NET SDK']);
+        expect(serilog.versions).toEqual([{ version: '4.0.0', projects: [{ projectPath: B, projectName: 'B' }] }]);
+        expect(serilog.held).toEqual([
+            { projectPath: A, projectName: 'A', version: '3.1.0', reason: 'The version is set in the central package file' },
+            { projectPath: C, projectName: 'C', version: '', reason: 'Serilog cannot be updated: its reference could not be resolved' },
+        ]);
+        // The central 3.1.0 counts, the unresolved reference adds no version (UX-P5.3b).
+        expect(serilog.versionCount).toBe(2);
+        expect(serilog.projectCount).toBe(3);
+    });
+
+    it('holds a floating, a ranged and a conditioned reference with their reasons; a resolved one counts towards the drift', () => {
+        const drift = versionDrift(ready([
+            listed(A, [pkg('Serilog', '3.*', { versionType: 'floating', resolvedVersion: '3.1.1' }), pkg('Polly', '8.4.2')]),
+            listed(B, [pkg('Serilog', '[4.0.0,5.0.0)', { versionType: 'range', resolvedVersion: '4.0.0' }), pkg('Polly', '8.4.0', { targetFrameworks: ['net48'] })]),
+            listed(C, [pkg('Serilog', '3.1.0'), pkg('Polly', '8.4.2')]),
+        ]));
+        expect(drift.entries.map(entry => entry.id)).toEqual(['Polly', 'Serilog']);
+        const [polly, serilog] = drift.entries;
+        expect(serilog.versions).toEqual([{ version: '3.1.0', projects: [{ projectPath: C, projectName: 'C' }] }]);
+        expect(serilog.held).toEqual([
+            { projectPath: A, projectName: 'A', version: '3.1.1', reason: 'The reference uses a floating version or range' },
+            { projectPath: B, projectName: 'B', version: '4.0.0', reason: 'The reference uses a floating version or range' },
+        ]);
+        expect([serilog.versionCount, serilog.projectCount]).toEqual([3, 3]);
+        expect(polly.versions).toEqual([{ version: '8.4.2', projects: [{ projectPath: A, projectName: 'A' }, { projectPath: C, projectName: 'C' }] }]);
+        expect(polly.held).toEqual([{ projectPath: B, projectName: 'B', version: '8.4.0', reason: 'The reference applies to some target frameworks only' }]);
+        expect([polly.versionCount, polly.projectCount]).toEqual([2, 3]);
+        // A held reference is never written: the payload leaves it out.
+        expect(consolidationUpdates(serilog, '3.1.1')).toEqual([{ projectPath: C, projectName: 'C', packages: [{ id: 'Serilog', version: '3.1.1' }] }]);
+    });
+
+    it('lists each known version in use once, held ones included, and no unknown one', () => {
+        const [serilog] = versionDrift(ready([
+            listed(A, [pkg('Serilog', '3.1.0', { declaration: 'central', definedIn: '/w/Directory.Packages.props' })], { isCpm: true }),
+            listed(B, [pkg('Serilog', '4.0.0+build.1'), pkg('Serilog', '', { versionType: 'unresolved', declaration: 'unresolved' })]),
+            listed(C, [pkg('Serilog', '4.0.0'), pkg('Serilog', '3.*', { versionType: 'floating' })]),
+        ])).entries;
+        // The central 3.1.0 is held and in use; 4.0.0 is one version however written; the unresolved and the unrestored pattern are none.
+        expect(serilog.inUse).toEqual(['3.1.0', '4.0.0+build.1']);
+        expect(serilog.versionCount).toBe(serilog.inUse.length);
+    });
+
+    it('compares versions by the model\'s key: no case, no build metadata (UX-P5.3c)', () => {
+        expect(sameVersion('1.0.0-Beta', '1.0.0-beta')).toBe(true);
+        expect(sameVersion('4.0.0+build.7', '4.0.0')).toBe(true);
+        expect(sameVersion('4.0.0', '4.0.1')).toBe(false);
+    });
+
+    it('a reference without a known version is held and adds no version', () => {
+        const drift = versionDrift(ready([
+            listed(A, [pkg('Serilog', '3.1.1'), pkg('Moq', '4.20.0')]),
+            listed(B, [pkg('Serilog', '', { versionType: 'unresolved', declaration: 'unresolved' }), pkg('Moq', '4.*', { versionType: 'floating' })]),
+            listed(C, [pkg('xunit', '2.9.0')]),
+        ]));
+        // One pinned version plus one unknown is no drift: the unresolved Serilog and the unrestored floating Moq add no version.
+        expect(drift.entries).toEqual([]);
+        const [moq] = versionDrift(ready([
+            listed(A, [pkg('Moq', '4.20.0')]),
+            listed(B, [pkg('Moq', '4.*', { versionType: 'floating' })]),
+            listed(C, [pkg('Moq', '4.18.0')]),
+        ])).entries;
+        expect(moq.held).toEqual([{ projectPath: B, projectName: 'B', version: '4.*', reason: 'The reference uses a floating version or range' }]);
+        expect([moq.versionCount, moq.projectCount]).toEqual([2, 3]);
+    });
+
+    it('is incomplete, never "no drift", while the lists load, or when a project failed, is unsupported or was not read', () => {
+        expect(versionDrift(ready([listed(A, [pkg('Moq', '4.20.0')])], 'loading'))).toEqual({
+            complete: false,
+            unread: [{ projectPath: B, projectName: 'B', reason: 'Its packages were not read yet.' }, { projectPath: C, projectName: 'C', reason: 'Its packages were not read yet.' }],
+            entries: [],
+        });
+        const drift = versionDrift(ready([
+            listed(A, [pkg('Moq', '4.20.0')]),
+            { projectPath: B, projectName: 'B', error: 'The project could not be read.' },
+            listed(C, [], { unsupported: { reason: 'packages-config', message: 'packages.config projects are not supported.' } }),
+        ]));
+        expect(drift.complete).toBe(false);
+        expect(drift.unread.map(project => `${project.projectName}: ${project.reason}`)).toEqual(['B: The project could not be read.', 'C: packages.config projects are not supported.']);
+        expect(versionDrift({ status: 'idle', projects: undefined, chunks: new Map() })).toEqual({ complete: false, unread: [], entries: [] });
+    });
+
+    it('builds the bulk payload for the projects at another version, a lower target included, with the source when given', () => {
+        const [serilog] = versionDrift(ready([
+            listed(A, [pkg('Serilog', '3.1.0')]),
+            listed(B, [pkg('Serilog', '4.0.0')]),
+            listed(C, [pkg('Serilog', '3.1.0'), pkg('Moq', '4.20.0', { declaration: 'central' })]),
+        ])).entries;
+        expect(consolidationUpdates(serilog, '4.0.0')).toEqual([
+            { projectPath: A, projectName: 'A', packages: [{ id: 'Serilog', version: '4.0.0' }] },
+            { projectPath: C, projectName: 'C', packages: [{ id: 'Serilog', version: '4.0.0' }] },
+        ]);
+        expect(consolidationUpdates(serilog, '3.1.0', 'https://api.nuget.org/v3/index.json')).toEqual([
+            { projectPath: B, projectName: 'B', packages: [{ id: 'Serilog', version: '3.1.0', sourceUrl: 'https://api.nuget.org/v3/index.json' }] },
+        ]);
+    });
+
+    it('a consolidation goes through ops/bulkUpdateAllProjects with the chosen version, marking each project\'s package busy', async () => {
+        const host = createFakeHost();
+        let seen: { drift: VersionDrift; busy: boolean } | undefined;
+        function Consolidate() {
+            const all = useAllProjects();
+            const ops = useOps();
+            const { run } = useOpsActions();
+            const drift = versionDrift(all);
+            seen = { drift, busy: ops.isPackageBusy(A, 'Serilog') && !ops.isPackageBusy(B, 'Serilog') };
+            const entry = drift.entries[0];
+            return <button type="button" disabled={entry === undefined} onClick={() => { void run('ops/bulkUpdateAllProjects', { projectUpdates: consolidationUpdates(entry, '4.0.0') }).catch(() => undefined); }}>Consolidate</button>;
+        }
+        render(<StoreProvider bus={host.bus} prefetch={false}><Consolidate /></StoreProvider>);
+        await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1, ALL_PROJECTS)));
+        const request = host.requests('allProjects/installed')[0];
+        await hostSays(() => host.chunk(request, { kind: 'start', projects: [{ name: 'A', path: A }, { name: 'B', path: B }] }));
+        await hostSays(() => host.chunk(request, { kind: 'project', chunk: listed(A, [pkg('Serilog', '3.1.0')]) }));
+        await hostSays(() => host.chunk(request, { kind: 'project', chunk: listed(B, [pkg('Serilog', '4.0.0')]) }));
+        await hostSays(() => host.respond(request, { projectPaths: [A, B], errored: [] }));
+        expect(seen?.drift.complete).toBe(true);
+        await hostSays(() => screen.getByRole('button', { name: 'Consolidate' }).click());
+        expect(host.requests('ops/bulkUpdateAllProjects').map(sent => sent.payload)).toEqual([{ projectUpdates: [{ projectPath: A, projectName: 'A', packages: [{ id: 'Serilog', version: '4.0.0' }] }] }]);
+        expect(seen?.busy).toBe(true);
     });
 });

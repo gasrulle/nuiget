@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
-import { useMessageBus } from '../shared/bus/useMessageBus';
-import { Banner, cssVars, LiveStatus, ProgressBar, Sash } from '../shared/primitives';
+import { UninstallConfirmDialog, useUninstallConfirm } from '../shared/installed/uninstallConfirm';
+import { Banner, cssVars, focusList, LiveStatus, Sash } from '../shared/primitives';
+import { failure, sentence } from '../shared/updates/sentence';
 import { parseSearchQuery } from '../shared/search/parseSearchQuery';
 import { SearchBox } from '../shared/search/SearchBox';
 import { useConfig } from '../shared/store/config';
 import { useInstalled } from '../shared/store/installed';
-import { useOps } from '../shared/store/ops';
 import { useSearch } from '../shared/store/search';
+import { useSession } from '../shared/store/session';
+import { useSources } from '../shared/store/sources';
 import { BrowseResults } from './BrowseResults';
 import { InstalledSection } from './InstalledSection';
+import { SettleMark } from './SettleMark';
 import { UpdatesSection } from './UpdatesSection';
-import { describeOutcome } from './outcomes';
+import { FirstUsefulRenderMark, useShellChrome } from '../shared/shellChrome';
+import { useRowMenuFocus } from '../shared/useRowMenuFocus';
 import type { ViewStateStore } from '../shared/viewState';
 
 /** What the view keeps across reloads in the webview's own state (`getState`/`setState`). */
@@ -58,35 +62,59 @@ const BROWSE_MIN_LENGTH = 2;
  * is loading, what a search found, and how every operation ended, on whichever surface it started.
  */
 export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}): React.JSX.Element {
-    const bus = useMessageBus();
     const installed = useInstalled();
     // `workbench.tree.indent` indents the All Projects levels; the settings come once asked (the config slice is lazy).
     const { config, enable: enableConfig } = useConfig();
     useEffect(() => enableConfig(), [enableConfig]);
-    const { last } = useOps();
+    // The header line names the active source (X15, UX-P3.7b): the sources slice is lazy, enabled here.
+    const { session } = useSession();
+    const { sources, enable: enableSources } = useSources();
+    useEffect(() => enableSources(), [enableSources]);
     const { search: runSearch, clear: clearSearch } = useSearch();
     const [query, setQuery] = useState('');
-    const [said, setSaid] = useState<{ message: string | null; count: number }>({ message: null, count: 0 });
-    const searchRef = useRef<HTMLInputElement>(null);
+    const { announce, live, searchRef } = useShellChrome();
+    // The view's one Delete confirmation (ADR-013 Decision 3, UX-P4.2b): every list asks here; the row buttons do not.
+    const uninstall = useUninstallConfirm(announce);
+    // The box and the lists are one keyboard path (ADR-013 Decision 6, UX-P4.3).
+    const focusSearch = useCallback((): void => { searchRef.current?.focus(); }, [searchRef]);
+    // SB14 (UX-P3.8, every gain since UX-P4.fix-4): the search box claims the focus when the side bar's own document has the
+    // focus and nothing in it holds it, at mount and on every later focus gain of the document, as the Extensions view
+    // focuses its box whenever the view takes the focus. A gain that a pointer press in the document caused claims nothing:
+    // a press on a blank spot of the Extensions view leaves its box alone. A mount while the user types in an editor leaves
+    // the editor focused; under StrictMode the second run finds the box focused and does nothing.
+    // A row's actions menu comes first (UX-P7.fix-3; design-advisor and architecture-advisor opening rulings of 2026-12-06): while
+    // its debt is owed, a focus gain gives that row back (`useRowMenuFocus`, mounted below) and the box claims nothing. The claim reads
+    // the debt through `menuOwed`, so the read decides, whichever window `focus` listener runs first (this one is registered first).
+    const menuOwed = useRef<() => boolean>(() => false);
+    useEffect(() => {
+        let pressed = false;
+        const claim = (): void => {
+            const active = document.activeElement;
+            if (document.hasFocus() && (active === null || active === document.body)) {
+                searchRef.current?.focus();
+            }
+        };
+        const onFocus = (): void => {
+            if (!pressed && !menuOwed.current()) {
+                claim();
+            }
+        };
+        const onPointerDown = (): void => { pressed = true; };
+        const onBlur = (): void => { pressed = false; };
+        claim();
+        window.addEventListener('focus', onFocus);
+        window.addEventListener('blur', onBlur);
+        document.addEventListener('pointerdown', onPointerDown, true);
+        return () => {
+            window.removeEventListener('focus', onFocus);
+            window.removeEventListener('blur', onBlur);
+            document.removeEventListener('pointerdown', onPointerDown, true);
+        };
+    }, [searchRef]);
+    menuOwed.current = useRowMenuFocus();
     const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
     const [layout, setLayout] = useState<SidebarLayout>(() => readLayout(viewState));
 
-    // The two marks the host logs when `nuiget.enablePerformanceLogging` is on (N81): once each, under StrictMode too.
-    const markedReady = useRef(false);
-    useEffect(() => {
-        if (!markedReady.current) {
-            markedReady.current = true;
-            bus.request('perf/mark', { name: 'webviewReady', detail: `${Math.round(performance.now())} ms after load` }).catch(() => undefined);
-        }
-    }, [bus]);
-    const markedRender = useRef(false);
-    const firstListShown = installed.status === 'ready' && installed.result !== undefined;
-    useEffect(() => {
-        if (firstListShown && !markedRender.current) {
-            markedRender.current = true;
-            bus.request('perf/mark', { name: 'firstUsefulRender', detail: `${Math.round(performance.now())} ms after load` }).catch(() => undefined);
-        }
-    }, [bus, firstListShown]);
     // Kept when a change ends (a toggle, a key on the sash, the end of a drag): `setState` posts to VS Code, and a drag
     // would otherwise post once per pointer step.
     const keepLayout = (next: SidebarLayout): void => {
@@ -102,24 +130,15 @@ export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}):
         keepLayout(next);
     };
 
-    const announce = useCallback((message: string): void => setSaid(previous => ({ message, count: previous.count + 1 })), []);
-
-    // The host asks for the search box when the view is shown again.
-    useEffect(() => bus.onEvent('ui/focusSearch', () => searchRef.current?.focus()), [bus]);
-
-    const sequence = last?.sequence;
-    useEffect(() => {
-        if (last !== undefined) {
-            announce(describeOutcome(last.outcome));
-        }
-        // One announcement per outcome: `sequence` goes up with each, `last` is what it belongs to.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [sequence, announce]);
-
     const parsed = parseSearchQuery(query);
     // `@vulnerable` is no mode here: the text is searched for like any other.
     const mode = parsed.mode === 'vulnerable' ? 'browse' : parsed.mode;
     const browseText = mode === 'browse' ? query.trim() : '';
+    // A filter mode opens its section whatever the kept layout says, and never writes the layout (SB2, UX-P3.7b).
+    // Keyed by the mode, so entering a filter mode opens its section in the same render.
+    const [filterState, setFilterState] = useState<{ mode: string; open: boolean }>({ mode: 'default', open: true });
+    const filterOpen = filterState.mode === mode ? filterState.open : true;
+    const setFilterOpen = (toggle: (open: boolean) => boolean): void => setFilterState({ mode, open: toggle(filterOpen) });
     useEffect(() => {
         if (browseText.length === 0) {
             clearSearch();
@@ -132,51 +151,61 @@ export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}):
         return () => clearTimeout(debounce.current);
     }, [browseText, runSearch, clearSearch]);
 
-    const loading = installed.status === 'loading';
-    useEffect(() => {
-        if (loading) {
-            announce('Loading installed packages');
-        }
-    }, [loading, installed.projectPath, announce]);
-
     const unsupported = installed.result?.unsupported;
     // The sash stands between the two sections while both are shown and open.
     const bothOpen = mode === 'default' && layout.installedExpanded && layout.updatesExpanded;
+    const selectedSource = session?.selectedSource ?? 'all';
+    const sourceName = selectedSource === 'all' ? undefined : (sources?.find(source => source.url === selectedSource)?.name ?? selectedSource);
     return (
         <main className="nuiget-sidebar" data-testid="nuiget-sidebar" style={cssVars({ '--nuiget-tree-indent': `${config?.treeIndent ?? 8}px` })}>
-            <div className="nuiget-sidebar-header" role="search">
-                <SearchBox
-                    inputRef={searchRef}
-                    className="nuiget-sidebar-search"
-                    testId="sidebar-search-input"
-                    label="Search packages, or filter with @installed or @updates"
-                    placeholder="Search, or filter: @installed, @updates"
-                    prefixes={PREFIXES}
-                    value={query}
-                    onChange={setQuery}
-                    onSubmit={() => {
-                        // Enter does not wait: the pending search for the same text is not sent as well.
-                        clearTimeout(debounce.current);
-                        if (browseText.length > 0) {
-                            runSearch(browseText);
-                        }
-                    }}
-                />
-                {installed.revalidating && mode !== 'browse' ? <ProgressBar label="Refreshing installed packages" /> : null}
+            <FirstUsefulRenderMark />
+            <SettleMark />
+            <div className="nuiget-sidebar-header">
+                {sourceName === undefined
+                    ? <p className="nuiget-sidebar-context" data-testid="sidebar-source">All Sources</p>
+                    : (
+                        <p className="nuiget-sidebar-context" data-testid="sidebar-source" title={selectedSource}>
+                            <span className="nuiget-visually-hidden">Package source </span>
+                            {sourceName}
+                        </p>
+                    )}
+                <div className="nuiget-sidebar-search" role="search">
+                    <SearchBox
+                        inputRef={searchRef}
+                        testId="sidebar-search-input"
+                        hint="When no list is open under the box, Ctrl+Down (Cmd+Down) moves to the package list."
+                        onFocusList={() => { if (mode === 'browse') { focusList('sidebar-browse-list'); } else if (!focusList('sidebar-installed-list')) { focusList('sidebar-updates-list'); } }}
+                        label="Search packages, or filter with @installed or @updates"
+                        placeholder="Search or @"
+                        prefixes={PREFIXES}
+                        value={query}
+                        onChange={setQuery}
+                        onSubmit={() => {
+                            // Enter does not wait: the pending search for the same text is not sent as well.
+                            clearTimeout(debounce.current);
+                            if (browseText.length > 0) {
+                                runSearch(browseText);
+                            }
+                        }}
+                    />
+                </div>
             </div>
-            {mode === 'browse' ? <BrowseResults announce={announce} /> : (
+            {mode === 'browse' ? <BrowseResults announce={announce} ask={uninstall.ask} focusSearch={focusSearch} /> : (
                 <>
-                    {unsupported ? <Banner severity="warning" data-testid="sidebar-unsupported">{`Unsupported project: ${unsupported.message}`}</Banner> : null}
+                    {/* The Updates pane alone says it with its own banner (UX-P3.10): one message per fact. */}
+                    {unsupported && mode !== 'updates' ? <Banner severity="warning" data-testid="sidebar-unsupported">{`Unsupported project: ${sentence(unsupported.message)}`}</Banner> : null}
                     {installed.error && mode !== 'updates'
-                        ? <Banner severity="error" data-testid="sidebar-installed-error" action={{ label: 'Retry', onClick: installed.refresh }}>{`Installed packages could not be loaded: ${installed.error.message}`}</Banner>
+                        ? <Banner severity="error" data-testid="sidebar-installed-error" action={{ label: 'Retry', onClick: installed.refresh }}>{failure('The installed packages', 'loaded', installed.error.message)}</Banner>
                         : null}
                     {mode !== 'updates' ? (
                         <InstalledSection
                             filter={mode === 'installed' ? parsed.filterText : ''}
                             announce={announce}
-                            expanded={layout.installedExpanded}
-                            onToggle={() => changeLayout({ ...layout, installedExpanded: !layout.installedExpanded })}
-                            share={bothOpen ? String(layout.split) : undefined}
+                            ask={uninstall.ask}
+                            focusSearch={focusSearch}
+                            expanded={mode === 'installed' ? filterOpen : layout.installedExpanded}
+                            onToggle={mode === 'installed' ? () => setFilterOpen(open => !open) : () => changeLayout({ ...layout, installedExpanded: !layout.installedExpanded })}
+                            share={bothOpen ? layout.split : undefined}
                         />
                     ) : null}
                     {bothOpen ? (
@@ -195,14 +224,18 @@ export function SidebarView({ viewState }: { viewState?: ViewStateStore } = {}):
                         <UpdatesSection
                             filter={mode === 'updates' ? parsed.filterText : ''}
                             announce={announce}
-                            expanded={layout.updatesExpanded}
-                            onToggle={() => changeLayout({ ...layout, updatesExpanded: !layout.updatesExpanded })}
-                            share={bothOpen ? String(100 - layout.split) : undefined}
+                            ask={uninstall.ask}
+                            focusSearch={focusSearch}
+                            expanded={mode === 'updates' ? filterOpen : layout.updatesExpanded}
+                            onToggle={mode === 'updates' ? () => setFilterOpen(open => !open) : () => changeLayout({ ...layout, updatesExpanded: !layout.updatesExpanded })}
+                            share={bothOpen ? 100 - layout.split : undefined}
+                            showUnsupported={mode === 'updates'}
                         />
                     ) : null}
                 </>
             )}
-            <LiveStatus message={said.message} repeat={said.count} />
+            <UninstallConfirmDialog request={uninstall.request} onClose={uninstall.close} onConfirm={uninstall.confirm} />
+            <LiveStatus message={live.message} repeat={live.repeat} />
         </main>
     );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { addCopyButtons, clearCopied, copyButtonOf, copyCodeOf, IMAGE_CONCURRENCY, markCopied, renderMarkdownToHtml, rewriteImages, upgradeHttpToHttps } from './markdown';
+import { addCopyButtons, clearCopied, copyButtonOf, copyCodeOf, IMAGE_CONCURRENCY, markCopied, markLinkItems, renderMarkdownToHtml, rewriteImages, upgradeHttpToHttps } from './markdown';
 
 // Ported from 1.x `src/webview/app/markdownSetup.test.ts` (20 titles); the code-block and copy-button titles follow the
 // post-sanitize buttons of `addCopyButtons`.
@@ -49,8 +49,42 @@ describe('upgradeHttpToHttps', () => {
 describe('renderMarkdownToHtml', () => {
     it('renders basic markdown to HTML', () => {
         const result = renderMarkdownToHtml('# Hello');
-        expect(result).toContain('<h1');
+        // UX-P4.6 (A17): a README's headings sit two levels down, under the details pane's h2.
+        expect(result).toContain('<h3');
         expect(result).toContain('Hello');
+    });
+
+    // UX-P4.6 (A17; design-advisor rulings of 2026-11-18): the README's top heading is the h3 under the pane's h2, the others
+    // keep their distance, capped at h6; each heading carries its source level, which a README cannot set itself.
+    describe('README headings under the details pane', () => {
+        const headings = (markdown: string): string[] => {
+            const doc = new DOMParser().parseFromString(`<div data-testid="readme-content">${renderMarkdownToHtml(markdown)}</div>`, 'text/html');
+            const content = doc.querySelector('[data-testid="readme-content"]')!;
+            expect(content.querySelector('h1, h2')).toBeNull();
+            return [...content.querySelectorAll('h1, h2, h3, h4, h5, h6')].map(heading => `${heading.tagName.toLowerCase()} ${heading.getAttribute('data-level')} ${heading.textContent}`);
+        };
+
+        it('a #-led README starts at h3 and keeps its distances, its level-6 heading at h6', () => {
+            expect(headings('# A\n\n## B\n\n###### F')).toEqual(['h3 1 A', 'h4 2 B', 'h6 6 F']);
+        });
+
+        it('a ##-led README starts at h3 too', () => {
+            expect(headings('## A\n\n### B')).toEqual(['h3 2 A', 'h4 3 B']);
+        });
+
+        it('a raw <h1> beside ## headings is the h3', () => {
+            expect(headings('<h1>Raw</h1>\n\n## Two')).toEqual(['h3 1 Raw', 'h4 2 Two']);
+        });
+
+        it('a README without headings is unchanged, and a heading tag in code stays text', () => {
+            expect(renderMarkdownToHtml('Plain text')).toContain('<p>Plain text</p>');
+            expect(headings('`<h1>code</h1>`')).toEqual([]);
+        });
+
+        it('a README that writes the marker itself does not keep its own value', () => {
+            expect(headings('<h2 data-level="1">Forged</h2>')).toEqual(['h3 2 Forged']);
+            expect(renderMarkdownToHtml('<p data-level="1">Body</p>')).not.toContain('data-level');
+        });
     });
 
     it('renders paragraphs', () => {
@@ -83,6 +117,18 @@ describe('renderMarkdownToHtml', () => {
         addCopyButtons(container);
         expect(container.querySelectorAll('button')).toHaveLength(1);
         expect(copyCodeOf(container.querySelector('pre'))).toBeUndefined();
+    });
+
+    it('marks a list item whose only content is a link, nested, loose or not, and leaves a link inside a sentence (UX-P3.4)', () => {
+        const container = containerOf(renderMarkdownToHtml('- [a](https://a.test)\n  - [b](https://b.test)\n- see [c](https://c.test)\n- [d](https://d.test) and [e](https://e.test)\n'));
+        markLinkItems(container);
+        const marked = [...container.querySelectorAll('li')].map(item => [item.querySelector('a')?.textContent, item.classList.contains('nuiget-readme-link-item')]);
+        expect(marked).toEqual([['a', true], ['b', true], ['c', false], ['d', false]]);
+        // A loose list (blank lines between items) wraps each item in a paragraph: read through it.
+        const loose = containerOf(renderMarkdownToHtml('- [a](https://a.test)\n\n- [b](https://b.test)\n\n- see [c](https://c.test)\n'));
+        markLinkItems(loose);
+        expect(loose.querySelector('li > p > a')).not.toBeNull();
+        expect([...loose.querySelectorAll('li')].map(item => item.classList.contains('nuiget-readme-link-item'))).toEqual([true, true, false]);
     });
 
     it('markCopied swaps the icon and the label and clearCopied restores them', () => {

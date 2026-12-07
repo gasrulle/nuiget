@@ -11,30 +11,32 @@ per id, optionally preceded by stream chunks of the listed chunk type. Events fl
 without correlation. Both webviews share the same maps; surface-specific requests are rejected with
 `unsupported` elsewhere. The Surface column names the webview a request belongs to (`both` for the shared ones).
 
-## Requests (45)
+## Requests (47)
 
 | Group | Request | Surface | Payload | Result | Chunk | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Session | `session/get` | both | `Record<string, never>` | `SessionSnapshot` | — |  |
 | Session | `session/set` | both | `{ selectedProject?: string \| undefined; selectedSource?: string \| undefined; includePrerelease?: boolean \| undefined; restoreEnabled?: boolean \| undefined; }` | `SessionSnapshot` | — |  |
 | Config & layout | `config/get` | both | `Record<string, never>` | `ExtensionConfig` | — |  |
+| Config & layout | `config/doNotConfirmUninstall` | both | `Record<string, never>` | `Record<string, never>` | — | "Do not ask me again" of the Delete confirmation (ADR-013 Decision 3): writes `nuiget.confirmUninstall` to false in the user settings; the new value follows as `config/changed`. |
 | Config & layout | `layout/get` | both | `Record<string, never>` | `LayoutPreferences` | — |  |
 | Config & layout | `layout/set` | both | `LayoutPreferences` | `LayoutPreferences` | — |  |
 | Projects | `projects/list` | both | `Record<string, never>` | `ProjectListing` | — |  |
-| Single-project resources | `installed/get` | both | `{ projectPath: string; }` | `InstalledResult` | `{ kind: "provisional"; result: InstalledResult; }` | The provisional list, streamed before the evaluated one when an evaluation runs; a cached list is answered without a chunk (ADR-009 d.2, d.3). |
+| Single-project resources | `installed/get` | both | `{ projectPath: string; }` | `InstalledResult` | `{ kind: "provisional"; result: InstalledResult; }` | The provisional list may precede the answer as the one chunk; a cached list is answered without a chunk, and the answer is the evaluated list, or a provisional one when no evaluation ran or it failed (ADR-009 d.2, d.3). |
 | Single-project resources | `updates/get` | both | `{ projectPath: string; includePrerelease: boolean; }` | `{ projectPath: string; updates: PackageUpdate[]; sourcesUnavailable?: boolean; }` | `{ kind: "found"; update: PackageUpdate; }` |  |
-| Single-project resources | `transitive/get` | both | `{ projectPath: string; forceRestore?: boolean; }` | `TransitiveResult` | — |  |
+| Single-project resources | `transitive/get` | both | `{ projectPath: string; }` | `TransitiveResult` | — |  |
 | Single-project resources | `transitive/metadata` | both | `{ packages: Array<{ id: string; version: string; }>; }` | `{ metadata: PackageMetadataLite[]; }` | — |  |
 | All-projects resources | `allProjects/installed` | both | `Record<string, never>` | `{ projectPaths: string[]; errored: Array<{ projectPath: string; error: string; }>; }` | `{ kind: "start"; projects: Project[]; } \| { kind: "project"; chunk: ProjectInstalledChunk; } \| { kind: "metadata"; projectPath: string; packages: PackageMetadataLite[]; }` |  |
 | All-projects resources | `allProjects/updates` | both | `{ includePrerelease: boolean; }` | `{ projectPaths: string[]; sourcesUnavailable?: boolean; }` | `{ kind: "start"; projects: Project[]; } \| { kind: "project"; chunk: ProjectUpdatesChunk; } \| { kind: "icons"; icons: Record<string, string>; }` |  |
 | All-projects resources | `allProjects/transitive` | both | `Record<string, never>` | `{ projectPaths: string[]; errored: Array<{ projectPath: string; errorKind: TransitiveErrorKind; }>; }` | `{ kind: "start"; projects: Project[]; } \| { kind: "project"; chunk: ProjectTransitiveChunk; }` |  |
-| Search | `search/query` | both | `{ query: string; sourceUrls?: string[]; includePrerelease: boolean; take?: number; exactMatch?: boolean; }` | `{ query: string; results: PackageSearchResult[]; sourcesUnavailable?: boolean; }` | `{ kind: "metadata"; packages: PackageMetadataLite[]; }` |  |
+| Search | `search/query` | both | `{ query: string; sourceUrls?: string[]; includePrerelease: boolean; take?: number; exactMatch?: boolean; }` | `{ query: string; results: PackageSearchResult[]; sourcesUnavailable?: boolean; }` | `{ kind: "found"; results: PackageSearchResult[]; } \| { kind: "metadata"; packages: PackageMetadataLite[]; }` | `found` carries the answer's rows before enrichment, at most once and before any `metadata` chunk; the answer carries every row again (ADR-009 d.2). |
 | Search | `search/autocomplete` | both | `{ query: string; sources: Array<{ name: string; url: string; }>; includePrerelease: boolean; }` | `{ query: string; groups: QuickSearchSourceResult[]; }` | — |  |
-| Package details | `package/versions` | both | `{ packageId: string; sourceUrl?: string; includePrerelease: boolean; take?: number; }` | `{ packageId: string; versions: string[]; }` | — |  |
+| Package details | `package/versions` | both | `{ packageId: string; sourceUrl?: string; includePrerelease: boolean; take?: number; }` | `{ packageId: string; versions: string[]; vulnerableVersions?: string[]; }` | — | `vulnerableVersions` lists the answered versions that a known advisory covers; absent = unknown, `[]` = none known (D38). |
 | Package details | `package/metadata` | both | `{ packageId: string; version: string; sourceUrl?: string; }` | `{ metadata: PackageMetadata \| null; }` | — |  |
 | Package details | `package/readme` | both | `{ packageId: string; version: string; sourceUrl?: string; }` | `{ readme: string \| null; }` | — |  |
 | Package details | `readme/image` | main | `{ url: string; sourceUrl?: string; }` | `{ url: string; dataUri: string \| null; }` | — | Lazily fetches one README image host-side with the icon fetch's auth, size cap and policy (ADR-006). `dataUri` is `null` when the fetch failed or policy blocked it; the webview then renders a link. |
 | Package details | `package/prewarm` | both | `{ sourceUrl?: string; }` | `Record<string, never>` | — |  |
+| Package details | `package/sourceMapping` | both | `{ packageId: string; projectPath?: string; }` | `{ mapping: PackageSourceMapping; }` | — | Which sources a package id may come from under package source mapping: for the chain of `projectPath`, or without it for the directory `package/versions` reads. Configuration only, no source is contacted. No generation: ask again after a `resources/invalidated` whose scope is `sources` or that lists a `sources:` key (ADR-009 d.5). |
 | Sources | `sources/list` | both | `Record<string, never>` | `{ sources: NuGetSource[]; failed: FailedSource[]; }` | `{ kind: "health"; failed: FailedSource[]; }` |  |
 | Sources | `sources/refresh` | both | `Record<string, never>` | `{ sources: NuGetSource[]; failed: FailedSource[]; }` | `{ kind: "health"; failed: FailedSource[]; }` |  |
 | Sources | `sources/configFiles` | both | `Record<string, never>` | `{ configFiles: Array<{ path: string; label: string; }>; }` | — |  |
@@ -52,10 +54,10 @@ without correlation. Both webviews share the same maps; surface-specific request
 | Operations | `ops/bulkUpdateAllProjects` | both | `{ projectUpdates: ProjectBulkUpdate[]; }` | `BulkOutcome` | `OperationProgress` |  |
 | Operations | `ops/bulkRemoveAllProjects` | both | `{ projectRemovals: ProjectBulkRemoval[]; }` | `BulkOutcome` | `OperationProgress` |  |
 | Central Package Management | `cpm/preview` | both | `{ projectPath: string; packageId: string; version: string; }` | `{ preview: CpmImpactPreview \| null; }` | — | The projects a central version change would reach, asked before `ops/update` or `ops/install` of a centrally managed package (ADR-004 tier 3, interaction model §5). `preview` is `null` when the project does not use Central Package Management or the package has no central entry, or when the project overrides the central version with `VersionOverride` (the edit reaches that project alone, N74); the edit itself goes through `ops/*`, whose gate decides. |
+| Central Package Management | `cpm/confirm` | both | `{ projectPath: string; packageId: string; version: string; }` | `{ confirmed: boolean; }` | — | Asks the user, in the host's modal, to confirm a change that sets a centrally managed version (ADR-013 Decision 4): the host takes the preview of `cpm/preview` and lists the projects the change reaches. `confirmed` is true when the user chose *Update Central Version*, and without a modal when there is no preview (not Central Package Management, no central entry, a `VersionOverride`). An error response when the preview could not be taken: nothing was asked, send nothing. The request writes nothing: the edit goes through `ops/update` or `ops/install`, whose gate decides. |
 | Invalidation | `refresh/all` | both | `Record<string, never>` | `Record<string, never>` | — |  |
-| UI delegation to VS Code chrome | `ui/contextMenu` | sidebar | `ContextMenuRequest` | `{ handled: boolean; }` | — |  |
 | UI delegation to VS Code chrome | `ui/openSourceSettings` | sidebar → main | `Record<string, never>` | `Record<string, never>` | — |  |
-| UI delegation to VS Code chrome | `ui/viewPackage` | sidebar → main | `{ packageId: string; version?: string; }` | `Record<string, never>` | — |  |
+| UI delegation to VS Code chrome | `ui/viewPackage` | sidebar → main | `{ packageId: string; version?: string; projectPath?: string; tab?: "installed" \| "updates"; }` | `Record<string, never>` | — | `projectPath` and `tab` name the row's project and list (a sidebar Installed or Updates row); without `tab` the package opens in Browse. |
 | UI delegation to VS Code chrome | `ui/copyToClipboard` | both | `{ text: string; }` | `Record<string, never>` | — |  |
 | UI delegation to VS Code chrome | `ui/openExternal` | both | `{ url: string; }` | `Record<string, never>` | — |  |
 | Diagnostics | `perf/mark` | both | `{ name: "webviewReady" \| "firstUsefulRender"; detail?: string; }` | `Record<string, never>` | — |  |
@@ -70,9 +72,9 @@ without correlation. Both webviews share the same maps; surface-specific request
 | `resources/invalidated` | `{ scope: InvalidationScope; reason: InvalidationReason; generation: number; keys: Array<{ key: ResourceKey; generation: number; }>; }` | The coordinator's `InvalidationEvent` forwarded unchanged (ADR-002). `generation` is the event's sequence number and is not comparable with a response's generation; `keys` lists every key the coordinator has seen that `scope` reached, with its generation after this invalidation, which is what an ok response for that key carries. A key absent from `keys` was never queried. |
 | `sources/health` | `{ failed: FailedSource[]; }` |  |
 | `ops/progress` | `OperationProgress` |  |
-| `ops/completed` | `OperationOutcome \| BulkOutcome` | Outcome of an operation started by *any* surface (the originating surface also gets it as its response). |
+| `ops/completed` | `(OperationOutcome \| BulkOutcome) & { origin?: Surface; }` | Outcome of an operation started by *any* surface (the originating surface also gets it as its response). `origin` is the surface whose row menu started an operation the host submitted itself; absent for an operation a webview asked for (its response says it) and when the host cannot name the surface (UX-P4.fix-11). |
 | `config/changed` | `ExtensionConfig` |  |
 | `ui/navigateToPackage` | `{ packageId: string; version?: string; }` |  |
 | `ui/openSourceSettings` | `Record<string, never>` |  |
 | `ui/focusSearch` | `Record<string, never>` |  |
-| `ui/selectProject` | `{ projectPath: string; initialTab?: "installed" \| "updates"; }` |  |
+| `ui/selectProject` | `{ projectPath: string; initialTab?: "installed" \| "updates"; packageId?: string; }` | `packageId` names the row to make current on `initialTab`. |

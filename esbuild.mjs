@@ -5,9 +5,9 @@ const isProduction = process.argv.includes('--production');
 const isWatch = process.argv.includes('--watch');
 const isAnalyze = process.argv.includes('--analyze');
 
-// Extension code runs in the VS Code 1.85 extension host (Node 18); webviews run in its Chromium 114.
-const EXTENSION_TARGET = 'node18';
-const WEBVIEW_TARGET = ['chrome114'];
+// Extension code runs in the VS Code 1.90 extension host (Node 20.9); webviews run in its Chromium 122.
+const EXTENSION_TARGET = 'node20';
+const WEBVIEW_TARGET = ['chrome122'];
 
 // The entry points of the extension and its two webviews.
 const ENTRIES = {
@@ -16,12 +16,14 @@ const ENTRIES = {
     sidebar: 'src/webview/sidebar/index.tsx',
 };
 
-// Minified JavaScript size limits in bytes, keyed by output file: Math.ceil(measured * 1.1), the ratchet of the P3.6
-// ruling. Measured with `node esbuild.mjs --production --analyze` at 999948e with the P8.2 deletions and renames
-// applied (P8.2b): 293183 (extension), 525241 (webview), 319313 (sidebar). Checked in CI by the build steps of the E2E
-// and Build & Package jobs; a crossing is a stop-and-ask with the metafile's top inputs, never a raise without a new
-// measurement. CSS output is not measured.
-const BUNDLE_CEILINGS = { 'dist/extension.js': 322_502, 'dist/webview.js': 577_766, 'dist/sidebar.js': 351_245 };
+// Minified JavaScript size limits in bytes, keyed by output file. Reset at UX-P7.3 (architecture-advisor opening ruling of
+// 2026-12-05, clause (r)): each ceiling is Math.ceil((measured + 8,192) / 1,024) * 1,024, measured with
+// `node esbuild.mjs --production --analyze` on the tree of 98e6a26e plus UX-P7.3's push A (no product byte changed since):
+// 311,629 (extension), 630,306 (webview), 374,413 (sidebar). The UX-P0.5b ceilings (Math.ceil(measured * 1.1) at 5e56cf8)
+// and the P5 and P7 raises (19,456 of the 32,768 B the budget rule allowed; UX-P5.fix-43, UX-P7.fix-1) are closed by this
+// reset. Checked in CI by the build steps of the E2E and Build & Package jobs; a crossing is a stop-and-ask with the measured
+// delta and the metafile's top inputs, never a raise without a new measurement. CSS output is not measured.
+const BUNDLE_CEILINGS = { 'dist/extension.js': 320_512, 'dist/webview.js': 638_976, 'dist/sidebar.js': 382_976 };
 
 const ANALYSIS_DIR = 'out/esbuild';
 

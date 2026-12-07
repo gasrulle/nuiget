@@ -12,8 +12,10 @@ import { normalize, parseVersion, sortDescending } from '../versioning';
 import { versionSegment } from './flatContainer';
 import {
     filterAllowedSources,
+    type DeprecationFetch,
     type FeedsDeps,
     type FlatContainerClient,
+    type MetadataFetch,
     type RegistrationClient,
     type ResolvedSource,
     type SearchByIdClient,
@@ -26,6 +28,7 @@ import {
     isRecord,
     mapWithConcurrency,
     pathSegment,
+    readDeprecation,
     redactUrl,
     registrationAuthors,
     trimTrailingSlash,
@@ -103,6 +106,10 @@ export function registrationToMetadata(entry: NuGetRegistrationEntry, sourceUrl:
     if (published) {
         metadata.published = published;
     }
+    const deprecation = readDeprecation(entry.deprecation);
+    if (deprecation) {
+        metadata.deprecation = deprecation;
+    }
     return metadata;
 }
 
@@ -146,24 +153,60 @@ export class DefaultRegistrationClient implements RegistrationClient {
         return versions === undefined ? undefined : finishVersions(versions, options.includePrerelease);
     }
 
-    /** Registration metadata of one package version; `undefined` when it is unknown, not allowed or unreachable. */
-    async metadata(source: ResolvedSource, packageId: string, version: string, signal?: AbortSignal): Promise<PackageMetadata | undefined> {
+    /**
+     * Registration metadata of one package version, from its leaf, else from the index (UX-P5.fix-45, architecture-advisor
+     * ruling of 2026-12-01): `missing` when the source has no registration resource, the policy does not allow asking it,
+     * the index answers without the version or the entry has no id or version; `failed` when the leaf's catalog entry
+     * or the index could not be read; `found` otherwise. The index is the definitive read after a leaf that failed.
+     */
+    async metadata(source: ResolvedSource, packageId: string, version: string, signal?: AbortSignal): Promise<MetadataFetch> {
         const base = source.endpoints.registrationsBaseUrl;
         if (!base || filterAllowedSources(this.deps.policy, packageId, [source]).length === 0) {
-            return undefined;
+            return { kind: 'missing' };
         }
         const leafUrl = `${trimTrailingSlash(base.trim())}/${pathSegment(packageId)}/${versionSegment(version)}.json`;
         const leaf = await this.getJson(source, leafUrl, signal);
         let entry: NuGetRegistrationEntry | undefined;
         if (leaf.ok && isRecord(leaf.data)) {
             entry = await this.catalogEntry(source, leaf.data as NuGetRegistrationEntry, signal);
+            if (entry === undefined) {
+                return { kind: 'failed' };
+            }
         } else {
-            entry = (await this.leaves(source, packageId, signal))?.find(candidate => {
+            const leaves = await this.leaves(source, packageId, signal);
+            if (leaves === undefined) {
+                return { kind: 'failed' };
+            }
+            entry = leaves.find(candidate => {
                 const candidateVersion = asString(candidate.entry.version);
                 return candidateVersion !== undefined && sameVersion(candidateVersion, version);
             })?.entry;
         }
-        return entry ? registrationToMetadata(entry, source.source.url) : undefined;
+        const metadata = entry ? registrationToMetadata(entry, source.source.url) : undefined;
+        return metadata ? { kind: 'found', metadata } : { kind: 'missing' };
+    }
+
+    /**
+     * The deprecation of one package version, from its registration leaf and the catalog entry the leaf names, never from the
+     * registration index (UX-P5.2a, architecture-advisor ruling of 2026-11-26): `missing` when the source has no registration
+     * resource, the policy does not allow asking it or the leaf is not found; `failed` when the leaf or its catalog entry
+     * could not be read; `found` otherwise, with the deprecation when the entry carries one.
+     */
+    async deprecation(source: ResolvedSource, packageId: string, version: string, signal?: AbortSignal): Promise<DeprecationFetch> {
+        const base = source.endpoints.registrationsBaseUrl;
+        if (!base || filterAllowedSources(this.deps.policy, packageId, [source]).length === 0) {
+            return { kind: 'missing' };
+        }
+        const leaf = await this.getJson(source, `${trimTrailingSlash(base.trim())}/${pathSegment(packageId)}/${versionSegment(version)}.json`, signal);
+        if (!leaf.ok) {
+            return leaf.notFound ? { kind: 'missing' } : { kind: 'failed' };
+        }
+        const entry = isRecord(leaf.data) ? await this.catalogEntry(source, leaf.data as NuGetRegistrationEntry, signal) : undefined;
+        if (entry === undefined) {
+            return { kind: 'failed' };
+        }
+        const deprecation = readDeprecation(entry.deprecation);
+        return deprecation ? { kind: 'found', deprecation } : { kind: 'found' };
     }
 
     /** Every leaf of the registration index with its catalog entry; `[]` for an unknown package, `undefined` on failure. */
