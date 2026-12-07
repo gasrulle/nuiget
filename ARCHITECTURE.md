@@ -1195,7 +1195,8 @@ These parts are the current truth for the build, test and release pipeline.
   bench:save` rewrites `benchmarks/baseline.json` and `npm run bench:compare` compares a run with it. The CI
   job `Benchmark (informational)` compares on its own hardware and never fails the pipeline.
 - **Bundle size.** `node esbuild.mjs --production --analyze` fails when a bundle exceeds its ceiling. Metafiles go
-  to `out/esbuild/`. The ceilings are the sizes measured at UX-P7.3 (`node20`/`chrome122`) plus 8,192 B, rounded up to 1,024 B. They are
+  to `out/esbuild/`. Each ceiling is a measured size (`node20`/`chrome122`) plus 8,192 B, rounded up to 1,024 B: the extension's and the sidebar's
+  measured at UX-P7.3, the webview's at UX-P7.fix-7 with the versions of a dependency group (Dependabot pull request 42). They are
   checked only under `--production --analyze`, which CI runs in the `E2E` build step (sizes in the job summary) and
   the `Build & Package` job.
 - **Dotnet timings.** `npm run perf:baseline` (`scripts/perf-baseline.mjs`) times the `dotnet` commands the 2.0
