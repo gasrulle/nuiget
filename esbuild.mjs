@@ -22,8 +22,11 @@ const ENTRIES = {
 // 311,629 (extension), 630,306 (webview), 374,413 (sidebar). The UX-P0.5b ceilings (Math.ceil(measured * 1.1) at 5e56cf8)
 // and the P5 and P7 raises (19,456 of the 32,768 B the budget rule allowed; UX-P5.fix-43, UX-P7.fix-1) are closed by this
 // reset. Checked in CI by the build steps of the E2E and Build & Package jobs; a crossing is a stop-and-ask with the measured
-// delta and the metafile's top inputs, never a raise without a new measurement. CSS output is not measured.
-const BUNDLE_CEILINGS = { 'dist/extension.js': 320_512, 'dist/webview.js': 638_976, 'dist/sidebar.js': 382_976 };
+// delta and the metafile's top inputs, never a raise without a new measurement. CSS output is not measured. The webview
+// ceiling alone was reset at UX-P7.fix-7, on the owner's answer of 2026-12-07, by the same formula: 648,074 measured on the
+// tree of ec75c826 with the package.json and package-lock.json of Dependabot pull request 42 at 802bf211, not with this
+// tree's dependencies (631,687 on them); the extension and sidebar ceilings stay UX-P7.3's, and the budget rule stays closed.
+const BUNDLE_CEILINGS = { 'dist/extension.js': 320_512, 'dist/webview.js': 656_384, 'dist/sidebar.js': 382_976 };
 
 const ANALYSIS_DIR = 'out/esbuild';
 
