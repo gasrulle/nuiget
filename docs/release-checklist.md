@@ -146,10 +146,15 @@ still install links it.
 
 - Optional: re-pin the README's image URLs from the adopting commit's SHA to `v2.0.0` on `main`, only once the tag
   exists, in a change of its own; the published listing keeps the SHA-pinned images until the next release.
-- The `## [2.0.0]` CHANGELOG section is published and freezes. `scripts/check-changelog.mjs` holds the 1.x sections
-  byte-identical to `origin/main` and stops its content rules at the first `## [1.` heading (`firstLegacy`); after the
-  publication that boundary moves to the published `## [2.0.0]` heading, together with the gotcha row "A CHANGELOG
-  line written for the repository" and plan line 594. A planning row, not an owner action.
+- The `## [2.0.0]` CHANGELOG section is published and frozen. UX-P7.6 (pull request 44) moves the boundary of
+  `scripts/check-changelog.mjs` to it: the script holds `[2.0.0]` and the 1.x sections byte-identical to `origin/main`
+  and stops its content rules at the published heading (`PUBLISHED`); above it the check admits `[Unreleased]` and then
+  releases newer than 2.0.0 from the newest down, so the heading a version bump writes passes.
+- After each later release is published its section freezes too: the planning session places the row that moves
+  `PUBLISHED` to that version, with its test, the gotcha row "A CHANGELOG line written for the repository",
+  the CHANGELOG rules of `.github/copilot-instructions.md` and matrix row R484. The first such row also rewrites the
+  comment above the step `Check the docs` in `.github/workflows/ci.yml`, which still reads "in the 2.0 sections", so
+  that it names no version. A planning row, not an owner action.
 - Released CHANGELOG history has older inconsistencies, left as released: 1.15.0 is listed above 1.15.1, 1.12.0 and
   1.11.0 have no date, 1.13.0 is dated 2025-03-12.
 
@@ -169,3 +174,19 @@ Run by the planning session on the owner's "Go, release today"; the full record 
 | 7 | GitHub release v2.0.0, not a pre-release, body `## [2.0.0]`, asset the VSIX of run 47819818616, sha256 7628109c52ad14c7848dabc604af72ac1888ccffb5f46461b3e0edb105e942f6 |
 | 8 | The README re-pin left optional; the CHANGELOG boundary move is UX-P7.6 |
 | Manual checks | waived by the owner ("Waive (Recommended)") |
+
+## Before the next release
+
+- **A development or pre-release VSIX never carries the version number the Marketplace will publish next.** Every
+  VSIX takes its version from `package.json`: `npm run package:vsix` writes `nuiget-v<version>.vsix`, and CI's
+  `Build & Package` job uploads `nuiget-v<version>.vsix` (artifact `vsix`) and `nuiget-v<version>-pre-release.vsix`
+  (artifact `vsix-pre-release`). So a build made while the tree already names the coming release is a build under that
+  release's version: `labs/ux` carried `2.0.0` through the UX plan (read at `labs/ux-P0-done` and at the release),
+  and after a `bump-version` pull request merges, `main` carries the next version until it is published.
+- **Why:** on 2026-12-07 a development build named 2.0.0 sat in VS Code's download cache on the owner's machine,
+  `~/Library/Application Support/Code/CachedExtensionVSIXs/gasrulle.nuiget-2.0.0`, and every install of the real 2.0.0
+  from the Marketplace reused that file instead of the published package (the owner's observation of that day; no
+  session reproduced it or read how VS Code fills that folder).
+- **The fix was deleting that file.** If a development build under a release's version was installed anyway, delete
+  `gasrulle.nuiget-<version>` from that folder on every machine that installed it, before the real run of step 6 or
+  at the latest before installing the release from the Marketplace.
