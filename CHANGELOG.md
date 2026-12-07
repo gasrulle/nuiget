@@ -5,21 +5,7 @@ All notable changes to the nUIget extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Changed
-
-- **New nUIget icon**
-- **Packages without an icon show a neutral placeholder**
-
-### Fixed
-
-- **With a Windows high contrast theme a selected package's focus ring stays visible and unselected tabs show no box**
-- **Package icons no longer stay missing after several packages without an icon**
-- **Keyboard focus returns to a package's row after its actions menu closes**
-- **Unselected tabs no longer show an underline in Windows contrast themes**
-
-## [2.0.0] - 2026-10-17
+## [2.0.0] - 2026-12-07
 
 ### Breaking changes
 
@@ -105,6 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filtering the sidebar opens a collapsed section and counts the matches**
 - **The sidebar's search box placeholder fits the box**
 - **A view that stops working offers Reload and logs the error in the nUIget output channel**
+- **New nUIget icon**
+- **Packages without an icon show a neutral placeholder**
 
 ### Fixed
 
@@ -123,6 +111,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The notification for a failed restore of one project names the project and the reason**
 - **Download counts of a billion or more are shown in billions**
 - **Package details keep their publish date after a package source failed to answer**
+- **With a Windows high contrast theme a selected package's focus ring stays visible and unselected tabs show no box**
+- **Package icons no longer stay missing after several packages without an icon**
+- **Keyboard focus returns to a package's row after its actions menu closes**
+- **Unselected tabs no longer show an underline in Windows contrast themes**
 
 ## [1.18.9] - 2026-10-10
 
