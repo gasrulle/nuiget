@@ -1,21 +1,10 @@
 /**
- * The image a package row shows (ADR-006, P9.1): the host's `data:` URI of the package's icon, or the bundled default
- * icon that the host puts on the webview's root as `data-package-icon` (`renderWebviewHtml`). Only `data:` URIs pass for
- * a package's own icon: the webview's CSP allows no other image origin than its own resources.
+ * The image a package row shows (ADR-006, P9.1): the host's `data:` URI of the package's own icon, or nothing. Only
+ * `data:` URIs pass: the webview's CSP allows no other image origin than its own resources. A package without its own
+ * icon shows the `package` codicon on a neutral tile instead (`PackageRowIcon`, UX-P7.4d), drawn by the webview.
  */
 
-let defaultIcon: string | undefined;
-
-/** The bundled default icon, read from the root once it is found; `undefined` before a root carries one. */
-export function defaultPackageIcon(): string | undefined {
-    if (defaultIcon === undefined) {
-        const value = document.querySelector<HTMLElement>('[data-package-icon]')?.dataset.packageIcon;
-        defaultIcon = value === '' ? undefined : value;
-    }
-    return defaultIcon;
-}
-
-/** `iconUrl` when it is a `data:` URI, the bundled default icon otherwise. */
+/** `iconUrl` when it is a `data:` URI, `undefined` otherwise. */
 export function packageIconSrc(iconUrl: string | undefined): string | undefined {
-    return iconUrl?.startsWith('data:') ? iconUrl : defaultPackageIcon();
+    return iconUrl?.startsWith('data:') ? iconUrl : undefined;
 }

@@ -1,0 +1,331 @@
+{
+  "item": "P7.4d",
+  "runs": [
+    {
+      "runId": "47687295606",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "dee136d8 (push 2: the fallback clause hard)",
+      "look": "modern",
+      "workflow": "wf_35f0d824-847",
+      "mode": "screen",
+      "note": "The row fallback tile (F2). The four states of the design-advisor's follow-up 1 (DO 6): main-installed-single and main-installed-all against their own artboards, main-browse-results against main-installed-details (P3.2's pairing) and main-installed-cpm against main-installed-all (P5.1a's pairing, screen mode); main-updates not judged (no fallback row). The opening ruling's two pre-rulings (DO 12) were passed to the panel and not needed: no finding stood. The two standing findings of P2.8b and P3.2 that this item fixes are disposed below.",
+      "captures": {
+        "main-installed-single": {
+          "png": "captures/47687295606/main-installed-single.dark-modern.932.png",
+          "sha256": "d3034527c29c97ae9447965c14f4286317730637a57f6981fcdb59f5d7844a39",
+          "artboard": "docs/design/artboards/main-installed-single.dark-modern.932.png",
+          "artboardSha256": "8bc54263cd33d39c1ae87d7b841cc6f4a5d6acd640a9f8543c48b8dee0a39d5b"
+        },
+        "main-installed-all": {
+          "png": "captures/47687295606/main-installed-all.dark-modern.1200.png",
+          "sha256": "7e72a91681e6384a7073922a46e98009058bba707d4cd01283d39c19ea8c8751",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        },
+        "main-browse-results": {
+          "png": "captures/47687295606/main-browse-results.dark-modern.1200.png",
+          "sha256": "242213562513a5359b81e70ae9ff535dfdaeb8d897a2183a665aa48293b79f0c",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        },
+        "main-installed-cpm": {
+          "png": "captures/47687295606/main-installed-cpm.dark-modern.1200.png",
+          "sha256": "4d1cd0a96544ae857bb10033bb9794a9e75f873be038825b12ec03c87c6fc4aa",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "candidates": 2,
+        "standing": 0,
+        "refuted": 2,
+        "singleJudge": 0
+      },
+      "singleJudge": [],
+      "refuted": [
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "main-installed-single",
+          "finding": "In the Microsoft.Extensions.A… row's facts line the authors text after the Verified mark is cut to a bare ellipsis with no character, where the artboard keeps the authors' first letter (\"M…\"), so the authors slot is drawn but says nothing.",
+          "severity": "minor",
+          "box": [
+            245,
+            429,
+            38,
+            15
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "The crop does show a bare ellipsis after the Verified mark where the artboard has 'M…', but the version (9.5.0-preview.1.25262.9) and the line width are the same in both images. The spec's composition says the authors ellipsize after the Verified mark when a long version leaves no room, and DS-ROW-5 sets a first-character floor only for compact versions, not for comfortable-row authors. The hard 932 measurement reads 'version whole ×14; line children inside ×43, sliced 0'. The leftover one-glyph difference comes from text-metric rendering, which rubric §6 excludes.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "main-installed-cpm",
+          "finding": "On every CPM row, the label badge makes line 1 about 2 px taller: the name cap top sits at row+20 and the facts line at row+42. The same-run badge-less rows (main-installed-single) and the artboard rows (Polly, Serilog, CsvHelper) put them at row+21 and row+41. So the name and the version/author line of a CPM row sit 1 px off a badge-less row's, against DS-ROW-1's 20 px line-1 box for the name with its badges.",
+          "severity": "minor",
+          "box": [
+            98,
+            192,
+            278,
+            36
+          ],
+          "rule": "DS-ROW-1",
+          "verdict": "refuted",
+          "reason": "The crop shows the Mapster row, with the CPM pill 8 px after the name and the version and authors line under it. Nothing is visibly off, and the claimed 1 px shift against another state's capture cannot be seen in this crop. At the same box the artboard crop shows a project group header, not a row, so it gives no comparison. The hard measurement DS-ROW-1@main-installed-cpm reads 'centre offsets 0 ×26; lines 2 ×13; badges: name gap 8 ×13', and DS-HEIGHT-3 reads 'rows 72 ×13'. The text block is centred exactly, and the claimed 1 px offset is within DS-ROW-1's 1 px centre tolerance anyway.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ],
+      "findings": [
+        {
+          "id": "P2.8b:main-installed-single#D4",
+          "state": "main-installed-single",
+          "finding": "[native] Packages without their own icon show a saturated orange cube, where the artboard draws a neutral dark tile with the package codicon in the icon colour; the repeated orange is the loudest colour on the surface and reads as decoration, not as a workbench list icon. | [states] Rows that show the fallback package image draw a saturated orange box glyph with no tile (Microsoft.Extensions rows 3, 5 and 6, Newtonsoft.Json, Serilog), where the artboard draws the same fallback as a neutral dark 36 px tile holding a monochrome box glyph, so colour appears in a slot the artboard keeps neutral.",
+          "severity": "major",
+          "box": [
+            46,
+            337,
+            37,
+            466
+          ],
+          "rule": "judge-only",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47687295606 (dee136d8): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
+          "ruling": "docs/plans/handoff/P7.4d.md, Advisor decisions, 2026-12-06 UX-P7.4d (design-advisor opening ruling DO 12, follow-up 1 DO 6); DECISIONS rows of 2026-12-06 \"4 (the icon, UX-P7.4a)\" and \"The row fallback (UX-P7.4d …)\""
+        },
+        {
+          "id": "P3.2:main-browse-results#D2",
+          "state": "main-browse-results",
+          "finding": "[native] Rows 2 to 10 show the bundled bright-orange raster box as the default package icon, where the artboard draws the default icon as a neutral grey tile with a codicon package glyph; nine identical saturated boxes do not read like the Extensions view's muted default icon. | [states] The Browse rows without their own icon (rows 2 to 10) draw the bright orange raster box of resources/package-icon.png with no tile, where the artboard draws a package without an icon as the codicon `package` in icon.foreground on a 36 px dark tile. The default icon reads as decoration in a colour role the workbench does not use.",
+          "severity": "major",
+          "box": [
+            46,
+            167,
+            38,
+            612
+          ],
+          "rule": "judge-only, DS-ICON-1",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "disposition": "fixed",
+          "evidence": "re-run 47687295606 (dee136d8): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
+          "ruling": "docs/plans/handoff/P7.4d.md, Advisor decisions, 2026-12-06 UX-P7.4d (design-advisor opening ruling DO 12, follow-up 1 DO 6); DECISIONS rows of 2026-12-06 \"4 (the icon, UX-P7.4a)\" and \"The row fallback (UX-P7.4d …)\""
+        }
+      ]
+    },
+    {
+      "runId": "47692108053",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "243d009a (the README re-pin to the pool adopted at 49b7f192 from run 47687295606)",
+      "look": "modern",
+      "workflow": "wf_35376e00-85e",
+      "mode": "listing",
+      "note": "The listing re-judge after the README pool's last re-adoption of UX-P7.4b and UX-P7.4d (the planning session's 21st report; the tracker rows of both items): the Dark Modern screens of the README preview that show a pool image, found from the [listing] screen lines of the run (01 the hero, 02 Browse, 04 the README pane, 06 and 07 the side bar), with no artboard or spec (listing mode). No finding stood; the two single-judge findings are informational (rubric §9) and go to the planning session in the note.",
+      "captures": {
+        "listing-readme-dark-modern-01-of-19": {
+          "png": "captures/47692108053/listing/readme.dark-modern.01.png",
+          "sha256": "419f5f02b5e05e5f528637fe414554fd20bbbce08110aba4963692b61c13c977"
+        },
+        "listing-readme-dark-modern-02-of-19": {
+          "png": "captures/47692108053/listing/readme.dark-modern.02.png",
+          "sha256": "c47d44b518fd25472f1ef7b729c56dfe4255a0eeea74364cd1a50fd6a37e6753"
+        },
+        "listing-readme-dark-modern-04-of-19": {
+          "png": "captures/47692108053/listing/readme.dark-modern.04.png",
+          "sha256": "66d9b85062592a751be511ce51607e43c135341f5cdfafa6a993e01073949a66"
+        },
+        "listing-readme-dark-modern-06-of-19": {
+          "png": "captures/47692108053/listing/readme.dark-modern.06.png",
+          "sha256": "33ffdfeebec94a15bab20163ea56a59cb7e022c4f3284ac8d7e459a15dd49fc5"
+        },
+        "listing-readme-dark-modern-07-of-19": {
+          "png": "captures/47692108053/listing/readme.dark-modern.07.png",
+          "sha256": "c360cbc0d1a714f90b6ff969b702354e26b32fc03e5fb90d1ba0f7358995612b"
+        }
+      },
+      "panel": {
+        "candidates": 7,
+        "standing": 0,
+        "refuted": 5,
+        "singleJudge": 2
+      },
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-01-of-19#D1",
+          "state": "listing-readme-dark-modern-01-of-19",
+          "finding": "[native] In the first-screen hero, the quick-search popup's shadow shows as a flat, hard-edged dark slab (one quantised tone, rgb 22 on rgb 32). It runs down the popup's left side and about 12 px below it, then stops at the list/details split (x≈338). The popup's right half and right edge have no shadow. DS-DIVIDER-2 specifies the native hover's soft, symmetric 0 2px 8px widget.shadow, so the hero frame looks broken next to the workbench's quick input.",
+          "severity": "major",
+          "box": [
+            48,
+            263,
+            292,
+            121
+          ],
+          "rule": "DS-DIVIDER-2",
+          "lenses": [
+            "native"
+          ],
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "listing-readme-dark-modern-01-of-19",
+              "finding": "In the first-screen hero, the quick-search popup's shadow shows as a flat, hard-edged dark slab (one quantised tone, rgb 22 on rgb 32). It runs down the popup's left side and about 12 px below it, then stops at the list/details split (x≈338). The popup's right half and right edge have no shadow. DS-DIVIDER-2 specifies the native hover's soft, symmetric 0 2px 8px widget.shadow, so the hero frame looks broken next to the workbench's quick input.",
+              "severity": "major",
+              "box": [
+                48,
+                263,
+                292,
+                121
+              ],
+              "rule": "DS-DIVIDER-2",
+              "verdict": "confirmed",
+              "reason": "The crop shows a flat, hard-edged dark band left of and below the quick-search popup. Sampled pixels read rgb 22,22,22 at x 52-58 (y 300) and y 372-380 (x 100), against the hero's rgb 32,31,32. The band stops at x 338 (rgb 22 at x 338, rgb 32 at x 339 on y 375). The right edge has no shadow (rgb 32,31,32 at x 866-880, y 300), so the layer's elevation is lopsided and not the soft, symmetric widget shadow. It shows at 1:1 and no information is lost.",
+              "method": "crop",
+              "refuterSeverity": "major"
+            }
+          ]
+        },
+        {
+          "id": "listing-readme-dark-modern-04-of-19#D1",
+          "state": "listing-readme-dark-modern-04-of-19",
+          "finding": "[geometry] The \"Know What You Install\" screenshot has no frame: its header and toolbar paint the page's own background (rgb 31,31,31 on both sides of the image's top and right edges, x 44 to 886), so the image's top edge cannot be seen and its \"Manage NuGet Packages\" title and toolbar read as README content under the benefit sentence rather than as a framed screenshot. The previous image has the same problem at its bottom edge, which shows only under the 24-grey list pane (x 44 to 339, y 95).",
+          "severity": "minor",
+          "box": [
+            44,
+            290,
+            842,
+            106
+          ],
+          "rule": "L3",
+          "lenses": [
+            "geometry"
+          ],
+          "members": [
+            {
+              "id": "geometry-1",
+              "lens": "geometry",
+              "state": "listing-readme-dark-modern-04-of-19",
+              "finding": "The \"Know What You Install\" screenshot has no frame: its header and toolbar paint the page's own background (rgb 31,31,31 on both sides of the image's top and right edges, x 44 to 886), so the image's top edge cannot be seen and its \"Manage NuGet Packages\" title and toolbar read as README content under the benefit sentence rather than as a framed screenshot. The previous image has the same problem at its bottom edge, which shows only under the 24-grey list pane (x 44 to 339, y 95).",
+              "severity": "minor",
+              "box": [
+                44,
+                290,
+                842,
+                106
+              ],
+              "rule": "L3",
+              "verdict": "confirmed",
+              "reason": "In the crop the screenshot's 'Manage NuGet Packages' header and toolbar sit straight on the README page with no visible top or right edge: pixels read rgb 31,31,31 on both sides (page at (30,290) and (890,330); image at (60,292), (500,292) and (884,330)). The previous image's bottom edge is just as invisible: rgb 24 in its list pane and 31 in its details pane down to y 94, then page 31 from y 95. Only the 24-grey list pane at x 44 shows any boundary, and no listing hard line measures frames.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ]
+        }
+      ],
+      "refuted": [
+        {
+          "id": "native-2",
+          "lens": "native",
+          "state": "listing-readme-dark-modern-01-of-19",
+          "finding": "The hero image (x 44–885, from y≈157 down) has no visible edge, frame or window chrome: its background (rgb 32,31,32) is indistinguishable from the README page (rgb 31,31,31). As a result the screenshot's heading 'Manage NuGet Packages', check boxes and selects read as live README content rather than a picture of the product, and the first screen does not clearly present a product hero.",
+          "severity": "minor",
+          "box": [
+            44,
+            157,
+            842,
+            432
+          ],
+          "rule": "L1",
+          "verdict": "refuted",
+          "reason": "The crop shows the hero clearly presenting the product: the 'Manage NuGet Packages' header, the toolbar with project and source selects, the search box and its popup. The measurement confirms the hero sits on the first screen ('hero top 159.8, hero visible 429 of 803', 'badges 3, placeholder 0'), so L1 is met. No rule, artboard or exemplar requires a frame around the hero; L3 asks only that screenshots be consistent with each other. A frame-less hero that blends with the page is taste (rubric §6).",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "listing-readme-dark-modern-02-of-19",
+          "finding": "The benefit sentence under the \"Search and Install\" heading ends \"add it in a few keys\", which is unidiomatic wording for a Marketplace page (\"a few keystrokes\" or \"from the keyboard\" is what it means), against L4's professional-copy question.",
+          "severity": "minor",
+          "box": [
+            44,
+            437,
+            414,
+            16
+          ],
+          "rule": "L4",
+          "verdict": "refuted",
+          "reason": "The crop shows the sentence 'Find a package on any of your sources and add it in a few keys.' with correct spelling, sentence case and a final period. L4 checks casing, punctuation, spelling and developer content, and all of them hold here. 'In a few keys' is clear and short, so preferring 'keystrokes' is a matter of taste with no rule behind it, which rubric §6 excludes.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-06-of-19",
+          "finding": "The one image of the section 'Keep Packages Up to Date' is cropped so that it opens with the 15-row Installed section; on this screen it shows no update at all, and the Updates header only appears at the bottom edge (y about 578) with none of its rows. The section's benefit sentence 'See updates at a glance in the sidebar' is not framed by its own image at the reference viewport, unlike the main-panel section images, which are cropped to their feature.",
+          "severity": "minor",
+          "box": [
+            44,
+            137,
+            300,
+            452
+          ],
+          "rule": "L3",
+          "verdict": "refuted",
+          "reason": "The crop shows the image's top (All Sources, search box, Installed 15 rows, Updates 14 header at the bottom). The image itself is not cropped there: the cut at y 589 is the screen boundary of the 589 px capture viewport ('[listing] first screen dark-modern: viewport 589'; screen 06/19 at scrollTop 2945). Screen 07 shows the same image going on with the Updates rows and their versions with arrows (Dapper 2.1.35 -> 2.1.100 ...), so the section's image does frame its benefit. L3 asks for consistent window size, theme, crop, scale and border across images. A screen-by-screen viewport cut through a tall side bar image is none of those, so no L3 defect is visible.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-07-of-19",
+          "finding": "The sidebar screenshot's crop is unbalanced: its top edge sits about 8 px above the first content line (screen 06), but its bottom keeps an empty band of about 38 px of pane background under the last row (System.Text.Json), so this image is framed differently from its own top and from a tight crop.",
+          "severity": "minor",
+          "box": [
+            44,
+            310,
+            300,
+            38
+          ],
+          "rule": "L3",
+          "verdict": "refuted",
+          "reason": "The crop shows the side bar view's own empty pane area under System.Text.Json (about 36 px), part of the same uncropped full-height side bar image whose top (screen 06) opens on the view's own 'All Sources' line. That is the view as rendered, not a crop that differs from another screenshot, so L3's consistent-framing question finds no inconsistency to cite.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        },
+        {
+          "id": "geometry-2",
+          "lens": "geometry",
+          "state": "listing-readme-dark-modern-07-of-19",
+          "finding": "The Updates rows in the sidebar screenshot are cut at the crop's narrow width: six of the fourteen rows lose their target version or most of the id to an ellipsis (Microsoft.Extensions.Http 8.0.1 → 1..., Newtonsoft.Json 12.0.1 → 1..., the Microsoft.Extensions.* ids). An image that illustrates 'see updates at a glance' therefore hides the versions it is meant to show.",
+          "severity": "minor",
+          "box": [
+            72,
+            70,
+            240,
+            155
+          ],
+          "rule": "L3",
+          "verdict": "refuted",
+          "reason": "The crop does show ellipsized ids (Microsoft.Extensions.AI/Configuration/Dependency/Logging/Options) and cut target versions (Http 8.0.1 → 1..., Newtonsoft.Json 12.0.1 → 1...). This is the compact row's declared truncation at the side bar width (DS-ROW-5: the name and version cut with an ellipsis), which rubric §6 excludes as an allowed truncation. It is also not a framing difference between screenshots, which is what L3 asks about.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ],
+      "findings": []
+    }
+  ]
+}

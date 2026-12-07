@@ -1,0 +1,33 @@
+{
+  "item": "P5.10b",
+  "runs": [
+    {
+      "runId": "46622220460",
+      "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+      "tree": "62830988 (the proving push)",
+      "look": "modern",
+      "workflow": "wf_3e958100-bef",
+      "mode": "screen",
+      "note": "No artboard draws a mapped package (design-advisor opening ruling of UX-P5.10b, DO 10 g): main-details-mapped against main-installed-details.dark-modern.1200, the pairing of the P5.2b log. Each of the three judges returned an explicit empty findings list; no refuter ran (no candidate).",
+      "captures": {
+        "main-details-mapped": {
+          "png": "captures/46622220460/main-details-mapped.dark-modern.1200.png",
+          "sha256": "7f77a8ab321383fd3d06340c3ce8e2a8cf81444a47df3eb952100c12d1730d64",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        }
+      },
+      "panel": {
+        "candidates": 0,
+        "standing": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0,
+        "blocking": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": []
+    }
+  ]
+}

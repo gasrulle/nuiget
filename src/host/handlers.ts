@@ -9,7 +9,8 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import type { OperationTicket } from '../core/contracts';
 import type { WorkflowOptions } from '../core/ops';
-import { ALL_PROJECTS, type BulkOutcome, type OperationOutcome, type OperationProgress, type RequestPayload } from '../protocol';
+import { ALL_PROJECTS, type BulkOutcome, type OperationKind, type OperationOutcome, type OperationProgress, type RequestPayload, type Surface } from '../protocol';
+import { confirmCentralChange } from './centralChange';
 import { ABORT_DISPOSED, HostRequestError, type WebviewHost } from './WebviewHost';
 import type { HostServices } from './services';
 
@@ -153,12 +154,26 @@ function requirePackages(count: number): void {
     }
 }
 
-/** Wait for a ticket, tell every surface about the outcome and invalidate what it changed. */
-export async function settleOperation<T extends OperationOutcome | BulkOutcome>(services: HostServices, ticket: OperationTicket<T>): Promise<T> {
+/**
+ * Wait for a ticket, tell every surface about the outcome and invalidate what it changed. `origin` names the surface whose
+ * row menu started an operation the host submitted itself; that surface says it (UX-P4.fix-11).
+ */
+export async function settleOperation<T extends OperationOutcome | BulkOutcome>(services: HostServices, ticket: OperationTicket<T>, origin?: Surface): Promise<T> {
     const outcome = await ticket.completion;
-    services.announceOperation(outcome);
+    services.announceOperation(origin === undefined ? outcome : { ...outcome, origin });
     invalidateAfter(services, outcome);
     return outcome;
+}
+
+/**
+ * An operation the host submitted itself (the row menu): no request's stream carries its progress and the queue reports
+ * running work only, so every surface hears here that it waits (ADR-013 Decision 5). A refused ticket reports nothing.
+ */
+export async function submitFromHost<T extends OperationOutcome | BulkOutcome>(services: HostServices, ticket: OperationTicket<T>, facts: { kind: OperationKind; projectPaths: string[]; packageIds: string[] }, origin?: Surface): Promise<T> {
+    if (ticket.admitted) {
+        services.announceProgress({ opId: ticket.opId, status: 'queued', ...facts });
+    }
+    return settleOperation(services, ticket, origin);
 }
 
 /**
@@ -241,6 +256,11 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
     host.on('session/get', async () => session.snapshot);
     host.on('session/set', async intent => session.apply(intent, host.surface));
     host.on('config/get', async () => services.config());
+    // The Delete confirmation's "Do not ask me again" (ADR-013 Decision 3): user settings, like the Explorer's; `config/changed` follows.
+    host.on('config/doNotConfirmUninstall', async () => {
+        await vscode.workspace.getConfiguration('nuiget').update('confirmUninstall', false, vscode.ConfigurationTarget.Global);
+        return {};
+    });
     host.on('layout/get', async () => ({
         splitPosition: services.context.globalState.get<number>('nuiget.layout.splitPosition'),
         sidebarSectionSplit: services.context.workspaceState.get<number>('nuiget.layout.sidebarSectionSplit'),
@@ -276,15 +296,9 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
         ctx.generation = result.generation;
         return { projectPath: result.projectPath, updates: result.updates, sourcesUnavailable: result.sourcesUnavailable || undefined };
     });
-    host.on('transitive/get', async ({ projectPath, forceRestore }, ctx) => {
+    host.on('transitive/get', async ({ projectPath }, ctx) => {
+        // A restore is `ops/restore` on the queue (Y3); its invalidation lists again (UX-P4.fix-10, UX-P4.fix-11).
         const project = requireProject(projectPath);
-        if (forceRestore) {
-            // The restore runs on the queue like any other (Y3). Its progress travels as `ops/progress`.
-            const outcome = await awaitTicket(operations.restore(services, { projectPaths: [project] }), services, { signal: ctx.signal });
-            if (outcome.status === 'rejected') {
-                throw new HostRequestError('failed', outcome.message ?? 'Restore was not admitted');
-            }
-        }
         const { value, generation } = await catalog.transitive(project, ctx.signal);
         ctx.generation = generation;
         return value;
@@ -301,7 +315,7 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
         const found = await catalog.search(
             sourceDirectory(services),
             { query: payload.query, sourceUrls: payload.sourceUrls, includePrerelease: payload.includePrerelease, take: payload.take ?? services.config().searchResultLimit, exactMatch: payload.exactMatch },
-            packages => ctx.emit({ kind: 'metadata', packages }),
+            chunk => ctx.emit(chunk),
             ctx.signal,
         );
         return { query: payload.query, results: found.results, sourcesUnavailable: found.sourcesUnavailable };
@@ -309,11 +323,12 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
     host.on('search/autocomplete', async (payload, ctx) => ({ query: payload.query, groups: await catalog.quickSearch(sourceDirectory(services), payload.sources.map(source => source.url), payload.query, payload.includePrerelease, services.config().quickSearchResultsPerSource, ctx.signal) }));
     // `package/versions` and `package/metadata` are fan-outs over per-source resources and carry no generation (N70).
     host.on('package/versions', async (payload, ctx) => {
-        const { versions, sourcesUnavailable } = await catalog.versions(sourceDirectory(services), payload.packageId, payload.sourceUrl, payload.includePrerelease, ctx.signal);
+        const { versions, sourcesUnavailable, vulnerableVersions } = await catalog.versions(sourceDirectory(services), payload.packageId, payload.sourceUrl, payload.includePrerelease, ctx.signal);
         if (versions.length === 0 && sourcesUnavailable) {
             throw new HostRequestError('failed', 'No package source could be reached for this package');
         }
-        return { packageId: payload.packageId, versions };
+        // Absent is unknown, `[]` none known (UX-P5.2a, D38): the key is written only when the Catalog knows.
+        return vulnerableVersions === undefined ? { packageId: payload.packageId, versions } : { packageId: payload.packageId, versions, vulnerableVersions };
     });
     host.on('package/metadata', async (payload, ctx) => ({ metadata: (await catalog.metadata(sourceDirectory(services), payload.packageId, payload.version, payload.sourceUrl, ctx.signal)) ?? null }));
     host.on('package/readme', async (payload, ctx) => ({ readme: (await catalog.readme(sourceDirectory(services), payload.packageId, payload.version, payload.sourceUrl, ctx.signal)) ?? null }));
@@ -322,6 +337,8 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
         await catalog.prewarm(sourceDirectory(services), sourceUrl);
         return {};
     });
+    // UX-P5.10a: the mapping of the session's source directory, or of a named project's chain (the install picker asks per target).
+    host.on('package/sourceMapping', async ({ packageId, projectPath }) => ({ mapping: await catalog.sourceMapping(projectPath === undefined ? sourceDirectory(services) : path.dirname(requireProject(projectPath)), packageId) }));
 
     // ── sources ──
     const listSources = async (signal?: AbortSignal) => {
@@ -403,6 +420,10 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
     host.on('cpm/preview', async ({ projectPath, packageId, version }) => ({
         preview: await services.mutator.previewCpmImpact(await services.contextFor(requireProject(projectPath)), packageId, version) ?? null,
     }));
+    // UX-P5.11a: the host's modal for a central change, asked by a webview before it sends the operation; writes nothing.
+    host.on('cpm/confirm', async ({ projectPath, packageId, version }, ctx) => ({
+        confirmed: await confirmCentralChange(services, requireProject(projectPath), packageId, version, ctx.signal),
+    }));
 
     // ── refresh & chrome ──
     host.on('refresh/all', async () => {
@@ -411,7 +432,7 @@ export function registerSharedHandlers(host: Registrar, services: HostServices):
     });
     host.on('ui/copyToClipboard', async ({ text }) => {
         await vscode.env.clipboard.writeText(text);
-        vscode.window.setStatusBarMessage(`Copied "${text}" to clipboard`, 2000);
+        vscode.window.setStatusBarMessage(`nUIget: Copied "${text}" to the clipboard.`, 2000);
         return {};
     });
     host.on('ui/openExternal', async ({ url }) => {

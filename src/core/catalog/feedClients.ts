@@ -27,6 +27,7 @@ import {
     type IconCache,
     type IconResolver,
     type MetadataEnricher,
+    type DeprecationFetch,
     type MetadataResolver,
     type RegistrationClient,
     type ResolvedSource,
@@ -77,6 +78,8 @@ export interface FeedClientsOptions {
 /** "Not consulted": an enricher handed this leaves `vulnerabilities` absent. */
 export const NO_VULNERABILITY_DATA: VulnerabilityClient = {
     forPackage: async () => ({ vulnerabilities: [], sourcesUnavailable: true }),
+    vulnerableAmong: () => undefined,
+    onDidLoad: () => ({ dispose: () => undefined }),
     clear() {
         // Holds nothing.
     },
@@ -109,6 +112,33 @@ export function liteLookup(search: Pick<SearchClient, 'searchById'>, cache: Pick
     };
 }
 
+/**
+ * The installed version's deprecation through the `metadata` cache kind (UX-P5.2a, architecture-advisor ruling of 2026-11-26,
+ * DO 6): an entry holds a `found` answer, with or without a deprecation, or a `missing` one, keyed by id, version and source,
+ * and is answered without a request for the kind's lifetime (memory only). A `failed` read, and anything read after the
+ * caller cancelled, is never stored, so a failure is asked again next time and never remembered as "not deprecated".
+ */
+export function deprecationLookup(registration: Pick<RegistrationClient, 'deprecation'>, cache: Pick<TieredCache, 'get' | 'set'>): Pick<RegistrationClient, 'deprecation'> & { cached(source: ResolvedSource, packageId: string, version: string): DeprecationFetch | undefined } {
+    return {
+        /** What the cache already knows of this version on this source (`found` or `missing`); never starts a request (UX-P5.fix-13). */
+        cached(source: ResolvedSource, packageId: string, version: string): DeprecationFetch | undefined {
+            return cache.get<DeprecationFetch>(cacheKeys.metadata(packageId, version, source.source.url));
+        },
+        async deprecation(source: ResolvedSource, packageId: string, version: string, signal?: AbortSignal): Promise<DeprecationFetch> {
+            const key = cacheKeys.metadata(packageId, version, source.source.url);
+            const cached = cache.get<DeprecationFetch>(key);
+            if (cached !== undefined) {
+                return cached;
+            }
+            const fetched = await registration.deprecation(source, packageId, version, signal);
+            if (fetched.kind !== 'failed' && !signal?.aborted) {
+                cache.set<DeprecationFetch>(key, fetched, 'metadata');
+            }
+            return fetched;
+        },
+    };
+}
+
 export function createFeedClients(options: FeedClientsOptions): FeedClients {
     const { transport, runner, serviceIndex, credentials, cache, logger } = options;
     const flat = new DefaultFlatContainerClient({ transport, logger });
@@ -131,6 +161,7 @@ export function createFeedClients(options: FeedClientsOptions): FeedClients {
             const search = new DefaultSearchClient({ transport, runner, policy, logger });
             const registration = new DefaultRegistrationClient({ transport, policy, logger }, search, flat);
             const icons = new DefaultIconResolver(flat, iconCache, policy);
+            // A search row enriched with `lookup: false` (UX-P5.9a) no longer warms this shared lite cache.
             const lookup = liteLookup(search, cache);
             return {
                 search,
@@ -138,7 +169,8 @@ export function createFeedClients(options: FeedClientsOptions): FeedClients {
                 updates: new DefaultUpdateChecker({ policy, logger }, registration),
                 icons,
                 resolver: new DefaultMetadataResolver({ policy, logger }, { registration, flat, search, readme, offline }),
-                enricher: new DefaultMetadataEnricher({ policy, logger }, lookup, icons, vulnerabilities),
+                // Only the installed views' enrichment reads the installed version's deprecation; Browse rows carry the search's.
+                enricher: new DefaultMetadataEnricher({ policy, logger }, lookup, icons, vulnerabilities, { deprecations: deprecationLookup(registration, cache) }),
                 searchEnricher: new DefaultMetadataEnricher({ policy, logger }, lookup, icons, NO_VULNERABILITY_DATA),
             };
         },

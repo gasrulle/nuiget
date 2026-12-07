@@ -131,6 +131,12 @@ export const QuickPickItemKind = {
     Default: 0,
 } as const;
 
+export const ConfigurationTarget = {
+    Global: 1,
+    Workspace: 2,
+    WorkspaceFolder: 3,
+} as const;
+
 // ---------- RelativePattern ----------
 
 export class RelativePattern {
@@ -170,6 +176,7 @@ export const window = {
         return task(progress, token);
     }),
     showQuickPick: vi.fn(),
+    showInputBox: vi.fn(),
     createQuickPick: vi.fn(() => {
         let onAcceptCb: (() => void) | undefined;
         let onHideCb: (() => void) | undefined;

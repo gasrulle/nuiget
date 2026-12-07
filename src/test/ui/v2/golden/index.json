@@ -1,0 +1,884 @@
+{
+  "main-browse-details.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "c9dc1b3fa0013afa91de813fddd07c57160fd4f464e19707cf844c39186467ba",
+    "sidecarSha256": "b2e11bcd7af1d43c6f26b3590dc671a2db04e6b212547c427f1fb21ee5360fa9"
+  },
+  "main-browse-empty.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "391c4d61a8243cdbddc8dd6079d86a966909905184e72286fb0758ff2f0279e5",
+    "sidecarSha256": "954876bd498734b832c47a46ae6c24d85a13f6a4244c6ddd0362e606da7d9693"
+  },
+  "main-browse-error.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "47b8baefa93dc8699ff3fa41e24b7f32f6da7da5b6b9fc5c8de1df8218da9b6a",
+    "sidecarSha256": "e37660f26831679f954b28de3c14eac90b150acb3366edb3c04b6c32dca04a65"
+  },
+  "main-browse-hover-install.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "cc650d637c0add126c897e4c676bc56722d652e8f29c26ddc31f3167fd1be435",
+    "sidecarSha256": "2ba0d2c27f1fa717813df2779477ff0f475c07eb077f15868a72a0144ed97be2"
+  },
+  "main-browse-hover.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "65802181cad113eddd1fd42d9daef8594588c735ea347cc5557b94f3bd73ef13",
+    "sidecarSha256": "02d9de1ca13f58bede2580a7f30054c126a300526432592676f3a3f6be384275"
+  },
+  "main-browse-loading-kept.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "1275a43620aa7360cce24b378af291d33b7338db569868d55f9702a94b271fbe",
+    "sidecarSha256": "1af07a2ec5e90a96432feb82b2d38d9b7174db361f3c86febc41da435e1e5185"
+  },
+  "main-browse-loading.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "5d94bf047e0e9e6854eba74a208b99ded11f3179a83a6bf1d4c2180736ff2a1d",
+    "sidecarSha256": "cde050250b22a573904a7c3150b59e33cefc0109c06bc4469ce08fd7d3e81ab1"
+  },
+  "main-browse-multi-install-dialog.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "9c1efe883e167088c67136350eb02b18555bf43303cd4a6fa3915c966570f380",
+    "sidecarSha256": "9310d9bd1074637ab35480bcb8aebe51704b235de06c0cc84862dcf595df46ca"
+  },
+  "main-browse-provisional.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "283b21b42bb27ea6da08d3426d4a8f38f8d6032c7e79cd4c7eb3113cfe5967df",
+    "sidecarSha256": "be68ead4d613e83298d166ccf994ee2addd1166356aabccfb1ec795d364eb704"
+  },
+  "main-browse-results.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "c5899985b14fb6b1627d43b72adf4bc0fd953e55e69937ac50297794687a9a3f",
+    "sidecarSha256": "344e9c332e502af913e2e5c15771921dfa4dd76a585f43a9e4b63bae80e2ad67"
+  },
+  "main-browse-revalidating.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "cbcf7d9a349dd5b9f237682b47c500f1f7b172a78bce81244bce9158075a9704",
+    "sidecarSha256": "05ca95a269431aa18feadb7d6fdc9e40bc8924ef8a504461b7d348bf21f653cd"
+  },
+  "main-browse-unavailable.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46713362693",
+    "sha256": "237771fd4f00d6720b7ecb3467c39451ff8ded948af1722f3ab3d8636fa1228b",
+    "sidecarSha256": "1a5389b34f1807044279c40239de7bd883275e114d19dcc7a467a5c617c1cb06"
+  },
+  "main-consolidate-details.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46313160510",
+    "sha256": "4d12a6cf1a220c76d08421d0d03bde79cb5d030981c74b4004c04be0fddf40fe",
+    "sidecarSha256": "87e8d0d041838e20515107420f03a4c8e51a449750c79d6b745eefdb163a60a2"
+  },
+  "main-consolidate-dialog.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46356655747",
+    "sha256": "17f31ae3b542eb7d679ee8276bd9d115888e88ad87955df00a2bdb744fe09051",
+    "sidecarSha256": "ca135f744050c905d19afcb4c5f328f34cb64391699146056f830997556a7a39"
+  },
+  "main-consolidate.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "9ce03bb80e552a574625b39fcd971292801f971765c741e7baf70a2a4ec1b40d",
+    "sidecarSha256": "8b2b0c261220a17dd6a636a83b806a4fe17b5b02c219951ed77125000538b1f1"
+  },
+  "main-consolidate.dark-modern.400.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "853cbbe1d852878db18e9e01d0f37ac7b8a46e84f129006f60759b4c12918ba7",
+    "sidecarSha256": "8d86bb180587e015a77327e9a23d4b1ff2273a7d801921c47ba55c6e9aa28097"
+  },
+  "main-details-deprecated.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "c6ce6e298a00c08df9b1699ffd648fc537f4acf8c6468818325c4dc0323724a6",
+    "sidecarSha256": "e75248ef914f491369aade5a884b2a8be9622386d9354a3981a4f1017ae06fa9"
+  },
+  "main-details-empty.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "a5ac724b44017f2e7f5dbbea4c0dc52c8d5240e72e2567e392ba45eadccf3fd7",
+    "sidecarSha256": "6f5496cde7abdf97e6cbf88dbbbd001f1cddf3d93653f5a4b32e41c386797f45"
+  },
+  "main-details-error.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "9ca7ff7a09fc9e883893e6f351135ea331b4ccd6571015f8f9d540686aa07ffb",
+    "sidecarSha256": "94e7cc6fe481f00e1cef22e0f91ec9d48b238252ed00d6dae3982064ec772926"
+  },
+  "main-details-loading.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "56daf3e08ff2eafee443a9c1633833acf5300058e68428442a819b9d1bc86bb3",
+    "sidecarSha256": "2f3b069fb2f8d5edfb581575359b8c05468edeb4d2401ce182bbe4d534258120"
+  },
+  "main-details-mapped.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46622220460",
+    "sha256": "7f77a8ab321383fd3d06340c3ce8e2a8cf81444a47df3eb952100c12d1730d64",
+    "sidecarSha256": "a6017fa348496704bcdd4172bbb570f43354ea99190c73e415b57362537e424a"
+  },
+  "main-details-offline.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "56e89c87bb3b4a5940905dc80b9d8f5923178b5a4a394a729603fcb8868b23c3",
+    "sidecarSha256": "89b497d6f7c66aafdf615d1600d08b041bf2a9aa36d7a47639769b8b4cf7d800"
+  },
+  "main-details-readme.dark-modern-classic.932.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "42b443aea5b446b88c850284c7a481014aa9d3bd10a74b6329af31ade2fafd18",
+    "sidecarSha256": "f766bd3673c4545fbe19e7de496197c2a207b0ed1146005ce0f6d77a6dc5e1f2"
+  },
+  "main-details-readme.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "1f5d555debba1a3e2dcdba290faa400448f3e0cc7ab3221775b85e756868925e",
+    "sidecarSha256": "e838325b37c09f363a161708e23de4f811997c3431bbc62e5bd7b312cc2e76be"
+  },
+  "main-details-readme.dark-modern.932.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "9561be680f1db075aa5bd0969392866ce81ad368d623c22c4a4035c4abc9a9f4",
+    "sidecarSha256": "fee7340f1f0fb30b1e1242d47cedc683d366dd32de9ce16343c3813cb874a90b"
+  },
+  "main-details-readonly.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "d2d5f59b95474ab594f293ac5aad2fc27a79541ef448697e89359e4d96dd53bd",
+    "sidecarSha256": "3111d014dfd544f12b6800dbe4d3fed923b3fb012d1d170f356c6b34e3afb596"
+  },
+  "main-details-unsupported.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "19acb6596727302cfc49e240fa3e6312a378d061b031568c1bd271810e88d349",
+    "sidecarSha256": "2e8186229c9b112c9ddb469b83ba9a6926305b3152f41ca4adbc52ee53aa2f2e"
+  },
+  "main-installed-all-vulnerable-unavailable.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "f2cbd2d4d37e29a5712e19a0c2757937dfb1aac5189730cfcf8e550d061e19e8",
+    "sidecarSha256": "cb95364f85eabe46c95d8fb25c75fdc23f36ce8ca5b686fa54c29d60d34a2631"
+  },
+  "main-installed-all.dark-high-contrast.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "b4c53b5c3f049df860379917f260c98c9192ef3127e0eb572104b727a9cef9a1",
+    "sidecarSha256": "ae5700ead76f8ca88dd7b95c866ee71bb46fe0ccd56f51c891a9adda1b9f46e0"
+  },
+  "main-installed-all.dark-modern-classic.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "3e513d841bb28c358a2db3f4f27e61bd182379a38516f6ab549d9558a514df89",
+    "sidecarSha256": "6b6977f9eba3196d4e950e9b7cd535ce332e73f8048fa9cfda2325342a89ccc9"
+  },
+  "main-installed-all.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "67ca8b06908728396a057c9f502a694027e5e4214c94439c0c2a8effaf0a7fa7",
+    "sidecarSha256": "b11fb8956fcf4622454fdb488fead4fd3a6ef85a80759fbed0f2c230cbdd85b7"
+  },
+  "main-installed-all.dark-modern.400.png": {
+    "status": "approved",
+    "run": "46285790790",
+    "sha256": "9e0339f25c3b96f28f60586f92327b21556484bacaa00910626bbcc70a146ecf",
+    "sidecarSha256": "9644982db63c51ba546047709ed7b0fa9869738efa1ffc46443cfb3b70a37af1"
+  },
+  "main-installed-all.dark-modern.800.png": {
+    "status": "approved",
+    "run": "46299394300",
+    "sha256": "5fc39f070bd4f517ecf82eb1dfe5865bb98b36483b903cf8727b5c10dac7708e",
+    "sidecarSha256": "e4fe7814a5295302ea6a92f79943c9dc205fff10a0668d025290c8c9b949a1fb"
+  },
+  "main-installed-all.light-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "1bceac068a5fcbb66369278b4515fc2760449a9f661778891ba56b569def81ca",
+    "sidecarSha256": "adb1347b993a2cd4ab0b245f1eb4a38dd8492d5327373bad894c57c3fecbf7d2"
+  },
+  "main-installed-bulk-dialog.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "b2edca2945577bfb83edcbb3376d6b9d7495d588a199fd5200c71fa5b5804fc2",
+    "sidecarSha256": "ff794d3771acb28478ad85085ba2448519168ba68bf5493e70118d10b4ac5a98"
+  },
+  "main-installed-busy.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "67ce4aabfe9a42e6ecffbd63d08b1d1a7ef74dcc38c87fa12cc9e94e1efe0f6f",
+    "sidecarSha256": "fa4ea65c2b0842c5feca4ac095d90fb78009cda2848eb78b1f2761cd9922e6d4"
+  },
+  "main-installed-cpm.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "7f460cb2c2490e2b2463e3735c42a659c94fbb8c022436d3f536823ce4f28adf",
+    "sidecarSha256": "f2a6fa551728fffafc5913cb56f1361eee4e995e4a871be80a271a38a14c5d7e"
+  },
+  "main-installed-deprecated.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "f06c76bc74cf39d74b22258db518352e905e4a3d6d313c73dc5c42a43c5cce35",
+    "sidecarSha256": "db2d9818d86c9739642952da54b0488d519d72742a8e4619a152b11f3582710e"
+  },
+  "main-installed-details.dark-high-contrast.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "e9c702555b5bfbaef09b5590c9b44cef98b1023336a0bd798835e9d1622f4904",
+    "sidecarSha256": "a7e58fa50dfe6126321d73b0ebc62aa814a6ad2ccb8178d087ac271fee09bfa1"
+  },
+  "main-installed-details.dark-modern-classic.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "6d720c5dec8c09284f79b34a23a4b843d66c86e9118c65cfcaca7da9189bb10f",
+    "sidecarSha256": "c6b2ef0607afd696ebffc5d89f1760d11de5adadc8b83c99ab8f3d4c60c537e5"
+  },
+  "main-installed-details.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "a4fff86a4b9c5844cb30f7c6b2f9bdb9f076740b4296b3f7d29d7f187f0dd06e",
+    "sidecarSha256": "53e64369486fb6a5cc46bd8c981f21dd7acf30f2ddb0042a747fff1493ebe08c"
+  },
+  "main-installed-details.dark-modern.400.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "ae5cad0f7c9eaed81ade43ab2f48abb4ef84c2322a4b11c598210a5f6d0af4bc",
+    "sidecarSha256": "b235781b12f41337685d94d731f02b3b32ecb1877d0220252b519f2aa20c0435"
+  },
+  "main-installed-details.light-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "912f2a3831e5e21933f122d2bc58cb27b20b84896605d6f57594272464aa2c85",
+    "sidecarSha256": "2a99886caa45eef3b881f355fe5eccf669d57845189182e7893de245426de77b"
+  },
+  "main-installed-empty.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "222a06ff806bb23d8714e21ac8c809ec51be31e9aa64f400d3d83730275d1d6e",
+    "sidecarSha256": "69572cb3840e224fc1cce21c50e41dda4337d289c44c6d40fb8afafdb6d958b8"
+  },
+  "main-installed-error.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "7c8c02d62ab4e043f7e8a73abe3f2b5a8e7221d9744f050f2bb081f1fda19055",
+    "sidecarSha256": "d76b05194a7b7776e7fcd000586a4dd082d08d820862967b28292ee09c18b48c"
+  },
+  "main-installed-filter-nomatch.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "afe97b6a21bc565c5e62ae931aa0b82744254a8fb96b8f064d551dd34715b6cd",
+    "sidecarSha256": "4efa99496a83043e48ed084a5671f8628fb55a4c9268de6b9d86287e3d4b9241"
+  },
+  "main-installed-filter.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "934f64e75ad26d83e2138b6581660ff1e647992abbc18631ea27237c502b6b55",
+    "sidecarSha256": "20afaf0fad2b6ed5e76a2fbcf6872a2525b76ec8758a4097418196eac69c0058"
+  },
+  "main-installed-focus.dark-high-contrast.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "c6ff95bd81d660d2a40c8c0e7cdca553f8260bcf793f9c50b20d323d5edc78e5",
+    "sidecarSha256": "0d56cc883cf18d95092e21f8757f47154c2271567f71c90de53621e69617184d"
+  },
+  "main-installed-focus.dark-modern-classic.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "a0bc87f784f45d9f923726d91db3973fc260b8f0c3726ca1bd9d8de3fc3e8a68",
+    "sidecarSha256": "3fc3540b4105e9cc5e07d42f70d3db3e3eb635d87e1f33a0a81fb0ff08193c7b"
+  },
+  "main-installed-focus.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "f708070163834c336236b74f5f5fd1f20cee318db5b1fdd521fe030526626a28",
+    "sidecarSha256": "72bbc7d5c0d1ee27d3e5e523fed285169b4211747de3e6a39f2675cf4e578416"
+  },
+  "main-installed-focus.light-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "54eecb0b908dbe7c34ef3a71dc68b19f9c2b1eb6bd8d67394d1a75d9c57eec01",
+    "sidecarSha256": "1f708f2ea6e81581a04e757db6f75ed5757fdab23e23f1b7395af254f67f7830"
+  },
+  "main-installed-hover-current.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "da2e1a53b64c09d76ec49210b2c1c4e826030e1e28b5edc644d71be33c423e2b",
+    "sidecarSha256": "b102097f8a0cced5153b60b46e32b75c304e13e8f832a1830e1f55a014fee3f5"
+  },
+  "main-installed-hover.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "0af167b8a813f72f742654e501aed9177e39834700445846d6cfa384e1680afc",
+    "sidecarSha256": "1a8e8d0cbe597e6c03c55492b6abc1cbefd0bb6c49f1dc5a572cdc55c4610094"
+  },
+  "main-installed-loading.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "f2b3b9762c7136acecd316bf2785ffc92bbbed3ea2703e09ce10bef45ef1182b",
+    "sidecarSha256": "71e4f8abeb46e12a35e384f78e950a585759a4b7b727d4ccdcd3f13b6f5fee65"
+  },
+  "main-installed-provisional.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "dfd7e656e2b2fa41066efa9e82b8ee8054ba14aa4cbc53946fa56738add97e58",
+    "sidecarSha256": "097d34d7b5c731b75b4de7a86b09eb8156c23c1337328e8bf8b9e7ca24a6f948"
+  },
+  "main-installed-refresh-hover.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "f079e631d3d42d8bbd3d8b6b49630a738e6a9bafa114f6abeafb1bde577db0d7",
+    "sidecarSha256": "d574b4475d12590f3bc71e0a78494316d21b2e88aedc4aacdabbfc8610d1029d"
+  },
+  "main-installed-revalidating.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "1c698f239b2d50bf311a457a0a5f3f84a715f2097396af34d32b31d00e7cc186",
+    "sidecarSha256": "0449f8f6181b4197a8ad9fe21d828fb6c039b0f899aa5c3c1bcea8fb2a02faca"
+  },
+  "main-installed-single.dark-high-contrast.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "5fdc832eb90937c571f01b7978cd0ec65b906ed24027bc0f6419e925ef9f4215",
+    "sidecarSha256": "363c155e5c7aea5baf97ad6991745ce852ed23daccf792e448bf392285cd86f6"
+  },
+  "main-installed-single.dark-modern-classic.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "121d5f8d64ce95e1d5f7b9e86c43ac47aeedd1cf89be17860d9fe3c380c40297",
+    "sidecarSha256": "8b2cd04df03ba45cff3c91f5caf6484bf36febae6384faf01226261397267848"
+  },
+  "main-installed-single.dark-modern-classic.932.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "0d1c3e9b3ba3bf6403340ceee41efeb46c54ae3fcc03cc3edf08100267f8e992",
+    "sidecarSha256": "5de1f5ab6b267c9285af8a0e0b84528314ab5e35a9fe7bfbbf43f15b46339df2"
+  },
+  "main-installed-single.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "1c06a208c203ec388d72ff6fae4d3b3cdc994645f08241c724a442317add79af",
+    "sidecarSha256": "7ab2f86887e8b6d85e3b9ceea564453bfe57a6ee78631cf0fe80b7835e08e1f7"
+  },
+  "main-installed-single.dark-modern.220.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "85920427d936a55290be40b7d709a98d4e2740dc1236139be745acd98ab85209",
+    "sidecarSha256": "bd86d04046106714eecd4f0b0368be52248cdb479ed8a6c663186f28ea150041"
+  },
+  "main-installed-single.dark-modern.400.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "602ccd7517f3b36e5cc0c3bd4451da5e3104fbbbaa14501c1f237ba2c112e476",
+    "sidecarSha256": "e25b8b9fa075cc7f5e91173d7324274c42c258f745e7d78c5d7f62d08e04bd99"
+  },
+  "main-installed-single.dark-modern.600.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "6d69e6604ae027b2e02a30499202bad0303e58cb0387052ce5f07ec8daff395c",
+    "sidecarSha256": "c095503214d45f2ea957e67967a57fd5ea98d679681312d78f1d6e1db00f967c"
+  },
+  "main-installed-single.dark-modern.800.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "820a626e59641bae44fa092a9de2b8991432a086a391adc4467c3bf78eb2dc52",
+    "sidecarSha256": "d248a5cbc2418bc75b351739f9f0900aefe7a6d3d66b2cede3e8888db2c04fde"
+  },
+  "main-installed-single.dark-modern.932.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "d3034527c29c97ae9447965c14f4286317730637a57f6981fcdb59f5d7844a39",
+    "sidecarSha256": "d22500d259ff4b15428b95d11fe47a9a42da52ee60fd72e6ce2d614a2cfcba06"
+  },
+  "main-installed-single.light-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "af7124f9d4569397394d788cba8535af1c585b8d46ebdf25ba989dc4fd044667",
+    "sidecarSha256": "295e2cf5bb1907b7279c021c364274abbe7edad3e7853427c6e27f693f5f72e8"
+  },
+  "main-installed-toolbar-hover.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "5c2741905b0f73065c22fe004bcf846f2c6aa11f94c77862fdd8f65e56781e4e",
+    "sidecarSha256": "b867202e1fef1d3edf3e32e27fa26cb876edf6a937aa27cfe5e1606c5c8dc2e3"
+  },
+  "main-installed-unfocused.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "0de482f3479e8f57e0f7b973615537b0a7dc9c2c4084a01b352ce2285395f799",
+    "sidecarSha256": "b621d79f5ed55bf6bed4b8d3a1f23fe7d1dca56c7f0d588213e9ec833ed226ac"
+  },
+  "main-installed-uninstall-dialog.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "9fb298645c57219a83913fd38f7174ea8c041b0d9ba080e7ee6b194b34a41444",
+    "sidecarSha256": "5b20d5227e3e9fbd5161c1dce87f3f5e413e4556f3cf059b83ced6321fff5177"
+  },
+  "main-installed-unresolved.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "a801f5e31efcad05257442a0991bfcbf8ff36fe8b98270b0118bbdfeaef72059",
+    "sidecarSha256": "2050cb890644aee19fd41ee6cebda2e2ff0a113a357fd343975bdc0893847cff"
+  },
+  "main-installed-unsupported.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "73d08304e5d4f22ee630831647955da33925f25775fec9fb076e4844269a7dfc",
+    "sidecarSha256": "6e9a1307598256261483e7abae5d617849bc9db791f1610340643ece11529b2a"
+  },
+  "main-installed-vulnerable-unavailable.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "4866d776b7d1f6c54e4f3599e0a58b1812d2d6def95f3b2d5d798437ede0d94c",
+    "sidecarSha256": "0866e402586088aaff4f3bc9c1b5cb6cf25b002f5fbbe8332d2023d6251a2f62"
+  },
+  "main-installed-vulnerable.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "75215d4b1d94eefb922c5c1dbfeaa7dfb3207df0e5f65719f4ee76bba82422d8",
+    "sidecarSha256": "d1c76cb1bb9efdb778cc6d30cf609cfd097d18bf6cc1989400006cddc949eb3e"
+  },
+  "main-quicksearch-error.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "07d293bef78056447c5e06711d76d240825cc49d7c2b1bd591cd6d73ed738173",
+    "sidecarSha256": "7c1d9b8090594fa31d6d5bdbd1fcb859cf5f89ed0bf25b26e0d46119d4a9094d"
+  },
+  "main-quicksearch-grouped.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "36c0cd86768095de5326ea36a622cd0688312b5341970740dc640cfd8acdb6a3",
+    "sidecarSha256": "e87df0224870dddacc0f750c4758fe7034f0ce650ffbf5feb7f6ef5639f6837a"
+  },
+  "main-quicksearch-loading.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "4aae03db73f3a90cc53ef40cb1fb40482a803b7061f34ff2dfbe994b3e5d4630",
+    "sidecarSha256": "8117e67234e01692b476872612d20f087e784c548337203696e8ec8442093597"
+  },
+  "main-quicksearch-open.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "2446e035dc8bb30a1e2d380cc7c0e52620a4cc060d1fa3394c88c3f8f5816d18",
+    "sidecarSha256": "84637e45fde3f5b6c64a379a70c853bff78a0d2e519c260f5a1b13b9daa64a11"
+  },
+  "main-quicksearch-versions.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46149229906",
+    "sha256": "3efb7adc1ed889872af2b3710da5b1ac84490c3d4894d8092152cc70812cf085",
+    "sidecarSha256": "d184676db7b90b3f643cedbbfc1e659845f4047812ce0bacc6f54caecba5a985"
+  },
+  "main-readme-error.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "3b9d0710fcd566aad66b6808f6c3aa506bb838a013cc8156dc2157ff733aa187",
+    "sidecarSha256": "a3760b082ad9420176e896c369ec78d648c6791fd9f4e6c14abdec045006d98c"
+  },
+  "main-readme-loading.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "c8efc2b90435278a7bc12fc0c39a4db7dbd822deae43da8c5e6f0da20a2a0fd2",
+    "sidecarSha256": "436b546d709be6f7af7f2cec8f5b37d994bb9b9758ef4c041c68096161124cd7"
+  },
+  "main-sources-add-invalid.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46227190013",
+    "sha256": "ca67dd1f0c8773b784c70677573f925faec543f78bc5d4bf63c78f1e8db991ce",
+    "sidecarSha256": "f75c6fc499c2c4749ae1ae10290ddca6bc552b0364d93f04f36a5b8bd2786a4b"
+  },
+  "main-sources-add.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "51b982c73809ac40dde67adea82dca6c3540ef48e1d9eee8155bf00c25050fa2",
+    "sidecarSha256": "088860110e4d16efe867cff9017c1ec37246ac4404125bee239cc0a8cfee6f35"
+  },
+  "main-sources-empty.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "207703d84b0cadc8c95a3ec5d263b7a866557507bf0240c30d40e5cc395f2e7b",
+    "sidecarSha256": "1459c3d8793eb80354668357eb9cac2cc2398d6268ca6f65bd58f1a5544535a6"
+  },
+  "main-sources-error.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46452463981",
+    "sha256": "01a100052f055a0a37651da34c29ce4b64f83cfbe831dac91f1830da9c8b843c",
+    "sidecarSha256": "bd0a6f957cac2e065daa5e398f87b01578b10a25ddfb598c6afd64d454ec5fb8"
+  },
+  "main-sources-remove-dialog.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "f554f5ecd13563c0772d5eb68fee8ebe9d40667a9b4300428bb1720098550908",
+    "sidecarSha256": "4a2f8f2a923347df57f4c656c92778ff532d05f0ba8262bf5125fab6f0b70eca"
+  },
+  "main-sources-revalidating.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46227190013",
+    "sha256": "e9af405e32b818019cf66192571e5ba1fd2b4e8866a5cb1ba19aab8659241dec",
+    "sidecarSha256": "fe4c41dc5a00227f67843fe421ef13e9e3fb88f515ea8127d42ce3ca0dc835ba"
+  },
+  "main-sources.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46227190013",
+    "sha256": "3777ae660accbe03e9466d6c8f325710c556c39d0c8ff180292d0fefd94d7bd0",
+    "sidecarSha256": "df34b858200ee2568c9d2897bd5a1bcd29892ea76834bcaaf1c89cd886f6d608"
+  },
+  "main-transitive-details.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "d1fb2d4ec20051768972ddb5c5378fb0fe881ed20d105b2cbe224e8558c2919c",
+    "sidecarSha256": "8ec77ed6754f6caaed2a36eb9cc94ef99c638398d75f508c0d41c4320b90abf6"
+  },
+  "main-transitive-expanded.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "67408b222c4cf52db2274620ed15eef334db512c79ec227271d2272c55bbea47",
+    "sidecarSha256": "3890fcd40de327dd05b9d5fa9ed669b0ceab417dc4f9b6b9193733e9b02566f0"
+  },
+  "main-updates-all.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "02b4cf70e50b3f4a1084f14841b885b0320cf9d08077169675d6dd72fc26fc74",
+    "sidecarSha256": "2f7a3c557152073b4fb064113e52deac496920694162ab9c539416e8f648447c"
+  },
+  "main-updates-all.dark-modern.800.png": {
+    "status": "approved",
+    "run": "46299394300",
+    "sha256": "6619cfca0faa5c52ba90e5a4fabe5a96b64aca8019e5c61f4dd248963b58c81b",
+    "sidecarSha256": "29650849602643950f5b0b66e8ab8eaa926435a933e8e57a2f3c48e1cb1d7b7d"
+  },
+  "main-updates-empty-uptodate.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "6e0577cd0512c3bcc50006a5e6a11058a435229a782b637df8eacc64fa94672b",
+    "sidecarSha256": "98134f97c9814e34de1feebb930648641ce374aa1255ebb1dc17f7ab4052801a"
+  },
+  "main-updates-empty.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "83d1a37701a487a1ab5b42f1875a43c18f6978bdfe2018f9aa216f27d4465192",
+    "sidecarSha256": "30a0c0f64b3808a7b22cfa026825f29b5f940e891ebc8a098ddb7a71fd7d1b99"
+  },
+  "main-updates-error.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "638bc1e21a250257970e98ede0d3a5fbf0f5ef2e52b520638b9c5d7e043c0cb0",
+    "sidecarSha256": "2f450e5e52d9bf28cd194da4b0e42141ef3181e1f82325e3209f6fb06f7f67d4"
+  },
+  "main-updates-hover.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "7f06e2465f49afc38a25f80505eb0b69bd55e871ce5fa0b28e1d89fb75925338",
+    "sidecarSha256": "a5df316778574e79da5db8856819a556a190782296e7c9cf3d6e9bbdfe650159"
+  },
+  "main-updates-loading.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "caf399a57c8f22fb88b3e987155e009bbad082a8c08ce3d2a486ef9246b8c1aa",
+    "sidecarSha256": "4a97890805a2e8fd4634b10f5012f0ff215b0905250fce2f7bbef8bb70b7af11"
+  },
+  "main-updates-revalidating.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "0c096a417879c09578adafffc6d4cc85d392a31b057c9aeed2236c225cf5b3b0",
+    "sidecarSha256": "7dfed85736a15c5d585ef3cabd733066232bf80a73c336acd6ab64b547790f38"
+  },
+  "main-updates-unavailable.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "32d0ace029366b11b464c1635c73fd42670d303b030f7cc64cc0b09a584e1eae",
+    "sidecarSha256": "a59113cd42d484ccfe1c9e3457288bdbd5867ca7dd1ea2dd35bc372ed94b6b44"
+  },
+  "main-updates-unsupported.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "c102e8821a527a7a8891309dead823f7d63d121ae30c8f9b781d6c3e0eb5bec0",
+    "sidecarSha256": "d62e8fea151c8827967a836eee82467b6a13a61cfd60d006341d174875baff57"
+  },
+  "main-updates-update-all-dialog.dark-modern.1200.png": {
+    "status": "baseline",
+    "run": "46217087367",
+    "sha256": "8ed1acd0672ba06eea9337e156890bfd21359f720e567a84a39595e981180a95",
+    "sidecarSha256": "b116806d66f996395a4c962171a367d84894d0411a93c3df4ba111eede7d9184"
+  },
+  "main-updates-vulnerable.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "1e983aa9819fe289eb04f7d06fa227482b2ee987ac6b22268bc2eb13dc20bc9a",
+    "sidecarSha256": "0b5400acc7a8c91422847b5ad0ec89fa455bd0c0e4d4be64d01ef8119c08bb5e"
+  },
+  "main-updates.dark-modern.1200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "5278d1711065582a4c2c27757c109e2dc9c620a07a1b1e1247ade293a32c8012",
+    "sidecarSha256": "fc60968cc2e24eacdafc721299ef9924e28eae8a2654b01d781bc761676d53d7"
+  },
+  "sidebar-all-projects-tools.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46208026685",
+    "sha256": "18486f182ff3a92f6e17f7972f71679339ad5f688c1db606026d55c06f71fd72",
+    "sidecarSha256": "58ddf3b4767c6944f492db0cdbaa21f460d70f90ba8a42eec132de1393ff908b"
+  },
+  "sidebar-all-projects-updates.dark-modern-classic.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "da2648e43e6afe0b31d549adb395288f2d345c7fbb556a40f9d90237cb375b1f",
+    "sidecarSha256": "5dd87dbbbb2700fc339c8eacbfcf4de5140d15b15cd3a49e37232c8e5c0940a5"
+  },
+  "sidebar-all-projects-updates.dark-modern.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "9562fafabb89f1347378c0de968351de582bbe0358c245732b46cd690bcc9fb9",
+    "sidecarSha256": "789c88b33991cde6b53938044d7fba9c7e05e805f1d06337963028b32f78727b"
+  },
+  "sidebar-all-projects.dark-modern-classic.300.png": {
+    "status": "approved",
+    "run": "46208026685",
+    "sha256": "7214ccb135b14db4af76edfd2878d5d00f7e7db7f56f962ec56f96a21b5b4bbf",
+    "sidecarSha256": "41a46bb4dfc7a6b853af09e41f3a6881b76b849b85550506e8b0db129087798c"
+  },
+  "sidebar-all-projects.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46208026685",
+    "sha256": "8e360156a60d949fcdc9dd38a2605fbc2a9f8b5eb0b44b21bfac33844709a8cb",
+    "sidecarSha256": "edcf10162236a496217775be80b204820d7112908a3fc825fddc0fb685ee2786"
+  },
+  "sidebar-browse-empty.dark-modern.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "ced86285671c6f2f6aa0c0930a2c91d5bc0fa95dfd3684528b0fea5c3fa76407",
+    "sidecarSha256": "b60c2530a91015323c8a8ff3f65603b54795908de249f1cfae05b9801407a208"
+  },
+  "sidebar-browse-error.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "4c200bc7e57c64e8e761fa2fa3be01eb6919e4e40b584646996c434fc2d5987c",
+    "sidecarSha256": "b0597d9812208a9c2157393ebbc4f9ce44fe43e548de0a8204f3a6a2528ca6a6"
+  },
+  "sidebar-browse-hover.dark-modern-classic.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "4fc8d7720bb09f45f9dad8fadace8f4614df31082f809ba08cb893b8785458cb",
+    "sidecarSha256": "0b52b7adb7257241b69316537fb205471cd69678a512c2783be8883db9b01986"
+  },
+  "sidebar-browse-hover.dark-modern.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "82e1961fa50061c58ba0f8a36a9e4545885bd9d8aebe970b061e75a611824904",
+    "sidecarSha256": "d352781d76236c1d6b0b7a54f17b55020d30ef77cdd6d3f5a3d5fc0eb3a7b1d1"
+  },
+  "sidebar-browse-loading-kept.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46516299572",
+    "sha256": "6775b07ac01a23f8057e0589fca61d5ac861e6b68cc920f25a45a206b7522577",
+    "sidecarSha256": "e581d24c1f921d973122fc336e0a9c3d93e6c8fba87d8b8b588573ed19b606fb"
+  },
+  "sidebar-browse-loading.dark-modern.300.png": {
+    "status": "approved",
+    "run": "44191260179",
+    "sha256": "bccd0b3b80b0cce4642d561a76f875b8d99212dccc5b95dab4ec074452b726d5",
+    "sidecarSha256": "e892054d0d29ce94b496e9f7c2d700c6162f80c7f775b92d67659332ab9ff3bc"
+  },
+  "sidebar-browse-provisional.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46489345111",
+    "sha256": "db1e95cf0ad7bebe834a77a36ff4c579658960e578685f7a39a07880b1ffbcbb",
+    "sidecarSha256": "1b5fb6fb8db4dc1ff51cc4fa503a6ae782b1ec247cf04fe6ccdeed7101570d47"
+  },
+  "sidebar-browse-results.dark-modern.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "c91a249b06d49a03fd261d660c5bd2aa291934a216b9d96a4a87fa3d0a05deeb",
+    "sidecarSha256": "7ba545d051cad67575dc58fdef245564b7f5249dccf4f1bdfffa0ab8b3a41e3f"
+  },
+  "sidebar-browse-revalidating.dark-modern.300.png": {
+    "status": "approved",
+    "run": "44191260179",
+    "sha256": "ae024ea080523121169928da072cc81c35875e5619f203857fc706d2aa444a4c",
+    "sidecarSha256": "d7a15d5cca51349e16addaf005b65f24b328f7688ec64b075f9c3ae27ae12326"
+  },
+  "sidebar-browse-unavailable.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "5b62e9c6cb93e8140da7304cf5d0d29c68af6f40bbdd3fa068f1fb1e0e97079c",
+    "sidecarSha256": "4cb4bc5cf6daf1b02960371debbba0545737d138c14cfa1c0a95d9ce83f1c6a2"
+  },
+  "sidebar-filter.dark-modern.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "bf3ef178e4e709942eac47e5176378354c66a8ab7572604f0edb8615749760cc",
+    "sidecarSha256": "fe2b0aa1d2bda61f6a6c565feb5290cf1fa778de70c68efb42030f07bd527d2f"
+  },
+  "sidebar-hover.dark-modern-classic.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "dd1ea755881e5fd6db2985378d0dfedfcc01f485a465472a7b8c795bb91bed75",
+    "sidecarSha256": "d073ed09b8403903206b30d9a0f008650e662cd096535b39a6d3cbd2b4b8448f"
+  },
+  "sidebar-hover.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "792210328a1491736d5757e3d72bdbe14a9650ec96d9ad08389ab7ae6a4751fb",
+    "sidecarSha256": "6afc5ed6ad789903c0074fcc57ca7d514d297efe0a472164f1b6ad90de63d121"
+  },
+  "sidebar-installed-busy.dark-modern-classic.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "9320c01eadae97ca485419768ac3c6d7d19ca9d98caf1be46d24c90036876eb3",
+    "sidecarSha256": "b52946893fbbf39b4e311cbcf75ec5ad4f53c954f62c4b41e1d53185499553a9"
+  },
+  "sidebar-installed-busy.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "600aaee90b348ec132ba4937e306b8979d8efae179519d9001b5265360844be7",
+    "sidecarSha256": "fb7bbf3b62e0d95747d210b964a4d87d13eb00adc1e77799a29efd9daedc82aa"
+  },
+  "sidebar-installed-deprecated.dark-modern-classic.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "85e7f1b8a565853f528f89467b3c0e4b91f4756ddc7378528bcf51ced25d5f82",
+    "sidecarSha256": "a0deba22fe3a7fa1567002a1d2d855122f2102215df356c15f48560c42a23c56"
+  },
+  "sidebar-installed-deprecated.dark-modern.250.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "e184e847ef4f609d5da807ebec84df6c5bf65cf97579c832d6f96b407af7fac9",
+    "sidecarSha256": "b774025cab0c9d9cb6c9204adccb5645b3fc2f0fb3a36192939fcc129342cd4f"
+  },
+  "sidebar-installed-deprecated.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "62ec05517b9b43fcd885a642bbbf13bc3954b0409da6242dcb8ff68d38f7f4b7",
+    "sidecarSha256": "2bf8a59a8972446bb8d6c9e9e245bfc4bf1ed8a3dd8d154073a60b9938fbc003"
+  },
+  "sidebar-installed-loading.dark-modern.300.png": {
+    "status": "approved",
+    "run": "44191260179",
+    "sha256": "c2f5faca11049f2f1501c976c08a620a86529d8a2689f6c84de523b93c3335aa",
+    "sidecarSha256": "b7bf14be798f6d7187cac35a7a9e258a697c2a80171a06949adb9726355ab36b"
+  },
+  "sidebar-installed-provisional.dark-modern.300.png": {
+    "status": "baseline",
+    "run": "46208026685",
+    "sha256": "e37219b9d4452a385d95702116f7a62039a5f070e8384373aa66b3841bdce504",
+    "sidecarSha256": "91c0f7d13c0bf636464cc63a0cf87b6f41cac6c8b87eb9066e6745b2cd4db015"
+  },
+  "sidebar-installed-revalidating.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46208026685",
+    "sha256": "e4f3f856313ce73473919eb70b26f10e9370cf1af84c57b6580db68767c1fc16",
+    "sidecarSha256": "acb95a60f0c1c99b6ac35eeee88b8e09e4011c37411446b7372e41eb19c115ac"
+  },
+  "sidebar-narrow-200px.dark-modern-classic.200.png": {
+    "status": "baseline",
+    "run": "46217087367",
+    "sha256": "e33f3dbb9345c458a39b19eee4ca8d01197ac2d2ae1ee4cf73d1429ac431c3d0",
+    "sidecarSha256": "abf3e9a5f1f500e8d410f303f1e6f03939c1fd35a2bcef3018815d042fbdc97e"
+  },
+  "sidebar-narrow-200px.dark-modern.200.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "a33556d92b9ccee764ae08bee7288095828067e69483b3f99a92e6f87974dc64",
+    "sidecarSha256": "3adaad33fee78907b39833cd117e1cfcaefe0bd6bed906fd9eb054689fdbe292"
+  },
+  "sidebar-sections.dark-high-contrast.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "338dca85f3a9e21bbde3ffb203933feeb6c96cee01d42fb5242ce26ea107733f",
+    "sidecarSha256": "1fd91efac05df803bb7f708e69aeaa9175b00a827a68cc5912878b51ed8fad38"
+  },
+  "sidebar-sections.dark-modern-classic.170.png": {
+    "status": "baseline",
+    "run": "46217087367",
+    "sha256": "c9009723d16d7c74a8e82a9d15a14e753368dbf428ee0741c8e57674ae54b81a",
+    "sidecarSha256": "e2f77ee855ee8c5ffb737f935fc4ae183074cf86806f50f590fecff161440731"
+  },
+  "sidebar-sections.dark-modern-classic.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "345ec6a93ba27cfbffc2ed08c3427bb5c10c45abbe70f2e18528d55a963a29fd",
+    "sidecarSha256": "9b6b657c0e6848e1afa03e5e708f865e3b565ed54d3eada1a65984e58f1160c7"
+  },
+  "sidebar-sections.dark-modern.170.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "10971bc07b904e458fc8997d79e86340fc2c96eb7140a0a54aa695109999362f",
+    "sidecarSha256": "4ce4583957a3805a65979096549ea05e2b2ed3391f39ba488984c561060d4859"
+  },
+  "sidebar-sections.dark-modern.250.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "e184e847ef4f609d5da807ebec84df6c5bf65cf97579c832d6f96b407af7fac9",
+    "sidecarSha256": "e1aee5c35c03e467261e7c76aa6b153985d8b63204e310dac4064dcac52fbc24"
+  },
+  "sidebar-sections.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "7bf94465f195d0a613c7b51729673d768b07c04685a93c5fbd13bce056ef1513",
+    "sidecarSha256": "815abde074dcf21ffdd52904ed7dc12d47e189736ac6d65ff5f00a60759113c4"
+  },
+  "sidebar-sections.light-modern.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "2059b15975c3a421bad03d30fac3011ee135577beff066476ead7ea423101f4a",
+    "sidecarSha256": "bd67a119d0e57e67061261a0f85a38ff80ab24593a08f8faeb0b354ced9fee6d"
+  },
+  "sidebar-uninstall-dialog.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "241bc156b9243d0f3e156922ad816c5de6d55dce5fde9d12c9725f8446003b19",
+    "sidecarSha256": "26e8ac6f78142992239f0bfb40f5e6df5e9f91ebf823ceb81a841902077ff08a"
+  },
+  "sidebar-update-all-dialog.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46217087367",
+    "sha256": "7d835df8552e74b7e2f3e823f35fbc13ca7a48d95f5615cf24da597bb83fc8a6",
+    "sidecarSha256": "2deafad8fba552f9765bb446212381371528bdd61736a794245a7b8cfbdcae98"
+  },
+  "sidebar-updates-empty.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46208026685",
+    "sha256": "c9b6f013903219e7ba982366a3e5c715e1394887be299026c9117fce8abdfeb2",
+    "sidecarSha256": "025f21b91df9b0e203893c8903cc3015a13629fbe45ca4f08062dbffba02b1d4"
+  },
+  "sidebar-updates-error.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "07de3371c6e236454b4ea63e43d9f602895646f565018b020dda4f5279323110",
+    "sidecarSha256": "341f96aefa3ff1aee642e6b20ee126685024b657b8037659645f33ec51afe54f"
+  },
+  "sidebar-updates-loading.dark-modern.300.png": {
+    "status": "approved",
+    "run": "44191260179",
+    "sha256": "eeb8557bb7ea8201cf9fede7cf4044852c5211d74f7cc9159f3b91f7c76f8393",
+    "sidecarSha256": "dc660e954d44624c440b96506045fd4203b37a7f2c3a1a702db9b833de470a2d"
+  },
+  "sidebar-updates-nomatch.dark-modern.300.png": {
+    "status": "approved",
+    "run": "43726017923",
+    "sha256": "b41e9bd5105b4bcd7a4920d87eb86a66b3ced0ca1ad6c68e3da13cba3e4ac9f6",
+    "sidecarSha256": "64c12a92e64331f4c4363ac487f4d6a036c0a7f582f812abccbce48000b65443"
+  },
+  "sidebar-updates-revalidating.dark-modern.300.png": {
+    "status": "approved",
+    "run": "44191260179",
+    "sha256": "2f4c9771de4281fa92e92b2754181af9fe6d0a0925d04b326ca4afa479b0b037",
+    "sidecarSha256": "309b18e67939119d9dc97cf43bc1281ed0c81e754a75487aab4ed99b27200d41"
+  },
+  "sidebar-updates-unavailable.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "07dc3a6fb5527a680020df2a51adc7c61dc51e6df745a07c0a9d6aa76e3b38d6",
+    "sidecarSha256": "e879ee890c11caa34a1fd82dee37363a79d9170320b10871ef0f4f735c84d7c9"
+  },
+  "sidebar-updates-unsupported.dark-modern.300.png": {
+    "status": "approved",
+    "run": "46273211283",
+    "sha256": "a7c4a66b72e462287d45737fdbdff041e291a4559b12076a47faa813d53ac1e5",
+    "sidecarSha256": "3da461914eeb95c4edc3b2e36bffee57cc9ebecda646836cd2cde2c475bd7a82"
+  }
+}

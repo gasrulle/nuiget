@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+<!-- Concept 3a, package row (UX-P7.4e, round 4b): one fill on the 24 grid; holes are real (evenodd), no feature or gap under 1.5. -->
+<path fill="#000000" fill-rule="evenodd" d="M6.5 5.65L12 8.82L12 15.18L6.5 18.35L1 15.18L1 8.82ZM16 7H21.5A1.5 1.5 0 0 1 23 8.5V8.5A1.5 1.5 0 0 1 21.5 10H16A1.5 1.5 0 0 1 14.5 8.5V8.5A1.5 1.5 0 0 1 16 7ZM16 14H18.5A1.5 1.5 0 0 1 20 15.5V15.5A1.5 1.5 0 0 1 18.5 17H16A1.5 1.5 0 0 1 14.5 15.5V15.5A1.5 1.5 0 0 1 16 14Z"/>
+</svg>

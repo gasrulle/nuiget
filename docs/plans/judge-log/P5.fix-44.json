@@ -1,0 +1,45 @@
+{
+  "item": "P5.fix-44",
+  "runs": [
+    {
+      "runId": "46713362693",
+      "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+      "tree": "5e90e2b8 (the proving push)",
+      "look": "modern",
+      "workflow": "wf_8d605a6d-c09",
+      "mode": "screen",
+      "note": "No artboard draws a Browse row: the three Browse cells against main-installed-details.dark-modern.1200, the pairing of the earlier Browse logs (design-advisor opening ruling, DO 10). Nine judges answered, each with an empty findings list.",
+      "captures": {
+        "main-browse-results": {
+          "png": "captures/46713362693/main-browse-results.dark-modern.1200.png",
+          "sha256": "c5899985b14fb6b1627d43b72adf4bc0fd953e55e69937ac50297794687a9a3f",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        },
+        "main-browse-details": {
+          "png": "captures/46713362693/main-browse-details.dark-modern.1200.png",
+          "sha256": "c9dc1b3fa0013afa91de813fddd07c57160fd4f464e19707cf844c39186467ba",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        },
+        "main-browse-loading-kept": {
+          "png": "captures/46713362693/main-browse-loading-kept.dark-modern.1200.png",
+          "sha256": "1275a43620aa7360cce24b378af291d33b7338db569868d55f9702a94b271fbe",
+          "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+          "artboardSha256": "5839b565d5b501099604f761ed92834a43659670e308b06e7b79075285fa9acb"
+        }
+      },
+      "panel": {
+        "candidates": 0,
+        "standing": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0,
+        "blocking": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": []
+    }
+  ]
+}

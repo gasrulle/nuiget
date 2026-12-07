@@ -10,7 +10,7 @@ import type { DotnetRunner, Event, Logger, OperationQueue, ProjectExecutionConte
 import type { Catalog } from '../core/catalog';
 import type { PackageWorkflows, WorkflowDeps } from '../core/ops';
 import type { ProjectContextProvider } from '../core/project';
-import type { BulkOutcome, ExtensionConfig, InvalidationReason, InvalidationScope, OperationOutcome, OperationProgress, Project } from '../protocol';
+import type { EventPayload, ExtensionConfig, InvalidationReason, InvalidationScope, OperationProgress, Project } from '../protocol';
 import { Emitter } from '../core/util/events';
 import { normalizeProjectPath } from '../core/util/paths';
 
@@ -27,15 +27,17 @@ export interface HostServices {
     contextFor(projectPath: string): Promise<ProjectExecutionContext>;
     readonly sources: SourceProvider;
     /** Fired after any operation completes (either surface); hosts forward it as `ops/completed`. */
-    readonly onOperationCompleted: Event<OperationOutcome | BulkOutcome>;
-    /** `queue.onProgress`; hosts forward it as `ops/progress`. */
+    readonly onOperationCompleted: Event<EventPayload<'ops/completed'>>;
+    /** `queue.onProgress` and what the host reports of the operations it submits itself (ADR-013 Decision 5); hosts forward it as `ops/progress`. */
     readonly onOperationProgress: Event<OperationProgress>;
     readonly onConfigChanged: Event<ExtensionConfig>;
     readonly onProjectsChanged: Event<Project[]>;
     /** Invalidate resources and let both hosts broadcast. */
     invalidate(scope: InvalidationScope, reason: InvalidationReason): void;
     /** Emit a completed operation to every surface. */
-    announceOperation(outcome: OperationOutcome | BulkOutcome): void;
+    announceOperation(outcome: EventPayload<'ops/completed'>): void;
+    /** Report the progress of an operation the host submitted itself, which no request's stream carries. */
+    announceProgress(progress: OperationProgress): void;
     config(): ExtensionConfig;
     /** Workspace folder (fsPath) containing `projectPath`, or the first folder when none is given; `undefined` without a workspace. */
     workspaceFolderFor(projectPath?: string): string | undefined;
@@ -94,18 +96,48 @@ export function readExtensionConfig(): ExtensionConfig {
         quickSearchResultsPerSource: config.get<number>('quickSearchResultsPerSource', 5),
         searchResultLimit: config.get<number>('searchResultLimit', 20),
         enablePerformanceLogging: config.get<boolean>('enablePerformanceLogging', false),
+        confirmUninstall: config.get<boolean>('confirmUninstall', true),
         treeIndent: vscode.workspace.getConfiguration('workbench.tree').get<number>('indent', 8),
+        ...readLook(),
         isWindows: process.platform === 'win32',
     };
+}
+
+type Look = Pick<ExtensionConfig, 'look' | 'density' | 'uppercaseViewHeaders' | 'alwaysShowHeaderActions'>;
+
+/** The four workbench settings the webviews follow (ADR-011 Decision 2): the page's first paint and `config/changed` both read them here. */
+function readLook(): Look {
+    const experimental = vscode.workspace.getConfiguration('workbench.experimental');
+    return {
+        look: experimental.get<boolean>('modernUI', false) ? 'modern' : 'classic',
+        density: vscode.workspace.getConfiguration('window.density').get<string>('layout', 'default') === 'compact' ? 'compact' : 'default',
+        uppercaseViewHeaders: experimental.get<boolean>('modernUIUppercaseViewHeaders', false) === true,
+        alwaysShowHeaderActions: vscode.workspace.getConfiguration('workbench.view').get<boolean>('alwaysShowHeaderActions', false) === true,
+    };
+}
+
+/** The workbench settings `readLook` reads; a change to any of them is announced as `config/changed`. */
+export const LOOK_SETTINGS = [
+    'workbench.experimental.modernUI',
+    'window.density.layout',
+    'workbench.experimental.modernUIUppercaseViewHeaders',
+    'workbench.view.alwaysShowHeaderActions',
+] as const;
+
+/** The host's look as attributes of the document element (ADR-011 Decision 2), so a portalled dialog inherits them; fixed values, nothing to escape. */
+function lookAttributes(): string {
+    const { look, density, uppercaseViewHeaders, alwaysShowHeaderActions } = readLook();
+    const uppercase = uppercaseViewHeaders ? ' data-uppercase-headers' : '';
+    const headerActions = alwaysShowHeaderActions ? ' data-always-show-header-actions' : '';
+    return `data-look="${look}" data-density="${density}"${uppercase}${headerActions}`;
 }
 
 /** Build the webview HTML with a hardened CSP (ADR-006: no remote origins; images are `data:` URIs). */
 export function renderWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri, options: { script: string; style: string; rootId: string; title: string; dataset?: Record<string, string> }): string {
     const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', options.script));
     const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', options.style));
-    const iconUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'resources', 'package-icon.png'));
     const nonce = createNonce();
-    const dataset = Object.entries({ 'package-icon': iconUri.toString(), ...(options.dataset ?? {}) })
+    const dataset = Object.entries(options.dataset ?? {})
         .map(([key, value]) => ` data-${key}="${escapeAttribute(value)}"`)
         .join('');
     const csp = [
@@ -117,7 +149,7 @@ export function renderWebviewHtml(webview: vscode.Webview, extensionUri: vscode.
         "connect-src 'none'",
     ].join('; ');
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" ${lookAttributes()}>
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="${csp}">
@@ -156,9 +188,15 @@ export function loggerFor(channel: vscode.LogOutputChannel): Logger {
     };
 }
 
+/** One event out of several, for one listener. */
+export const mergeEvents = <T>(...events: Array<Event<T>>): Event<T> => listener => {
+    const subscriptions = events.map(event => event(listener));
+    return { dispose: () => subscriptions.forEach(subscription => subscription.dispose()) };
+};
+
 /** Small typed broadcast hub used by `extension.ts` to implement `HostServices` events. */
 export class HostEvents {
-    readonly operationCompleted = new Emitter<OperationOutcome | BulkOutcome>();
+    readonly operationCompleted = new Emitter<EventPayload<'ops/completed'>>();
     readonly operationProgress = new Emitter<OperationProgress>();
     readonly configChanged = new Emitter<ExtensionConfig>();
     readonly projectsChanged = new Emitter<Project[]>();

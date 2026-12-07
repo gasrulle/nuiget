@@ -1,161 +1,95 @@
-import { useId, useMemo, useState } from 'react';
 import type React from 'react';
-import type { ProjectTransitiveChunk } from '../../../../protocol';
-import { Badge, Banner, EmptyState, Listbox, SectionHeader, Skeleton } from '../../../shared/primitives';
-import { useAllProjects } from '../../../shared/store/allProjects';
-import { useDetails, type DetailsSelection } from '../../../shared/store/details';
-import { useOpsActions } from '../../../shared/store/ops';
+import { Badge, Banner, EmptyState, ProgressBar, SectionHeader, Skeleton, type GroupPlacement } from '../../../shared/primitives';
+import { groupCount, vulnerabilityOf } from '../../../shared/installed/rules';
+import type { AllProjectsState } from '../../../shared/store/allProjects';
 import { metadataKey } from '../../../shared/store/transitive';
-import { transitiveRow } from './TransitiveSection';
+import { rowId, type TreeItem } from './installedTree';
+import { aggregateTransitive, describeOrigins, type AggregatedTransitive } from './transitiveAggregate';
+import { failure } from '../../../shared/updates/sentence';
 
-/** Where an aggregated transitive package comes from: one project and one set of top-level roots. */
-export interface TransitiveOrigin {
-    projectPath: string;
-    projectName: string;
-    /** The target frameworks of the project in which the package has these roots. */
-    frameworks: string[];
-    /** The full set of top-level packages that require it; empty when none can be traced. */
-    roots: string[];
-}
+type GroupItem = Extract<TreeItem, { kind: 'group' }>;
 
-export interface AggregatedTransitive {
-    id: string;
-    version: string;
-    origins: TransitiveOrigin[];
+/**
+ * The aggregate's vulnerability knowledge under All Projects (UX-P5.1a): its rows as the section lists them, how many are
+ * known vulnerable (a transitive package in three projects is one row), whether a row is unknown, and whether a part of the
+ * transitive data is unknown (no answer yet, a stream error, an `errored` project, a chunk not restored or with an
+ * `errorKind`).
+ */
+export function aggregateVulnerability(transitive: AllProjectsState['transitive']): { rows: AggregatedTransitive[]; vulnerable: number; rowUnknown: boolean; unknown: boolean } {
+    const rows = aggregateTransitive(transitive.chunks.values());
+    const known = rows.map(row => vulnerabilityOf(transitive.metadata.get(metadataKey(row.id, row.version))));
+    const rowUnknown = known.some(state => state === 'unknown');
+    const partUnknown = transitive.status !== 'ready' || transitive.error !== undefined || transitive.errored.length > 0
+        || [...transitive.chunks.values()].some(chunk => !chunk.dataSourceAvailable || chunk.errorKind !== undefined);
+    return { rows, vulnerable: known.filter(state => state === 'vulnerable').length, rowUnknown, unknown: rowUnknown || partUnknown };
 }
 
 /**
- * One row per package and version over every project (1.x's aggregation): keyed by the lower-cased id and the version,
- * with one origin per project and full root set; frameworks that share a root set merge into one origin.
+ * The transitive packages of every project in All Projects, aggregated under one group row (interaction model §3). The
+ * main panel asks the stream once the projects' lists answered, without a click (the side bar only when the group is
+ * opened), and it stays asked while All Projects is committed (closing keeps what was listed). Projects without a restored assets file are named in a banner with Restore, above the tree; while a
+ * restore of one of them is queued or running (`restoring`) a bar says so (UX-P4.fix-10). A
+ * row shows how many projects have it (the origins are its description through that badge) and opens a read-only details
+ * view with one block per project. Once the stream has answered the group row shows the aggregate's row count; under
+ * `@vulnerable` (`vulnerableOnly`) only the rows known vulnerable are listed and, once the view has first `settled`, the count
+ * reads `k of N` whatever is unknown: the banner alone says that (UX-P5.1a).
  */
-export function aggregateTransitive(chunks: Iterable<ProjectTransitiveChunk>): AggregatedTransitive[] {
-    const rows = new Map<string, AggregatedTransitive>();
-    for (const chunk of chunks) {
-        for (const framework of chunk.frameworks) {
-            for (const entry of framework.packages) {
-                const key = `${entry.id.toLowerCase()}@${entry.version}`;
-                const row = rows.get(key) ?? { id: entry.id, version: entry.version, origins: [] };
-                rows.set(key, row);
-                const roots = [...new Set(entry.fullChain ?? entry.requiredByChain)].sort();
-                const rootKey = roots.join('\n');
-                const origin = row.origins.find(candidate => candidate.projectPath === chunk.projectPath && candidate.roots.join('\n') === rootKey);
-                if (origin === undefined) {
-                    row.origins.push({ projectPath: chunk.projectPath, projectName: chunk.projectName, frameworks: [framework.targetFramework], roots });
-                } else if (!origin.frameworks.includes(framework.targetFramework)) {
-                    origin.frameworks.push(framework.targetFramework);
-                }
-            }
-        }
-    }
-    return [...rows.values()].sort((a, b) => a.id.localeCompare(b.id, 'en') || a.version.localeCompare(b.version, 'en'));
-}
-
-/** The top-level packages that bring a package in, per project in the order of its origins (roots unioned). */
-export function rootsByProject(origins: readonly TransitiveOrigin[]): Array<{ projectName: string; roots: string[] }> {
-    const byProject = new Map<string, string[]>();
-    for (const origin of origins) {
-        byProject.set(origin.projectName, [...(byProject.get(origin.projectName) ?? []), ...origin.roots]);
-    }
-    return [...byProject].map(([projectName, roots]) => ({ projectName, roots: [...new Set(roots)] }));
-}
-
-/** One sentence per project: which top-level packages bring it in. */
-export function describeOrigins(origins: readonly TransitiveOrigin[]): string {
-    return rootsByProject(origins).map(({ projectName, roots }) => (roots.length === 0
-        ? `${projectName}: no traceable top-level package`
-        : `${projectName}: required by ${roots.join(', ')}`)).join('; ');
-}
-
-interface Item {
-    id: string;
-    row: AggregatedTransitive;
-}
-
-/**
- * The transitive packages of every project in All Projects, aggregated into one section (interaction model §3). It is
- * closed until opened; opening it asks the stream, which then stays asked while All Projects is committed (closing
- * keeps what was listed). Projects without a restored assets file are named in a banner with Restore. A row shows
- * the icon, authors and Verified mark of the lite metadata and how many projects have it (the origins are its
- * description through that badge); it opens a read-only details view with one block per project.
- */
-export function AllProjectsTransitiveSection({ onCurrent }: { onCurrent: (selection: DetailsSelection) => void }): React.JSX.Element {
-    const all = useAllProjects();
-    const { selection } = useDetails();
-    const { run } = useOpsActions();
-    const [open, setOpen] = useState(false);
-    const baseId = useId();
-    const titleId = `${baseId}-title`;
-    const contentId = `${baseId}-content`;
+export function allProjectsTransitiveTree(all: AllProjectsState, expanded: boolean, restore: (projectPaths: string[]) => void, restoring: boolean, vulnerableOnly = false, settled = false): { items: TreeItem[]; message: React.ReactNode } {
     const { transitive } = all;
-    const expanded = open && transitive.enabled;
-    const chunks = [...transitive.chunks.values()];
-    const items = useMemo<Item[]>(
-        () => aggregateTransitive(transitive.chunks.values()).map(row => ({ id: `${row.id}@${row.version}`, row })),
-        [transitive.chunks],
-    );
-    const unrestored = chunks.filter(chunk => !chunk.dataSourceAvailable);
-    const selectedId = selection?.origin === 'transitive' && selection.projectPath === null ? `${selection.packageId}@${selection.version}` : null;
-
-    const toggle = (): void => {
-        if (!expanded) {
-            all.enableTransitive();
-        }
-        setOpen(!expanded);
-    };
-
-    let content: React.ReactNode = null;
-    if (expanded) {
-        if (transitive.status === 'loading' && chunks.length === 0) {
-            content = <Skeleton density="comfortable" />;
-        } else if (transitive.status === 'error' && chunks.length === 0) {
-            content = <Banner severity="error" action={{ label: 'Retry', onClick: transitive.refresh }}>{`The transitive packages could not be listed: ${transitive.error?.message ?? 'unknown error'}`}</Banner>;
-        } else {
-            content = (
-                <>
-                    {unrestored.length > 0 ? (
-                        <Banner severity="warning" data-testid="transitive-restore-banner" action={{ label: 'Restore', onClick: () => { run('ops/restore', { projectPaths: unrestored.map(chunk => chunk.projectPath) }).catch(() => undefined); } }}>
-                            {`Not restored, so their transitive packages are not known: ${unrestored.map(chunk => chunk.projectName).join(', ')}.`}
-                        </Banner>
-                    ) : null}
-                    {transitive.errored.length > 0 ? (
-                        <Banner severity="error" action={{ label: 'Retry', onClick: transitive.refresh }}>
-                            {`The assets files of ${transitive.errored.length} ${transitive.errored.length === 1 ? 'project' : 'projects'} could not be read.`}
-                        </Banner>
-                    ) : null}
-                    <Listbox<Item>
-                        items={items}
-                        label="Transitive packages of all projects"
-                        hint="Arrow keys move between the packages. Enter shows the details of one."
-                        testId="transitive-list"
-                        density="comfortable"
-                        busy={transitive.status === 'loading'}
-                        selectedId={selectedId}
-                        onSelect={item => onCurrent({ packageId: item.row.id, version: item.row.version, origin: 'transitive', projectPath: null })}
-                        onActivate={item => onCurrent({ packageId: item.row.id, version: item.row.version, origin: 'transitive', projectPath: null })}
-                        empty={<EmptyState message="No transitive dependencies." />}
-                        renderRow={(item, placement) => {
-                            const projects = new Set(item.row.origins.map(origin => origin.projectPath)).size;
-                            return transitiveRow(item.row, transitive.metadata.get(metadataKey(item.row.id, item.row.version)), placement,
-                                <Badge label={`${projects} ${projects === 1 ? 'project' : 'projects'}`} title={describeOrigins(item.row.origins)} />);
-                        }}
-                    />
-                </>
-            );
-        }
+    const knowledge = aggregateVulnerability(transitive);
+    const listed = vulnerableOnly ? knowledge.rows.filter(row => vulnerabilityOf(transitive.metadata.get(metadataKey(row.id, row.version))) === 'vulnerable') : knowledge.rows;
+    const count = transitive.status === 'ready' ? groupCount(knowledge.rows.length, listed.length, false, vulnerableOnly, settled) : undefined;
+    const items: TreeItem[] = [{ kind: 'group', id: 'transitive', level: 1, title: 'Transitive Packages', count, variant: 'group' }];
+    if (!expanded) {
+        return { items, message: null };
     }
+    const chunks = [...transitive.chunks.values()];
+    if (transitive.status === 'loading' && chunks.length === 0) {
+        return { items, message: <><ProgressBar label="Loading transitive packages" data-testid="transitive-progress" /><Skeleton density="comfortable" /></> };
+    }
+    if (transitive.status === 'error' && chunks.length === 0) {
+        return { items, message: <Banner severity="error" data-testid="transitive-error" action={{ label: 'Retry', onClick: transitive.refresh }}>{failure('The transitive packages', 'listed', transitive.error?.message)}</Banner> };
+    }
+    const rows = knowledge.rows;
+    for (const row of listed) {
+        const key = metadataKey(row.id, row.version);
+        const projects = new Set(row.origins.map(origin => origin.projectPath)).size;
+        items.push({
+            kind: 'transitive',
+            id: rowId('transitive:*', key),
+            scope: { projectPath: null },
+            entry: { id: row.id, version: row.version },
+            key,
+            badges: <Badge label={`${projects} ${projects === 1 ? 'project' : 'projects'}`} title={describeOrigins(row.origins)} />,
+        });
+    }
+    const unrestored = chunks.filter(chunk => !chunk.dataSourceAvailable);
+    // "A", "A and B", "A, B and C": the names the restore banner opens with (UX-P5.fix-4).
+    const names = unrestored.map(chunk => chunk.projectName);
+    const unrestoredNames = names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    return {
+        items,
+        message: (
+            <>
+                {restoring ? <ProgressBar label="Restoring projects" data-testid="transitive-progress" /> : null}
+                {unrestored.length > 0 ? (
+                    <Banner severity="warning" data-testid="transitive-restore-banner" action={{ label: 'Restore', onClick: () => restore(unrestored.map(chunk => chunk.projectPath)) }}>
+                        {/* The names are the sentence's subject (DS-COPY-3, UX-P5.fix-4). */}
+                        {`${unrestoredNames} ${unrestored.length === 1 ? 'has' : 'have'} not been restored, so ${unrestored.length === 1 ? 'its' : 'their'} transitive packages are not known.`}
+                    </Banner>
+                ) : null}
+                {transitive.errored.length > 0 ? (
+                    <Banner severity="error" action={{ label: 'Retry', onClick: transitive.refresh }}>
+                        {`The assets files of ${transitive.errored.length} ${transitive.errored.length === 1 ? 'project' : 'projects'} could not be read.`}
+                    </Banner>
+                ) : null}
+                {rows.length === 0 ? <EmptyState message="No transitive dependencies." data-testid="transitive-empty" /> : null}
+            </>
+        ),
+    };
+}
 
-    return (
-        <section className="nuiget-transitive" data-testid="transitive-section">
-            <SectionHeader
-                title="Transitive packages"
-                titleId={titleId}
-                expanded={expanded}
-                onToggle={toggle}
-                contentId={contentId}
-                testKey="transitive"
-                busy={expanded && transitive.status === 'loading'}
-            />
-            <div id={contentId} hidden={!expanded} className="nuiget-transitive-content">{content}</div>
-        </section>
-    );
+/** The content of the aggregate's group row. */
+export function allProjectsTransitiveGroupContent(item: GroupItem, placement: GroupPlacement, all: AllProjectsState, restoring: boolean): React.JSX.Element {
+    return <SectionHeader presentation="content" title={item.title} testKey={item.id} expanded={placement.expanded} variant="group" count={item.count} busy={restoring || (placement.expanded && all.transitive.status === 'loading')} />;
 }

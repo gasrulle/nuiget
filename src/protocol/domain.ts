@@ -91,6 +91,8 @@ export interface PackageSearchResult {
     verified?: boolean;
     /** Source URL the entry came from (first source when merged). */
     sourceUrl?: string;
+    /** Deprecation of `version`. Absent = not deprecated or not known. */
+    deprecation?: PackageDeprecation;
 }
 
 export interface PackageUpdate {
@@ -131,6 +133,8 @@ export interface PackageMetadata {
     offline?: boolean;
     /** Source URL the metadata came from. */
     sourceUrl?: string;
+    /** Deprecation of `version`. Absent = not deprecated or not known. */
+    deprecation?: PackageDeprecation;
 }
 
 export type VulnerabilitySeverity = 'Low' | 'Moderate' | 'High' | 'Critical';
@@ -138,6 +142,15 @@ export type VulnerabilitySeverity = 'Low' | 'Moderate' | 'High' | 'Critical';
 export interface PackageVulnerability {
     advisoryUrl: string;
     severity: VulnerabilitySeverity;
+}
+
+/** Why a package version is deprecated, as its source reports it. */
+export interface PackageDeprecation {
+    /** The source's reason words, verbatim (`Legacy`, `CriticalBugs`, `Other`; a source may send others). Never empty. */
+    reasons: string[];
+    message?: string;
+    /** The package to use instead; `range` is a NuGet version range, absent or `*` for any version. */
+    alternatePackage?: { id: string; range?: string };
 }
 
 export interface NuGetSource {
@@ -152,6 +165,19 @@ export interface NuGetSource {
 export interface FailedSource {
     url: string;
     error: string;
+}
+
+/**
+ * Which sources of one nuget.config chain a package id may come from under package source mapping (ADR-005,
+ * ADR-009 d.5). Read from the configuration alone: it does not say that a source is reachable or has the package.
+ */
+export interface PackageSourceMapping {
+    /** False: the chain configures no package source mapping, and `sources` is every enabled source. True: a mapping is configured, and `sources` is what it leaves. */
+    mapped: boolean;
+    /** The winning pattern as the configuration writes it (an exact id, a prefix ending in `*`, or `*`). Absent when `mapped` is false, and when no pattern matches the id. */
+    pattern?: string;
+    /** The enabled sources the id may be sent to and installed from, in configuration order. Empty with `mapped`: the id is sent nowhere (no pattern matches, or the winning pattern's sources are disabled or not in the chain); there is no fallback. */
+    sources: Array<{ name: string; url: string }>;
 }
 
 export interface TransitivePackage {
@@ -194,6 +220,8 @@ export interface PackageMetadataLite {
     authors?: string;
     description?: string;
     vulnerabilities?: PackageVulnerability[];
+    /** Deprecation of `version`. Absent = not deprecated or not known. */
+    deprecation?: PackageDeprecation;
 }
 
 // ─── Session (shared, host-owned state) ─────────────────────────────────────
@@ -344,6 +372,13 @@ export interface ExtensionConfig {
     searchResultLimit: number;
     /** `nuiget.enablePerformanceLogging`: the webviews send `perf/mark` and the host logs `[perf]` lines at `info` only while it is on. */
     enablePerformanceLogging: boolean;
+    /** `nuiget.confirmUninstall`: the Delete key asks before it uninstalls (ADR-013 Decision 3); `config/doNotConfirmUninstall` turns it off. */
+    confirmUninstall: boolean;
     treeIndent: number;
+    /** The host's look (ADR-011 Decision 2), read from four workbench settings; each entry writes them onto the document element on `config/changed`. */
+    look: 'modern' | 'classic';
+    density: 'compact' | 'default';
+    uppercaseViewHeaders: boolean;
+    alwaysShowHeaderActions: boolean;
     isWindows: boolean;
 }

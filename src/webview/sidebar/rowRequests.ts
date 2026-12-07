@@ -1,29 +1,25 @@
 import { useCallback } from 'react';
-import type { ContextMenuRequest } from '../../protocol';
 import { useMessageBus } from '../shared/bus/useMessageBus';
 
 export interface RowRequests {
-    /** Shift+F10, the ContextMenu key or a right-click: the host shows the row's actions as a QuickPick. */
-    menu: (request: ContextMenuRequest) => void;
-    /** Ctrl+Enter (Cmd+Enter on macOS): the package in the full view, at this version. */
-    viewDetails: (packageId: string, version: string | undefined) => void;
+    /**
+     * The package in the main panel, at this version; with the row's project and list (an Installed or Updates row) the
+     * panel opens on that tab with the row current (UX-P4.2b), else in Browse.
+     */
+    viewDetails: (packageId: string, version: string | undefined, row?: { projectPath: string; tab: 'installed' | 'updates' }) => void;
 }
 
 /**
- * The two row requests the sidebar's lists share: the actions menu (`ui/contextMenu`, whose QuickPick the host owns, as
- * in 1.x) and "View package details" (`ui/viewPackage`, which opens the main panel on the package). A failed request is
- * said through the view's live region.
+ * The row request the sidebar's lists share: "View Package Details" (`ui/viewPackage`, which opens the main panel on the
+ * package); a failed request is said through the view's live region. The actions menu is VS Code's (ADR-013 Decision 4).
  */
 export function useRowRequests(announce: (message: string) => void): RowRequests {
     const bus = useMessageBus();
     const fail = useCallback((what: string) => (error: unknown): void => {
         announce(`${what} failed: ${error instanceof Error ? error.message : String(error)}`);
     }, [announce]);
-    const menu = useCallback((request: ContextMenuRequest): void => {
-        bus.request('ui/contextMenu', request).catch(fail(`The actions of ${request.packageId}`));
+    const viewDetails = useCallback((packageId: string, version: string | undefined, row?: { projectPath: string; tab: 'installed' | 'updates' }): void => {
+        bus.request('ui/viewPackage', { packageId, ...(version === undefined ? {} : { version }), ...(row ?? {}) }).catch(fail(`Opening ${packageId}`));
     }, [bus, fail]);
-    const viewDetails = useCallback((packageId: string, version: string | undefined): void => {
-        bus.request('ui/viewPackage', version === undefined ? { packageId } : { packageId, version }).catch(fail(`Opening ${packageId}`));
-    }, [bus, fail]);
-    return { menu, viewDetails };
+    return { viewDetails };
 }

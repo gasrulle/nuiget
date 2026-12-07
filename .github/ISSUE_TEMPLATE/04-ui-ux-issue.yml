@@ -8,24 +8,6 @@ body:
       value: |
         Thanks for reporting a UI issue!
 
-        > **Agent routing hints** (for automated resolution):
-        > UI-related source files:
-        >
-        > | Area | Files |
-        > |------|-------|
-        > | Main panel styles | `src/webview/app/App.css` |
-        > | Sidebar styles | `src/webview/sidebar/SidebarApp.css` |
-        > | Main panel components | `src/webview/app/components/BrowseTab.tsx`, `InstalledTab.tsx`, `UpdatesTab.tsx`, `PackageDetailsPanel.tsx`, `SourceSettingsOverlay.tsx`, `DraggableSash.tsx` |
-        > | Sidebar components | `src/webview/sidebar/components/PackageRow.tsx`, `SectionHeader.tsx` |
-        > | Icons | `src/webview/app/icons.tsx` (SVG components — codicon font NOT available in webviews) |
-        > | Markdown rendering | `src/webview/app/markdownSetup.ts` |
-        >
-        > Key conventions:
-        > - Use `--vscode-*` CSS variables for all colors — never hardcode colors
-        > - Light theme overrides use `body.vscode-light` selector
-        > - Icon visibility: use `color`, not `opacity` (opacity compounds on nested elements)
-        > - Codicon font and `$(name)` syntax do NOT work in webviews — use SVG components from `icons.tsx`
-
   - type: checkboxes
     id: prerequisites
     attributes:
@@ -40,7 +22,7 @@ body:
     attributes:
       label: Issue Description
       description: Describe the visual or UX problem.
-      placeholder: "The package details panel overflows when..."
+      placeholder: "The package details pane overflows when..."
     validations:
       required: true
 
@@ -49,7 +31,7 @@ body:
     attributes:
       label: Expected Visual Behavior
       description: What should it look like or how should it behave?
-      placeholder: "The panel should resize to fit..."
+      placeholder: "The pane should resize to fit..."
     validations:
       required: true
 
@@ -59,17 +41,21 @@ body:
       label: UI Area
       description: Which part of the UI is affected?
       options:
-        - Browse tab
-        - Installed tab
-        - Updates tab
-        - Package details panel
-        - Source settings overlay
-        - "Sidebar — Installed section"
-        - "Sidebar — Updates section"
-        - "Sidebar — Search"
-        - Icons / badges
-        - Theme / colors
-        - Layout / sizing
+        - "Main panel: header and search box"
+        - "Main panel: search results"
+        - "Main panel: Installed tab"
+        - "Main panel: Updates tab"
+        - "Main panel: Consolidate tab"
+        - "Main panel: package details and README"
+        - Sources dialog
+        - Dialogs and confirmations
+        - "Sidebar: search"
+        - "Sidebar: Installed section"
+        - "Sidebar: Updates section"
+        - Icons and badges
+        - Theme and colors
+        - Layout and sizing
+        - Keyboard and focus
         - Other
     validations:
       required: true
@@ -119,7 +105,7 @@ body:
     attributes:
       label: Extension Version
       description: "Check Extensions sidebar → nUIget → version number."
-      placeholder: "e.g., 1.14.1"
+      placeholder: "e.g., 2.0.0"
     validations:
       required: true
 

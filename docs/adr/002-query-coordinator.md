@@ -1,6 +1,6 @@
 # ADR-002: Resource queries, generations and invalidation (`QueryCoordinator`)
 
-Status: accepted · Date: 2026-10-10 · Amended: 2026-10-12 (plan item P1.1b: scope and merge tables, source keys per project directory, generation on responses; plan item P2.9: per-key generations on `resources/invalidated`)
+Status: accepted · Date: 2026-10-10 · Amended: 2026-10-12 (plan item P1.1b: scope and merge tables, source keys per project directory, generation on responses; plan item P2.9: per-key generations on `resources/invalidated`) · Amended: 2026-12-01 (UX plan item UX-P5.11a: the keyless reads named as ADR-009 d.1 lists them)
 
 ## Context
 
@@ -28,8 +28,9 @@ D13 (`docs/plans/2026-10-11-nuiget-2.0-execution-plan.md`, §1).
   ```
 
   Source keys are `sources:<projectDir>`, one per project directory (ADR-005). A key's kind is the text
-  before its first `:`, so the `sources` scope reaches all of them. `search/query` is not a cached resource
-  and has no key.
+  before its first `:`, so the `sources` scope reaches all of them. The reads ADR-009 d.1 lists as keyless
+  (`search/query`, `search/autocomplete`, `package/readme`, `transitive/metadata`, `package/sourceMapping`) are not
+  cached resources and have no key.
 - Pending invalidations merge into one scope that reaches at least every key either input reaches:
 
   ```text

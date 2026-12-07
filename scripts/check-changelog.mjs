@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+// Checks CHANGELOG.md, the Marketplace's Changelog tab, for its readers (UX-P6.6; D21, D40): in the sections above the first 1.x
+// release (`[Unreleased]`, optional, and `[2.0.0]`) no plan, finding, rule or ADR id, no source path or file name and no internal name; the
+// release headings in order (`[Unreleased]` if present, then `[2.0.0]`, then the 1.x releases) and, inside a release, its `###` headings in the
+// order Breaking changes, Added, Changed, Fixed; the 1.x sections byte-identical to `origin/main` (line ends aside). The 1.x sections
+// are held by that comparison alone: they were written before the audience rule and are never edited.
+// One line per finding, `CHANGELOG.md:<line>: <text>`.
+//
+// Usage: node scripts/check-changelog.mjs   (exit 1 on any finding; `origin/main` must exist, CI's Lint job fetches it)
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Plan, finding, rule and ADR ids, case-sensitive (the patterns of `check-readme.mjs`). */
+export const IDS = [/UX-P\d/, /\bP\d+\.(?:\d|fix)/, /\b[NVXHWD][1-9]\d{0,2}\b/, /\bDS-[A-Z]+-\d+/, /\bADR-\d+/, /\bLST-\d/];
+
+/** Source paths and file names of the repository. */
+export const PATHS = [/\bsrc\//, /\bscripts\//, /\bdocs\//, /\b[\w-]+\.(?:tsx?|mjs|cjs)\b/];
+
+/** The repository's internal names (D40: "bus, store, slice, Catalog, harness"), whole words; and its word for the main panel and the sidebar. */
+export const INTERNAL = [/\bbus\b/i, /\bslices?\b/i, /\bCatalog\b/, /\bharness\b/i, /\bstore\b/, /\bsurfaces?\b/i];
+
+
+/** The `###` headings of a release, in this order. */
+export const KINDS = ['Breaking changes', 'Added', 'Changed', 'Fixed'];
+
+/** The line index of the first 1.x release heading, or the line count when there is none. */
+const firstLegacy = lines => {
+    const index = lines.findIndex(line => /^## \[1\./.test(line));
+    return index < 0 ? lines.length : index;
+};
+
+/** The findings of the sections above the first 1.x release: forbidden words and the heading order. */
+export function contentFindings(changelog) {
+    const lines = changelog.split(/\r?\n/);
+    const end = firstLegacy(lines);
+    const findings = [];
+    const releases = [];
+    let kinds = [];
+    for (let index = 0; index < end; index++) {
+        const text = lines[index];
+        const at = `CHANGELOG.md:${index + 1}:`;
+        const release = /^## \[([^\]]+)\]/.exec(text);
+        if (release) {
+            releases.push({ name: release[1], line: index + 1 });
+            kinds = [];
+            continue;
+        }
+        const kind = /^### (.+)$/.exec(text);
+        if (kind) {
+            const order = KINDS.indexOf(kind[1].trim());
+            if (order < 0) {
+                findings.push(`${at} the heading "${kind[1].trim()}" is none of ${KINDS.join(', ')}`);
+            } else if (kinds.some(seen => seen >= order)) {
+                findings.push(`${at} the heading "${kind[1].trim()}" is out of order (${KINDS.join(', ')})`);
+            }
+            kinds.push(order);
+            continue;
+        }
+        for (const [rules, what] of [[IDS, 'a plan, finding, rule or ADR id'], [PATHS, 'a source path or file name'], [INTERNAL, 'an internal name']]) {
+            for (const rule of rules) {
+                const match = rule.exec(text);
+                if (match) {
+                    findings.push(`${at} "${match[0]}" is ${what}`);
+                }
+            }
+        }
+    }
+    const names = releases.map(release => release.name);
+    const ordered = names.length === 1 ? names[0] === '2.0.0' : names.length === 2 && names[0] === 'Unreleased' && names[1] === '2.0.0';
+    if (!ordered) {
+        findings.push(`CHANGELOG.md:${releases[0]?.line ?? 1}: above the 1.x releases there is [Unreleased] (optional), then [2.0.0], and nothing else (found ${names.join(', ') || 'none'})`);
+    }
+    return findings;
+}
+
+/** The findings of the 1.x sections against `origin/main`'s: they are byte-identical, line ends aside. */
+export function legacyFindings(changelog, base) {
+    const ours = changelog.split(/\r?\n/);
+    const theirs = base.split(/\r?\n/);
+    const start = firstLegacy(ours);
+    const baseStart = firstLegacy(theirs);
+    if (baseStart === theirs.length) {
+        return ['CHANGELOG.md:1: origin/main has no 1.x release to compare with'];
+    }
+    if (start === ours.length) {
+        return ['CHANGELOG.md:1: the 1.x releases are missing'];
+    }
+    const a = ours.slice(start);
+    const b = theirs.slice(baseStart);
+    for (let index = 0; index < Math.max(a.length, b.length); index++) {
+        if (a[index] !== b[index]) {
+            return [`CHANGELOG.md:${start + index + 1}: the 1.x releases differ from origin/main (its line ${baseStart + index + 1})`];
+        }
+    }
+    return [];
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    const changelog = readFileSync(path.join(repoRoot, 'CHANGELOG.md'), 'utf8');
+    let base;
+    try {
+        base = execFileSync('git', ['show', 'origin/main:CHANGELOG.md'], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (error) {
+        console.error(`check-changelog: origin/main:CHANGELOG.md could not be read (${error instanceof Error ? error.message.split('\n')[0] : String(error)}); fetch origin/main first`);
+        process.exit(1);
+    }
+    const findings = [...contentFindings(changelog), ...legacyFindings(changelog, base)];
+    for (const finding of findings) {
+        console.log(finding);
+    }
+    console.log(`check-changelog: ${findings.length} finding(s)`);
+    process.exitCode = findings.length > 0 ? 1 : 0;
+}

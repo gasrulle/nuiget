@@ -19,6 +19,15 @@ describe('Banner', () => {
         expect(screen.queryByTestId('status-live')).toBeNull();
     });
 
+    it('draws the glyph of its severity', () => {
+        const { container, rerender } = render(<Banner severity="error">Failed.</Banner>);
+        expect(container.querySelector('.nuiget-banner-icon')).toHaveAttribute('data-codicon', 'error');
+        rerender(<Banner severity="warning">Careful.</Banner>);
+        expect(container.querySelector('.nuiget-banner-icon')).toHaveAttribute('data-codicon', 'warning');
+        rerender(<Banner severity="info">Note.</Banner>);
+        expect(container.querySelector('.nuiget-banner-icon')).toHaveAttribute('data-codicon', 'info');
+    });
+
     it('the severity is spoken before the text', () => {
         render(<>
             <Banner severity="info">Showing cached results</Banner>
@@ -46,6 +55,17 @@ describe('Banner', () => {
 
         rerender(<Banner severity="warning">Sources unreachable</Banner>);
         expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('holds the glyph in a one-line mark beside the sentence, and the action beside that unit (DS-ALIGN-2, UX-P5.fix-29)', () => {
+        const { container } = render(<Banner severity="error" action={{ label: 'Retry', onClick: () => undefined }}>The sources could not be read.</Banner>);
+        const banner = container.querySelector('.nuiget-banner') as HTMLElement;
+        const message = banner.querySelector(':scope > .nuiget-banner-message') as HTMLElement;
+        expect(message).not.toBeNull();
+        expect([...banner.children].map(child => child.className)).toEqual(['nuiget-banner-message', 'nuiget-button nuiget-button--secondary']);
+        expect(message.querySelector(':scope > .nuiget-banner-mark > svg.nuiget-banner-icon')).not.toBeNull();
+        expect([...message.children].map(child => child.className)).toEqual(['nuiget-banner-mark', 'nuiget-visually-hidden', 'nuiget-banner-text']);
+        expect(message.querySelector(':scope > .nuiget-banner-text')).toHaveTextContent('The sources could not be read.');
     });
 
     it('has no axe violations', async () => {

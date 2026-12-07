@@ -21,9 +21,11 @@ import { DefaultQueryCoordinator } from './core/queries';
 import { DefaultSessionStore, firstProject } from './core/session';
 import { DotnetSourceProvider, NuGetConfigReader } from './core/sources';
 import { isPathInside, normalizeProjectPath } from './core/util/paths';
-import { registerOperationFeedback } from './host/feedback';
+import { registerOperationFeedback, registerQueueStatus } from './host/feedback';
 import { MainPanelHost } from './host/MainPanelHost';
-import { HostEvents, createWorkflowDeps, loggerFor, readExtensionConfig, type HostServices } from './host/services';
+import { registerRowMenuCommands } from './host/rowMenu';
+import { registerPaletteCommands } from './host/paletteCommands';
+import { HostEvents, LOOK_SETTINGS, createWorkflowDeps, loggerFor, mergeEvents, readExtensionConfig, type HostServices } from './host/services';
 import { sweepLegacyState } from './host/legacyState';
 import { SidebarHost } from './host/SidebarHost';
 import { ALL_PROJECTS, type InvalidationReason, type InvalidationScope, type NuGetSource, type Project } from './protocol';
@@ -135,11 +137,12 @@ export async function activateWith(context: vscode.ExtensionContext, overrides: 
         context, logger, session, catalog, queue, workflows, mutator, sources,
         contextFor: projectPath => contexts.get(projectPath, workspaceFolderFor(projectPath), { configChain: false }).then(result => result.context),
         onOperationCompleted: events.operationCompleted.event,
-        onOperationProgress: queue.onProgress,
+        onOperationProgress: mergeEvents(queue.onProgress, events.operationProgress.event),
         onConfigChanged: events.configChanged.event,
         onProjectsChanged: events.projectsChanged.event,
         invalidate: (scope, reason) => catalog.invalidate(scope, reason),
         announceOperation: outcome => events.operationCompleted.fire(outcome),
+        announceProgress: progress => events.operationProgress.fire(progress),
         config: readExtensionConfig,
         workspaceFolderFor,
     };
@@ -271,19 +274,12 @@ export async function activateWith(context: vscode.ExtensionContext, overrides: 
     );
 
     // ── queue status ──
+    // The queue's status bar item: its text and its life are feedback.ts's (UX-P4.7; architecture-advisor rulings of 2026-11-18).
     const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-    context.subscriptions.push(statusBar, queue.onDidChange(({ active, pending }) => {
-        if (active + pending === 0) {
-            statusBar.hide();
-            return;
-        }
-        statusBar.text = pending > 0
-            ? `$(sync~spin) nUIget: ${active} running, ${pending} queued`
-            : '$(sync~spin) nUIget: operation running';
-        statusBar.show();
-    }));
-    // The progress notification of a bulk operation and one toast per outcome (P9.9).
-    context.subscriptions.push(registerOperationFeedback({ onProgress: queue.onProgress, onCompleted: events.operationCompleted.event, output }));
+    context.subscriptions.push(statusBar, registerQueueStatus({ statusBar, onDidChange: queue.onDidChange, onProgress: queue.onProgress, onCompleted: events.operationCompleted.event }));
+    // The progress notification and summary of a bulk operation, warnings and failures, and the status bar line of a single
+    // success the host started itself (P9.9; D50, UX-P4.7).
+    context.subscriptions.push(registerOperationFeedback({ onProgress: queue.onProgress, onCompleted: events.operationCompleted.event, onHostSubmitted: events.operationProgress.event, output }));
 
     // ── watchers → invalidation ──
     type ScopeFor = (fsPath: string) => InvalidationScope | undefined | Promise<InvalidationScope | undefined>;
@@ -336,7 +332,7 @@ export async function activateWith(context: vscode.ExtensionContext, overrides: 
             catalog.invalidate({ kind: 'workspace' }, 'workspace-folders');
         }),
         vscode.workspace.onDidChangeConfiguration(e => {
-            if (e.affectsConfiguration('nuiget') || e.affectsConfiguration('workbench.tree.indent')) {
+            if (e.affectsConfiguration('nuiget') || e.affectsConfiguration('workbench.tree.indent') || LOOK_SETTINGS.some(key => e.affectsConfiguration(key))) {
                 events.configChanged.fire(readExtensionConfig());
             }
             if (e.affectsConfiguration('http') && transport instanceof NodeTransport) {
@@ -352,6 +348,8 @@ export async function activateWith(context: vscode.ExtensionContext, overrides: 
         MainPanelHost.createOrShow(services, { projectPath: projectPathFromCommandArg(arg), initialTab: 'installed' });
     });
     register('nuiget.refreshPackages', () => catalog.invalidate({ kind: 'workspace' }, 'manual-refresh'));
+    registerRowMenuCommands(services, register);
+    registerPaletteCommands(services, register);
     register('nuiget.sidebar.selectSource', () => sidebar.showSourcePicker());
     register('nuiget.sidebar.selectProject', () => sidebar.showProjectPicker());
     register('nuiget.sidebar.togglePrerelease', () => sidebar.togglePrerelease());

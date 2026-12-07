@@ -164,6 +164,13 @@ describe('ProjectContextProvider', () => {
         expect(logger.warn).toHaveBeenCalledWith(`SDK detection failed for ${projectDir}: probe crashed, token=[REDACTED]`);
     });
 
+    it('sdkFor answers undefined when the probe fails', async () => {
+        const logger = fakeLogger();
+        const provider = new ProjectContextProvider({ runner: fakeDotnet('', async () => { throw new Error('probe crashed'); }), sources: fakeSources(), logger });
+        await expect(provider.sdkFor(project)).resolves.toBeUndefined();
+        expect(logger.warn).toHaveBeenCalledWith(`SDK detection failed for ${projectDir}: probe crashed`);
+    });
+
     it('has no config files when the command fails, times out or cannot be started', async () => {
         const logger = fakeLogger();
         const cases: Array<() => Partial<DotnetResult>> = [

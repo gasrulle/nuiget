@@ -1,25 +1,33 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
-import { ALL_PROJECTS, type PackageMetadataLite } from '../../protocol';
+import { ALL_PROJECTS } from '../../protocol';
 import { useMessageBus } from '../shared/bus/useMessageBus';
-import { Banner, cssVars, EmptyState, IconButton, LiveStatus, LoadingIcon, ProgressBar, Sash, SyncIcon, Tabs, type TabItem } from '../shared/primitives';
+import { Banner, Checkbox, cssVars, EmptyState, focusList, IconButton, LiveStatus, LoadingIcon, Sash, Select, RefreshIcon } from '../shared/primitives';
 import { FILTER_PREFIXES, parseSearchQuery, type SearchMode } from '../shared/search/parseSearchQuery';
 import { SearchBox } from '../shared/search/SearchBox';
-import { useAllProjects } from '../shared/store/allProjects';
 import { useDetailsActions } from '../shared/store/details';
-import { useInstalled } from '../shared/store/installed';
-import { useOps } from '../shared/store/ops';
-import { describeOutcome } from '../shared/store/outcomes';
 import { useProjects } from '../shared/store/projects';
 import { useSearch } from '../shared/store/search';
 import { useSession, useSessionActions } from '../shared/store/session';
-import { useUpdates } from '../shared/store/updates';
+import { FirstUsefulRenderMark, useShellChrome } from '../shared/shellChrome';
 import type { ViewStateStore } from '../shared/viewState';
+import { useInstallAction, type InstallAction } from './features/details/useInstallAction';
 import { useSearchTyping } from './features/search/useSearchTyping';
-import { CentralUpdateDialog } from './features/updates/CentralUpdateDialog';
+import { useCentralChange, type CentralChange } from './features/updates/useCentralChange';
+import { useCentralChangeFocus } from './features/updates/useCentralChangeFocus';
+import { UninstallConfirmDialog, useUninstallConfirm, type UninstallConfirm } from '../shared/installed/uninstallConfirm';
 import { SourcesControl } from './features/sources/SourcesControl';
+import { RestoreButton } from './features/installed/RestoreButton';
+import { MainTabs, readMainTab } from './MainTabs';
+import { clampTo, useSplitBounds } from './useSplitBounds';
+import { useHiddenDetailsFocus } from './useHiddenDetailsFocus';
+import { failure } from '../shared/updates/sentence';
 
-export type MainTab = 'installed' | 'updates';
+/** The main panel's tabs; Consolidate is shown only while All Projects is selected (UX-P5.3b). */
+export type MainTab = 'installed' | 'updates' | 'consolidate';
+
+/** The keys of the main search box that a reader cannot see (A18; design-advisor ruling of 2026-11-17, UX-P4.3). */
+const SEARCH_HINT = 'When no list is open under the box, Ctrl+Down (Cmd+Down) moves to the package list. In the suggestions, Right lists a package\'s versions, Left returns to the suggestions, and Ctrl+Enter (Cmd+Enter) installs the highlighted package or version into the selected project.';
 
 /** What a list in a tab is given by the shell. */
 export interface ListView {
@@ -29,6 +37,12 @@ export interface ListView {
     vulnerableOnly: boolean;
     /** Says a sentence through the one live region of the panel. */
     announce: (message: string) => void;
+    /** Asks VS Code's confirmation of a centrally managed row's update through the shell's one owner (`useCentralChange`, `cpm/confirm`). */
+    central: Pick<CentralChange, 'ask'>;
+    /** Asks the panel's one Delete confirmation before a row is uninstalled by the key (UX-P4.2a). */
+    uninstall: Pick<UninstallConfirm, 'ask'>;
+    /** Ctrl/Cmd+ArrowUp in the list: focus returns to the search box (UX-P4.3). */
+    focusSearch: () => void;
 }
 
 /** What the browse results are given by the shell. */
@@ -36,6 +50,23 @@ export interface BrowseView {
     /** The text in the box, which Enter searches for. */
     text: string;
     announce: (message: string) => void;
+    /** The panel's one install action (Ctrl+Enter on a row, the row's Install action). */
+    install: InstallAction;
+    /** Asks the panel's one Delete confirmation before an installed row is uninstalled by the key (UX-P5.fix-43). */
+    uninstall: Pick<UninstallConfirm, 'ask'>;
+    /** Ctrl/Cmd+ArrowUp in the list: focus returns to the search box (UX-P4.3). */
+    focusSearch: () => void;
+}
+
+/** What the details of the selected package are given by the shell. */
+export interface DetailsView {
+    announce: (message: string) => void;
+    /** The panel's one install action (Install). */
+    install: InstallAction;
+    /** Asks VS Code's confirmation of a centrally managed package's update through the shell's one owner (`useCentralChange`, `cpm/confirm`). */
+    central: Pick<CentralChange, 'ask'>;
+    /** Searches Browse for one id; the shell moves the focus to the box, as the button unmounts (Find Alternative, UX-P5.2b). */
+    find: (packageId: string) => void;
 }
 
 export interface MainShellProps {
@@ -43,36 +74,20 @@ export interface MainShellProps {
     installed?: (view: ListView) => React.ReactNode;
     /** The list of the Updates tab. */
     updates?: (view: ListView) => React.ReactNode;
+    /** The list of the Consolidate tab, under All Projects (UX-P5.3b). */
+    consolidate?: (view: ListView) => React.ReactNode;
     /** The browse results; they take the place of the tabs while the box holds a browse search. */
     browse?: (view: BrowseView) => React.ReactNode;
     /** The details of the selected package; without it, the details pane says how to get one. */
-    details?: (view: { announce: (message: string) => void }) => React.ReactNode;
+    details?: (view: DetailsView) => React.ReactNode;
     /** The webview's state store: the chosen tab is kept there across a reload of the panel. */
     viewState?: ViewStateStore;
 }
-
-const TABS: ReadonlyArray<TabItem<MainTab>> = [
-    { id: 'installed', label: 'Installed', 'data-testid': 'installed-tab' },
-    { id: 'updates', label: 'Updates', 'data-testid': 'updates-tab' },
-];
 
 /** The tab a filter mode belongs to; the other modes leave the choice to the user. */
 const TAB_OF_MODE: Partial<Record<SearchMode, MainTab>> = { installed: 'installed', vulnerable: 'installed', updates: 'updates' };
 
 const SPLIT = { min: 25, max: 75, initial: 35 };
-
-/** The tab kept in the webview state; anything else, or a store that cannot be read, is Installed. */
-function readMainTab(store: ViewStateStore | undefined): MainTab {
-    try {
-        const tab = (store?.getState() as { tab?: unknown } | undefined)?.tab;
-        return tab === 'updates' ? 'updates' : 'installed';
-    } catch {
-        return 'installed';
-    }
-}
-
-const isVulnerable = (metadata: ReadonlyMap<string, PackageMetadataLite> | undefined, id: string): boolean =>
-    (metadata?.get(id.toLowerCase())?.vulnerabilities?.length ?? 0) > 0;
 
 /**
  * The 2.0 main panel around its features (interaction model §1 and §2): the header with the shared context
@@ -81,39 +96,43 @@ const isVulnerable = (metadata: ReadonlyMap<string, PackageMetadataLite> | undef
  * `@vulnerable`) and hands its text to the list; plain text is a browse search: Enter runs it in the search slice and
  * the browse results take the place of the tabs; typing, suggestions and `ui/navigateToPackage` are the search feature's.
  */
-export function MainShell({ installed, updates, browse, details, viewState }: MainShellProps): React.JSX.Element {
+export function MainShell({ installed, updates, consolidate, browse, details, viewState }: MainShellProps): React.JSX.Element {
     const bus = useMessageBus();
     const { session } = useSession();
     const { set } = useSessionActions();
     const { projects, error: projectsError } = useProjects();
-    const updatesSlice = useUpdates();
-    const installedSlice = useInstalled();
     const [query, setQuery] = useState('');
     const [chosenTab, setChosenTab] = useState<MainTab>(() => readMainTab(viewState));
     const [split, setSplit] = useState(SPLIT.initial);
+    const splitRef = useRef<HTMLDivElement>(null);
+    const bounds = useSplitBounds(splitRef, SPLIT);
     // The user moved the sash before the kept position arrived: the kept one no longer applies.
     const moved = useRef(false);
-    const [said, setSaid] = useState<{ message: string | null; count: number }>({ message: null, count: 0 });
-    const searchRef = useRef<HTMLInputElement>(null);
+    const { announce, live, searchRef } = useShellChrome();
+    // One central change and one install action for the whole panel, handed to the features (X53, N77).
+    const central = useCentralChange(announce);
+    // The control that started a central ask gets the focus back once VS Code's modal is gone (UX-P6.fix-7).
+    useCentralChangeFocus(central.asking);
+    const installAction = useInstallAction(announce, central);
+    const uninstall = useUninstallConfirm(announce);
     const listPaneId = `${useId()}-list`;
 
-    const announce = useCallback((message: string): void => setSaid(previous => ({ message, count: previous.count + 1 })), []);
-
-    // The two marks the host logs when `nuiget.enablePerformanceLogging` is on (N81): once each, under StrictMode too.
-    const markedReady = useRef(false);
+    // The split is a layout preference the host keeps (ADR-001); once per page, under StrictMode too.
+    const askedLayout = useRef(false);
     useEffect(() => {
-        if (!markedReady.current) {
-            markedReady.current = true;
-            bus.request('perf/mark', { name: 'webviewReady', detail: `${Math.round(performance.now())} ms after load` }).catch(() => undefined);
-            // The split is a layout preference the host keeps (ADR-001); once per page, under StrictMode too.
+        if (!askedLayout.current) {
+            askedLayout.current = true;
             bus.request('layout/get', {}).then(({ result }) => {
                 const kept = result.splitPosition;
                 if (typeof kept === 'number' && Number.isFinite(kept) && !moved.current) {
-                    setSplit(Math.min(SPLIT.max, Math.max(SPLIT.min, kept)));
+                    // A share the measured px bounds clamp when shown (`shownSplit`); only a share outside the split is refused.
+                    setSplit(Math.min(100, Math.max(0, kept)));
                 }
             }, () => undefined);
         }
     }, [bus]);
+
+    const shownSplit = clampTo(split, bounds);
 
     const keepTab = useCallback((next: MainTab): void => {
         if (viewState === undefined) {
@@ -126,38 +145,26 @@ export function MainShell({ installed, updates, browse, details, viewState }: Ma
             // A store that cannot be written keeps nothing; the tab still changes.
         }
     }, [viewState]);
-    const markedRender = useRef(false);
-    const firstListShown = installedSlice.status === 'ready' && installedSlice.result !== undefined;
-    useEffect(() => {
-        if (firstListShown && !markedRender.current) {
-            markedRender.current = true;
-            bus.request('perf/mark', { name: 'firstUsefulRender', detail: `${Math.round(performance.now())} ms after load` }).catch(() => undefined);
-        }
-    }, [bus, firstListShown]);
-
-    useEffect(() => bus.onEvent('ui/focusSearch', () => searchRef.current?.focus()), [bus]);
-    // How every operation ended, on whichever surface it started: once per outcome (`sequence` goes up with each).
-    const { last } = useOps();
-    const sequence = last?.sequence;
-    useEffect(() => {
-        if (last !== undefined) {
-            announce(describeOutcome(last.outcome));
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [sequence, announce]);
-    // The host has applied the project already; the event says which tab to show it on.
-    useEffect(() => bus.onEvent('ui/selectProject', ({ initialTab }) => {
+    const { setReveal } = useDetailsActions();
+    // The host has applied the project already, or the session shows All Projects (UX-P4.2b); the event says which tab to
+    // show it on and, from a sidebar row, which row the tab's list makes current (the list reads the reveal, as a click).
+    useEffect(() => bus.onEvent('ui/selectProject', ({ projectPath, initialTab, packageId }) => {
         if (initialTab) {
             setQuery('');
             setChosenTab(initialTab);
             keepTab(initialTab);
+            if (packageId) {
+                setReveal({ tab: initialTab, projectPath, packageId });
+            }
         }
-    }), [bus, keepTab]);
+    }), [bus, keepTab, setReveal]);
 
     const parsed = parseSearchQuery(query);
+    // The box and the lists are one keyboard path (ADR-013 Decision 6, UX-P4.3).
+    const focusSearch = useCallback((): void => { searchRef.current?.focus(); }, [searchRef]);
     const browsing = parsed.mode === 'browse';
     const [focused, setFocused] = useState(false);
-    const typing = useSearchTyping({ text: query, setText: setQuery, browsing, focused, announce });
+    const typing = useSearchTyping({ text: query, setText: setQuery, browsing, focused, announce, install: installAction });
     // Leaving browse (an empty box, a filter) ends the search and cancels what it still asks.
     const { clear: clearSearch } = useSearch();
     useEffect(() => {
@@ -166,35 +173,16 @@ export function MainShell({ installed, updates, browse, details, viewState }: Ma
         }
     }, [browsing, clearSearch]);
     const modeTab = TAB_OF_MODE[parsed.mode];
-    const tab = modeTab ?? chosenTab;
+    // A kept or chosen Consolidate tab shows only under All Projects; elsewhere Installed is shown, derived, the choice kept.
+    const shownChoice = chosenTab === 'consolidate' && session?.selectedProject !== ALL_PROJECTS ? 'installed' : chosenTab;
+    const tab = modeTab ?? shownChoice;
     // The details pane shows the active view's own selection; Browse starts without one.
     const { showView } = useDetailsActions();
     useEffect(() => showView(browsing ? 'browse' : tab), [browsing, tab, showView]);
-    // The badge counts the updates the host answered; while it checks or cannot say, there is no number.
-    const allProjects = useAllProjects();
-    const all = allProjects.updates;
-    // All Projects: the sum of the rows once every listed project has answered and every source was checked.
-    const allCount = all.status === 'ready' && !all.sourcesUnavailable && (all.projects ?? []).every(project => all.chunks.get(project.path)?.error === undefined && all.chunks.has(project.path)) ? [...all.chunks.values()].reduce((count, chunk) => count + chunk.updates.length, 0) || undefined : undefined;
-    // No `0` (MU6): an empty answer leaves the tab without a number.
-    const updateCount = session?.selectedProject === ALL_PROJECTS ? allCount : updatesSlice.status === 'ready' && !updatesSlice.sourcesUnavailable ? updatesSlice.rows.length || undefined : undefined;
-    // The Installed badge counts the packages the host listed: no number while loading, for an unsupported project
-    // without packages, or for none at all (the Updates rule, MU6). All Projects counts once every project answered.
-    const allListed = allProjects.status === 'ready' && (allProjects.projects ?? []).every(project => allProjects.chunks.get(project.path)?.result !== undefined);
-    const allInstalled = allListed ? [...allProjects.chunks.values()].reduce((count, chunk) => count + (chunk.result?.packages.length ?? 0), 0) : 0;
-    const singleInstalled = installedSlice.status === 'ready' ? installedSlice.result?.packages.length ?? 0 : 0;
-    const installedCount = (session?.selectedProject === ALL_PROJECTS ? allInstalled : singleInstalled) || undefined;
-    const counts: Partial<Record<string, number>> = { installed: installedCount, updates: updateCount };
-    // The vulnerable packages, once the lite metadata is known: no number while it is not (empty is not unknown).
-    const singleVulnerable = installedSlice.metadata.size === 0 ? undefined : (installedSlice.result?.packages.filter(entry => isVulnerable(installedSlice.metadata, entry.id)).length || undefined);
-    const allVulnerable = allProjects.metadata.size === 0 ? undefined : [...allProjects.chunks.values()].reduce((count, chunk) => count + (chunk.result?.packages.filter(entry => isVulnerable(allProjects.metadata.get(chunk.projectPath), entry.id)).length ?? 0), 0) || undefined;
-    const vulnerableCount = session?.selectedProject === ALL_PROJECTS ? allVulnerable : singleVulnerable;
-    const tabs = TABS.map(item => {
-        const counted = counts[item.id] !== undefined ? { ...item, count: counts[item.id] } : item;
-        return item.id === 'installed' && vulnerableCount !== undefined
-            ? { ...counted, badge: { label: String(vulnerableCount), title: `${vulnerableCount} package${vulnerableCount === 1 ? '' : 's'} with known vulnerabilities`, tone: 'error' as const } }
-            : counted;
-    });
-    const view: ListView = { filter: modeTab ? parsed.filterText : '', vulnerableOnly: parsed.mode === 'vulnerable', announce };
+    const view: ListView = { filter: modeTab ? parsed.filterText : '', vulnerableOnly: parsed.mode === 'vulnerable', announce, central, uninstall, focusSearch };
+    // The list beside the details pane: Ctrl+DownArrow in the search box goes there, and so does the focus of a hidden pane.
+    const visibleListId = browsing ? 'browse-list' : tab === 'updates' ? 'updates-list' : tab === 'consolidate' ? 'consolidate-list' : 'installed-list';
+    useHiddenDetailsFocus(splitRef, visibleListId, listPaneId);
 
     const selectTab = (next: MainTab): void => {
         setChosenTab(next);
@@ -222,87 +210,89 @@ export function MainShell({ installed, updates, browse, details, viewState }: Ma
             setRefreshing(false);
         });
     };
-    // The bar under the search box while the shown list asks again; Browse draws its own.
-    const revalidating = tab === 'installed' ? installedSlice.revalidating || allProjects.revalidating : updatesSlice.revalidating || allProjects.updates.revalidating;
-    const showBar = refreshing || (!browsing && revalidating);
 
     const supported = projects ?? [];
     const hasSession = session !== undefined;
     return (
         <main className="nuiget-main" data-testid="nuiget-app">
-            <header className="nuiget-main-header">
-                <h1 className="nuiget-main-title">Manage NuGet packages</h1>
-                <label className="nuiget-main-toggle">
-                    <input type="checkbox" checked={session?.restoreEnabled ?? true} disabled={!hasSession} onChange={event => set({ restoreEnabled: event.target.checked })} />
-                    Restore after operations
-                </label>
-                <label className="nuiget-main-toggle">
-                    <input type="checkbox" checked={session?.includePrerelease ?? false} disabled={!hasSession} onChange={event => set({ includePrerelease: event.target.checked })} />
-                    Include prerelease
-                </label>
-                <select
-                    className="nuiget-main-select"
-                    data-testid="project-selector"
-                    aria-label="Project"
-                    value={session?.selectedProject ?? ''}
-                    disabled={!hasSession || supported.length === 0}
-                    onChange={event => set({ selectedProject: event.target.value })}
-                >
-                    {supported.length === 0 ? <option value={session?.selectedProject ?? ''}>{projects === undefined ? 'Loading projects…' : 'No projects'}</option> : null}
-                    {supported.length > 1 ? <option value={ALL_PROJECTS}>{`All Projects (${supported.length})`}</option> : null}
-                    {supported.map(project => <option key={project.path} value={project.path} title={project.path}>{project.name}</option>)}
-                </select>
-                <SourcesControl announce={announce} />
-                <IconButton label="Refresh" data-testid="refresh-button" disabled={refreshing} onClick={refresh} className="nuiget-main-refresh">{refreshing ? <LoadingIcon /> : <SyncIcon />}</IconButton>
+            <header className="nuiget-main-header" data-testid="main-header">
+                <div className="nuiget-main-header-row">
+                    <h1 className="nuiget-main-title">Manage NuGet Packages</h1>
+                    <div className="nuiget-main-controls">
+                        <label className="nuiget-main-toggle">
+                            <Checkbox checked={session?.restoreEnabled ?? true} disabled={!hasSession} onChange={checked => set({ restoreEnabled: checked })} />
+                            Restore After Operations
+                        </label>
+                        <label className="nuiget-main-toggle">
+                            <Checkbox checked={session?.includePrerelease ?? false} disabled={!hasSession} onChange={checked => set({ includePrerelease: checked })} />
+                            Include Pre-Release
+                        </label>
+                        <Select
+                            data-testid="project-selector"
+                            aria-label="Project"
+                            value={session?.selectedProject ?? ''}
+                            disabled={!hasSession || supported.length === 0}
+                            onChange={value => set({ selectedProject: value })}
+                        >
+                            {supported.length === 0 ? <option value={session?.selectedProject ?? ''}>{projects === undefined ? 'Loading projects...' : 'No Projects'}</option> : null}
+                            {supported.length > 1 ? <option value={ALL_PROJECTS}>{`All Projects (${supported.length})`}</option> : null}
+                            {supported.map(project => <option key={project.path} value={project.path} title={project.path}>{project.name}</option>)}
+                        </Select>
+                        <SourcesControl announce={announce} end={<><RestoreButton announce={announce} /><IconButton label="Refresh" data-testid="refresh-button" onClick={refreshing ? undefined : refresh}>{refreshing ? <LoadingIcon /> : <RefreshIcon />}</IconButton></>} />
+                    </div>
+                </div>
+                <div className="nuiget-main-search" role="search">
+                    <SearchBox
+                        inputRef={searchRef}
+                        testId="search-input"
+                        label="Search packages, or filter with @installed, @updates or @vulnerable"
+                        placeholder="Search or @"
+                        prefixes={FILTER_PREFIXES}
+                        value={query}
+                        onChange={setQuery}
+                        onSubmit={submit}
+                        suggestions={typing.suggestions}
+                        onPickSuggestion={typing.pick}
+                        pending={typing.suggesting}
+                        suggestError={typing.suggestError}
+                        onRetrySuggestions={typing.retrySuggestions}
+                        versions={typing.expanded}
+                        onExpandSuggestion={typing.expand}
+                        onCollapseVersions={typing.collapse}
+                        onPickVersion={typing.pickVersion}
+                        onQuickInstall={typing.quickInstall}
+                        onFocusChange={setFocused}
+                        hint={SEARCH_HINT}
+                        onFocusList={() => { focusList(visibleListId); }}
+                    />
+                </div>
+                <FirstUsefulRenderMark />
             </header>
-            <div className="nuiget-main-search" role="search">
-                <SearchBox
-                    inputRef={searchRef}
-                    className="nuiget-main-search-input"
-                    testId="search-input"
-                    label="Search packages, or filter with @installed, @updates or @vulnerable"
-                    placeholder="Search packages, or filter: @installed, @updates, @vulnerable"
-                    prefixes={FILTER_PREFIXES}
-                    value={query}
-                    onChange={setQuery}
-                    onSubmit={submit}
-                    suggestions={typing.suggestions}
-                    onPickSuggestion={typing.pick}
-                    pending={typing.suggesting}
-                    versions={typing.expanded}
-                    onExpandSuggestion={typing.expand}
-                    onCollapseVersions={typing.collapse}
-                    onPickVersion={typing.pickVersion}
-                    onQuickInstall={typing.quickInstall}
-                    onFocusChange={setFocused}
-                />
-                {showBar ? <ProgressBar label="Refreshing" /> : null}
-            </div>
-            {projectsError ? <Banner severity="error">{`Projects could not be listed: ${projectsError.message}`}</Banner> : null}
-            <div className="nuiget-main-split" style={cssVars({ '--nuiget-split': `${split}%` })}>
+            {projectsError ? <Banner severity="error">{failure('The projects', 'listed', projectsError.message)}</Banner> : null}
+            <div className="nuiget-main-split" ref={splitRef} style={cssVars({ '--nuiget-split': `${shownSplit}%` })}>
                 <div className="nuiget-main-list" id={listPaneId}>
-                    {browsing ? browse?.({ text: query, announce }) : (
-                        <Tabs tabs={tabs} selected={tab} onSelect={selectTab} label="Package lists" data-testid="tab-bar">
-                            {tab === 'installed' ? installed?.(view) : updates?.(view)}
-                        </Tabs>
+                    {browsing ? browse?.({ text: query, announce, install: installAction, uninstall, focusSearch }) : (
+                        <MainTabs selected={tab} onSelect={selectTab}>
+                            {tab === 'installed' ? installed?.(view) : tab === 'updates' ? updates?.(view) : consolidate?.(view)}
+                        </MainTabs>
                     )}
                 </div>
-                <Sash orientation="vertical" label="Resize the package list" value={split} min={SPLIT.min} max={SPLIT.max} defaultValue={SPLIT.initial}
+                <Sash orientation="vertical" label="Resize the package list" value={shownSplit} min={bounds.min} max={bounds.max} defaultValue={clampTo(SPLIT.initial, bounds)}
                     controls={listPaneId}
                     onChange={value => {
                         moved.current = true;
                         setSplit(value);
                     }}
                     onChangeEnd={value => {
-                        bus.request('layout/set', { splitPosition: value }).catch(() => undefined);
+                        bus.request('layout/set', { splitPosition: clampTo(value, bounds) }).catch(() => undefined);
                     }}
                 />
                 <section className="nuiget-main-details" data-testid="package-details-panel" aria-label="Package details">
-                    {details?.({ announce }) ?? <EmptyState message="Select a package to see its details." />}
+                    {details?.({ announce, install: installAction, central, find: packageId => { typing.find(packageId); focusSearch(); } }) ?? <EmptyState data-testid="details-empty" message="Select a package to see its details." />}
                 </section>
             </div>
-            <CentralUpdateDialog request={typing.install.preview} onClose={typing.install.closePreview} onConfirm={typing.install.confirmPreview} />
-            <LiveStatus message={said.message} repeat={said.count} />
+            <UninstallConfirmDialog request={uninstall.request} onClose={uninstall.close} onConfirm={uninstall.confirm} />
+            <LiveStatus message={live.message} repeat={live.repeat} />
         </main>
     );
 }

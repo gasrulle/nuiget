@@ -26,9 +26,8 @@ const ALWAYS_REQUIRED = [
     'dist/webview.css',
     'dist/sidebar.js',
     'dist/sidebar.css',
-    // Loaded by host code with Uri.joinPath, so the manifest does not mention them.
+    // Loaded by host code with Uri.joinPath, so the manifest does not mention it.
     'resources/tab-icon.png',
-    'resources/package-icon.png',
 ];
 
 function globToRegExp(pattern) {

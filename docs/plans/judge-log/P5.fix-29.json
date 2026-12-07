@@ -1,0 +1,106 @@
+{
+    "item": "P5.fix-29",
+    "runs": [
+        {
+            "runId": "46273211283",
+            "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
+            "tree": "3b223333 (push 2)",
+            "look": "modern",
+            "workflow": "wf_b5e933d8-2d6",
+            "mode": "screen",
+            "note": "main-sources-error against main-installed-details.dark-modern.1200 (the P5.fix-14 and P5.fix-9 pairing); sidebar-browse-error against main-installed-all.dark-modern.1200 (the P3.8 and P3.11 pairing). No artboard draws a banner.",
+            "captures": {
+                "main-sources-error": {
+                    "png": "captures/46273211283/ui-screenshots/main-sources-error.dark-modern.1200.png",
+                    "sha256": "cd13c1b5d58823baceab878d8c8fbad1108811d9901095e83dac5f7cfb3cc7f8",
+                    "artboard": "docs/design/artboards/main-installed-details.dark-modern.1200.png",
+                    "artboardSha256": "eaa9ebb898af5c7ed68d47c2e18fbb3b84394b2541544e96e820cf11f97fcc7b"
+                },
+                "sidebar-browse-error": {
+                    "png": "captures/46273211283/ui-screenshots/sidebar-browse-error.dark-modern.300.png",
+                    "sha256": "4c200bc7e57c64e8e761fa2fa3be01eb6919e4e40b584646996c434fc2d5987c",
+                    "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+                    "artboardSha256": "dce6273bcca271aa5091d0247b164c494b370bd4ae205302e25480047e3b550b"
+                }
+            },
+            "panel": {
+                "candidates": 4,
+                "standing": 0,
+                "refuted": 3,
+                "singleJudge": 1,
+                "incomplete": 0,
+                "blocking": 0
+            },
+            "singleJudge": [
+                {
+                    "id": "main-sources-error#D1",
+                    "state": "main-sources-error",
+                    "finding": "[geometry] In the sources dialog the error banner sits about 12 px below the description but about 16-17 px above the first source row. That makes two same-role block gaps in one dialog column unequal. Without the banner (main-sources, same run) the list sits about 12-13 px below the description, so the banner adds about 4 px below itself and none above. Measured cap to check box: 31 px after the banner's last line against 27 px after the description's last line, both 13 px text.",
+                    "severity": "major",
+                    "box": [
+                        391,
+                        333,
+                        417,
+                        102
+                    ],
+                    "rule": "DS-GRID-2",
+                    "lenses": [
+                        "geometry"
+                    ],
+                    "reason": "A single-judge finding is informational (G-UI step 4). Pre-existing and unchanged by this item (the banner box did not move); handed to the planning session as a ⚑-design row (design-advisor GOLDEN ruling of UX-P5.fix-29, DO 3)."
+                }
+            ],
+            "findings": [],
+            "refuted": [
+                {
+                    "id": "states-1",
+                    "state": "main-sources-error",
+                    "finding": "The inline error says 'The package sources could not be listed' while the same dialog lists a source (nuget.org, its URL and config file) right below it, so the error copy contradicts the content beside it: either the list is a kept earlier result and the sentence should say what failed now, or the list should not show.",
+                    "severity": "major",
+                    "box": [
+                        390,
+                        362,
+                        419,
+                        120
+                    ],
+                    "rule": "DS-STATE-4",
+                    "lens": "states",
+                    "verdict": "refuted",
+                    "reason": "The crop shows an inline error with an error glyph, one sentence and Retry, above the list kept from the earlier successful listing. The log reads '[hold] main-sources-error: 1 answers failed (sources/list)', and DS-STATE-4 is hard and green ('1 glyph (error), 1 buttons, ends with a full stop'). Showing a refresh failure above the last good list contradicts no rule or artboard element, so under §6 this is a copy preference."
+                },
+                {
+                    "id": "states-2",
+                    "state": "main-sources-error",
+                    "finding": "The dialog description tells the user 'Remove deletes a source from the file that declares it', but no control in the dialog is labelled Remove: the only delete affordance is the icon-only trash button on the nuget.org row, so the sentence names a label the user cannot see.",
+                    "severity": "minor",
+                    "box": [
+                        391,
+                        334,
+                        415,
+                        123
+                    ],
+                    "rule": "judge-only",
+                    "lens": "states",
+                    "verdict": "refuted",
+                    "reason": "The crop shows the trash icon button on the nuget.org row. That button's label, which is its tooltip and accessible name, is 'Remove nuget.org' (SourceSettingsDialog.tsx:47), so the description names the control's own label. An icon-only remove action is the workbench convention, and no rule or artboard element contradicts it."
+                },
+                {
+                    "id": "states-1",
+                    "state": "sidebar-browse-error",
+                    "finding": "The inline error's single sentence capitalises the word after its colon ('searched: The package source could not be read.'), so the message is not in sentence case: the host's reason is pasted in with its own capital instead of continuing the sentence in lower case.",
+                    "severity": "major",
+                    "box": [
+                        32,
+                        58,
+                        200,
+                        54
+                    ],
+                    "rule": "DS-COPY-1",
+                    "lens": "states",
+                    "verdict": "refuted",
+                    "reason": "The crop shows the banner reading 'The packages could not be searched: The package source could not be read.', but the 2026-11-15 row of docs/design/DECISIONS.md (UX-P3.11) says failure() keeps the host's reason verbatim with its casing untouched and supersedes the old 'reason lower-cased after the colon' rule, so the capital is a ruled decision and not a DS-COPY-1 defect; the hard DS-COPY-3 line reads '1 end with a full stop'."
+                }
+            ]
+        }
+    ]
+}

@@ -8,22 +8,6 @@ body:
       value: |
         Thanks for reporting a performance issue!
 
-        > **Agent routing hints** (for automated resolution):
-        > Performance-critical areas in the codebase:
-        >
-        > | Area | Files & patterns |
-        > |------|-----------------|
-        > | HTTP/2 session pool | `src/services/Http2Client.ts` — session pool, `MAX_SESSIONS`, stale cleanup |
-        > | Batch operations | `src/services/NuGetService.ts` — `batchedPromiseAll`, concurrent request limiting |
-        > | Endpoint caching | `src/services/NuGetService.ts` — `failedEndpointCache` (120s TTL), source health monitor |
-        > | Workspace cache | `src/services/WorkspaceCache.ts` — disk-backed cache with TTL |
-        > | Frontend caches | `src/webview/app/App.tsx` — `useRef<LRUMap>` for metadata/versions, content comparison in setters |
-        > | Assets.json cache | `src/services/NuGetService.ts` — `assetsJsonCache` (max 5 entries, TTL sweep) |
-        > | Sidebar debounce | `src/webview/sidebar/SidebarApp.tsx` — `browseDebounceRef` (300ms), `refreshDebounceRef` |
-        >
-        > Reference `ARCHITECTURE.md` for caching layers and performance patterns.
-        > Reference `copilot-instructions.md` for known performance pitfalls.
-
   - type: checkboxes
     id: prerequisites
     attributes:
@@ -73,17 +57,19 @@ body:
     id: affected-component
     attributes:
       label: Affected Component
-      description: Which part of the extension is affected?
+      description: Which part of nUIget is affected?
       options:
-        - Main Panel (Browse / Installed / Updates tabs)
-        - Sidebar (Installed / Updates sections)
-        - NuGet Service / API (package search, metadata, versions)
-        - Config / Sources (nuget.config, source management)
-        - CLI / dotnet Integration (install, update, remove commands)
-        - Extension Core (activation, commands, lifecycle)
-        - HTTP / Networking (timeouts, connection errors)
-        - Credentials / Auth (private feeds, authentication)
-        - Caching (stale data, cache not clearing)
+        - "Main panel: search and search results"
+        - "Main panel: Installed tab"
+        - "Main panel: Updates tab"
+        - "Main panel: Consolidate tab"
+        - "Main panel: package details and README"
+        - Sources dialog
+        - Sidebar
+        - Commands and keyboard shortcuts
+        - Package sources and credentials (nuget.config, private feeds)
+        - Central Package Management
+        - .NET SDK and dotnet commands
         - Other
     validations:
       required: true
@@ -102,7 +88,7 @@ body:
     attributes:
       label: Extension Version
       description: "Check Extensions sidebar → nUIget → version number."
-      placeholder: "e.g., 1.14.1"
+      placeholder: "e.g., 2.0.0"
     validations:
       required: true
 
@@ -111,7 +97,7 @@ body:
     attributes:
       label: .NET SDK Version
       description: "Run `dotnet --version` in a terminal."
-      placeholder: "e.g., 9.0.100"
+      placeholder: "e.g., 10.0.100"
     validations:
       required: true
 
@@ -133,7 +119,7 @@ body:
       description: Detailed steps to reproduce the performance issue.
       placeholder: |
         1. Open a workspace with N .csproj files
-        2. Open the NuGet panel
+        2. Open the main panel
         3. Search for 'Newtonsoft'
         4. Observe ~10s delay before results appear
     validations:
@@ -147,6 +133,7 @@ body:
         If available, paste profiler data, performance traces, or relevant log output.
         - VS Code: Developer Tools → Performance tab
         - Extension host logs: Output panel → "Extension Host" channel
+        - nUIget timings: turn on `nuiget.enablePerformanceLogging`, then View → Output → nUIget
       render: shell
     validations:
       required: false

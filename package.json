@@ -1,13 +1,13 @@
 {
     "name": "nuiget",
     "displayName": "nUIget - A NuGet Package Manager",
-    "description": "A NuGet package manager with Visual Studio-style UI. Search, install, update, and remove packages across multiple sources.",
+    "description": "Manage the NuGet packages of your .NET projects without leaving VS Code: search, install, update and remove packages across projects and sources, with Central Package Management and vulnerability checks.",
     "version": "2.0.0",
     "publisher": "Gasrulle",
     "license": "MIT",
     "icon": "resources/icon.png",
     "galleryBanner": {
-        "color": "#512BD4",
+        "color": "#1F1F1F",
         "theme": "dark"
     },
     "repository": {
@@ -18,9 +18,10 @@
     "bugs": {
         "url": "https://github.com/gasrulle/nuiget/issues"
     },
+    "qna": "https://github.com/gasrulle/nuiget/issues",
     "engines": {
         "node": ">=22",
-        "vscode": "^1.85.0"
+        "vscode": "^1.90.0"
     },
     "extensionKind": [
         "workspace"
@@ -38,18 +39,29 @@
     "keywords": [
         "nuget",
         "package manager",
-        "package management",
         "nuget packages",
-        "dotnet packages",
-        "manage nuget",
-        "packages",
-        "dependencies",
-        "nuget.config",
-        "azure devops",
         "dotnet",
         ".NET",
         "C#",
-        "csharp"
+        "csharp",
+        "F#",
+        "fsharp",
+        "VB.NET",
+        "nuget.config",
+        "central package management",
+        "CPM",
+        "Directory.Packages.props",
+        "PackageReference",
+        "vulnerabilities",
+        "security",
+        "csproj",
+        "fsproj",
+        "vbproj",
+        "transitive dependencies",
+        "dependencies",
+        "private feed",
+        "azure artifacts",
+        "azure devops"
     ],
     "activationEvents": [
         "workspaceContains:**/*.csproj",
@@ -80,33 +92,34 @@
         "commands": [
             {
                 "command": "nuiget.openManager",
-                "title": "nUIget: Manage NuGet Packages",
-                "shortTitle": "nUIget: Manage Packages",
+                "title": "Manage NuGet Packages",
+                "category": "nUIget",
                 "icon": "$(package)"
             },
             {
                 "command": "nuiget.refreshPackages",
-                "title": "nUIget: Refresh Packages",
+                "title": "Refresh Packages",
+                "category": "nUIget",
                 "icon": "$(refresh)"
             },
             {
                 "command": "nuiget.sidebar.selectSource",
-                "title": "nUIget: Select Package Source",
+                "title": "Select Package Source...",
                 "icon": "$(remote)"
             },
             {
                 "command": "nuiget.sidebar.selectProject",
-                "title": "nUIget: Select Project",
+                "title": "Select Project...",
                 "icon": "$(project)"
             },
             {
                 "command": "nuiget.sidebar.togglePrerelease",
-                "title": "nUIget: Include Pre-release",
+                "title": "Include Pre-Release",
                 "icon": "$(beaker)"
             },
             {
                 "command": "nuiget.sidebar.togglePrereleaseOff",
-                "title": "nUIget: Exclude Pre-release",
+                "title": "Exclude Pre-Release",
                 "icon": {
                     "dark": "resources/beaker-filled.svg",
                     "light": "resources/beaker-filled-light.svg"
@@ -114,39 +127,96 @@
             },
             {
                 "command": "nuiget.sidebar.toggleRestore",
-                "title": "nUIget: Restore after operations",
+                "title": "Restore After Operations",
                 "icon": "$(verified)"
             },
             {
                 "command": "nuiget.sidebar.toggleRestoreOff",
-                "title": "nUIget: Skip restore after operations",
+                "title": "Skip Restore After Operations",
                 "icon": "$(verified-filled)"
             },
             {
                 "command": "nuiget.sidebar.refresh",
-                "title": "nUIget: Refresh Sidebar",
+                "title": "Refresh Sidebar",
                 "icon": "$(refresh)"
             },
             {
                 "command": "nuiget.sidebar.openFullView",
-                "title": "nUIget: Open Full Manager",
+                "title": "Manage NuGet Packages",
                 "icon": "$(link-external)"
             },
             {
                 "command": "nuiget.clearHttpCache",
-                "title": "nUIget: Clear NuGet HTTP Cache"
+                "title": "Clear NuGet HTTP Cache",
+                "category": "nUIget"
             },
             {
                 "command": "nuiget.clearSdkVersionCache",
-                "title": "nUIget: Clear SDK Version Cache"
+                "title": "Clear SDK Version Cache",
+                "category": "nUIget"
+            },
+            {
+                "command": "nuiget.row.installLatest",
+                "title": "Install Latest Version"
+            },
+            {
+                "command": "nuiget.row.installVersion",
+                "title": "Install Version..."
+            },
+            {
+                "command": "nuiget.row.uninstall",
+                "title": "Uninstall"
+            },
+            {
+                "command": "nuiget.row.changeVersion",
+                "title": "Change Version..."
+            },
+            {
+                "command": "nuiget.row.updateLatest",
+                "title": "Update to Latest Version"
+            },
+            {
+                "command": "nuiget.row.updateVersion",
+                "title": "Update to Version..."
+            },
+            {
+                "command": "nuiget.row.copyId",
+                "title": "Copy Package ID"
+            },
+            {
+                "command": "nuiget.row.viewDetails",
+                "title": "View Package Details"
+            },
+            {
+                "command": "nuiget.checkForUpdates",
+                "title": "Check for Package Updates",
+                "category": "nUIget"
+            },
+            {
+                "command": "nuiget.updateAllPackages",
+                "title": "Update All Packages",
+                "category": "nUIget"
+            },
+            {
+                "command": "nuiget.installPackage",
+                "title": "Install Package...",
+                "category": "nUIget"
+            },
+            {
+                "command": "nuiget.restorePackages",
+                "title": "Restore Packages",
+                "category": "nUIget"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "nuiget.openManager",
+                "key": "ctrl+shift+alt+p",
+                "mac": "cmd+shift+alt+p"
             }
         ],
         "menus": {
             "commandPalette": [
-                {
-                    "command": "nuiget.refreshPackages",
-                    "when": "false"
-                },
                 {
                     "command": "nuiget.sidebar.selectSource",
                     "when": "false"
@@ -177,6 +247,38 @@
                 },
                 {
                     "command": "nuiget.sidebar.refresh",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.installLatest",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.installVersion",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.uninstall",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.changeVersion",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.updateLatest",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.updateVersion",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.copyId",
+                    "when": "false"
+                },
+                {
+                    "command": "nuiget.row.viewDetails",
                     "when": "false"
                 }
             ],
@@ -235,12 +337,54 @@
                 {
                     "command": "nuiget.sidebar.refresh",
                     "when": "view == nuiget.sidebarView",
-                    "group": "navigation@4"
+                    "group": "1_more@1"
                 },
                 {
                     "command": "nuiget.sidebar.openFullView",
                     "when": "view == nuiget.sidebarView",
-                    "group": "navigation@5"
+                    "group": "1_more@2"
+                }
+            ],
+            "webview/context": [
+                {
+                    "command": "nuiget.row.installLatest",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && webviewSection == 'browseRow' && (!nuiget.installed || nuiget.partial)",
+                    "group": "1_write@1"
+                },
+                {
+                    "command": "nuiget.row.installVersion",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && webviewSection == 'browseRow' && (!nuiget.installed || nuiget.partial)",
+                    "group": "1_write@2"
+                },
+                {
+                    "command": "nuiget.row.updateLatest",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && webviewSection == 'updateRow' && !nuiget.floating && !nuiget.readOnly",
+                    "group": "1_write@3"
+                },
+                {
+                    "command": "nuiget.row.updateVersion",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && webviewSection == 'updateRow' && !nuiget.readOnly",
+                    "group": "1_write@4"
+                },
+                {
+                    "command": "nuiget.row.changeVersion",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && (webviewSection == 'installedRow' || (webviewSection == 'browseRow' && nuiget.installed)) && !nuiget.readOnly",
+                    "group": "1_write@5"
+                },
+                {
+                    "command": "nuiget.row.uninstall",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && (webviewSection == 'installedRow' || webviewSection == 'updateRow' || (webviewSection == 'browseRow' && nuiget.installed)) && !nuiget.readOnly",
+                    "group": "1_write@6"
+                },
+                {
+                    "command": "nuiget.row.copyId",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && (webviewSection == 'installedRow' || webviewSection == 'updateRow' || webviewSection == 'browseRow' || webviewSection == 'transitiveRow')",
+                    "group": "2_copy@1"
+                },
+                {
+                    "command": "nuiget.row.viewDetails",
+                    "when": "(webviewId == 'nugetManager' || webviewId == 'nuiget.sidebarView') && (webviewSection == 'installedRow' || webviewSection == 'updateRow' || webviewSection == 'browseRow' || webviewSection == 'transitiveRow')",
+                    "group": "3_view@1"
                 }
             ]
         },
@@ -280,6 +424,11 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Writes the webviews' [perf] marks (webview ready, first useful render) to the nUIget output channel at Info level instead of Debug. The duration of every dotnet command is always logged. Keep it off in normal use."
+                },
+                "nuiget.confirmUninstall": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Controls whether the Delete key asks for confirmation before it uninstalls a package."
                 }
             }
         }
@@ -307,7 +456,13 @@
         "test:integration": "vitest run --project integration",
         "test:coverage": "vitest run --coverage",
         "test:e2e": "tsc -p tsconfig.test.json && vscode-test",
-        "test:ui": "tsc -p tsconfig.test.json && extest setup-and-run out/test/ui/v2/*.ui.test.js --code_version max --code_settings src/test/ui/settings.json --open_resource src/test/e2e/fixtures/e2e-workspace",
+        "test:ui": "tsc -p tsconfig.test.json && extest setup-and-run out/test/ui/v2/*.ui.test.js --code_version 1.140.0 --code_settings src/test/ui/settings.json --open_resource src/test/e2e/fixtures/e2e-workspace --storage /tmp/nuiget-ui --extensions_dir /tmp/nuiget-ui/extensions && npm run test:ui:capture",
+        "test:ui:capture": "node scripts/ui-harness.mjs --installed --tier A --code_version 1.140.0 --open_resource src/test/ui/fixtures/dense-workspace/dense.code-workspace --storage /tmp/nuiget-ui --extensions_dir /tmp/nuiget-ui/extensions --code_settings src/test/ui/settings.json",
+        "test:ui:classic": "NUIGET_UI_LOOK=classic node scripts/ui-harness.mjs --installed --tier A --code_version 1.140.0 --open_resource src/test/ui/fixtures/dense-workspace/dense.code-workspace --storage /tmp/nuiget-ui --extensions_dir /tmp/nuiget-ui/extensions --code_settings src/test/ui/settings.classic.json",
+        "test:ui:matrix": "tsc -p tsconfig.test.json && extest setup-and-run out/test/ui/v2/capture/*.ui.test.js --code_version 1.140.0 --code_settings src/test/ui/settings.json --open_resource src/test/ui/fixtures/dense-workspace/dense.code-workspace --storage /tmp/nuiget-ui --extensions_dir /tmp/nuiget-ui/extensions",
+        "test:ui:floor": "tsc -p tsconfig.test.json && extest setup-and-run out/test/ui/v2/capture/*.ui.test.js --code_version 1.90.0 --code_settings src/test/ui/settings.classic.json --open_resource src/test/ui/fixtures/dense-workspace/dense.code-workspace --storage /tmp/nuiget-ui --extensions_dir /tmp/nuiget-ui/extensions",
+        "test:ui:macos": "tsc -p tsconfig.test.json && extest setup-and-run out/test/ui/v2/capture/*.ui.test.js --code_version 1.140.0 --code_settings src/test/ui/settings.json --open_resource src/test/ui/fixtures/dense-workspace/dense.code-workspace --storage /tmp/nuiget-ui --extensions_dir /tmp/nuiget-ui/extensions",
+        "test:ui:macos:classic": "tsc -p tsconfig.test.json && NUIGET_UI_LOOK=classic extest setup-and-run out/test/ui/v2/capture/*.ui.test.js --code_version 1.140.0 --code_settings src/test/ui/settings.classic.json --open_resource src/test/ui/fixtures/dense-workspace/dense.code-workspace --storage /tmp/nuiget-ui --extensions_dir /tmp/nuiget-ui/extensions",
         "bench": "node src/test/benchmarks/run.mjs run",
         "bench:save": "node src/test/benchmarks/run.mjs save",
         "bench:compare": "node src/test/benchmarks/run.mjs compare"
@@ -318,40 +473,45 @@
         "@testing-library/jest-dom": "^7.0.1",
         "@testing-library/react": "^16.3.3",
         "@testing-library/user-event": "^14.6.8",
-        "@types-host/node": "npm:@types/node@18.19.130",
+        "@types-host/node": "npm:@types/node@20.19.43",
         "@types/mocha": "^10.0.10",
         "@types/node": "^24.19.2",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
-        "@types/vscode": "1.85.0",
-        "@vitest/coverage-v8": "^5.0.4",
+        "@types/vscode": "1.90.0",
+        "@vitest/coverage-v8": "^5.0.5",
+        "@vscode/codicons": "0.0.46-49",
         "@vscode/test-cli": "^0.0.15",
         "@vscode/test-electron": "^3.1.0",
         "@vscode/vsce": "^4.0.0",
+        "axe-core": "4.12.1",
         "chai": "^6.3.0",
         "esbuild": "^0.28.2",
-        "eslint": "^10.12.0",
+        "eslint": "^10.13.0",
         "eslint-plugin-react-hooks": "^7.1.1",
+        "gifenc": "1.0.3",
         "globals": "^17.13.0",
-        "jsdom": "^30.1.2",
         "jest-axe": "^11.0.0",
+        "jsdom": "^30.1.3",
         "mocha": "^12.0.3",
         "msw": "^2.15.0",
         "npm-run-all2": "^9.0.3",
+        "pixelmatch": "^8.0.0",
+        "pngjs": "^7.0.0",
         "typescript": "^6.0.3",
-        "typescript-eslint": "^8.71.2",
+        "typescript-eslint": "^8.72.0",
         "vitest": "^5.0.3",
         "vscode-extension-tester": "^8.28.1"
     },
     "dependencies": {
-        "@tanstack/react-virtual": "^3.14.19",
+        "@tanstack/react-virtual": "^3.14.21",
         "adm-zip": "^0.6.1",
         "dompurify": "^3.4.17",
         "fast-xml-parser": "^5.11.2",
         "highlight.js": "^11.12.0",
         "marked": "^18.1.1",
         "marked-highlight": "^2.2.4",
-        "react": "^19.3.0",
-        "react-dom": "^19.3.0"
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
     }
 }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import type React from 'react';
@@ -60,6 +61,17 @@ describe('Row', () => {
         expect(option).toHaveAttribute('aria-selected', 'true');
     });
 
+    it('the wrapper carries the menu context, with the editing items off', () => {
+        renderRow({ vscodeContext: { webviewSection: 'installedRow', packageId: 'Serilog' } });
+        const wrapper = screen.getByTestId('package-row-serilog');
+        expect(JSON.parse(wrapper.dataset.vscodeContext ?? '{}')).toEqual({ preventDefaultContextMenuItems: true, webviewSection: 'installedRow', packageId: 'Serilog' });
+    });
+
+    it('a row without a context has no attribute', () => {
+        renderRow({});
+        expect(screen.getByTestId('package-row-serilog')).not.toHaveAttribute('data-vscode-context');
+    });
+
     it('the row wrapper carries no aria attribute and no tabindex', () => {
         renderRow({ actions: uninstall(), busy: true });
         const wrapper = screen.getByTestId('package-row-serilog');
@@ -78,6 +90,24 @@ describe('Row', () => {
         expect(screen.getByRole('option').querySelector('button, [tabindex]')).toBeNull();
         expect(screen.queryByRole('button')).toBeNull();
         expect(screen.getByTestId('row-action-uninstall')).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('the actions of the current or a selected row carry the band\'s icon carrier', () => {
+        const actions = (props: Partial<RowProps>): Element | null => {
+            const { container, unmount } = renderRow({ actions: <button type="button" tabIndex={-1}>A</button>, ...props });
+            const found = container.querySelector('.nuiget-row-actions');
+            unmount();
+            return found;
+        };
+        expect(actions({ current: true, selected: true })).toHaveClass('nuiget-row-actions--current');
+        expect(actions({ selected: true })).toHaveClass('nuiget-row-actions--selected');
+        expect(actions({})?.className).toBe('nuiget-row-actions');
+        const remove = installStylesheet();
+        const rules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]) as CSSStyleRule[];
+        for (const selector of ['.nuiget-row-actions--current', '.nuiget-row-actions--selected']) {
+            expect(rules.find(entry => entry.selectorText === selector)?.style.cssText).toContain('--nuiget-icon-button-color');
+        }
+        remove();
     });
 
     it('clicking an action keeps focus on the option', () => {
@@ -99,6 +129,24 @@ describe('Row', () => {
         expect(screen.getByTestId('package-row-serilog')).toHaveClass('nuiget-row--busy');
         expect(screen.queryByTestId('row-action-uninstall')).toBeNull();
         expect(container.querySelector('.nuiget-row-actions .nuiget-spinner')).not.toBeNull();
+    });
+
+    it('a click on the check mark calls onToggle and does not reach the option\'s click', async () => {
+        const onToggle = vi.fn();
+        const onClick = vi.fn();
+        const { container } = render(<div role="listbox" aria-label="Installed packages" onClick={onClick}><Row itemId="Serilog" name="Serilog" density="compact" index={0} setSize={1} active selected={false} optionId="o" offset={0} checkable onToggle={onToggle} /></div>);
+        fireEvent.click(container.querySelector('.nuiget-row-check')!);
+        expect(onToggle).toHaveBeenCalledTimes(1);
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('in a tree the row is a treeitem with its level and its position among its siblings', () => {
+        renderRow({ level: 2, posInSet: 3, setSize: 4, index: 7 });
+        const item = screen.getByRole('treeitem', { hidden: true });
+        expect(item).toHaveAttribute('aria-level', '2');
+        expect(item).toHaveAttribute('aria-posinset', '3');
+        expect(item).toHaveAttribute('aria-setsize', '4');
+        expect(item.closest('[data-index]')).toHaveAttribute('data-level', '2');
     });
 
     it('a disabled row renders no actions', () => {
@@ -123,8 +171,10 @@ describe('Row', () => {
         const comfortable = renderRow({ density: 'comfortable', icon: <PlusIcon /> });
         expect(screen.getByTestId('package-row-serilog')).toHaveClass('nuiget-row--comfortable');
         expect(comfortable.container.querySelector('.nuiget-row-icon')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByRole('option')).toHaveClass('nuiget-row-option--comfortable');
         comfortable.unmount();
         const compact = renderRow({ density: 'compact', icon: <PlusIcon /> });
+        expect(screen.getByRole('option')).toHaveClass('nuiget-row-option--compact');
         expect(compact.container.querySelector('.nuiget-row-icon')).toBeNull();
     });
 
@@ -173,6 +223,15 @@ describe('Row in a multi-selectable list', () => {
         expect(option.querySelector('.nuiget-row-check svg')).toBeNull();
         rerender(<div role="listbox" aria-label="Installed packages">{row({ checkable: false })}</div>);
         expect(option.querySelector('.nuiget-row-check')).toBeNull();
+        // UX-P3.2: a reserved check column is an empty, aria-hidden mark that never toggles, selected or not.
+        const onToggle = vi.fn();
+        rerender(<div role="listbox" aria-label="Installed packages">{row({ checkable: 'reserved', selected: true, onToggle })}</div>);
+        const reserved = option.querySelector('.nuiget-row-check') as HTMLElement;
+        expect(reserved).toHaveClass('nuiget-row-check--reserved');
+        expect(reserved).toHaveAttribute('aria-hidden', 'true');
+        expect(reserved).toBeEmptyDOMElement();
+        fireEvent.click(reserved);
+        expect(onToggle).not.toHaveBeenCalled();
     });
 
     it('a row that cannot join a bulk action shows a muted check mark', async () => {
@@ -184,6 +243,15 @@ describe('Row in a multi-selectable list', () => {
         const mark = screen.getByRole('option').querySelector('.nuiget-row-check');
         expect(mark).toHaveClass('nuiget-row-check--off');
         expect(mark).toHaveAttribute('aria-hidden', 'true');
+        const stylesheet = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8');
+        const off = /(?:^|\n)\.nuiget-row-check--off \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+        expect(off).toContain('--nuiget-row-check-border: var(--nuiget-color-fg-disabled);');
+        expect(off).not.toContain('dashed');
+        for (const selector of ['aria-selected', 'aria-current']) {
+            const state = new RegExp(`(?:^|\\n)\\.nuiget-row-option\\[${selector}="true"\\] \\{([^}]*)\\}`).exec(stylesheet)?.[1] ?? '';
+            expect(state, selector).toContain('--nuiget-row-check-bg: var(--nuiget-color-checkbox-select-bg);');
+            expect(state, selector).toContain('--nuiget-row-check-border: var(--nuiget-color-checkbox-select-border);');
+        }
         // Never a mark, even when the list calls the row selected; nothing in it can take focus.
         expect(mark?.querySelector('svg')).toBeNull();
         expect(mark?.querySelectorAll('button, input, [tabindex]')).toHaveLength(0);
@@ -193,7 +261,7 @@ describe('Row in a multi-selectable list', () => {
     });
 });
 
-describe('Row layout (P9.2, D15)', () => {
+describe('Row layout (P9.2, D46)', () => {
     let removeLayout: () => void;
     let removeStylesheet: () => void;
 
@@ -209,22 +277,28 @@ describe('Row layout (P9.2, D15)', () => {
 
     const follows = (first: Element, second: Element): boolean => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-    it('comfortable row stacks name over version and authors', async () => {
+    it('the authors span carries the class that weighs it 600 (DS-TYPE-6)', () => {
+        renderRow({ density: 'comfortable', authors: 'Microsoft' });
+        expect(screen.getByText('Microsoft')).toHaveClass('nuiget-row-authors');
+    });
+
+    it('a Browse row shows three lines: name and badges, the description, then version · downloads · authors', async () => {
         const { container } = renderRow({
-            density: 'comfortable', authors: 'Serilog Contributors', verified: true,
+            density: 'comfortable', meta: '2.5M downloads', authors: 'Serilog Contributors', verified: true,
             badges: <Badge label="CPM" title="Centrally managed" />, description: 'Structured logging',
         });
         const option = screen.getByRole('option', { name: 'Serilog 3.0.0' });
-        const body = option.querySelector('.nuiget-row-body');
-        const [name, version, authors, description] = ['.nuiget-row-name', '.nuiget-row-version', '.nuiget-row-authors', '.nuiget-row-description']
-            .map(selector => body?.querySelector(selector));
-        expect(name?.textContent).toBe('Serilog');
-        // Name and badges on the first line, version and authors on the second, the description below.
-        const [first, second] = body ? [...body.querySelectorAll(':scope > .nuiget-row-line')] : [];
-        expect(first.contains(name ?? null)).toBe(true);
-        expect(second.contains(version ?? null) && second.contains(authors ?? null)).toBe(true);
-        expect(follows(name!, version!) && follows(version!, authors!) && follows(authors!, description!)).toBe(true);
-        expect(option).toHaveAccessibleDescription('Centrally managed Verified: the package id prefix is reserved by its owner Serilog Contributors Structured logging');
+        const body = option.querySelector('.nuiget-row-body') as Element;
+        const [first, description, third] = [...body.children];
+        expect(body.children).toHaveLength(3);
+        expect(first.querySelector('.nuiget-row-name')?.textContent).toBe('Serilog');
+        expect(first.querySelector('.nuiget-row-badges')).not.toBeNull();
+        expect(description).toHaveClass('nuiget-row-description');
+        const [version, meta, authors] = ['.nuiget-row-version', '.nuiget-row-meta', '.nuiget-row-authors'].map(selector => third.querySelector(selector) as Element);
+        expect(follows(version, meta) && follows(meta, authors)).toBe(true);
+        expect(meta).toHaveClass('nuiget-row-sep');
+        expect(authors).toHaveClass('nuiget-row-sep');
+        expect(option).toHaveAccessibleDescription('Centrally managed 2.5M downloads Verified: the package id prefix is reserved by its owner Serilog Contributors Structured logging');
         // The icon column is there without an icon, so names line up.
         expect(option.querySelector('.nuiget-row-icon')).toHaveAttribute('aria-hidden', 'true');
         const results = await axe(container);
@@ -233,25 +307,73 @@ describe('Row layout (P9.2, D15)', () => {
         expect(axeRuleOutcome(results, 'nested-interactive')).toBe('passes');
     });
 
-    it('a comfortable row keeps its padding inside the 78 px minimum', () => {
+    it('a comfortable row is the 72 px Extensions row: a fixed block size, border-box, no line under it', () => {
         renderRow({ density: 'comfortable', description: 'Structured logging' });
-        const option = screen.getByRole('option');
-        // The option inherits the row's minimum height; with the padding outside it a row grew by 24 px.
-        expect(getComputedStyle(option).minHeight).toBe('var(--nuiget-row-height-comfortable)');
-        expect(getComputedStyle(option).boxSizing).toBe('border-box');
-        expect(getComputedStyle(screen.getByTestId('package-row-serilog')).boxSizing).toBe('border-box');
+        const row = getComputedStyle(screen.getByTestId('package-row-serilog'));
+        expect(row.blockSize).toBe('var(--nuiget-row-height-comfortable)');
+        expect(row.boxSizing).toBe('border-box');
+        expect(row.borderBottomWidth === '' || row.borderBottomWidth === '0px').toBe(true);
+        expect(screen.getByRole('option')).toHaveClass('nuiget-row-option--comfortable');
     });
 
-    it('a comfortable row without a description puts the authors on a third line', () => {
+    it('an Installed row shows two lines: name and badges, then version · authors with the Verified mark', () => {
         renderRow({ density: 'comfortable', authors: 'Serilog Contributors', verified: true });
         const option = screen.getByRole('option', { name: 'Serilog 3.0.0' });
         const body = option.querySelector('.nuiget-row-body');
         const lines = body ? [...body.querySelectorAll(':scope > .nuiget-row-line')] : [];
-        expect(lines).toHaveLength(3);
+        expect(lines).toHaveLength(2);
         expect(lines[1].querySelector('.nuiget-row-version')).not.toBeNull();
-        expect(lines[1].querySelector('.nuiget-row-authors')).toBeNull();
-        expect(lines[2].querySelector('.nuiget-row-authors')).toHaveTextContent('Serilog Contributors');
+        expect(lines[1].querySelector('.nuiget-row-authors')).toHaveTextContent('Serilog Contributors');
+        expect(lines[1].querySelector('.nuiget-row-authors')).toHaveClass('nuiget-row-sep');
+        const mark = screen.getByRole('img', { name: /^Verified/, hidden: true });
+        expect(mark).toHaveAttribute('data-codicon', 'verified-filled');
+        expect(mark).toHaveAttribute('width', '12');
+        expect(mark).toHaveClass('nuiget-verified');
         expect(option).toHaveAccessibleDescription('Verified: the package id prefix is reserved by its owner Serilog Contributors');
+    });
+
+    it('a row with no badge gives its name the whole line: the empty badge box takes no gap (judge P2.8b)', () => {
+        const stylesheet = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8');
+        expect(/(?:^|\n)\.nuiget-row-badges:empty \{([^}]*)\}/.exec(stylesheet)?.[1]).toContain('display: none;');
+        renderRow({ density: 'comfortable', badges: <></> });
+        expect(screen.getByTestId('package-row-serilog').querySelector('.nuiget-row-badges')?.childNodes).toHaveLength(0);
+    });
+
+    it('the option is the band: it paints the hover, selection and focus carriers and the comfortable actions sit over its end', () => {
+        renderRow({ density: 'comfortable', actions: uninstall() });
+        const stylesheet = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8');
+        const optionRule = /(?:^|\n)\.nuiget-row-option \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+        expect(optionRule).toContain('background: var(--nuiget-row-band-bg, transparent);');
+        // The focus layer `--nuiget-row-ring` comes first; without it the state carriers paint (DS-FOCUS-3, UX-P5.fix-10).
+        expect(optionRule).toContain('outline: var(--nuiget-line-width) var(--nuiget-row-ring, var(--nuiget-row-outline-style, none) var(--nuiget-row-outline-color, transparent));');
+        const actions = screen.getByTestId('package-row-serilog').querySelector('.nuiget-row-actions') as Element;
+        expect(getComputedStyle(actions).position).toBe('absolute');
+    });
+
+    it('the name ellipsizes beside its badges, which keep their width', () => {
+        renderRow({ density: 'comfortable', badges: <Badge label="CPM" title="Centrally managed" /> });
+        const name = getComputedStyle(screen.getByRole('option').querySelector('.nuiget-row-name') as Element);
+        const badges = getComputedStyle(screen.getByRole('option').querySelector('.nuiget-row-badges') as Element);
+        expect(Number(name.flexShrink)).toBe(1);
+        expect(name.minWidth).toBe('0px');
+        expect(badges.flex === 'none' || Number(badges.flexShrink) === 0).toBe(true);
+        expect(name.textOverflow).toBe('ellipsis');
+    });
+
+    it('only a part after another on its line starts with the separator', () => {
+        const first = renderRow({ density: 'comfortable', version: undefined, meta: '2.5M downloads', authors: 'Ada' });
+        expect(screen.getByRole('option').querySelector('.nuiget-row-meta')).not.toHaveClass('nuiget-row-sep');
+        expect(screen.getByRole('option').querySelector('.nuiget-row-authors')).toHaveClass('nuiget-row-sep');
+        first.unmount();
+        renderRow({ density: 'comfortable', status: 'Updating' });
+        expect(screen.getByRole('option').querySelector('.nuiget-row-status')).toHaveClass('nuiget-row-sep');
+    });
+
+    it('no element of the row holds a separator as its only text', () => {
+        renderRow({ density: 'comfortable', meta: '2.5M downloads', authors: 'Ada', status: 'Updating', description: 'A library' });
+        const row = screen.getByTestId('package-row-serilog');
+        expect([...row.querySelectorAll('*')].every(element => element.textContent?.trim() !== '·')).toBe(true);
+        expect(row.textContent).not.toContain('·');
     });
 
     it('long version never hides the name in compact density', () => {
@@ -262,24 +384,44 @@ describe('Row layout (P9.2, D15)', () => {
         const shown = option.querySelector('.nuiget-row-version') as HTMLElement;
         expect(follows(name, shown)).toBe(true);
         expect(name.textContent).toBe('Serilog');
-        // The version gives way first; the name keeps its width.
-        expect(Number(getComputedStyle(name).flexShrink)).toBeLessThan(Number(getComputedStyle(shown).flexShrink));
+        // The version gives way first (DS-ROW-5, UX-P3.7a): its slot, the facts line, takes only the room the name leaves, at most
+        // the version's width; the name grows to its content and is never capped.
+        expect(getComputedStyle(name).flexGrow).toBe('0');
+        expect(getComputedStyle(name).flexBasis).toBe('auto');
+        expect(getComputedStyle(name).maxWidth).not.toBe('70%');
+        const slot = shown.closest('.nuiget-row-facts') as HTMLElement;
+        expect(getComputedStyle(slot).display).toBe('flex');
+        expect(getComputedStyle(slot).flexGrow).toBe('1');
+        expect(getComputedStyle(slot).flexBasis).toBe('0px');
+        expect(getComputedStyle(slot).maxWidth).toBe('max-content');
+        // UX-P5.fix-22: the slot cancels the body gap before it and the version carries it as a margin, so a zero-wide version pays
+        // no gap of its own.
+        expect(getComputedStyle(slot).marginInlineStart).toBe('calc(var(--nuiget-space-3) * -1)');
+        expect(getComputedStyle(shown).marginInlineStart).toBe('var(--nuiget-space-3)');
+        // UX-P5.fix-17: in the slot the version is whole, cut with its first character and ellipsis, or zero-wide, by a step on the
+        // floor token and the gap the version carries (jsdom resolves no calc(): the declared value is read).
         expect(getComputedStyle(shown).minWidth).toBe('0px');
-        // Authors and description are read out, not shown (D14).
+        expect(getComputedStyle(shown).maxWidth).toBe('calc((100% - var(--nuiget-row-version-floor) - var(--nuiget-space-3)) * 1000000)');
+        // Authors and description are read out, not shown (D14): the visually hidden span (UX-P3.7a).
         for (const hidden of option.querySelectorAll('.nuiget-row-authors, .nuiget-row-description')) {
+            expect(hidden).toHaveClass('nuiget-visually-hidden');
             expect(getComputedStyle(hidden).position).toBe('absolute');
         }
     });
 
-    it('a comfortable row shows its meta after the version and reads it in the description', () => {
-        const comfortable = renderRow({
-            density: 'comfortable', meta: '2.5M downloads', authors: 'Serilog Contributors', verified: true,
-            badges: <Badge label="CPM" title="Centrally managed" />, description: 'Structured logging',
-        });
-        const option = screen.getByRole('option', { name: 'Serilog 3.0.0' });
-        const [version, meta, authors] = ['.nuiget-row-version', '.nuiget-row-meta', '.nuiget-row-authors'].map(selector => option.querySelector(selector) as Element);
-        expect(follows(version, meta) && follows(meta, authors)).toBe(true);
-        expect(option).toHaveAccessibleDescription('Centrally managed 2.5M downloads Verified: the package id prefix is reserved by its owner Serilog Contributors Structured logging');
+    it('a comfortable row\'s facts line is no slot: the compact step does not reach it (DS-ROW-5, UX-P5.fix-17)', () => {
+        renderRow({ density: 'comfortable', version: '13.0.3', authors: 'James Newton-King' });
+        const shown = screen.getByRole('option').querySelector('.nuiget-row-version') as HTMLElement;
+        const line = shown.closest('.nuiget-row-facts') as HTMLElement;
+        expect(getComputedStyle(line).display).toBe('flex');
+        expect(getComputedStyle(line).maxWidth).not.toBe('max-content');
+        expect(getComputedStyle(line).flexGrow).not.toBe('1');
+        expect(getComputedStyle(shown).maxWidth).not.toContain('--nuiget-row-version-floor');
+    });
+
+    it('a comfortable row reads its meta in the description, a compact row hides it visually', () => {
+        const comfortable = renderRow({ density: 'comfortable', meta: '2.5M downloads' });
+        expect(screen.getByRole('option')).toHaveAccessibleDescription('2.5M downloads');
         comfortable.unmount();
         renderRow({ density: 'compact', meta: '2.5M downloads' });
         expect(getComputedStyle(screen.getByRole('option').querySelector('.nuiget-row-meta') as Element).position).toBe('absolute');
