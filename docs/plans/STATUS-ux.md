@@ -4,6 +4,9 @@ One row per work item of `2026-10-23-nuiget-ux-execution-plan.md` ("the plan"), 
 reads this file to pick the next item and updates the row when the item closes. Status values: `open`, `in-progress`,
 `done`, `blocked`, `skipped` (an owner decision, or the unused branch of a design-round decision), `owner action`
 (the owner's step; a session never executes it). The Commit column holds the SHA on `labs/ux` that closed the item;
+for a row that ran after the 2.0.0 release (2026-12-07; UX-P7.6 the first), on a branch from `main` through a pull
+request, it holds the squash commit on `main`, entered by the planning thread once the owner has merged (the branch's
+own commits stay reachable only as the pull request's head, and the row's Notes name the pull request until then);
 outside this file and the plan an item is written `UX-<ID>` (plan D57). Findings are tracked in `findings-ledger.md`
 and Appendix A of `docs/research/2026-10-23-ux-research.md`.
 
@@ -3074,6 +3077,42 @@ the gate: the gate is collected on the P0.fix-1 SHA.
   | Where the records land after `labs/ux` was deleted | this entry, from a branch of `main` through a pull request the owner merges ("Yes (Recommended)") |
   | The CHANGELOG boundary move (checklist step 8) | UX-P7.6, open: script, test, gotcha row and plan line; never done in the records change |
   | Main's red run 47809123249 | N93's signature read from the failure screenshot; recorded, not rerun; the tip's run covers `main` |
+
+- 2026-12-07 (the 31st entry: UX-P7.6 verified on its pull request, the first row after the UX plan; recorded from a
+  branch of `main` through a pull request of the planning thread's own). The worker's report: branch `labs/ux-p7-6` at
+  51e2a5e4, one commit on 62581759 (`origin/main`); pull request 44 against `main`, open, `mergeable_state` `clean`,
+  7 files, +203 −53: `scripts/check-changelog.mjs`, its test, the two CHANGELOG rules, the build line and the gotcha
+  row of `.github/copilot-instructions.md`, plan line 594, the row, the note `docs/plans/handoff/P7.6.md` and matrix
+  row R484. Re-run by the planning thread on a worktree of 51e2a5e4 (Node 22.23.5 in its container, where `.nvmrc`
+  names 24: the scripts and the two lint files only): `node scripts/check-changelog.mjs` → `check-changelog: 0
+  finding(s)`, exit 0; line 12 of `[2.0.0]` edited → `CHANGELOG.md:12: the published releases differ from origin/main
+  (its line 12)`, exit 1; the bump shape (`[Unreleased]`, `[2.0.1] - 2026-12-20` with one Fixed entry, then `[2.0.0]`)
+  → 0 finding(s), exit 0, and the same file under `origin/main`'s script → `CHANGELOG.md:8: above the 1.x releases
+  there is [Unreleased] (optional), then [2.0.0], and nothing else (found Unreleased, 2.0.1, 2.0.0)`, exit 1 (the
+  control: the rule on `main` refuses a version bump until pull request 44 merges); an id and an internal name written
+  into the `[2.0.1]` entry → `"N12" is a plan, finding, rule or ADR id` and `"bus" is an internal name`, exit 1; the
+  file restored; `npx vitest run src/test/lint/check-changelog.test.ts src/test/lint/publish-workflow.test.ts` →
+  `Tests  16 passed (16)`; `npm run docs:check` → exit 0; `npm run check:matrix` → `498 rows: 495 covered, 0 gap, 3
+  manual-credentials; 0 finding(s)`. CI on 51e2a5e4: push run 47833787352 and `pull_request` run 47833841134, both
+  `success` on attempt 1, every job that runs green (`Lint`, both `Test` jobs, `E2E (1.90.0)`, `E2E (stable)`, both
+  `SDK probe` lanes, `UI`, `Build & Package`; the Tier B lanes and the negative control skipped, as on every
+  non-dispatch run); the `Lint` log of the second reads `check-changelog: 0 finding(s)`. Not re-run by the planning
+  thread: `npx tsc --noEmit`, `npm run check-types`, `npx eslint src`, `npm test`, `npm run bench` (CI's jobs ran them
+  on the same SHA). No commit of the row touches `docs/design/design-system.md` or `docs/design/tokens.json`: the
+  Design System artifact stays version 53. The main table has no `open` row once pull request 44 merges (261 `done`,
+  1 `skipped`).
+
+  | Ask (source) | Disposition |
+  |---|---|
+  | The row's Commit cell is empty ("the closing SHA is entered by the planning thread") | the squash commit on `main`, once the owner has merged pull request 44 (51e2a5e4 stays reachable only as that pull request's head; the tracker's header says so from this entry on); entered in this entry's pull request when 44 merges first, otherwise at the next verification |
+  | The note's deviation: R484's title and description follow the renamed test | ratified under the delegation (ruled by the worker's ambient advisor, non-blocking): plan §2.1 lists an item's matrix rows for UI items only, and `npm run check:matrix` fails for a cited title that no longer exists, so the row could not close green without it |
+  | `PUBLISHED` moves again once a later release is published (the note, Not started) | no row now: nothing is published above 2.0.0, and an `open` row would be the chain's next item with nothing to do. `docs/release-checklist.md` step 8 names it as the planning session's row after each publication, with its files |
+  | The comment above the step `Check the docs` in `.github/workflows/ci.yml` ("in the 2.0 sections") | a comment no step reads, and not a `docs(plans)` edit, so not changed here: named among the files of the first `PUBLISHED` row (checklist step 8), which rewrites it so that it names no version |
+  | `docs/release-checklist.md` step 8, second bullet (the boundary move in the future tense) | rewritten in this entry's change |
+  | `docs/plans/protocol-text/copilot-instructions.rows.md` line 64 | left as it is: the file is UX-P0.3's source text, applied on 2026-10-23 and not kept in step since (its line already lacked UX-P7.4c's amendment) |
+  | The project instructions' sentences "turns the Lint job red on a 2.0.1 heading" and "its open rows (UX-P7.6 … first)" are out of date once pull request 44 merges | the owner's text, outside the repository: told in this verification's report with the replacement |
+  | The owner's instruction of 2026-12-07, verbatim: "in docs/release-checklist.md, under "Before the next release", add that a development or pre-release VSIX never carries the version number the Marketplace will publish next. Reason: a dev build named 2.0.0 sat in VS Code's download cache (~/Library/Application Support/Code/CachedExtensionVSIXs/gasrulle.nuiget-2.0.0) and every Marketplace install of the real 2.0.0 reused it on 2026-12-07; the fix was deleting that file. Also note the fix there." | `docs/release-checklist.md` § Before the next release, new in this entry's change (the checklist had no section of that name); read against the tree: every VSIX takes `package.json`'s version (`package:vsix`, the `Build & Package` job's two artifacts), and `labs/ux` carried `2.0.0` from `labs/ux-P0-done` to the release. How VS Code fills that folder was not read |
+  | Dependabot pull request 42 (red since the 30th entry, "a real break to read before it merges") | read, not rerun, not edited: run 47820091559, `E2E (1.90.0)` and `E2E (stable)` stop in the build step with `Bundle ceiling exceeded: dist/webview.js`, 648,074 against the ceiling 638,976 (`main` 631,687: +16,387 B; `dist/sidebar.js` 380,783 / 382,976 and `dist/extension.js` 312,665 / 320,512 hold); `Build & Package` skipped behind them, every other job green. The inputs that grew in the metafile listing: `marked` 45.6 → 54.9 kb (18.1.1 → 18.4.0), `@tanstack/virtual-core` 27.2 → 32.1 kb (through `@tanstack/react-virtual` 3.14.21 → 3.14.32), `dompurify` 30.5 → 32.0 kb (3.4.17 → 3.5.1). A code failure (gotcha row "Bundle ceilings are checked in CI"); the budget rule closed at UX-P7.3, so a raise is the owner's decision: put to him in this verification's report, and a fix row follows his answer |
 
 ## Advisor decisions
 
