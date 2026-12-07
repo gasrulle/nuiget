@@ -10,21 +10,21 @@ request, and nobody creates or asks for a publishing token.
 ## Filled by the session
 
 Filled in the release commit (P7.5), from that commit's gates and its CI run (gates run 2026-12-07 on the tree of the release
-commit; the rows on the pull request are filled once it is open).
+commit; the rows on the pull request were filled in UX-P7.5's closing commit, once its run was green).
 
 | Check | Result |
 |---|---|
 | Version | `2.0.0` in `package.json` and `package-lock.json` (`version` and `packages[""].version`): all three read `2.0.0` |
 | CHANGELOG | `## [2.0.0] - 2026-12-07`; `[Unreleased]` folded into it (two Changed and four Fixed entries) and its heading removed, so `[2.0.0]` stands alone above the 1.x releases |
-| Release commit | the P7.5 commit on `labs/ux`, its SHA and CI run in `docs/plans/STATUS-ux.md` (row P7.5) |
+| Release commit | `07a71e88` on `labs/ux` (UX-P7.5); push run 47779622508 green; its SHA and the runs in `docs/plans/STATUS-ux.md` (row P7.5) |
 | `npx tsc --noEmit`, `npm run check-types`, `npx eslint src`, `npm run lint` | exit 0, exit 0, exit 0, exit 0 |
 | `npm test`, `npm run bench` | exit 0: `Test Files  197 passed (197)`, `Tests  3360 passed \| 9 skipped (3369)`, `[axe-coverage] 82 files, 42 rules passed somewhere, 0 missing`; exit 0: `Duration  80.10s` |
 | `npm run docs:check`, `npm run check:matrix`, `node scripts/check-changelog.mjs`, `node scripts/check-readme.mjs`, `node scripts/check-readme-images.mjs` | exit 0 each: `docs/protocol.md is up to date`; `498 rows: 495 covered, 0 gap, 3 manual-credentials; 0 finding(s)`; `check-changelog: 0 finding(s)`; `check-readme: 0 finding(s)`; `check-readme-images: 0 finding(s)` |
 | `node esbuild.mjs --production --analyze` | `dist/extension.js 311528 / 320512`, `dist/webview.js 631687 / 638976`, `dist/sidebar.js 375441 / 382976` (bytes / ceiling) |
 | `npm run package:vsix`, `npm run check:vsix` | exit 0 (`Packaged: nuiget-v2.0.0.vsix (16 files, 467.58 KB)`, local build, not the release asset) and `check:vsix: OK` |
-| CI on the release pull request | green; its `vsix` artifact listed |
+| CI on the release pull request | run 47785252127 (`pull_request`, 07a71e88) green on every job it runs (`Lint`, both `Test` jobs, `E2E (1.90.0)`, `E2E (stable)`, `UI`, `Build & Package` among them; the Tier B lanes and the negative control skipped, as on every non-dispatch run); its `vsix` artifact id 16044966578, 478,131 B, archive digest sha256:5b4a7dc8e03280a93b28211b28d6fa948ba41c8515d3fd324f639a0b2f0a40f7. The release asset is `publish.yml`'s own build from the tag (step 7). The pull request reads `BLOCKED` until the ruleset requires `E2E (1.90.0)` instead of `E2E (1.85.0)` (step 1) |
 | README images | every image URL pinned to the adopting commit's full SHA (`node scripts/check-readme.mjs` → 0): five URLs on `49b7f1923378322e6323e7e18e4015893117ca43`, contained in the pushed tag `labs/ux-P7-done` |
-| Release pull request | `labs/ux` → `main`, its link |
+| Release pull request | `labs/ux` → `main`: https://github.com/gasrulle/nuiget/pull/39 |
 
 ## Manual checks before publishing — the only ones
 
