@@ -327,6 +327,16 @@ describe('2.0 webview stylesheets', () => {
         expect(shared?.prelude).not.toContain('.nuiget-button');
     });
 
+    it('the Install in Projects list, a scroller with a check box at its start, leaves the ring\'s three strokes of room there and takes them back (DS-FOCUS-1, owner ruling of 2026-12-08)', () => {
+        // A scroller clips at its padding box: with no start padding the +2 ring of a focused box lost its left side.
+        const scroller = parseRules(readFileSync('src/webview/main/main.css', 'utf8')).filter(rule => rule.prelude === '.nuiget-multi-install');
+        const own = scroller.find(rule => rule.declarations.includes('overflow-y: auto'));
+        expect(own?.declarations).toEqual(expect.arrayContaining([
+            'padding-inline-start: calc(var(--nuiget-line-width) * 3)',
+            'margin-inline-start: calc(var(--nuiget-line-width) * -3)',
+        ]));
+    });
+
     it('every focus ring is the focus token at one pixel, on every control', () => {
         const files = [PRIMITIVES, 'src/webview/main/main.css', 'src/webview/sidebar/sidebar.css'];
         const rules = files.flatMap(file => parseRules(readFileSync(file, 'utf8')));

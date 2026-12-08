@@ -118,7 +118,8 @@
         "src/webview/shared/updates/updateAll.ts": "e33c3777a7fa6458f1a2b92056a20bf603ee15f70e69d204cd6108de180a34be",
         "src/webview/shared/useRowMenuFocus.ts": "68f52b159d521f94a0d791f6e355ca0da442960cd40caf92642da97a9546c318",
         "src/webview/shared/viewState.ts": "96b0f5964b0db29b4f4d97a37989bc770671c50cb43f0e7193470ec7646dc877"
-      }
+      },
+      "awaiting": "UX-P7.fix-9"
     },
     "sidebar": {
       "run": "47687295606",

@@ -782,6 +782,10 @@ a:focus {
 .nuiget-multi-install {
     max-height: 50vh;
     overflow-y: auto;
+    /* The list scrolls and so clips: a focused check box's ring (+2, DS-FOCUS-1) needs three strokes of room at the start,
+       given by the padding and taken back by the margin, so no box moves (owner ruling of 2026-12-08). */
+    padding-inline-start: calc(var(--nuiget-line-width) * 3);
+    margin-inline-start: calc(var(--nuiget-line-width) * -3);
 }
 
 .nuiget-multi-install-row {
