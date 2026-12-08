@@ -289,6 +289,45 @@ describe('main panel: Updates tab', () => {
         expect(host.requests('ops/update').map(request => request.payload)).toEqual([{ projectPath: A, packageId: 'Newtonsoft.Json', version: '13.0.3', sourceUrl: FEED }]);
     });
 
+    /** The details pane's last ask: the package and version the details slice shows. */
+    const lastDetailsAsk = (host: FakeHost) => host.requests('package/metadata').at(-1)?.payload;
+
+    it('a row another surface asks for while the panel shows Installed opens Updates with the row current and its details shown', async () => {
+        // A freshly opened panel gets the event 150 ms after its first asks (MainPanelHost.flushPending), so the updates have
+        // answered when the tab switches: the reveal's selection and the switch land in one commit.
+        const host = createFakeHost();
+        render(<StoreProvider bus={host.bus}><MainShell installed={view => <InstalledTab {...view} />} updates={view => <UpdatesTab {...view} />} /></StoreProvider>);
+        await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1)));
+        await hostSays(() => host.respond(host.requests('projects/list')[0], { projects: [{ name: 'App', path: A }] }, 1));
+        await hostSays(() => host.respond(host.requests('installed/get')[0], installed([pkg('Serilog', { version: '3.0.0' }), pkg('Moq', { version: '4.20.0' })]), 1));
+        await hostSays(() => host.respond(host.requests('updates/get')[0], { projectPath: A, updates: UPDATES }, 1));
+        expect(screen.getByTestId('installed-tab')).toHaveAttribute('aria-selected', 'true');
+        await hostSays(() => host.event('ui/selectProject', { projectPath: A, initialTab: 'updates', packageId: 'Moq' }));
+        await waitFor(() => expect(optionOf('Moq')).toHaveAttribute('aria-current', 'true'));
+        expect(screen.getByTestId('updates-tab')).toHaveAttribute('aria-selected', 'true');
+        await waitFor(() => expect(lastDetailsAsk(host)).toMatchObject({ packageId: 'Moq', version: '4.20.72' }));
+    });
+
+    it('a row another surface asks for before the panel has its session shows its details once the updates answer', async () => {
+        const host = createFakeHost();
+        render(<StoreProvider bus={host.bus}><MainShell installed={view => <InstalledTab {...view} />} updates={view => <UpdatesTab {...view} />} /></StoreProvider>);
+        await hostSays(() => host.event('ui/selectProject', { projectPath: A, initialTab: 'updates', packageId: 'Moq' }));
+        await hostSays(() => host.respond(host.requests('session/get')[0], snapshot(1)));
+        await hostSays(() => host.respond(host.requests('projects/list')[0], { projects: [{ name: 'App', path: A }] }, 1));
+        await hostSays(() => host.respond(host.requests('installed/get')[0], installed([pkg('Serilog', { version: '3.0.0' }), pkg('Moq', { version: '4.20.0' })]), 1));
+        await hostSays(() => host.respond(host.requests('updates/get')[0], { projectPath: A, updates: UPDATES }, 1));
+        await waitFor(() => expect(optionOf('Moq')).toHaveAttribute('aria-current', 'true'));
+        await waitFor(() => expect(lastDetailsAsk(host)).toMatchObject({ packageId: 'Moq', version: '4.20.72' }));
+    });
+
+    it('an Installed row another surface asks for while the panel shows Updates opens Installed with its details shown', async () => {
+        const host = await mountWith();
+        await hostSays(() => host.event('ui/selectProject', { projectPath: A, initialTab: 'installed', packageId: 'Moq' }));
+        expect(screen.getByTestId('installed-tab')).toHaveAttribute('aria-selected', 'true');
+        await waitFor(() => expect(optionOf('Moq')).toHaveAttribute('aria-current', 'true'));
+        await waitFor(() => expect(lastDetailsAsk(host)).toMatchObject({ packageId: 'Moq', version: '4.20.0' }));
+    });
+
     it('a row another surface asks for opens the Updates tab with the row current (UX-P4.2b)', async () => {
         const host = await mountWith();
         await hostSays(() => host.event('ui/selectProject', { projectPath: A, initialTab: 'updates', packageId: 'Moq' }));
@@ -639,6 +678,14 @@ describe('main panel: Updates tab', () => {
             const host = await mountAll();
             await hostSays(() => host.event('ui/selectProject', { projectPath: B, initialTab: 'updates', packageId: 'Moq' }));
             await waitFor(() => expect(optionOf('Moq')).toHaveAttribute('aria-current', 'true'));
+        });
+
+        it('All Projects: a row another surface asks for while the panel shows Installed opens Updates with its details shown', async () => {
+            const host = await mountAll();
+            await userEvent.setup().click(screen.getByTestId('installed-tab'));
+            await hostSays(() => host.event('ui/selectProject', { projectPath: B, initialTab: 'updates', packageId: 'Moq' }));
+            await waitFor(() => expect(optionOf('Moq')).toHaveAttribute('aria-current', 'true'));
+            await waitFor(() => expect(lastDetailsAsk(host)).toMatchObject({ packageId: 'Moq', version: '4.20.72' }));
         });
 
         it('All Projects: Delete on an update row asks to uninstall it from the row\'s own project, and Cancel sends nothing (UX-P4.2a)', async () => {
