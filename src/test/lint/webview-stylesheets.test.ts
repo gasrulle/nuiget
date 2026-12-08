@@ -327,13 +327,14 @@ describe('2.0 webview stylesheets', () => {
         expect(shared?.prelude).not.toContain('.nuiget-button');
     });
 
-    it('the Install in Projects list, a scroller with a check box at its start, leaves the ring\'s three strokes of room there and takes them back (DS-FOCUS-1, owner ruling of 2026-12-08)', () => {
-        // A scroller clips at its padding box: with no start padding the +2 ring of a focused box lost its left side.
+    it('the Install in Projects list, a scroller with a check box at its start, leaves room there for the ring and takes it back (DS-FOCUS-1, DS-GRID-1, owner ruling of 2026-12-08)', () => {
+        // A scroller clips at its padding box: with no start padding the +2 ring of a focused box lost its left side. The ring
+        // reaches three strokes (3 px) past the box; the room is the ramp step above it, 4 px.
         const scroller = parseRules(readFileSync('src/webview/main/main.css', 'utf8')).filter(rule => rule.prelude === '.nuiget-multi-install');
         const own = scroller.find(rule => rule.declarations.includes('overflow-y: auto'));
         expect(own?.declarations).toEqual(expect.arrayContaining([
-            'padding-inline-start: calc(var(--nuiget-line-width) * 3)',
-            'margin-inline-start: calc(var(--nuiget-line-width) * -3)',
+            'padding-inline-start: var(--nuiget-space-2)',
+            'margin-inline-start: calc(var(--nuiget-space-2) * -1)',
         ]));
     });
 
