@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "48118086472",
-      "commit": "78d996cb5d059257f918e248375ea2fb0d80ae9b",
+      "run": "48132425041",
+      "commit": "ec235e7159b998299283685b200cb8b2688acd0c",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -45,7 +45,7 @@
         "src/webview/main/features/updates/useCentralChange.ts": "08063a28a2307b6610f06c633e2547982caa4ab880baf996c6c7fa0c3be82947",
         "src/webview/main/features/updates/useCentralChangeFocus.ts": "f46b415523feca7e7556b66fda484aa72ca5b15092b4db2333989ef41e283fc0",
         "src/webview/main/index.tsx": "01d43a669476a2f77f436f1295cb1763a62d476fea75590e0df6040ecb6f8cfb",
-        "src/webview/main/main.css": "2622b2f320a9f413e8c311cfa8500adff9f44f264b12f027675d44f30dcd2997",
+        "src/webview/main/main.css": "f82f64ff8815046b4c7d4567ca2c04272efd9371d123605bc772a6ac5a1a3277",
         "src/webview/main/useHiddenDetailsFocus.ts": "0c97e353c6efd8a4d885b305df9b79e6ffc7ecfeda3e32a2cfc8746f633dc4ea",
         "src/webview/main/useLeaveFocus.ts": "5cfacdcf6ad71553f779e854664148b6e30ee4c2f4fc195c10484d4aa34532b8",
         "src/webview/main/useSplitBounds.ts": "a54e809ec02370005bfdc31d047be4fb847274067642f724bc821c7e7c93d122",
@@ -118,12 +118,11 @@
         "src/webview/shared/updates/updateAll.ts": "e33c3777a7fa6458f1a2b92056a20bf603ee15f70e69d204cd6108de180a34be",
         "src/webview/shared/useRowMenuFocus.ts": "68f52b159d521f94a0d791f6e355ca0da442960cd40caf92642da97a9546c318",
         "src/webview/shared/viewState.ts": "96b0f5964b0db29b4f4d97a37989bc770671c50cb43f0e7193470ec7646dc877"
-      },
-      "awaiting": "UX-P7.fix-9"
+      }
     },
     "sidebar": {
-      "run": "48118086472",
-      "commit": "78d996cb5d059257f918e248375ea2fb0d80ae9b",
+      "run": "48132425041",
+      "commit": "ec235e7159b998299283685b200cb8b2688acd0c",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
@@ -222,8 +221,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 113571,
-      "sha256": "a23b1d1ce7914d20fc4d85a758a58e1015dc27193308178a32e594591d4cd749",
+      "bytes": 113489,
+      "sha256": "2f1e4f7d093acbad5a1eff6f6834eaff03b41cd66ba6c64461fb01b289d10c5b",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -235,8 +234,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 111512,
-      "sha256": "64b8b0aac1bbd9e5496ad1935595044f4b4e6ce038f2125d6ff3eed402d88f75",
+      "bytes": 111407,
+      "sha256": "c1b2eaaa3cd87d4799966ddb280b26667892b82367bf806c10615d6daa71af78",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -274,8 +273,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 106475,
-      "sha256": "d017542cdbbd95e54f11b99183549fb90b9ecd0159167299f3dcc3f42dbf2f9e",
+      "bytes": 106479,
+      "sha256": "55f678f7a997f1a69acac021702f6adf89bd071bcbb2fbded00355501ee0a67c",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -287,8 +286,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 103612,
-      "sha256": "a95916371f3c7fd5e673a48d5c6b412b55b9c1afbf555af1d1a272daf821e6c5",
+      "bytes": 103620,
+      "sha256": "23441a341a60930045dc145a86677f2593097a95ffb566fd9093ef8500c42d71",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -313,8 +312,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 116936,
-      "sha256": "53729da1559f1f32898b809a7bb6e8bf57cdfa53923e3b04f00317f3e20bd775",
+      "bytes": 116960,
+      "sha256": "a0dbaedaa7b79bc56b1901a1765257109ea817c576e49f21dba99a1b5255b5ac",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -326,8 +325,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 93945,
-      "sha256": "f98891b8976495f7f874eb905af2a39ad68ded83e86ddfd099d1ed2a5507b9e2",
+      "bytes": 93817,
+      "sha256": "62a96c3f647ad741f8c05f0214c42a714f43a05e72b43f212b909395b9fd2604",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -339,8 +338,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90727,
-      "sha256": "bce76f8c1f0a11e328b8d5860095ee531bd77a2b6b37fe3fa7a79861bbb42410",
+      "bytes": 90582,
+      "sha256": "2650ec8c8abe9fab685ffd9aa1b1ddb2515ba134fa3d78e655b1bb581da96942",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -352,8 +351,8 @@
       "screen": "sidebar",
       "width": 300,
       "height": 799,
-      "bytes": 43591,
-      "sha256": "fca028afc8a7acd04314d8a89b65a6b1a7a3c51f88bbe43ade8eb621ba8fda0f",
+      "bytes": 43645,
+      "sha256": "3193c63efb10987ba3d059290d9de10a0d786b4b9eca90aa9f257f9dc6095be4",
       "defaultIcons": 0,
       "namesCut": 10,
       "headerRows": 0
@@ -365,8 +364,8 @@
       "screen": "sidebar",
       "width": 300,
       "height": 799,
-      "bytes": 41570,
-      "sha256": "e985848398e2ec99cf327d082f0d24d4f871fdb8a697fcbb79567762a05341b4",
+      "bytes": 41629,
+      "sha256": "07ff2294057d3d429e63c42cdbd6d12e24156d20441bfa48512f2b128eb951ec",
       "defaultIcons": 0,
       "namesCut": 10,
       "headerRows": 0
@@ -375,8 +374,8 @@
   "hero": {
     "file": "hero.gif",
     "screen": "main",
-    "run": "48118086472",
-    "commit": "78d996cb5d059257f918e248375ea2fb0d80ae9b",
+    "run": "48132425041",
+    "commit": "ec235e7159b998299283685b200cb8b2688acd0c",
     "theme": "dark-modern",
     "budget": {
       "minMs": 5000,
@@ -403,32 +402,32 @@
       {
         "name": "hero-02-search",
         "delayMs": 2000,
-        "sha256": "0f3a1785150eef75fd9f526a3e42949ed1fc8b21832fb78eb94e1898e794ee05"
+        "sha256": "1f21d84c641e186d6e42aac1f4c3c65d3200612b0ba5a15e077a6cfe33a3c503"
       },
       {
         "name": "hero-03-browse",
         "delayMs": 2500,
-        "sha256": "3445593ba177270a6a30f921ba8d103d65db1c592cb396ae017b68eac9a6bc09"
+        "sha256": "7bc8d97138a9994f1a143c44c521bcc2bbdce4af27e9a2ebb840ac6b98debd5a"
       },
       {
         "name": "hero-04-installing",
         "delayMs": 2000,
-        "sha256": "87c5e00c612f41846b93919dea7c660477daafd89f5e4fe3bf4556478a08955d"
+        "sha256": "c6d48c51657190370de6bc7eb303172018f9b2094d9deb93eb29e54efec5e9f7"
       },
       {
         "name": "hero-05-updates",
         "delayMs": 2000,
-        "sha256": "d75c75a7de92e3a5989c9eff5f008423f7a0fe5537ffc07204ade67fc168420d"
+        "sha256": "1088d2437f538976dedebecde678720c56292cacb5c999885d6cf6c58f62b2de"
       },
       {
         "name": "hero-06-update-all",
         "delayMs": 2500,
-        "sha256": "055ba54273d0d480ad7131056806a1fce048d9f7d32305e9971a4cfea8b387f8"
+        "sha256": "8f40669fb323f33606f4e4ab350db316d0b43ae43307e23a9944cc8c926e394b"
       }
     ],
     "frames": 6,
     "durationMs": 13500,
-    "bytes": 263949,
-    "sha256": "373d02f5478eeac555a56da3f1d033f533d348aa673b33dd1226c7cdd8659a1b"
+    "bytes": 264001,
+    "sha256": "6dd243daf5f1736d085a942fff8f0e5baf1736c86523a83992caa5a32b9634c7"
   }
 }
