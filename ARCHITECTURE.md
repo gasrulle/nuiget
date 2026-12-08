@@ -652,6 +652,8 @@ either is what makes a surface ask `session/get` and `projects/list` when it sta
   with its transitive rows, `updates`, `browse`) keeps its own selection: `select()` stores it under the view of its
   origin and shows that view, `showView(view)` (called by `MainShell` when the tab or Browse changes; a stable
   callback) shows the view's own selection, asking its versions and details again, and Browse always starts empty.
+  Both write the views through one ref that is updated at the write, not at the next render: a reveal that switches the
+  tab and selects its row in one commit (the list's effect runs before the shell's) keeps the selection.
 - `ops`: operations in progress, by operation id, from `ops/progress` (the queue's `running`, `restoring`, and `submitFromHost`'s `queued` for an operation the host submits itself)
   and, on the surface that asked, from the call: `run(type, payload)` records the operation
   at once under an id of the surface, with its kind and the projects and packages read from the payload
