@@ -1,0 +1,49 @@
+{
+  "item": "P7.fix-9",
+  "runs": [
+    {
+      "runId": "48125355649",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "bc9cc388 (the fix-forward: the scroller's start room as --nuiget-space-2)",
+      "look": "modern",
+      "workflow": "wf_e04dcc4d-049",
+      "mode": "screen",
+      "note": "The one dialog cell of the item, judged against main-installed-all.dark-modern.1200 as the row reference (P4.fix-3's pairing; no dialog artboard). The golden focuses Cancel, so the crop shows no focused check box; the ring itself is held by the stylesheet test and by the renders the owner ruled on (DECISIONS.md, 2026-12-08). Panel run on the session model (the design-advisor's Fable was unavailable). No finding stood.",
+      "captures": {
+        "main-browse-multi-install-dialog": {
+          "png": "captures/48125355649/ui-screenshots/main-browse-multi-install-dialog.dark-modern.1200.png",
+          "sha256": "0632d04513b8ec695d2735ea08f9f6efdfe395837fca7ff40d15a448a0f7120d",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png (the row reference; no dialog artboard)"
+        }
+      },
+      "panel": {
+        "candidates": 1,
+        "standing": 0,
+        "refuted": 1,
+        "singleJudge": 0
+      },
+      "singleJudge": [],
+      "refuted": [
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "main-browse-multi-install-dialog",
+          "finding": "The disabled Unsupported.csproj check box's reason, drawn at the row end and named by its aria-describedby, reads \"Unsupported project\". That is a fragment with no period, and it restates the condition without giving the cause. DS-COPY-3 (clause check-labels) asks for every description of a dialog check box outside a list row to end with \".\", and DS-STATE-7 (design-system.md line 506) asks for the reason as a sentence. The same project's message elsewhere in the panel gives the cause: \"Unsupported project: requires .NET SDK 10 or newer.\"",
+          "severity": "major",
+          "box": [
+            694,
+            448,
+            115,
+            14
+          ],
+          "rule": "DS-COPY-3",
+          "verdict": "refuted",
+          "reason": "The crop shows the muted note \"Unsupported project\" at the end of the Unsupported.csproj row, but that check box sits in a list row (one li of the dialog's ul \"Projects\"), and DS-COPY-3's check-labels clause covers only check boxes outside a list row. The clause is measured only on the source-form states, so this state has no check-labels line. DS-STATE-7's measurable rule asks only for a non-empty reason, and the note gives one, so no rule requires a full-stop sentence here.",
+          "method": "crop",
+          "refuterSeverity": "minor"
+        }
+      ],
+      "findings": []
+    }
+  ]
+}
