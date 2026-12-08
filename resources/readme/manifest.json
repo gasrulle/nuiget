@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "47687295606",
-      "commit": "dee136d8ebf087a5b3a051eb7c580eaeab5686be",
+      "run": "48118086472",
+      "commit": "78d996cb5d059257f918e248375ea2fb0d80ae9b",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -101,7 +101,7 @@
         "src/webview/shared/store/StoreProvider.tsx": "7d8f1a0c05af3bc3d0cd3c3792ec37dcc310c125a0cea118f5f6d63ebae4874d",
         "src/webview/shared/store/allProjects.tsx": "7abec0a205ce5b4ef58a44d3bd3c5253c68e558d9a41a04e840a7a89d1330045",
         "src/webview/shared/store/config.tsx": "c9610df7d9b799e4de2ed768b302d78dc1a85dc137409959822cab9ac1fd4192",
-        "src/webview/shared/store/details.tsx": "b14bf75bc0b2c67bc7cf8c365f57269ad717ee07752630f9ea4be5e81eb77798",
+        "src/webview/shared/store/details.tsx": "a025a0918532abc1ab8413079edd23d5739b73158b47d60163a30905f5ffc671",
         "src/webview/shared/store/installed.tsx": "531a943ea2d596dcaff6d791e9d9d12a2bf9966b20fa8917929b8bd7ea354915",
         "src/webview/shared/store/ops.tsx": "7b3ef5af6f7028cda35412d006c252d9e7cae3d3735687fd501cc2de0e8afebf",
         "src/webview/shared/store/outcomes.ts": "d59c9e57b48a88ee2171be2ad232a76eaec475dec0912c5064a547634f073e55",
@@ -122,8 +122,8 @@
       "awaiting": "UX-P7.fix-9"
     },
     "sidebar": {
-      "run": "47687295606",
-      "commit": "dee136d8ebf087a5b3a051eb7c580eaeab5686be",
+      "run": "48118086472",
+      "commit": "78d996cb5d059257f918e248375ea2fb0d80ae9b",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
@@ -181,7 +181,7 @@
         "src/webview/shared/store/StoreProvider.tsx": "7d8f1a0c05af3bc3d0cd3c3792ec37dcc310c125a0cea118f5f6d63ebae4874d",
         "src/webview/shared/store/allProjects.tsx": "7abec0a205ce5b4ef58a44d3bd3c5253c68e558d9a41a04e840a7a89d1330045",
         "src/webview/shared/store/config.tsx": "c9610df7d9b799e4de2ed768b302d78dc1a85dc137409959822cab9ac1fd4192",
-        "src/webview/shared/store/details.tsx": "b14bf75bc0b2c67bc7cf8c365f57269ad717ee07752630f9ea4be5e81eb77798",
+        "src/webview/shared/store/details.tsx": "a025a0918532abc1ab8413079edd23d5739b73158b47d60163a30905f5ffc671",
         "src/webview/shared/store/installed.tsx": "531a943ea2d596dcaff6d791e9d9d12a2bf9966b20fa8917929b8bd7ea354915",
         "src/webview/shared/store/ops.tsx": "7b3ef5af6f7028cda35412d006c252d9e7cae3d3735687fd501cc2de0e8afebf",
         "src/webview/shared/store/outcomes.ts": "d59c9e57b48a88ee2171be2ad232a76eaec475dec0912c5064a547634f073e55",
@@ -222,8 +222,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 113487,
-      "sha256": "97a8d16b60f2894cc85d2a19837d57b6195756358a9b0f4847f67d9f3782362d",
+      "bytes": 113571,
+      "sha256": "a23b1d1ce7914d20fc4d85a758a58e1015dc27193308178a32e594591d4cd749",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -235,8 +235,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 111398,
-      "sha256": "9ce79728a123fc2a484e7d03db5e293e70d10ac5664d387a3a707e0eef4dcb09",
+      "bytes": 111512,
+      "sha256": "64b8b0aac1bbd9e5496ad1935595044f4b4e6ce038f2125d6ff3eed402d88f75",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -261,8 +261,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 74264,
-      "sha256": "010cbbe4102606be7a3852ff7bd623a7002e888e593989120e437ffd325fd4b7",
+      "bytes": 74270,
+      "sha256": "c471865993e495e57e5941dcfd6f2a0155eaa88d8aab7e63d1f79a7d7f66b4ab",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -287,8 +287,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 103620,
-      "sha256": "23441a341a60930045dc145a86677f2593097a95ffb566fd9093ef8500c42d71",
+      "bytes": 103612,
+      "sha256": "a95916371f3c7fd5e673a48d5c6b412b55b9c1afbf555af1d1a272daf821e6c5",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -313,8 +313,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 116952,
-      "sha256": "cd413e0f1693f512cbc5fc86081f0ac401f915673bfb7042b389dfb6aae25660",
+      "bytes": 116936,
+      "sha256": "53729da1559f1f32898b809a7bb6e8bf57cdfa53923e3b04f00317f3e20bd775",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -326,8 +326,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 93950,
-      "sha256": "ec3df46b7f6fe60d5d53fb2c9f81f4055112f703440ff96ee3ba347e8f6e077a",
+      "bytes": 93945,
+      "sha256": "f98891b8976495f7f874eb905af2a39ad68ded83e86ddfd099d1ed2a5507b9e2",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -339,8 +339,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90721,
-      "sha256": "4320c177e213149ea76a688276991e445def0c1ec646bbd1b187e065c3d1d24c",
+      "bytes": 90727,
+      "sha256": "bce76f8c1f0a11e328b8d5860095ee531bd77a2b6b37fe3fa7a79861bbb42410",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -375,8 +375,8 @@
   "hero": {
     "file": "hero.gif",
     "screen": "main",
-    "run": "47687295606",
-    "commit": "dee136d8ebf087a5b3a051eb7c580eaeab5686be",
+    "run": "48118086472",
+    "commit": "78d996cb5d059257f918e248375ea2fb0d80ae9b",
     "theme": "dark-modern",
     "budget": {
       "minMs": 5000,
@@ -413,7 +413,7 @@
       {
         "name": "hero-04-installing",
         "delayMs": 2000,
-        "sha256": "04e6020e9e81b1edcf4dcf2d84a44da767f5a3793c44d1dab79265f177cc7701"
+        "sha256": "87c5e00c612f41846b93919dea7c660477daafd89f5e4fe3bf4556478a08955d"
       },
       {
         "name": "hero-05-updates",

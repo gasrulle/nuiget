@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **View Package Details From the Sidebar Shows the Package's Details on Another Tab**
 - **The Focused Check Box in Install in Projects Shows Its Whole Focus Ring**
 
 ## [2.0.0] - 2026-12-07

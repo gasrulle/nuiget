@@ -180,9 +180,15 @@ export function DetailsProvider({ children }: { children: React.ReactNode }): Re
     const shown = views.remembered.get(views.view);
     const selection = shown?.selection ?? null;
     const selectedUnder = shown?.selectedUnder;
-    // Read through a ref, so that `showView` never changes.
+    // The views as last written, read by `showView` and `offerVersion` so that neither changes. Every write goes through
+    // `writeViews`, which updates the ref at once: a `showView` in the same commit as a `select` (a reveal that also switches
+    // the tab, UX-P4.2b) then sees the new selection and never writes back the views from before it.
     const latestViews = useRef(views);
-    latestViews.current = views;
+    const writeViews = useCallback((update: (previous: Views) => Views): void => {
+        const next = update(latestViews.current);
+        latestViews.current = next;
+        setViews(next);
+    }, []);
     const [version, setVersion] = useState<string | null>(null);
     const [offer, setOffer] = useState<{ selection: DetailsSelection; version: string | null } | null>(null);
     const [readmeWanted, setReadmeWanted] = useState(false);
@@ -197,7 +203,7 @@ export function DetailsProvider({ children }: { children: React.ReactNode }): Re
     const latestCommitted = useRef(committedSelection);
     latestCommitted.current = committedSelection;
     const select = useCallback((next: DetailsSelection | null): void => {
-        setViews(previous => {
+        writeViews(previous => {
             const remembered = new Map(previous.remembered);
             if (next === null) {
                 remembered.delete(previous.view);
@@ -209,7 +215,7 @@ export function DetailsProvider({ children }: { children: React.ReactNode }): Re
         });
         setVersion(startVersion(next));
         setReadmeWanted(false);
-    }, []);
+    }, [writeViews]);
     const showView = useCallback((next: DetailsView): void => {
         const current = latestViews.current;
         if (current.view === next) {
@@ -220,10 +226,10 @@ export function DetailsProvider({ children }: { children: React.ReactNode }): Re
             // The shell clears the search when Browse ends: there is nothing to come back to.
             remembered.delete('browse');
         }
-        setViews({ view: next, remembered });
+        writeViews(() => ({ view: next, remembered }));
         setVersion(startVersion(remembered.get(next)?.selection));
         setReadmeWanted(false);
-    }, []);
+    }, [writeViews]);
 
     // Stale selection: an installed or update row of another project is kept read-only until the new list says.
     const stale = selection !== null && selection.origin !== 'browse' && selection.origin !== 'consolidate' && selectedUnder !== committedSelection;
@@ -243,9 +249,9 @@ export function DetailsProvider({ children }: { children: React.ReactNode }): Re
         if (entry === undefined) {
             select(null);
         } else {
-            setViews(previous => ({ ...previous, remembered: new Map(previous.remembered).set(previous.view, { selection: { ...selection, projectPath: committedProject }, selectedUnder: committedSelection }) }));
+            writeViews(previous => ({ ...previous, remembered: new Map(previous.remembered).set(previous.view, { selection: { ...selection, projectPath: committedProject }, selectedUnder: committedSelection }) }));
         }
-    }, [stale, selection, committedProject, committedSelection, installed.status, installed.projectPath, installed.result, select]);
+    }, [stale, selection, committedProject, committedSelection, installed.status, installed.projectPath, installed.result, select, writeViews]);
 
     const packageId = selection?.packageId;
     const sourceUrl = selection?.sourceUrl;
