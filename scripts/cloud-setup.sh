@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
-# The setup script of the "nuiget" Claude Code cloud environment (claude.ai: Project settings, Cloud environment, the
-# gear, Setup script). The environment holds a copy of this file: change both together. It runs as root when a VM is
-# built fresh, from the directory that holds the checkout, before Claude starts; a run under about five minutes is
-# cached for about seven days (this one takes about 2.5). Every step is idempotent. ~/.local/bin precedes the image's
-# /opt/node22/bin on PATH, so the links there win. The environment also sets DOTNET_ROOT=/root/.dotnet,
-# NUIGET_SDK_TESTS=1, NODE_USE_ENV_PROXY=1 (Node's fetch through the proxy: the listing's badge reads),
-# DOTNET_CLI_TELEMETRY_OPTOUT=1, DOTNET_NOLOGO=1 and the Bash timeouts, and allows the hosts the UI tests read.
+# Setup script of the "nuiget" cloud environment, kept here as a copy: change both together. Runs as root on a fresh
+# VM from the folder above the checkout; idempotent; about 2.5 min (the cache needs under 5). Links in ~/.local/bin
+# win over the image's /opt/node22/bin. Variables and allowed hosts: .github/copilot-instructions.md, Tooling.
 set -euo pipefail
 BIN="$HOME/.local/bin"
 mkdir -p "$BIN"
 export PATH="$BIN:$PATH"
 
-# Node 24, the major of .nvmrc (CI's setup-node reads the same file), checked against nodejs.org's SHASUMS256.txt.
+# Node 24 (.nvmrc), checked against SHASUMS256.txt.
 NODE_DIR=/opt/node24
 if ! "$NODE_DIR/bin/node" --version 2>/dev/null | grep -q '^v24\.'; then
   base=https://nodejs.org/dist/latest-v24.x
@@ -24,15 +20,14 @@ if ! "$NODE_DIR/bin/node" --version 2>/dev/null | grep -q '^v24\.'; then
 fi
 for b in node npm npx corepack; do ln -sf "$NODE_DIR/bin/$b" "$BIN/$b"; done
 
-# .NET SDK 10 for the product and the real-SDK tests, and 8.0.425, which the dense workspace's Unsupported project
-# pins in its global.json (as CI's ui job). DOTNET_ROOT is the environment variable /root/.dotnet.
+# .NET SDK 10, and 8.0.425 for the dense workspace's Unsupported project (as CI's ui job).
 export DOTNET_ROOT="$HOME/.dotnet"
 curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
 bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$DOTNET_ROOT" --no-path
 bash /tmp/dotnet-install.sh --version 8.0.425 --install-dir "$DOTNET_ROOT" --no-path
 ln -sf "$DOTNET_ROOT/dotnet" "$BIN/dotnet"
 
-# The VS Code Server web bundle of docs/plans/browser-loop.md (code-server 1.142.0, at the path that file names).
+# code-server 1.142.0, the VS Code Server web bundle of docs/plans/browser-loop.md.
 VSS_DIR="$HOME/github/Tools/vscode-server/unpacked"
 VSS="$VSS_DIR/vscode-server-linux-x64-web"
 if ! "$VSS/bin/code-server" --version 2>/dev/null | head -1 | grep -qx 1.142.0; then
@@ -42,18 +37,17 @@ if ! "$VSS/bin/code-server" --version 2>/dev/null | head -1 | grep -qx 1.142.0; 
 fi
 ln -sf "$VSS/bin/code-server" "$BIN/code-server"
 
-# fluxbox, the window manager of the ui-matrix and ui-floor lanes; optional, so a failed apt never stops the session.
+# fluxbox for the ui-matrix and ui-floor lanes; optional.
 command -v fluxbox >/dev/null || (apt-get update -qq && apt-get install -y -qq --no-install-recommends fluxbox) \
   >/dev/null 2>&1 || echo "setup: fluxbox not installed"
 
-# Text as the ui job's runner draws it: the image prefers Inter for sans-serif and forces greyscale antialiasing, so
-# the captures' SPEC widths and [fringe] host line went red. Without the two files, sans-serif is DejaVu Sans with LCD.
+# Text as on CI's runner (DejaVu Sans, LCD): the image's Inter and greyscale turned SPEC and [fringe] red.
 for f in 56-prefer-inter.conf 12-unhinted-grayscale.conf; do
   if [ -e "/etc/fonts/conf.d/$f" ]; then mkdir -p /etc/fonts/conf.disabled && mv "/etc/fonts/conf.d/$f" /etc/fonts/conf.disabled/; fi
 done
 fc-cache -f >/dev/null
 
-# The checkout: dependencies, the dense workspace restored as CI's ui job does, and the UI tests' VS Code and ChromeDriver.
+# The checkout: dependencies, the dense workspace (as CI's ui job), the UI tests' VS Code and ChromeDriver.
 if [ -d nuiget ]; then
   (cd nuiget && npm ci --no-audit --no-fund)
   (cd nuiget/src/test/ui/fixtures/dense-workspace && for p in app/Gateway/Gateway.csproj app/Catalog/Catalog.csproj \
