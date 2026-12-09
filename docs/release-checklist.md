@@ -152,9 +152,9 @@ still install links it.
   releases newer than 2.0.0 from the newest down, so the heading a version bump writes passes.
 - After each later release is published its section freezes too: the planning session places the row that moves
   `PUBLISHED` to that version, with its test, the gotcha row "A CHANGELOG line written for the repository",
-  the CHANGELOG rules of `.github/copilot-instructions.md` and matrix row R484. The first such row also rewrites the
-  comment above the step `Check the docs` in `.github/workflows/ci.yml`, which still reads "in the 2.0 sections", so
-  that it names no version. A planning row, not an owner action.
+  the CHANGELOG rules of `.github/copilot-instructions.md` and matrix row R484. The comment above the step `Check the
+  docs` in `.github/workflows/ci.yml` names no version since UX-P7.8 (2.0.1's row) and stays as it is. A planning
+  row, not an owner action.
 - Released CHANGELOG history has older inconsistencies, left as released: 1.15.0 is listed above 1.15.1, 1.12.0 and
   1.11.0 have no date, 1.13.0 is dated 2025-03-12.
 
