@@ -175,6 +175,23 @@ Run by the planning session on the owner's "Go, release today"; the full record 
 | 8 | The README re-pin left optional; the CHANGELOG boundary move is UX-P7.6 |
 | Manual checks | waived by the owner ("Waive (Recommended)") |
 
+## Release record — 2.0.1 (2026-12-08)
+
+Run by a release thread on the owner's release go and his answer for each step; the full record is UX-P7.7's row in
+`docs/plans/STATUS-ux.md`.
+
+| Step | Result |
+|---|---|
+| Bump | Pull request 52, `bump-version` from `main`: 2.0.1, `## [2.0.1] - 2026-12-08`; CI run 48154192069 green |
+| 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pin 9352f2c0 is reachable through `refs/pull/50/head` only (its five URLs read HTTP 200 with the tree's sha256) |
+| 3 | Pull request 52 squash-merged as 847bb7d7 |
+| 4 | Tag `v2.0.1` at 847bb7d7 |
+| 5 | Dry run 48159353714 green |
+| 6 | Run 48164906121 green, "Published Gasrulle.nuiget v2.0.1."; Marketplace 2.0.1 validated 21:33:26Z |
+| 7 | GitHub release v2.0.1, not a pre-release, body `## [2.0.1]`, asset the VSIX of run 48164906121, sha256 b1c3cc0007509ee3f02f7cae79be551f4562a980f575c1eba6fcededd0d48210 |
+| 8 | The boundary move to `[2.0.1]` (with the `ci.yml` comment) is UX-P7.8 |
+| Manual checks | waived by the owner ("yes, waive") |
+
 ## Before the next release
 
 - **A development or pre-release VSIX never carries the version number the Marketplace will publish next.** Every
