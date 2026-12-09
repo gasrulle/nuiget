@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Checks CHANGELOG.md, the Marketplace's Changelog tab, for its readers (UX-P6.6, UX-P7.6; D21, D40): in the sections above the published
-// `## [2.0.0]` heading (`[Unreleased]`, optional, and the release being prepared, if any) no plan, finding, rule or ADR id, no source path or
-// file name and no internal name; the release headings in order (`[Unreleased]` if present, then the releases newer than 2.0.0 from the newest
-// down, then `[2.0.0]`) and, inside a release, its `###` headings in the order Breaking changes, Added, Changed, Fixed; the published part,
-// `[2.0.0]` and the 1.x releases below it, byte-identical to `origin/main` (line ends aside). The published part is held by that comparison
-// alone: it is never edited (the 1.x history also predates the audience rule).
+// Checks CHANGELOG.md, the Marketplace's Changelog tab, for its readers (UX-P6.6, UX-P7.6, UX-P7.8; D21, D40): in the sections above the
+// newest published release's heading (`PUBLISHED`; `[Unreleased]`, optional, and the release being prepared, if any) no plan, finding, rule or
+// ADR id, no source path or file name and no internal name; the release headings in order (`[Unreleased]` if present, then the releases newer
+// than `PUBLISHED` from the newest down, then `PUBLISHED`) and, inside a release, its `###` headings in the order Breaking changes, Added,
+// Changed, Fixed; the published part, `PUBLISHED` and every release below it, byte-identical to `origin/main` (line ends aside). The published
+// part is held by that comparison alone: it is never edited (the 1.x history also predates the audience rule).
 // One line per finding, `CHANGELOG.md:<line>: <text>`.
 //
 // Usage: node scripts/check-changelog.mjs   (exit 1 on any finding; `origin/main` must exist, CI's Lint job fetches it)
@@ -28,8 +28,8 @@ export const INTERNAL = [/\bbus\b/i, /\bslices?\b/i, /\bCatalog\b/, /\bharness\b
 /** The `###` headings of a release, in this order. */
 export const KINDS = ['Breaking changes', 'Added', 'Changed', 'Fixed'];
 
-/** The newest published release: its section and every one below it are frozen (UX-P7.6; 2.0.0 published 2026-12-07). */
-export const PUBLISHED = '2.0.0';
+/** The newest published release: its section and every one below it are frozen (UX-P7.6, UX-P7.8; 2.0.1 published 2026-12-08). */
+export const PUBLISHED = '2.0.1';
 
 /** The line index of the published release's heading, or the line count when there is none. */
 const firstPublished = lines => {
@@ -100,7 +100,7 @@ export function contentFindings(changelog) {
     return findings;
 }
 
-/** The findings of the published part (`[2.0.0]` and the 1.x releases) against `origin/main`'s: it is byte-identical, line ends aside. */
+/** The findings of the published part (`PUBLISHED` and every release below it) against `origin/main`'s: it is byte-identical, line ends aside. */
 export function legacyFindings(changelog, base) {
     const ours = changelog.split(/\r?\n/);
     const theirs = base.split(/\r?\n/);
