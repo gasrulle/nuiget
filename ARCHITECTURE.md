@@ -1249,7 +1249,16 @@ These parts are the current truth for the build, test and release pipeline.
   history; then the type check, the production build with the bundle ceilings, `check:vsix`, `vsce package`, the
   VSIX's sha256 in the job summary and the artifact `vsix`. A dry run stops there; otherwise `vsce publish --oidc
   --packagePath` publishes that same file under the Marketplace's Trusted Publishing policy for this repository
-  and workflow file, with no publishing token. `src/test/lint/publish-workflow.test.ts` holds the shape;
+  and workflow file, with no publishing token, and then, only when that step is green, the step `Publish to Open VSX`
+  (UX-P7.13) sends the same file to Open VSX with `npx ovsx publish "nuiget-v${VERSION}.vsix" --trusted-publishing`
+  through Open VSX's trusted publisher for this repository and workflow file (namespace `Gasrulle`, the exact case of
+  `package.json`'s `publisher`), again with no token. `ovsx` comes from the lockfile, 1.4.0 or newer, and a bump is
+  read for its trusted-publishing changes before the next release, as for `@vscode/vsce`. The workflow never puts
+  Open VSX first, adds a second job, `continue-on-error`, an `OVSX_PAT` or another ovsx flag, and a run whose
+  `Publish` was green is never rerun; a red Open VSX step leaves the Marketplace release standing and the owner
+  uploads that run's VSIX at open-vsx.org. The step is proven only by a real run's read-back showing
+  `publishedWithTrustedPublishing: true`, the first at the release after 2.0.2.
+  `src/test/lint/publish-workflow.test.ts` holds the shape;
   `docs/release-checklist.md` holds the release steps around it.
 - **The suites under test.** `npm run test:e2e` runs the extension-host suite: `.vscode-test.mjs` selects
   `out/test/e2e/v2-*.e2e.test.js` against what

@@ -3,9 +3,10 @@
 UX plan items P7.4c and P7.5 (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md`), decisions D20, D41 and D54, and
 ADR-000 D9 as amended on 2026-12-05: 2.0.0 is a regular release, with no pre-release first. CI builds the VSIX (artifact
 `vsix`); `.github/workflows/publish.yml` publishes it from the release tag through the Marketplace's Trusted Publishing
-policy (`vsce publish --oidc`). The release steps below are the planning session's, on the owner's instruction and under
-his permission prompt for each command; implementing sessions never publish, tag, merge or close the release pull
-request, and nobody creates or asks for a publishing token.
+policy (`vsce publish --oidc`), then to Open VSX through its trusted publisher (`ovsx publish --trusted-publishing`,
+since UX-P7.13); a dry run skips both publish steps. The release steps below are the planning session's, on the
+owner's instruction and under his permission prompt for each command; implementing sessions never publish, tag, merge
+or close the release pull request, and nobody creates or asks for a publishing token.
 
 ## Filled by the session
 
@@ -115,7 +116,8 @@ git push origin v2.0.0
 
 `publish.yml` runs on the tag only: it checks that the tag names `package.json`'s version and lies on `main`'s history,
 then builds, checks the VSIX contents and the bundle ceilings, packages `nuiget-v2.0.0.vsix`, writes its sha256 into the
-run's summary and uploads it as the artifact `vsix`. A dry run stops there.
+run's summary and uploads it as the artifact `vsix`. A dry run stops there: it skips both publish steps, `Publish` and
+`Publish to Open VSX`.
 
 ```bash
 gh workflow run publish.yml --ref v2.0.0 -f dry_run=true
@@ -127,15 +129,32 @@ Watch the run to green and note its id and the VSIX's sha256 in the tracker's P7
 
 The same workflow with `dry_run` false publishes the package it built and checked (`vsce publish --oidc --packagePath`)
 under the Marketplace's Trusted Publishing policy "Release workflow" (publisher Gasrulle, repository `gasrulle/nuiget`,
-workflow `publish.yml`, no environment).
+workflow `publish.yml`, no environment), then, in the step `Publish to Open VSX`, the same file to Open VSX through its
+trusted publisher (`ovsx publish --trusted-publishing`: GitHub, `gasrulle`/`nuiget`, `publish.yml`, no environment;
+namespace `Gasrulle`).
+
+Once, before the first real run with the Open VSX step: the owner, signed in at open-vsx.org, confirms the trusted
+publisher (GitHub, `gasrulle`/`nuiget`, `publish.yml`, no environment) and the release record notes it with the date.
 
 ```bash
 gh workflow run publish.yml --ref v2.0.0 -f dry_run=false
 ```
 
-A failed run is the owner's to resolve: it is never read as environmental and never rerun by a session. His fallback is
-the Marketplace's publisher management page: upload the `vsix` artifact of the green dry run as an update of nUIget;
-never a token. The next release needs a higher version (2.0.1 or later), through a `bump-version` pull request branched
+A failed run is the owner's to resolve: it is never read as environmental and never rerun by a session.
+
+- `Publish` red: nothing reached Open VSX (the step after it is skipped). His fallback is the Marketplace's publisher
+  management page: upload the `vsix` artifact of the green dry run as an update of nUIget; never a token.
+- `Publish` green and `Publish to Open VSX` red: the Marketplace release stands, and the run is never rerun (it would
+  fail at the version the Marketplace already has). The owner uploads that run's `vsix` artifact at open-vsx.org,
+  signed in (Publish extension), as for 2.0.2; never a token. Step 7 uses that run's artifact.
+
+Read the Open VSX version back from the owner's machine (the cloud container does not reach open-vsx.org):
+`https://open-vsx.org/api/Gasrulle/nuiget/<version>` shows the version, `verified: true` and
+`publishedWithTrustedPublishing: true`, and the file it links for download has the sha256 of the run's summary. The
+first proof of the step is the first real run that includes it (the release after 2.0.2): until a read-back shows
+`publishedWithTrustedPublishing: true` the step is not proven.
+
+The next release needs a higher version (2.0.1 or later), through a `bump-version` pull request branched
 from `main`.
 
 ### 7. GitHub release
@@ -212,6 +231,7 @@ each step is the owner's word in the release thread.
 | 6 | Run 50263085448 green, "Published Gasrulle.nuiget v2.0.2."; Marketplace 2.0.2 validated 09:15:00Z, with the name, description and 9 tags of UX-P7.9 read back |
 | 7 | GitHub release v2.0.2, not a pre-release, body `## [2.0.2]`, asset the VSIX of run 50263085448, sha256 c1d3c3187bb4e67c2d0675e5f2cfa4b756b539f1c89bd8a03c907c76fcbc66f8 (equal to the Marketplace's copy) |
 | 8 | The boundary move to `[2.0.2]` is P7.11a |
+| Open VSX | 2026-12-18: uploaded by the owner through the open-vsx.org web UI, signed in, 486,063 B; not trusted publishing (`publishedWithTrustedPublishing` false) |
 | Manual checks | waived by the owner ("avstå och publicera"), with the dependency group of pull request 57 named to him |
 
 ## Before the next release
