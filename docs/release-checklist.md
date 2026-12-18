@@ -192,6 +192,25 @@ Run by a release thread on the owner's release go and his answer for each step; 
 | 8 | The boundary move to `[2.0.1]` (with the `ci.yml` comment) is UX-P7.8 |
 | Manual checks | waived by the owner ("yes, waive") |
 
+## Release record — 2.0.2 (2026-12-18)
+
+Run by the planning thread on the owner's release go and his word for each step; the full record is P7.11's row in
+`docs/plans/STATUS-ux.md`. A cloud thread may not create a tag or download an artifact zip, so steps 4 to 7 ran on
+the owner's machine through Remote Control; the commands there raised no permission prompt, and the consent for
+each step is the owner's word in the release thread.
+
+| Step | Result |
+|---|---|
+| Bump | Pull request 62, `bump-version` from `main`: 2.0.2, `## [2.0.2] - 2026-12-18`; CI run 50212105151 green |
+| 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pin 9352f2c0 is unchanged (the bump run's `UI` job read 8 of 8 images) |
+| 3 | Pull request 62 squash-merged as d82cce98 |
+| 4 | Tag `v2.0.2` at d82cce98 |
+| 5 | Dry run 50262213362 green |
+| 6 | Run 50263085448 green, "Published Gasrulle.nuiget v2.0.2."; Marketplace 2.0.2 validated 09:15:00Z, with the name, description and 9 tags of UX-P7.9 read back |
+| 7 | GitHub release v2.0.2, not a pre-release, body `## [2.0.2]`, asset the VSIX of run 50263085448, sha256 c1d3c3187bb4e67c2d0675e5f2cfa4b756b539f1c89bd8a03c907c76fcbc66f8 (equal to the Marketplace's copy) |
+| 8 | The boundary move to `[2.0.2]` is P7.11a |
+| Manual checks | waived by the owner ("avstå och publicera"), with the dependency group of pull request 57 named to him |
+
 ## Before the next release
 
 - **A development or pre-release VSIX never carries the version number the Marketplace will publish next.** Every
