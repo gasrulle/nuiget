@@ -262,9 +262,10 @@ design-judge: <JSON>; dispositions in docs/plans/judge-log/<item>.json
 No decision may cite a gitignored artefact, with one exception: a CI capture downloaded into `captures/<run-id>/`
 inside the repository (gitignored, excluded from the VSIX), cited by run id and sha256. Fixtures are tracked and
 redacted; the dense workspace (P0.6) is static and never restored or mutated at runtime by a capture test; operation
-states use the e2e workspace's suites, which restore their project. Local captures (macOS, DPR 2) never update a
-golden and are never pixel evidence. A browser-pane screenshot never certifies anything (P0.28). SDK-dependent tests
-run behind `NUIGET_SDK_TESTS=1`.
+states use the e2e workspace's suites, which restore their project. The hero recording (UX-P7.14a) runs real
+operations on a scratch copy of the tracked hero fixture, made outside the checkout; the tracked fixture is never
+written. Local captures (macOS, DPR 2) never update a golden and are never pixel evidence. A browser-pane screenshot
+never certifies anything (P0.28). SDK-dependent tests run behind `NUIGET_SDK_TESTS=1`.
 
 ### 2.7 The `hard`/`pending` flip rule
 
