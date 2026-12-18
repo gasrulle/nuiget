@@ -122,10 +122,11 @@ owner's picks between complete alternatives (A10); every other row is decided by
 
 ---
 
-## 2. Execution model for Opus 5.5 + Fable advisor
+## 2. Execution model for Opus 5.5 + Opus advisor
 
 The 2.0 plan's §2 carries over in substance; this section restates it in full because `RUN-ux.md` §4 says "follow
-§2.2 literally".
+§2.2 literally". Every session, advisor and subagent runs on the latest Opus (Opus 5.5 since the owner's rule of
+2026-12-18). No session, advisor, subagent or workflow selects Fable: the owner alone chooses it, by hand.
 
 ### 2.1 Unit of work
 
@@ -186,9 +187,9 @@ transcript but has no file access, and its reply is not readable by the owner. T
 
 | Layer | Mechanism | Used for |
 |---|---|---|
-| **L1 Explicit consultation (relied on)** | Two read-only Fable subagents: `architecture-advisor` (`.claude/agents/architecture-advisor.md`, mirror `.github/agents/`) and `design-advisor` (`.claude/agents/design-advisor.md`, frontmatter `tools: Read, Grep, Glob, Bash`, `model: fable`; body: read `.github/agents/design-advisor.agent.md`; Bash for inspection only). Invoked with the §2.4 brief; the answer is pasted verbatim into the item's handoff note (§2.5) before work continues; run in the background (a consultation can exceed ten minutes). Neither reads outside the repository: briefs paste the excerpts they rely on; captures are cited under `captures/<run-id>/`. | ⚑ items (architecture), ⚑-design items (design), every stop-and-ask trigger, every phase boundary (both). |
+| **L1 Explicit consultation (relied on)** | Two read-only Opus subagents: `architecture-advisor` (`.claude/agents/architecture-advisor.md`, mirror `.github/agents/`) and `design-advisor` (`.claude/agents/design-advisor.md`, frontmatter `tools: Read, Grep, Glob, Bash`, `model: opus`; body: read `.github/agents/design-advisor.agent.md`; Bash for inspection only). Invoked with the §2.4 brief; the answer is pasted verbatim into the item's handoff note (§2.5) before work continues; run in the background (a consultation can exceed ten minutes). Neither reads outside the repository: briefs paste the excerpts they rely on; captures are cited under `captures/<run-id>/`. | ⚑ items (architecture), ⚑-design items (design), every stop-and-ask trigger, every phase boundary (both). |
 | **L2 Hard guardrails** | `scripts/hooks/guard.mjs` (PreToolUse): edits of `src/protocol/**`, `src/core/contracts.ts`, `docs/adr/**` denied unless `.claude/.contract-change` exists (D6); edits of the four owner-only settings files always denied (D44, from P0.2); delete or rename of `*.test.ts(x)` denied unless the exact path is a line of `.claude/.test-retire` (D29, from P0.2); `.only(`/`.skip(` added to a test source denied; `git commit --no-verify`, `git push --force` denied; `git commit` denied while either sentinel exists; shell writes to the settings files and `git apply`/`patch` of a patch touching them denied; `gh api` other than GET denied (all from P0.2). | Expensive wrong calls become "cannot". Known hole: a shell redirect can still write a frozen contract path; RUN-ux §4 forbids it. |
-| **L3 Ambient advisor** | `/advisor claude-fable-5-1` persisted in `~/.claude/settings.json`; `CLAUDE.md` says consult it before substantive work, when an error recurs, before declaring an item done, before weakening any test. | What nobody anticipated. Never relied on for a specific moment. |
+| **L3 Ambient advisor** | `/advisor claude-opus-5-5` (the latest Opus) persisted in `~/.claude/settings.json`; `CLAUDE.md` says consult it before substantive work, when an error recurs, before declaring an item done, before weakening any test. | What nobody anticipated. Never relied on for a specific moment. |
 
 **Universal stop-and-ask triggers:** a contract/ADR mismatch; a failing test you did not write; any wish to delete,
 skip or weaken a test not named by the item; a type error outside the item's files; CLI/SDK behaviour differing from
@@ -209,7 +210,7 @@ would cross its ceiling (paste the delta and the metafile's top inputs).
 **Consultation budget.** `design-judge` runs on every UI item; the design-advisor on ⚑-design items, on any judge
 finding the item will not fix, on a measurement the implementer would resolve by changing the test, and at every
 phase gate (where it also computes the judge's disposition rate); the architecture-advisor on ⚑ and contract items;
-both review each phase. Fable quota: a saved workflow run stays ≤ 25 Fable agents; a panel that would exceed it is
+both review each phase. Usage quota: a saved workflow run stays ≤ 25 agents; a panel that would exceed it is
 split by state, never by dropping the refuter.
 
 ### 2.4 Advisor brief template
@@ -333,7 +334,7 @@ is a stop.
 ### 2.11 Owner routine
 
 New session on the repository folder (worktree unchecked), Opus 5.5, permission mode Auto, ultracode **off**,
-`/advisor claude-fable-5-1` persisted; effort **xhigh** while the next open item is a P0 row (the harness phase),
+`/advisor claude-opus-5-5` (the latest Opus) persisted; effort **xhigh** while the next open item is a P0 row (the harness phase),
 **High** otherwise. Paste:
 
 ```text
@@ -382,7 +383,7 @@ When it stops, read the last line of its report and act only if it names an acti
 | Coverage on `main` | 95.83 / 89.82 / 94.34 / 96.26 (statements / branches / functions / lines) | CI run 39843006107 |
 | Required checks on `main` | Lint, Test (ubuntu/windows), E2E (1.85.0/stable), UI, Build & Package; with P0.5b the job is `E2E (1.90.0)`, so the owner replaces the required check before the release PR merges (D54) | ruleset; memory of the Dependabot setup |
 | Floor (D25, D54) | VS Code 1.90.0 (2024-06-03): Electron 29, Chromium 122, Node 20.9; 1.89 is Chromium 120 / Node 18.18; hosts 1.85–1.89 stay on 1.18.9; ExTester renders the floor (any release from 1.90, ChromeDriver floor 115) in P0.9's `ui-floor` lane, classic look only | research Appendix E |
-| Advisor | `/advisor claude-fable-5-1` persisted; both subagents `model: fable` | `/advisor` |
+| Advisor | `/advisor claude-opus-5-5` (the latest Opus) persisted; both subagents `model: opus` | `/advisor` |
 
 ---
 
@@ -678,7 +679,7 @@ items ≈ 1 h per phase plus ≈ 0.25 h per feature mini-phase; sessions of 4–
 
 | Risk | Mitigation |
 |---|---|
-| Fable quota: a 57-agent Fable workflow burned a 5-hour window and paid usage | Saved workflows only (D45); ≤ 25 Fable agents per run, split by state; `design-judge` costs 4 agents per state; the advisors run in the background |
+| Usage quota: a 57-agent workflow burned a 5-hour window and paid usage | Saved workflows only (D45); ≤ 25 agents per run, split by state; `design-judge` costs 4 agents per state; the advisors run in the background |
 | Dependabot keeps moving `main` (and a red PR such as #31 stays open) | Merge `origin/main` at every session start; named ignore rules (P0.4); a red merge is fixed before any item; sessions never merge or close PRs |
 | ExTester and VS Code version float (`max`, 1.138–1.140 declared) | `--code_version 1.140.0` pinned (D35); download cached; a bump is its own item that re-captures goldens and re-runs both negative controls |
 | Modern UI experiment flips again or classic is removed | Follow the host (D23): both looks token-switched; Tier A has a classic pass; the attribute comes from the host's setting, not from a guess |
