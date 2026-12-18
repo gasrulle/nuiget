@@ -1,7 +1,8 @@
 # RUN-ux — autonomous execution protocol for the nUIget UX plan
 
 This file is the complete instruction set for a Claude Code session that implements the UX plan without a human in
-the loop. It is written for Claude Opus 5.5 running with Claude Fable 5.1 as `/advisor`. The owner starts a session,
+the loop. It is written for Claude Opus 5.5 running with Claude Opus 5.5 as `/advisor` (the latest Opus for both; no session,
+advisor, subagent or workflow selects Fable: the owner alone chooses it, by hand). The owner starts a session,
 pastes one line, and the session works through open items until it reaches a stop condition. A new session re-reads
 this file and the tracker and continues where the last one stopped; nothing from a previous session's conversation is
 needed, because all state is in the repository. It is `docs/plans/RUN.md` (the 2.0 protocol, history) with every
@@ -327,7 +328,7 @@ alternatives, or the release PR to merge.
 
 ## 9. Owner-side setup (once) and routine
 
-- Once: `/model claude-opus-5-5`, then `/advisor claude-fable-5-1` (the advisor choice persists in
+- Once: `/model claude-opus-5-5`, then `/advisor claude-opus-5-5`, the latest Opus (the advisor choice persists in
   `~/.claude/settings.json`). Apply `patches/settings-and-launch.patch` on `labs/ux` before the first session
   (`git -C ~/github/nuiget apply patches/settings-and-launch.patch`).
 - Each session: a new session on the repository folder, worktree unchecked, Opus 5.5, permission mode Auto, ultracode
