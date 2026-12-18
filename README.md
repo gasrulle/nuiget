@@ -253,6 +253,8 @@ nUIget collects no telemetry and turns off the dotnet CLI's telemetry for the co
 
 The nUIget output channel (View → Output → nUIget) logs every dotnet command with its exit code and duration, with credentials removed, and opens by itself when an operation fails. Report a problem or ask a question at [github.com/gasrulle/nuiget/issues](https://github.com/gasrulle/nuiget/issues).
 
+If nUIget saves you time, [rate it on the Marketplace](https://marketplace.visualstudio.com/items?itemName=gasrulle.nuiget&ssr=false#review-details).
+
 ## Source and License
 
 The source is at [github.com/gasrulle/nuiget](https://github.com/gasrulle/nuiget); building and testing it are described in the [contribution guide](.github/CONTRIBUTING.md). [MIT](LICENSE). Icons: [Visual Studio Code Codicons](https://github.com/microsoft/vscode-codicons), CC-BY-4.0.
