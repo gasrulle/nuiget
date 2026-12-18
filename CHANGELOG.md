@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The Extension's Name and Description Are Shorter and Clearer**
+
 ## [2.0.1] - 2026-12-08
 
 ### Fixed
