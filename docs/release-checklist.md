@@ -42,7 +42,10 @@ run or waive.
 ## Release steps
 
 The planning session runs these on the owner's instruction (ADR-000 D9 as amended by UX-P7.4c). Each command raises its
-own permission prompt, which is the owner's consent for that command; no allow rule is added for any of them.
+own permission prompt, which is the owner's consent for that command; no allow rule is added for any of them. A cloud
+session can neither create a tag nor download an artifact zip, so steps 4 to 7 run on the owner's machine (UX-P7.11a,
+as for 2.0.2); where that machine's session raises no prompt for a command, the consent for each step is the owner's
+word in the release thread.
 
 ### 1. Replace the required E2E check (first)
 
