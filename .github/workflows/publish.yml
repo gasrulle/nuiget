@@ -1,9 +1,10 @@
 name: Publish
 
-# UX-P7.4c (ADR-000 D9 as amended 2026-12-05; plan D41): publishes the tagged release to the Visual Studio Marketplace
-# through its Trusted Publishing policy for this repository and workflow file (OIDC, no publishing token). Dispatched on
-# the release tag only (`gh workflow run publish.yml --ref v<version> -f dry_run=true`, then `-f dry_run=false`); a dry
-# run builds, checks, packages and uploads the VSIX and skips the publish step. `docs/release-checklist.md` holds the steps.
+# UX-P7.4c (ADR-000 D9 as amended 2026-12-05; plan D41) and UX-P7.13: publishes the tagged release to the Visual Studio
+# Marketplace through its Trusted Publishing policy, then to Open VSX through its trusted publisher, each for this
+# repository and workflow file (OIDC, no publishing token). Dispatched on the release tag only (`gh workflow run
+# publish.yml --ref v<version> -f dry_run=true`, then `-f dry_run=false`); a dry run builds, checks, packages and uploads
+# the VSIX and skips both publish steps. `docs/release-checklist.md` holds the steps.
 
 on:
   workflow_dispatch:
@@ -93,3 +94,8 @@ jobs:
       - name: Publish
         if: ${{ !inputs.dry_run }}
         run: npx vsce publish --oidc --packagePath "nuiget-v${VERSION}.vsix"
+
+      # The same file goes to Open VSX through its trusted publisher for this repository and workflow file (OIDC, no token).
+      - name: Publish to Open VSX
+        if: ${{ !inputs.dry_run }}
+        run: npx ovsx publish "nuiget-v${VERSION}.vsix" --trusted-publishing
