@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks CHANGELOG.md, the Marketplace's Changelog tab, for its readers (UX-P6.6, UX-P7.6, UX-P7.8; D21, D40): in the sections above the
+// Checks CHANGELOG.md, the Marketplace's Changelog tab, for its readers (UX-P6.6, UX-P7.6, UX-P7.8, UX-P7.11a; D21, D40): in the sections above the
 // newest published release's heading (`PUBLISHED`; `[Unreleased]`, optional, and the release being prepared, if any) no plan, finding, rule or
 // ADR id, no source path or file name and no internal name; the release headings in order (`[Unreleased]` if present, then the releases newer
 // than `PUBLISHED` from the newest down, then `PUBLISHED`) and, inside a release, its `###` headings in the order Breaking changes, Added,
@@ -28,8 +28,8 @@ export const INTERNAL = [/\bbus\b/i, /\bslices?\b/i, /\bCatalog\b/, /\bharness\b
 /** The `###` headings of a release, in this order. */
 export const KINDS = ['Breaking changes', 'Added', 'Changed', 'Fixed'];
 
-/** The newest published release: its section and every one below it are frozen (UX-P7.6, UX-P7.8; 2.0.1 published 2026-12-08). */
-export const PUBLISHED = '2.0.1';
+/** The newest published release: its section and every one below it are frozen (UX-P7.6, UX-P7.8, UX-P7.11a; 2.0.2 published 2026-12-18). */
+export const PUBLISHED = '2.0.2';
 
 /** The line index of the published release's heading, or the line count when there is none. */
 const firstPublished = lines => {
