@@ -4,7 +4,7 @@
       "name": "frame-1",
       "kind": "hold",
       "delayMs": 800,
-      "floorMs": 700
+      "floorMs": 800
     },
     {
       "name": "to-vulnerable",
@@ -24,7 +24,7 @@
       "name": "read-vulnerable",
       "kind": "hold",
       "delayMs": 1000,
-      "floorMs": 900
+      "floorMs": 1000
     },
     {
       "name": "to-search",
@@ -103,8 +103,8 @@
     {
       "name": "read-installed",
       "kind": "hold",
-      "delayMs": 700,
-      "floorMs": 600
+      "delayMs": 800,
+      "floorMs": 800
     },
     {
       "name": "to-clear",
@@ -138,7 +138,7 @@
       "name": "read-hero-installed",
       "kind": "hold",
       "delayMs": 600,
-      "floorMs": 500
+      "floorMs": 600
     },
     {
       "name": "to-updates-tab",
@@ -175,8 +175,8 @@
     {
       "name": "read-dialog",
       "kind": "hold",
-      "delayMs": 800,
-      "floorMs": 700
+      "delayMs": 900,
+      "floorMs": 900
     },
     {
       "name": "press-confirm",
@@ -200,7 +200,7 @@
       "name": "read-updated",
       "kind": "hold",
       "delayMs": 800,
-      "floorMs": 700
+      "floorMs": 800
     },
     {
       "name": "to-installed-tab",
