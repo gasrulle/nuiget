@@ -3,7 +3,9 @@
 // of docs/plans/handoff/P7.16-rulings.md: the design-advisor's DO 3 to DO 6, the architecture-advisor's follow-up 1 DO 3 to DO 6).
 //
 //   node scripts/merge-ui-shards.mjs pick --artifacts <artifacts.json> --jobs <jobs.json> --out <picks.json>
-//     Takes each shard's newest attempt: its job `UI shard (<S>)` of the highest `run_attempt`, and its `ui-screenshots-<S>` and
+//     Takes each shard's newest attempt: its job `UI shard (<S>)` of the highest `run_attempt` (a job a rerun of other jobs carried
+//     into a later attempt is a copy with the start, end and runner of the attempt that ran it, which is the attempt recorded),
+//     and its `ui-screenshots-<S>` and
 //     `ui-log-<S>` artifacts of the newest `created_at` (then the highest id), never an artifact by name alone. The two inputs
 //     are the run's `actions/runs/<id>/artifacts` and `actions/runs/<id>/jobs?filter=all` answers. Writes the picks and prints
 //     `ids=<id>,<id>,…` (also to GITHUB_OUTPUT), the artifact ids `actions/download-artifact` downloads.
@@ -73,10 +75,15 @@ export function pick(artifacts, jobs) {
     if ((jobs.total_count ?? 0) > (jobs.jobs ?? []).length) {
         problems.push(`the run lists ${jobs.total_count} jobs and the answer holds ${jobs.jobs.length}`);
     }
-    /** @type {Record<string, { job: object | undefined, screenshots: object | undefined, log: object | undefined }>} */
+    /** @type {Record<string, { job: any, screenshots: object | undefined, log: object | undefined }>} */
     const picks = {};
     for (const shard of SHARDS) {
-        const job = newest((jobs.jobs ?? []).filter(entry => entry.name === shardJobName(shard)), entry => entry.run_attempt);
+        const named = (jobs.jobs ?? []).filter(entry => entry.name === shardJobName(shard));
+        const job = newest(named, entry => entry.run_attempt);
+        // A rerun of other jobs carries this one into the new attempt as a copy with a new id and the same start, end and
+        // runner: the attempt that ran it is the earliest with those values, and its artifacts carry that attempt.
+        const ran = job === undefined ? undefined : newest(named.filter(entry => entry.started_at === job.started_at && entry.completed_at === job.completed_at
+            && entry.runner_id === job.runner_id), entry => -entry.run_attempt);
         const artifactOf = name => {
             const found = newest((artifacts.artifacts ?? []).filter(entry => entry.name === name && !entry.expired), entry => entry.created_at);
             return found === undefined ? undefined : { id: found.id, name: found.name, digest: found.digest ?? null, createdAt: found.created_at, bytes: found.size_in_bytes };
@@ -95,7 +102,10 @@ export function pick(artifacts, jobs) {
             problems.push(`no artifact ${logArtifact(shard)}`);
         }
         picks[shard] = {
-            job: job === undefined ? undefined : { id: job.id, attempt: job.run_attempt, runner: job.runner_name ?? null, startedAt: job.started_at, completedAt: job.completed_at },
+            job: job === undefined || ran === undefined ? undefined : {
+                id: ran.id, attempt: ran.run_attempt, ...(job.id === ran.id ? {} : { carriedAs: { id: job.id, attempt: job.run_attempt } }),
+                runner: ran.runner_name ?? null, startedAt: ran.started_at, completedAt: ran.completed_at,
+            },
             screenshots, log,
         };
     }
@@ -298,7 +308,7 @@ export function merge({ picks, from, out, logs, run = {} }) {
             problems.push(`shard ${shard}'s shard.json names shard ${meta.shard}`);
         }
         if (meta.attempt !== attempt) {
-            problems.push(`shard ${shard}'s artifacts are of attempt ${meta.attempt}, its newest job is attempt ${attempt}`);
+            problems.push(`shard ${shard}'s artifacts are of attempt ${meta.attempt}, the attempt that ran its newest job is ${attempt}`);
         }
         const sidecars = {};
         for (const file of lists[shard].filter(name => !name.includes('/') && name.endsWith('.json'))) {
@@ -311,7 +321,7 @@ export function merge({ picks, from, out, logs, run = {} }) {
         problems.push(...sidecarProblems(shard, attempt, sidecars));
         const header = headers[shard].find(entry => entry.shard !== undefined) ?? headers[shard][0];
         provenance.shards[shard] = {
-            job: pickOf.job?.id ?? null, attempt: attempt ?? null, runner: pickOf.job?.runner ?? null, image: meta.image ?? null,
+            job: pickOf.job?.id ?? null, attempt: attempt ?? null, carriedAs: pickOf.job?.carriedAs ?? null, runner: pickOf.job?.runner ?? null, image: meta.image ?? null,
             artifacts: { screenshots: pickOf.screenshots ?? null, log: pickOf.log ?? null },
             vscode: header?.vscode ?? null, chromium: header?.chromium ?? null, platform: header?.platform ?? null, dpr: header?.dpr ?? null,
             window: header?.window ?? null, png: header?.png ?? null, bundle: header?.bundle ?? null,
@@ -377,7 +387,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         writeFileSync(out, JSON.stringify(picks, null, 2) + '\n');
         for (const shard of SHARDS) {
             const entry = picks[shard];
-            console.log(`[pick] shard ${shard}: job ${entry.job?.id} attempt ${entry.job?.attempt}, ${entry.screenshots?.name} ${entry.screenshots?.id} (${entry.screenshots?.digest}), ${entry.log?.name} ${entry.log?.id} (${entry.log?.digest})`);
+            const carried = entry.job?.carriedAs === undefined ? '' : ` (carried into attempt ${entry.job.carriedAs.attempt} as job ${entry.job.carriedAs.id})`;
+            console.log(`[pick] shard ${shard}: job ${entry.job?.id} attempt ${entry.job?.attempt}${carried}, ${entry.screenshots?.name} ${entry.screenshots?.id} (${entry.screenshots?.digest}), ${entry.log?.name} ${entry.log?.id} (${entry.log?.digest})`);
         }
         const ids = pickedIds(picks);
         console.log(`ids=${ids}`);

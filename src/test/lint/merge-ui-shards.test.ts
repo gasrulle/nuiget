@@ -15,10 +15,15 @@ const HASH = 'c'.repeat(64);
 const headerLine = (shard: string, look = 'modern', bundle = HASH): string =>
     `[capture] lane ui vscode 1.140.0 chromium 150.0.7000.0 linux dpr 1 look ${look} window 1440x900 png 1920x1080 shard ${shard} bundle ${bundle}`;
 
-type Job = { id: number; name: string; run_attempt: number; conclusion: string | null; status: string };
+type Job = { id: number; name: string; run_attempt: number; conclusion: string | null; status: string; started_at: string; completed_at: string; runner_id: number };
 type Artifact = { id: number; name: string; created_at: string; expired: boolean; digest: string; size_in_bytes: number };
 
-const job = (id: number, shard: string, attempt: number, conclusion = 'success'): Job => ({ id, name: `UI shard (${shard})`, run_attempt: attempt, conclusion, status: 'completed' });
+const job = (id: number, shard: string, attempt: number, conclusion = 'success'): Job => ({
+    id, name: `UI shard (${shard})`, run_attempt: attempt, conclusion, status: 'completed',
+    started_at: `2026-12-19T04:${String(id).padStart(2, '0')}:00Z`, completed_at: `2026-12-19T05:${String(id).padStart(2, '0')}:00Z`, runner_id: 1000 + id,
+});
+/** The copy a rerun of other jobs puts into a later attempt: a new id, the start, end and runner of the attempt that ran. */
+const carried = (of: Job, id: number, attempt: number): Job => ({ ...of, id, run_attempt: attempt });
 const artifact = (id: number, name: string, createdAt: string, expired = false): Artifact => ({ id, name, created_at: createdAt, expired, digest: `sha256:${id}`, size_in_bytes: id });
 
 describe('scripts/merge-ui-shards.mjs (UX-P7.16a)', () => {
@@ -39,6 +44,31 @@ describe('scripts/merge-ui-shards.mjs (UX-P7.16a)', () => {
         expect(picks.A.screenshots).toMatchObject({ id: 40, digest: 'sha256:40' });
         expect(picks.B.job).toMatchObject({ id: 2, attempt: 1 });
         expect(pickedIds(picks)).toBe('40,41,20,21,30,31');
+    });
+
+    it('records the attempt that ran a job a rerun of another shard carried into the new attempt (the rerun probe, run 50442609862)', () => {
+        const a = job(1, 'A', 1);
+        const b = job(2, 'B', 1);
+        const jobs = { total_count: 6, jobs: [a, b, job(3, 'C', 1), carried(a, 11, 2), carried(b, 12, 2), job(13, 'C', 2)] };
+        const artifacts = {
+            total_count: 8,
+            artifacts: [
+                artifact(20, 'ui-screenshots-A', '2026-12-19T10:00:00Z'), artifact(21, 'ui-log-A', '2026-12-19T10:00:00Z'),
+                artifact(22, 'ui-screenshots-B', '2026-12-19T10:00:00Z'), artifact(23, 'ui-log-B', '2026-12-19T10:00:00Z'),
+                artifact(24, 'ui-screenshots-C', '2026-12-19T10:00:00Z'), artifact(25, 'ui-log-C', '2026-12-19T10:00:00Z'),
+                artifact(34, 'ui-screenshots-C', '2026-12-19T11:00:00Z'), artifact(35, 'ui-log-C', '2026-12-19T11:00:00Z'),
+            ],
+        };
+        const { picks, problems } = pick(artifacts, jobs);
+        expect(problems).toEqual([]);
+        expect(picks.A.job).toMatchObject({ id: 1, attempt: 1, carriedAs: { id: 11, attempt: 2 } });
+        expect(picks.B.job).toMatchObject({ id: 2, attempt: 1, carriedAs: { id: 12, attempt: 2 } });
+        expect(picks.C.job).toMatchObject({ id: 13, attempt: 2 });
+        expect(picks.C.job.carriedAs).toBeUndefined();
+        expect(pickedIds(picks)).toBe('20,21,22,23,34,35');
+        // A carried copy of a red job is still red.
+        const red = job(4, 'A', 1, 'failure');
+        expect(pick(artifacts, { total_count: 4, jobs: [red, carried(red, 14, 2), b, job(13, 'C', 2)] }).problems).toEqual(['UI shard (A) attempt 2 ended failure']);
     });
 
     it('fails a pick for a shard whose newest job is red, a missing or expired artifact, and a list the API cut', () => {
@@ -192,6 +222,7 @@ describe('scripts/merge-ui-shards.mjs (UX-P7.16a)', () => {
             expect(Object.keys(provenance.shards)).toEqual(['A', 'B', 'C']);
             expect(provenance.shards.B).toMatchObject({ job: 101, attempt: 2, runner: 'runner B', image: 'ubuntu24 20261201', vscode: '1.140.0', window: '1440x900', png: '1920x1080', bundle: HASH });
             expect(provenance.shards.A.attempt).toBe(1);
+            expect(provenance.shards.A.carriedAs).toBeNull();
             expect(provenance.shards.A.files['a.dark-modern.1200.png']).toMatch(/^[0-9a-f]{64}$/);
             expect(readFileSync(path.join(logs, 'ui-output.A.txt'), 'utf8')).toContain('shard A');
             expect(readFileSync(path.join(logs, 'ui-classic-output.txt'), 'utf8')).toContain('look classic');
@@ -208,7 +239,7 @@ describe('scripts/merge-ui-shards.mjs (UX-P7.16a)', () => {
             const result = merge({ picks: picks({ B: 2 }), from: from(), out, logs: path.join(dir, 'logs') });
             expect(result.problems).toEqual([
                 'same.dark-modern.1200.png is written by shards A and B: exactly one shard may write a path',
-                'shard B\'s artifacts are of attempt 1, its newest job is attempt 2',
+                'shard B\'s artifacts are of attempt 1, the attempt that ran its newest job is 2',
                 'b.light-modern.1200.json names attempt 1, the job\'s attempt is 2',
                 `provenance.json is already in ${out}: a shard wrote it`,
             ]);
