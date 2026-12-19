@@ -3925,8 +3925,19 @@ the gate: the gate is collected on the P0.fix-1 SHA.
     pull request.
   - **Merged.** Squash-merged on 2026-12-19 as 6d04f154; the branch `labs/ux-p7-16` is gone; row P7.16's Commit cell
     names the merge.
-  - **The skipped path, on this entry's own pull request** (it changes only `docs/plans/**`): pasted below once its run
-    has ended.
+  - **The skipped path, on this entry's own pull request 77** (it changes only `docs/plans/**`), its first commit
+    dbbc447: runs 50437079151 (`pull_request`, 03:21:21Z to 03:26:45Z, 5 min 24 s) and 50437064188 (`push` of
+    `labs/plans-p7-16-record`, 5 min 11 s) `success` on attempt 1. The `Changes` log of 50437079151 lists
+    `docs/plans/STATUS-ux.md` and `docs/plans/handoff/P7.16-rulings.md`, `reason: every changed file is under
+    docs/plans/` and `docs_only=true`. In both runs `E2E (stable)` and `E2E (1.90.0)` ran 4 steps and skipped 10, and
+    `UI` ran 4 and skipped 16 (the result check and "Note a docs-only change" run; checkout, setup, `Run UI tests`, the
+    capture, `check:vsix` and both uploads skipped), each in 3 to 6 s; `Lint`, both `Test` jobs and `Build & Package`
+    actually ran. `gh api repos/gasrulle/nuiget/commits/dbbc447/check-runs --jq '.check_runs[]|[.name,.conclusion]|@tsv'`
+    → `Lint`, `Changes`, `Test (ubuntu-latest)`, `Test (windows-latest)`, `E2E (stable)`, `E2E (1.90.0)`, `UI`,
+    `Build & Package`, `Benchmark (informational)`, `Perf baseline (informational)`, `SDK probe (10.0.x)` and
+    `SDK probe (11.0.x)` `success`; the dispatch lanes, `Negative control` and the two Dependabot jobs `skipped`. No
+    required check pending and none named `E2E (${{ matrix.vscode }})`; the pull request `mergeable`, state `clean`.
+    These green `UI` jobs are evidence for nothing visual (RUN-ux §4.1).
 
   | Ask (source) | Disposition |
   |---|---|
