@@ -1,7 +1,7 @@
 # Release checklist — nUIget 2.0.0
 
 UX plan items P7.4c and P7.5 (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md`), decisions D20, D41 and D54, and
-ADR-000 D9 as amended on 2026-12-05 (for 2.0.0) and on 2026-12-19 (UX-P7.13a, for every release from 2.0.1 on): each release is a regular release, with no pre-release first. CI builds the VSIX (artifact
+ADR-000 D9 as amended on 2026-12-05 (for 2.0.0), on 2026-12-19 (UX-P7.13a, for every release from 2.0.1 on) and on 2026-12-19 (UX-P7.17a, for every release after 2.0.3): each release is a regular release, with no pre-release first. CI builds the VSIX (artifact
 `vsix`); `.github/workflows/publish.yml` publishes it from the release tag through the Marketplace's Trusted Publishing
 policy (`vsce publish --oidc`), then to Open VSX through its trusted publisher (`ovsx publish --trusted-publishing`,
 since UX-P7.13); a dry run skips both publish steps. Since UX-P7.17 two more workflows, dispatched on `main`, make the
@@ -44,7 +44,7 @@ run or waive.
 
 ## Release steps
 
-The planning session runs these on the owner's instruction (ADR-000 D9 as amended by UX-P7.4c and UX-P7.13a). Each command raises its
+The planning session runs these on the owner's instruction (ADR-000 D9 as amended by UX-P7.4c, UX-P7.13a and UX-P7.17a). Each command raises its
 own permission prompt, which is the owner's consent for that command; no allow rule is added for any of them. A cloud
 release thread runs every step: a cloud session cannot push a tag, so `release-tag.yml` creates it (step 4), and
 `github-release.yml` reads both stores back and creates the GitHub release (step 7) (UX-P7.17). Where a session raises
