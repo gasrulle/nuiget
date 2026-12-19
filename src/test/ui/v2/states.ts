@@ -11,6 +11,8 @@
  * Plain data on purpose: `src/test/lint/named-states.test.ts` imports it without ExTester.
  */
 
+import { DIALOG_FRINGE_STATES } from './measure';
+
 export type Theme = 'dark-modern' | 'light-modern' | 'dark-high-contrast' | 'light-high-contrast' | 'dark-2026' | 'light-2026';
 
 /**
@@ -523,13 +525,16 @@ export function floorCaptures(): Array<{ state: NamedState; capture: Capture }> 
  * The crops a lane must write: `theme` names the matrix shard, `part` one of its two jobs (UX-P4.fix-25), `look` one of the macOS lane's two
  * jobs (UX-P5.fix-51): given, only the captures of that look, for every lane alike.
  */
-export function laneFiles(lane: Lane, theme?: Theme, part?: MatrixPart, look?: Look): string[] {
+export function laneFiles(lane: Lane, theme?: Theme, part?: MatrixPart, look?: Look, shard?: UiShard): string[] {
     const jobs = lane === 'matrix'
         ? matrixCaptures(theme ?? 'dark-modern', part)
         : lane === 'floor'
             ? floorCaptures()
             : STATES.filter(isReady).flatMap(state => state.captures.map(capture => ({ state, capture })));
-    return jobs.filter(({ capture }) => look === undefined || capture.look === look).map(({ state, capture }) => captureFile(state.name, capture));
+    return jobs
+        .filter(({ capture }) => look === undefined || capture.look === look)
+        .filter(({ state, capture }) => shard === undefined || (lane === 'ui' && uiShard(state, capture) === shard))
+        .map(({ state, capture }) => captureFile(state.name, capture));
 }
 
 /**
@@ -537,8 +542,8 @@ export function laneFiles(lane: Lane, theme?: Theme, part?: MatrixPart, look?: L
  * test's probe of the pending-crop check (UX-P3.10 push D, architecture ruling); the matrix check passes `part` as the fifth
  * (UX-P4.fix-25), the macOS check passes its look as the last (UX-P5.fix-51), the other lanes three arguments.
  */
-export function laneProblems(root: Iterable<string>, lane: Lane, theme?: Theme, states: readonly NamedState[] = STATES, part?: MatrixPart, look?: Look): string[] {
-    const expected = new Set(laneFiles(lane, theme, part, look));
+export function laneProblems(root: Iterable<string>, lane: Lane, theme?: Theme, states: readonly NamedState[] = STATES, part?: MatrixPart, look?: Look, shard?: UiShard): string[] {
+    const expected = new Set(laneFiles(lane, theme, part, look, shard));
     const crops = [...root];
     const problems = [...expected].filter(file => !crops.includes(file)).map(file => `no capture ${file}`);
     for (const file of crops) {
@@ -547,7 +552,60 @@ export function laneProblems(root: Iterable<string>, lane: Lane, theme?: Theme, 
             problems.push(pendingState ? `a capture of the pending state ${pendingState.name}: ${file}` : `an unexpected capture ${file}`);
         }
     }
+    if (shard !== undefined) {
+        problems.push(...shardHostProblems(shard, [...expected], states));
+    }
     return problems;
+}
+
+/**
+ * UX-P7.16a (rulings file `docs/plans/handoff/P7.16-rulings.md` §2, §3 and §4; the owner's word of 2026-12-18): the per-push `ui` lane
+ * runs as three shard jobs (`ui-shard` in `ci.yml`, named by `NUIGET_UI_SHARD`) and the aggregating job `UI`. Each block of cells of one
+ * (surface, theme, width, look) stays whole and in the pass's order: A is the workbench exemplar, then the Dark Modern cells at the
+ * default width of their surface (main 1200, side bar 300), the head of the Modern pass; B every later Modern cell, then the whole tail
+ * of the Modern pass; C the v2 suites, then the classic pass. Unset or empty runs the whole pass.
+ */
+export const UI_SHARDS = ['A', 'B', 'C'] as const;
+export type UiShard = (typeof UI_SHARDS)[number];
+
+/** A `ui`-lane capture's shard: every classic capture is C's, a Dark Modern capture at its surface's default width A's, the rest B's. */
+export function uiShard(state: NamedState, capture: Capture): UiShard {
+    if (capture.look === 'classic') {
+        return 'C';
+    }
+    const defaultWidth = capture.width === (state.surface === 'main' ? PANEL_WIDTH : SIDEBAR_WIDTH);
+    return capture.theme === 'dark-modern' && defaultWidth ? 'A' : 'B';
+}
+
+/** `NUIGET_UI_SHARD`: unset or empty is the whole pass; any other value than a shard throws, never a silent default. */
+export function parseUiShard(value: string | undefined): UiShard | undefined {
+    if (value === undefined || value === '') {
+        return undefined;
+    }
+    const shard = UI_SHARDS.find(candidate => candidate === value);
+    if (shard === undefined) {
+        throw new Error(`NUIGET_UI_SHARD is ${JSON.stringify(value)}, not one of ${UI_SHARDS.join(', ')}`);
+    }
+    return shard;
+}
+
+/** The shard that runs a look's head (the `before`'s run-wide lines and the workbench exemplar): A for Modern UI, C for classic. */
+export const headShard = (look: Look): UiShard => (look === 'modern' ? 'A' : 'C');
+/** The shard that runs a look's tail (the walks, probes, dumps and exports after the cells): B for Modern UI, C for classic. */
+export const tailShard = (look: Look): UiShard => (look === 'modern' ? 'B' : 'C');
+
+/**
+ * A shard that would judge a DS-TYPE-10 dialog cell without a host reading (design-advisor ruling DO 2): the `[fringe] host` reading
+ * is taken at the pass's first side bar cell, and a dialog cell of `DIALOG_FRINGE_STATES` waits for it; a shard with such a cell and no
+ * side bar cell would read it `not read` in its `after`. `files` are the shard's crops.
+ */
+export function shardHostProblems(shard: UiShard, files: readonly string[], states: readonly NamedState[] = STATES): string[] {
+    const named = files.map(file => states.find(state => state.name === file.slice(0, file.indexOf('.'))));
+    const dialogs = named.filter(state => state !== undefined && DIALOG_FRINGE_STATES.includes(state.name)).map(state => state?.name);
+    if (dialogs.length === 0 || named.some(state => state?.surface === 'sidebar')) {
+        return [];
+    }
+    return [`shard ${shard} holds the DS-TYPE-10 dialog cells of ${[...new Set(dialogs)].join(', ')} and no side bar cell: its [fringe] host reading would be not read`];
 }
 
 /**

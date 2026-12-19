@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ZOOM_STATUS } from '../ui/v2/measure';
-import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroStep, isReady, laneFiles, laneProblems, LISTING_THEMES, listingCaptureFile, listingStateName, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, pending as pendingState, screenshotProblems, SIDEBAR_WIDTH, STATES, THEMES } from '../ui/v2/states';
+import { bundleProblems, mergePlan, SHARDS } from '../../../scripts/merge-ui-shards.mjs';
+import { DIALOG_FRINGE_STATES, ZOOM_STATUS } from '../ui/v2/measure';
+import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroStep, isReady, laneFiles, laneProblems, LISTING_THEMES, listingCaptureFile, listingStateName, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, PANEL_WIDTH, parseUiShard, pending as pendingState, screenshotProblems, shardHostProblems, SIDEBAR_WIDTH, STATES, THEMES, UI_SHARDS, uiShard } from '../ui/v2/states';
 
 /**
  * UX-P0.8: the one list of named states (`src/test/ui/v2/states.ts`). A pending state names an item that is still
@@ -424,5 +425,105 @@ describe('the named states (UX-P0.8)', () => {
         for (const state of LEGACY_STATES.filter(name => !/-(light|hc)$/.test(name))) {
             expect(shot.has(state), `a v2 suite screenshots ${state}`).toBe(true);
         }
+    });
+});
+
+describe('the ui lane\'s shards (UX-P7.16a)', () => {
+    const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+    const flag = (script: string, name: string): string | undefined => new RegExp(`--${name} (\\S+)`).exec(scripts[script])?.[1];
+    const header = (shard: string, bundle: string) => ({ lane: 'ui', vscode: '1.140.0', chromium: '150', platform: 'linux', dpr: '1', look: 'modern', window: '1440x900', png: '1440x900', shard, bundle });
+
+    it('splits the lane into disjoint shards whose union is the lane, each block of a (surface, theme, width, look) whole', () => {
+        const lists = UI_SHARDS.map(shard => laneFiles('ui', undefined, undefined, undefined, shard));
+        for (const list of lists) {
+            expect(list.length).toBeGreaterThan(0);
+        }
+        const all = lists.flat();
+        expect(new Set(all).size).toBe(all.length);
+        expect([...all].sort()).toEqual([...laneFiles('ui')].sort());
+        // The partition of the design-advisor's ruling: A the Dark Modern default widths, C every classic capture, B the rest.
+        for (const state of STATES.filter(isReady)) {
+            for (const capture of state.captures) {
+                const defaultWidth = capture.width === (state.surface === 'main' ? PANEL_WIDTH : SIDEBAR_WIDTH);
+                const expected = capture.look === 'classic' ? 'C' : capture.theme === 'dark-modern' && defaultWidth ? 'A' : 'B';
+                expect(uiShard(state, capture), captureFile(state.name, capture)).toBe(expected);
+            }
+        }
+        // A shard is a union of whole blocks: one (surface, theme, width, look) never lies in two shards.
+        const blocks = new Map<string, Set<string>>();
+        for (const state of STATES.filter(isReady)) {
+            for (const capture of state.captures) {
+                const key = `${state.surface} ${capture.theme} ${capture.width} ${capture.look}`;
+                blocks.set(key, (blocks.get(key) ?? new Set()).add(uiShard(state, capture)));
+            }
+        }
+        for (const [key, shards] of blocks) {
+            expect(shards.size, key).toBe(1);
+        }
+        // Only the ui lane has shards.
+        expect(laneFiles('macos', undefined, undefined, undefined, 'A')).toEqual([]);
+    });
+
+    it('reads NUIGET_UI_SHARD strictly and lists the same shards in ci.yml and the merge script', () => {
+        expect(parseUiShard(undefined)).toBeUndefined();
+        expect(parseUiShard('')).toBeUndefined();
+        expect(parseUiShard('B')).toBe('B');
+        expect(() => parseUiShard('D')).toThrow('NUIGET_UI_SHARD is "D", not one of A, B, C');
+        expect(() => parseUiShard('a')).toThrow();
+        const workflow = read('.github/workflows/ci.yml');
+        const job = workflow.slice(workflow.indexOf('\n  ui-shard:\n'));
+        expect(/\n {8}shard: \[ ([^\]]+) \]/.exec(job)?.[1].split(',').map(shard => shard.trim())).toEqual([...UI_SHARDS]);
+        expect(job).toContain('\n    name: UI shard (${{ matrix.shard }})\n');
+        expect(job).toContain('\n      NUIGET_UI_SHARD: ${{ matrix.shard }}\n');
+        expect(job).toContain('\n    timeout-minutes: 30\n');
+        expect(SHARDS).toEqual([...UI_SHARDS]);
+    });
+
+    it('runs test:ui as test:ui:v2 then test:ui:capture, and test:ui:shard with test:ui:capture\'s flags on its own VSIX', () => {
+        expect(scripts['test:ui']).toBe(`${scripts['test:ui:v2']} && npm run test:ui:capture`);
+        expect(scripts['test:ui:shard']).toBe(scripts['test:ui:capture'].replace(' --installed', ''));
+        expect(scripts['test:ui:shard']).not.toContain('--installed');
+        for (const name of ['code_version', 'storage', 'extensions_dir', 'code_settings']) {
+            expect(flag('test:ui:shard', name), `test:ui:shard --${name}`).toBe(flag('test:ui', name));
+            expect(flag('test:ui:v2', name), `test:ui:v2 --${name}`).toBe(flag('test:ui', name));
+        }
+        const workflow = read('.github/workflows/ci.yml');
+        const job = workflow.slice(workflow.indexOf('\n  ui-shard:\n'), workflow.indexOf('\n  ui-matrix:\n'));
+        expect(job).toContain('npm run test:ui:shard 2>&1');
+        expect(job).toContain('npm run test:ui:v2 2>&1');
+        expect(job).toContain('npm run test:ui:classic 2>&1');
+        expect(job).not.toContain('npm run test:ui 2>&1');
+    });
+
+    it('fails a shard for a missing crop, another shard\'s crop, and a DS-TYPE-10 dialog cell without a side bar cell', () => {
+        const a = laneFiles('ui', undefined, undefined, undefined, 'A');
+        const b = laneFiles('ui', undefined, undefined, undefined, 'B');
+        expect(laneProblems(a, 'ui', undefined, STATES, undefined, undefined, 'A')).toEqual([]);
+        expect(laneProblems(a.slice(1), 'ui', undefined, STATES, undefined, undefined, 'A')).toEqual([`no capture ${a[0]}`]);
+        expect(laneProblems([...a, b[0]], 'ui', undefined, STATES, undefined, undefined, 'A')).toEqual([`an unexpected capture ${b[0]}`]);
+        // Every shard that holds a dialog cell of DIALOG_FRINGE_STATES also holds a side bar cell.
+        for (const shard of UI_SHARDS) {
+            expect(shardHostProblems(shard, laneFiles('ui', undefined, undefined, undefined, shard)), shard).toEqual([]);
+        }
+        // The negative case of the design-advisor's VERIFY 2: a shard holding only main-installed-bulk-dialog.
+        expect(DIALOG_FRINGE_STATES).toContain('main-installed-bulk-dialog');
+        expect(shardHostProblems('A', ['main-installed-bulk-dialog.dark-modern.1200.png'])).toEqual([
+            'shard A holds the DS-TYPE-10 dialog cells of main-installed-bulk-dialog and no side bar cell: its [fringe] host reading would be not read',
+        ]);
+        expect(shardHostProblems('A', ['main-installed-bulk-dialog.dark-modern.1200.png', 'sidebar-sections.dark-modern.300.png'])).toEqual([]);
+    });
+
+    it('fails the merge for a path two shards wrote with equal bytes, a missing crop and unequal bundle hashes', () => {
+        // Exactly one owner per path, whatever the bytes (architecture-advisor follow-up 1 DO 5): the plan reads names, not bytes.
+        const lists = { A: ['workbench.modern.json', 'main-installed-single.dark-modern.1200.png'], B: ['main-installed-single.dark-modern.1200.png'], C: ['workbench.classic.json'] };
+        expect(mergePlan(lists).problems).toEqual(['main-installed-single.dark-modern.1200.png is written by shards A and B: exactly one shard may write a path']);
+        // A missing crop: the merged set fails the named-screenshot check.
+        const merged = [...laneFiles('ui')].slice(1);
+        expect(screenshotProblems(merged, LEGACY_STATES.map(state => `${state}.png`))).toEqual([`no capture ${laneFiles('ui')[0]}`]);
+        // Unequal bundle hashes.
+        const one = 'a'.repeat(64);
+        const two = 'b'.repeat(64);
+        expect(bundleProblems({ A: [header('A', one)], B: [header('B', one)], C: [header('C', one)] }).problems).toEqual([]);
+        expect(bundleProblems({ A: [header('A', one)], B: [header('B', two)], C: [header('C', one)] }).problems).toEqual([`the shards installed different bundles: ${one}, ${two}`]);
     });
 });
