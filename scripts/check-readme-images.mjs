@@ -1,7 +1,7 @@
 // The README image pool (UX-P6.2, design-advisor opening ruling of 2026-12-02 and its follow-up 1).
 //
 //   node scripts/check-readme-images.mjs                         checks resources/readme against its manifest
-//   node scripts/check-readme-images.mjs --adopt <folder>        adopts the marketing crops of one green CI run
+//   node scripts/check-readme-images.mjs --adopt <folder> --hero <folder>  adopts the marketing crops and the hero of one green CI run
 //   node scripts/check-readme-images.mjs --await <screen> <item>  marks a stale screen group as awaiting an open item's re-adoption
 //
 // The capture suite writes `marketing/<name>.<theme>.<width>.png` with a sidecar `.json` into the ui job's `ui-screenshots`
@@ -12,17 +12,20 @@
 // open tracker row), and when `.vscodeignore` does not exclude `resources/readme/**`. Never edit the manifest by hand: `--await` sets
 // the mark (refusing a screen that is not stale and an item that is missing or done) and `--adopt` clears it (design-advisor follow-up 2).
 //
-// The hero GIF (UX-P6.3, architecture-advisor opening ruling DO 5 and follow-up 1 DO 9) is part of the pool: the capture suite renders it
-// on CI into the same folder (`hero.gif` with its `hero.json`, written by `scripts/render-hero.mjs`), `--adopt` requires and copies it
-// unchanged to `resources/readme/hero.gif` under the manifest's `hero` key, of the `main` screen group's run, and the check reads its
-// size, frames, duration and bytes back from the committed file against `HERO_BUDGET`. A stale `main` group lists it with the PNGs.
+// The hero GIF (UX-P7.14c; the architecture-advisor's opening ruling DO 29 and 30 of 2026-12-18 in docs/plans/handoff/P7.14-rulings.md,
+// as its follow-ups and the design-advisor's amend them) is part of the pool: the dispatch-only `Hero` job renders it with
+// `scripts/render-hero.mjs --recording` into its artifact `hero` (`hero.gif` with its `hero.json`), and
+// `--adopt <marketing folder> --hero <hero folder>` copies it unchanged to `resources/readme/hero.gif` under the manifest's `hero` key,
+// with the crops of the same run (without `--hero` the marketing folder is read for it). The hero shows the whole window, so it
+// depends on both screen groups: its run and commit must equal theirs, and a stale `main` or `sidebar` group lists it with its PNGs.
+// The check reads its size (exactly 1280 x 800), frames, duration and bytes back from the committed file against `HERO_BUDGET`.
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gifInfo, HERO_BUDGET } from './render-hero.mjs';
+import { budgetReasons, gifInfo, HERO_BUDGET } from './render-hero.mjs';
 
 export const BUDGET = { maxWidth: 882, maxBytes: 262144 };
 
@@ -37,6 +40,9 @@ const EXCLUDED = [/\.test\.tsx?$/, /(^|\/)testSupport\.ts$/, /\.bench\.ts$/, /(^
 
 const README_DIR = 'resources/readme';
 const HERO = 'hero.gif';
+
+/** The screen groups the hero shows: the whole window holds the side bar and the main panel. */
+export const HERO_SCREENS = ['main', 'sidebar'];
 const MANIFEST = `${README_DIR}/manifest.json`;
 
 const sha256 = buffer => createHash('sha256').update(buffer).digest('hex');
@@ -128,7 +134,10 @@ export function setAwaiting(root, screen, item) {
     return manifest;
 }
 
-/** The hero's problems: its entry and file against the manifest and `HERO_BUDGET`, read back from the committed GIF (UX-P6.3). */
+/** The hero's budget line of a problem or a refusal: its facts and the budget it is held to. */
+const outsideBudget = info => `${info.width}x${info.height}, ${info.durationMs} ms, ${info.bytes} bytes, outside the budget (${HERO_BUDGET.width}x${HERO_BUDGET.height}, ${HERO_BUDGET.minMs} to ${HERO_BUDGET.maxMs} ms, at most ${HERO_BUDGET.maxBytes} bytes)`;
+
+/** The hero's problems: its entry and file against the manifest and `HERO_BUDGET`, read back from the committed GIF (UX-P7.14c). */
 function heroProblems(root, manifest) {
     const hero = manifest.hero;
     if (hero === undefined) {
@@ -153,17 +162,22 @@ function heroProblems(root, manifest) {
     if (info.width !== hero.width || info.height !== hero.height || info.frames !== hero.frames || info.durationMs !== hero.durationMs || info.bytes !== hero.bytes) {
         problems.push(`${name}: ${info.width}x${info.height}, ${info.frames} frames, ${info.durationMs} ms, ${info.bytes} bytes, the manifest says ${hero.width}x${hero.height}, ${hero.frames} frames, ${hero.durationMs} ms, ${hero.bytes} bytes`);
     }
-    if (info.width > HERO_BUDGET.maxWidth || info.durationMs < HERO_BUDGET.minMs || info.durationMs > HERO_BUDGET.maxMs || info.bytes > HERO_BUDGET.maxBytes) {
-        problems.push(`${name}: ${info.width} px, ${info.durationMs} ms, ${info.bytes} bytes, outside the budget (at most ${HERO_BUDGET.maxWidth} px, ${HERO_BUDGET.minMs} to ${HERO_BUDGET.maxMs} ms, at most ${HERO_BUDGET.maxBytes} bytes)`);
+    if (budgetReasons(info).length > 0) {
+        problems.push(`${name}: ${outsideBudget(info)}`);
     }
     if (JSON.stringify(hero.budget) !== JSON.stringify(HERO_BUDGET)) {
         problems.push(`${name}: the manifest's budget differs from render-hero.mjs's`);
     }
-    const main = manifest.screens?.[hero.screen];
-    if (main === undefined) {
-        problems.push(`${name}: no screen group ${hero.screen}`);
-    } else if (main.run !== hero.run || main.commit !== hero.commit) {
-        problems.push(`${name}: run ${hero.run} at ${hero.commit}, the ${hero.screen} images are of run ${main.run} at ${main.commit}`);
+    if (JSON.stringify(hero.screens) !== JSON.stringify(HERO_SCREENS)) {
+        problems.push(`${name}: screens ${JSON.stringify(hero.screens)}, the hero shows ${HERO_SCREENS.join(' and ')}`);
+    }
+    for (const screen of HERO_SCREENS) {
+        const group = manifest.screens?.[screen];
+        if (group === undefined) {
+            problems.push(`${name}: no screen group ${screen}`);
+        } else if (group.run !== hero.run || group.commit !== hero.commit) {
+            problems.push(`${name}: run ${hero.run} at ${hero.commit}, the ${screen} images are of run ${group.run} at ${group.commit}`);
+        }
     }
     return problems;
 }
@@ -221,7 +235,7 @@ export function readmeImageProblems(root) {
             }
             continue;
         }
-        const images = [...Object.entries(manifest.images ?? {}).filter(([, image]) => image.screen === screen).map(([name]) => name), ...(manifest.hero?.screen === screen ? [manifest.hero.file] : [])];
+        const images = [...Object.entries(manifest.images ?? {}).filter(([, image]) => image.screen === screen).map(([name]) => name), ...(Array.isArray(manifest.hero?.screens) && manifest.hero.screens.includes(screen) ? [manifest.hero.file] : [])];
         for (const file of changed) {
             problems.push(`screen ${screen}: ${file} changed after ${group.commit}; stale: ${images.join(', ')}`);
         }
@@ -234,11 +248,11 @@ export function readmeImageProblems(root) {
 }
 
 /**
- * The hero GIF of `from` and its manifest entry (UX-P6.3): refuses a folder without `hero.gif` or `hero.json`, a local run, a DPR other than
- * 1, a run or commit other than the main images', a GIF whose own size, frames, duration, bytes or sha256 differ from `hero.json`, and one
- * outside `HERO_BUDGET`.
+ * The hero GIF of `from` (the `Hero` job's artifact `hero`) and its manifest entry (UX-P7.14c): refuses a folder without `hero.gif` or
+ * `hero.json`, a local run, a DPR other than 1, a run or commit other than both surfaces' crops', a GIF whose own size, frames, duration,
+ * bytes or sha256 differ from `hero.json`, one that is not 1280 x 800 and one outside `HERO_BUDGET`.
  */
-function adoptableHero(from, main) {
+function adoptableHero(from, screens) {
     const gifPath = path.join(from, HERO);
     const sidecarPath = path.join(from, 'hero.json');
     if (!existsSync(gifPath) || !existsSync(sidecarPath)) {
@@ -251,29 +265,34 @@ function adoptableHero(from, main) {
     if (sidecar.dpr !== 1) {
         throw new Error(`${HERO}: DPR ${sidecar.dpr}, not 1`);
     }
-    if (main === undefined || String(sidecar.run) !== main.run || sidecar.commit !== main.commit) {
-        throw new Error(`${HERO}: run ${sidecar.run} at ${sidecar.commit}, the main crops are of ${main === undefined ? 'no run' : `run ${main.run} at ${main.commit}`}`);
+    for (const screen of HERO_SCREENS) {
+        const group = screens[screen];
+        if (group === undefined || String(sidecar.run) !== group.run || sidecar.commit !== group.commit) {
+            throw new Error(`${HERO}: run ${sidecar.run} at ${sidecar.commit}, the ${screen} crops are of ${group === undefined ? 'no run' : `run ${group.run} at ${group.commit}`}`);
+        }
     }
     const buffer = readFileSync(gifPath);
     const info = gifInfo(buffer);
     if (info.width !== sidecar.width || info.height !== sidecar.height || info.frames !== sidecar.frames || info.durationMs !== sidecar.durationMs || info.bytes !== sidecar.bytes || sha256(buffer) !== sidecar.sha256) {
         throw new Error(`${HERO}: ${info.width}x${info.height}, ${info.frames} frames, ${info.durationMs} ms, ${info.bytes} bytes, hero.json says ${sidecar.width}x${sidecar.height}, ${sidecar.frames} frames, ${sidecar.durationMs} ms, ${sidecar.bytes} bytes`);
     }
-    if (info.width > HERO_BUDGET.maxWidth || info.durationMs < HERO_BUDGET.minMs || info.durationMs > HERO_BUDGET.maxMs || info.bytes > HERO_BUDGET.maxBytes) {
-        throw new Error(`${HERO}: ${info.width} px, ${info.durationMs} ms, ${info.bytes} bytes, outside the budget`);
+    if (budgetReasons(info).length > 0) {
+        throw new Error(`${HERO}: ${outsideBudget(info)}`);
     }
     return {
-        file: HERO, screen: 'main', run: String(sidecar.run), commit: sidecar.commit, theme: sidecar.theme, budget: HERO_BUDGET,
-        width: info.width, height: info.height, sequence: sidecar.sequence, sources: sidecar.sources, frames: info.frames, durationMs: info.durationMs, bytes: info.bytes, sha256: sidecar.sha256,
+        file: HERO, screens: HERO_SCREENS, run: String(sidecar.run), commit: sidecar.commit, theme: sidecar.theme, budget: HERO_BUDGET,
+        width: info.width, height: info.height, segments: sidecar.segments, shots: sidecar.shots, framesSha256: sidecar.framesSha256,
+        frames: info.frames, durationMs: info.durationMs, bytes: info.bytes, sha256: sidecar.sha256,
     };
 }
 
 /**
  * Adopts the marketing crops of `from` (a downloaded `ui-screenshots/marketing` folder): refuses a crop without its sidecar, a
  * local run, a DPR other than 1, a cell reached after a recovery (`retry`, UX-P7.13c), a width other than the sidecar's or above the budget, sidecars of two runs or commits in one
- * surface, and a tree whose screen files differ from the sidecars' commit. Returns the manifest it wrote.
+ * surface, and a tree whose screen files differ from the sidecars' commit; the hero comes from `heroFrom` (the `hero` artifact's folder),
+ * by default `from`. Returns the manifest it wrote.
  */
-export function adopt(root, from, git = (args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' })) {
+export function adopt(root, from, git = (args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' }), heroFrom = from) {
     const crops = readdirSync(from).filter(file => file.endsWith('.png')).sort();
     if (crops.length === 0) {
         throw new Error(`${from}: no marketing crop`);
@@ -318,7 +337,7 @@ export function adopt(root, from, git = (args) => execFileSync('git', args, { cw
         };
         pending.push([path.join(from, crop), name]);
     }
-    const hero = adoptableHero(from, screens.main);
+    const hero = adoptableHero(heroFrom, screens);
     for (const [screen, group] of Object.entries(screens)) {
         const pathspec = [...SCREENS[screen].globs.map(glob => `:(glob)${glob}`), ...['**/*.test.ts', '**/*.test.tsx', '**/testSupport.ts', '**/*.bench.ts', '**/__fixtures__/**', '**/*.md'].map(glob => `:(glob,exclude)${glob}`)];
         try {
@@ -332,7 +351,7 @@ export function adopt(root, from, git = (args) => execFileSync('git', args, { cw
     for (const [source, name] of pending) {
         copyFileSync(source, path.join(root, README_DIR, name));
     }
-    copyFileSync(path.join(from, HERO), path.join(root, README_DIR, HERO));
+    copyFileSync(path.join(heroFrom, HERO), path.join(root, README_DIR, HERO));
     const manifest = { budget: BUDGET, screens, images, hero };
     writeFileSync(path.join(root, MANIFEST), JSON.stringify(manifest, null, 2) + '\n');
     return manifest;
@@ -354,12 +373,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             process.exit(1);
         }
     } else if (args[0] === '--adopt') {
-        if (!args[1] || !existsSync(args[1]) || !statSync(args[1]).isDirectory()) {
-            console.error('usage: node scripts/check-readme-images.mjs [--adopt <captures/<run-id>/marketing>]');
+        const isFolder = folder => folder !== undefined && existsSync(folder) && statSync(folder).isDirectory();
+        const hero = args[2] === '--hero' ? args[3] : undefined;
+        if (!isFolder(args[1]) || (args.length !== 2 && !(args.length === 4 && isFolder(hero)))) {
+            console.error('usage: node scripts/check-readme-images.mjs --adopt <captures/<run-id>/<ui-screenshots>/marketing> --hero <captures/<run-id>/<hero>>');
             process.exit(2);
         }
         try {
-            const manifest = adopt(root, path.resolve(args[1]));
+            const manifest = adopt(root, path.resolve(args[1]), undefined, path.resolve(hero ?? args[1]));
             console.log(`check-readme-images: adopted ${Object.keys(manifest.images).length} images and ${manifest.hero.file} (${Object.entries(manifest.screens).map(([screen, group]) => `${screen} run ${group.run} at ${group.commit}`).join('; ')})`);
         } catch (error) {
             console.error(`check-readme-images: ${error instanceof Error ? error.message : String(error)}`);

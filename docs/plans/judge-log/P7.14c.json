@@ -1,0 +1,113 @@
+{
+  "item": "P7.14c",
+  "runs": [
+    {
+      "runId": "50514659156",
+      "rubric": "3e9f5c2bd941e78d427537208ab692036026b3bd",
+      "tree": "32f28ce (UX-P7.14c closing commit, pull request run)",
+      "look": "modern",
+      "workflow": "wf_c5614f20-6da",
+      "mode": "listing",
+      "note": "The row's judge step: the two first screens of the closing run's README preview, the hero drawn 882 of 1280 px. Standing finding L3 (the hero differs from the feature images in crop and scale) is accepted-as-design under the DECISIONS row of 2026-12-18 'The hero GIF, the whole window' (rulings §2 Q10); it did not stand in this run. The two single-judge findings (the side bar's view header inside the hero reads 'NUIget' while the page and the editor tab read 'nUIget') are one defect key, disposed accepted-as-design by the design-advisor's follow-up B of 2026-12-19 (verbatim in docs/plans/handoff/P7.14c.md).",
+      "captures": {
+        "listing-readme-dark-modern-01-of-19": {
+          "png": "captures/50514659156/ui-screenshots/listing/readme.dark-modern.01.png",
+          "sha256": "54cb3382ce48c4ce5b2de4cceb5bfdc82bb15ef682b49cc65cf6e4504c83938a"
+        },
+        "listing-readme-light-modern-01-of-19": {
+          "png": "captures/50514659156/ui-screenshots/listing/readme.light-modern.01.png",
+          "sha256": "55b1f703db086cb492396ce72614169cfc8e4895b120d06078a08d31081041f4"
+        }
+      },
+      "panel": {
+        "states": 2,
+        "candidates": 2,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 0,
+        "singleJudge": 2,
+        "incomplete": 0
+      },
+      "standing": [],
+      "singleJudge": [
+        {
+          "id": "listing-readme-dark-modern-01-of-19#D1",
+          "state": "listing-readme-dark-modern-01-of-19",
+          "finding": "[states] Inside the hero on the first screen, the side bar's view header reads the product name as \"NUIget: Storefront.A...\". The page's own title, value line and the editor tab spell it \"nUIget\", so the README shows the brand in two casings.",
+          "severity": "minor",
+          "box": [
+            86,
+            229,
+            110,
+            14
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-dark-modern-01-of-19",
+              "finding": "Inside the hero on the first screen, the side bar's view header reads the product name as \"NUIget: Storefront.A...\". The page's own title, value line and the editor tab spell it \"nUIget\", so the README shows the brand in two casings.",
+              "severity": "minor",
+              "box": [
+                86,
+                229,
+                110,
+                14
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "In the crop, enlarged 6x, the hero's side bar view header clearly reads \"NUIget: Storefront.A...\" with a capital N, while the page's h1 reads \"nUIget\" ([listing] dark-modern: identity h1 \"nUIget\"). No listing measurement checks the casing inside the hero, and §6 does not exclude it because the hero is inside the README webview crop, so L4's brand-casing point holds at polish level.",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "disposition": "accepted-as-design",
+          "ruling": "design-advisor follow-up B of 2026-12-19 (UX-P7.14c): VS Code's Modern UI pane header capitalises the container title; the hero is an unedited recording (DECISIONS 2026-12-18 'The hero GIF, the whole window'); recorded at the opening ruling as judge-only minor"
+        },
+        {
+          "id": "listing-readme-light-modern-01-of-19#D1",
+          "state": "listing-readme-light-modern-01-of-19",
+          "finding": "[states] In the hero's first frame the side bar's view title reads \"NUIget: Storefront.A...\" with a capital N, while the page heading and the hero's own editor tab spell the brand \"nUIget\", so the first screen shows the product name in two casings.",
+          "severity": "minor",
+          "box": [
+            85,
+            229,
+            108,
+            14
+          ],
+          "rule": "L4",
+          "lenses": [
+            "states"
+          ],
+          "members": [
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "listing-readme-light-modern-01-of-19",
+              "finding": "In the hero's first frame the side bar's view title reads \"NUIget: Storefront.A...\" with a capital N, while the page heading and the hero's own editor tab spell the brand \"nUIget\", so the first screen shows the product name in two casings.",
+              "severity": "minor",
+              "box": [
+                85,
+                229,
+                108,
+                14
+              ],
+              "rule": "L4",
+              "verdict": "confirmed",
+              "reason": "The padded crop, also viewed at 6x, shows the hero's side bar view title as \"NUIget: Storefront.A...\" with a capital N, while the hero's editor tab next to it reads \"nUIget\" and the page's h1 is \"nUIget\" ([listing] identity h1 \"nUIget\"); no measurement or §6 exclusion covers casing inside the hero, so it is an L4 wording inconsistency (VS Code appears to capitalise the extension's container name \"nUIget\" in the Modern UI view header).",
+              "method": "crop",
+              "refuterSeverity": "minor"
+            }
+          ],
+          "disposition": "accepted-as-design",
+          "ruling": "design-advisor follow-up B of 2026-12-19 (UX-P7.14c): VS Code's Modern UI pane header capitalises the container title; the hero is an unedited recording (DECISIONS 2026-12-18 'The hero GIF, the whole window'); recorded at the opening ruling as judge-only minor"
+        }
+      ],
+      "refuted": []
+    }
+  ]
+}

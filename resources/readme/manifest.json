@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "48132425041",
-      "commit": "ec235e7159b998299283685b200cb8b2688acd0c",
+      "run": "50498752455",
+      "commit": "c01cfcda4a17ec73b8677bd18ea5e2c3d5d673c6",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -121,8 +121,8 @@
       }
     },
     "sidebar": {
-      "run": "48132425041",
-      "commit": "ec235e7159b998299283685b200cb8b2688acd0c",
+      "run": "50498752455",
+      "commit": "c01cfcda4a17ec73b8677bd18ea5e2c3d5d673c6",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
@@ -221,8 +221,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 113489,
-      "sha256": "2f1e4f7d093acbad5a1eff6f6834eaff03b41cd66ba6c64461fb01b289d10c5b",
+      "bytes": 113107,
+      "sha256": "de5e0ea8c949ecd8ea8682ede4c05517c962161dc6ca974993ccfd0bf2f264c8",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -234,8 +234,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 111407,
-      "sha256": "c1b2eaaa3cd87d4799966ddb280b26667892b82367bf806c10615d6daa71af78",
+      "bytes": 110984,
+      "sha256": "9bfbe158fdeb0a46bcdbdad844e0713ba17050c5272f2cffc68ef8d6518f1ccb",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -260,8 +260,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 74270,
-      "sha256": "c471865993e495e57e5941dcfd6f2a0155eaa88d8aab7e63d1f79a7d7f66b4ab",
+      "bytes": 74272,
+      "sha256": "d6abb2604cc3afc959657ee752837686b96e78f0175454d65b7b88174404b024",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -273,8 +273,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 106479,
-      "sha256": "55f678f7a997f1a69acac021702f6adf89bd071bcbb2fbded00355501ee0a67c",
+      "bytes": 106475,
+      "sha256": "d017542cdbbd95e54f11b99183549fb90b9ecd0159167299f3dcc3f42dbf2f9e",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -286,8 +286,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 103620,
-      "sha256": "23441a341a60930045dc145a86677f2593097a95ffb566fd9093ef8500c42d71",
+      "bytes": 103625,
+      "sha256": "16c57edb5f3a5bcf4000a45cd34e25f7b81b1d20fa36170cc9b85d416876cac2",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -312,8 +312,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 116960,
-      "sha256": "a0dbaedaa7b79bc56b1901a1765257109ea817c576e49f21dba99a1b5255b5ac",
+      "bytes": 116952,
+      "sha256": "cd413e0f1693f512cbc5fc86081f0ac401f915673bfb7042b389dfb6aae25660",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -325,8 +325,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 93817,
-      "sha256": "62a96c3f647ad741f8c05f0214c42a714f43a05e72b43f212b909395b9fd2604",
+      "bytes": 93826,
+      "sha256": "57e1148fc437023694661d2c10706d24516687d97b3bbc0738516842fafb749d",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -338,8 +338,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90582,
-      "sha256": "2650ec8c8abe9fab685ffd9aa1b1ddb2515ba134fa3d78e655b1bb581da96942",
+      "bytes": 90612,
+      "sha256": "3835d8e996f8b91be6b5ed1d52f5de666bc74d9b25fc2400331b67c9b2beebc8",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -373,61 +373,331 @@
   },
   "hero": {
     "file": "hero.gif",
-    "screen": "main",
-    "run": "48132425041",
-    "commit": "ec235e7159b998299283685b200cb8b2688acd0c",
+    "screens": [
+      "main",
+      "sidebar"
+    ],
+    "run": "50498752455",
+    "commit": "c01cfcda4a17ec73b8677bd18ea5e2c3d5d673c6",
     "theme": "dark-modern",
     "budget": {
-      "minMs": 5000,
-      "maxMs": 24000,
-      "maxBytes": 5000000,
-      "maxWidth": 882
+      "width": 1280,
+      "height": 800,
+      "minMs": 16000,
+      "maxMs": 23000,
+      "maxBytes": 5000000
     },
-    "width": 842,
-    "height": 803,
-    "sequence": [
-      "hero-01-installed",
-      "hero-02-search",
-      "hero-03-browse",
-      "hero-04-installing",
-      "hero-05-updates",
-      "hero-06-update-all"
-    ],
-    "sources": [
+    "width": 1280,
+    "height": 800,
+    "segments": [
       {
-        "name": "hero-01-installed",
-        "delayMs": 2500,
-        "sha256": "d017542cdbbd95e54f11b99183549fb90b9ecd0159167299f3dcc3f42dbf2f9e"
+        "name": "frame-1",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 800
       },
       {
-        "name": "hero-02-search",
-        "delayMs": 2000,
-        "sha256": "1f21d84c641e186d6e42aac1f4c3c65d3200612b0ba5a15e077a6cfe33a3c503"
+        "name": "to-vulnerable",
+        "kind": "move",
+        "frames": 14,
+        "playedMs": 660
       },
       {
-        "name": "hero-03-browse",
-        "delayMs": 2500,
-        "sha256": "7bc8d97138a9994f1a143c44c521bcc2bbdce4af27e9a2ebb840ac6b98debd5a"
+        "name": "press-vulnerable",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
       },
       {
-        "name": "hero-04-installing",
-        "delayMs": 2000,
-        "sha256": "c6d48c51657190370de6bc7eb303172018f9b2094d9deb93eb29e54efec5e9f7"
+        "name": "vulnerable-details",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 140,
+        "realMs": 215,
+        "speed": 1
       },
       {
-        "name": "hero-05-updates",
-        "delayMs": 2000,
-        "sha256": "1088d2437f538976dedebecde678720c56292cacb5c999885d6cf6c58f62b2de"
+        "name": "read-vulnerable",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 1000
       },
       {
-        "name": "hero-06-update-all",
-        "delayMs": 2500,
-        "sha256": "8f40669fb323f33606f4e4ab350db316d0b43ae43307e23a9944cc8c926e394b"
+        "name": "to-search",
+        "kind": "move",
+        "frames": 12,
+        "playedMs": 580
+      },
+      {
+        "name": "press-search",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "search-focus",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 100,
+        "realMs": 156,
+        "speed": 1
+      },
+      {
+        "name": "type-id",
+        "kind": "type",
+        "frames": 6,
+        "playedMs": 660
+      },
+      {
+        "name": "browse-results",
+        "kind": "wait",
+        "frames": 10,
+        "playedMs": 830,
+        "realMs": 848,
+        "speed": 1
+      },
+      {
+        "name": "read-results",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 400
+      },
+      {
+        "name": "to-hero-row",
+        "kind": "move",
+        "frames": 8,
+        "playedMs": 420
+      },
+      {
+        "name": "press-hero-row",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "hero-details",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 130,
+        "realMs": 209,
+        "speed": 1
+      },
+      {
+        "name": "read-hero-details",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 400
+      },
+      {
+        "name": "to-install",
+        "kind": "move",
+        "frames": 12,
+        "playedMs": 580
+      },
+      {
+        "name": "press-install",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "install-started",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 150,
+        "realMs": 237,
+        "speed": 1
+      },
+      {
+        "name": "move-off-install",
+        "kind": "move",
+        "frames": 9,
+        "playedMs": 360
+      },
+      {
+        "name": "install",
+        "kind": "wait",
+        "frames": 11,
+        "playedMs": 1170,
+        "realMs": 3314,
+        "speed": 1
+      },
+      {
+        "name": "read-installed",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 800
+      },
+      {
+        "name": "to-clear",
+        "kind": "move",
+        "frames": 14,
+        "playedMs": 660
+      },
+      {
+        "name": "press-clear",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "installed-list",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 120,
+        "realMs": 179,
+        "speed": 1
+      },
+      {
+        "name": "to-hero-installed",
+        "kind": "move",
+        "frames": 16,
+        "playedMs": 740
+      },
+      {
+        "name": "press-hero-installed",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "hero-installed-details",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 120,
+        "realMs": 190,
+        "speed": 1
+      },
+      {
+        "name": "read-hero-installed",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 600
+      },
+      {
+        "name": "to-updates-tab",
+        "kind": "move",
+        "frames": 7,
+        "playedMs": 380
+      },
+      {
+        "name": "press-updates-tab",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "updates-list",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 120,
+        "realMs": 184,
+        "speed": 1
+      },
+      {
+        "name": "to-update-all",
+        "kind": "move",
+        "frames": 6,
+        "playedMs": 340
+      },
+      {
+        "name": "press-update-all",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "update-all-dialog",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 100,
+        "realMs": 149,
+        "speed": 1
+      },
+      {
+        "name": "to-confirm",
+        "kind": "move",
+        "frames": 13,
+        "playedMs": 520
+      },
+      {
+        "name": "read-dialog",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 900
+      },
+      {
+        "name": "press-confirm",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "update-started",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 140,
+        "realMs": 229,
+        "speed": 1
+      },
+      {
+        "name": "move-off-update",
+        "kind": "move",
+        "frames": 7,
+        "playedMs": 280
+      },
+      {
+        "name": "update-all",
+        "kind": "wait",
+        "frames": 74,
+        "playedMs": 3000,
+        "realMs": 9786,
+        "speed": 2.7
+      },
+      {
+        "name": "read-updated",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 800
+      },
+      {
+        "name": "to-installed-tab",
+        "kind": "move",
+        "frames": 16,
+        "playedMs": 740
+      },
+      {
+        "name": "press-installed-tab",
+        "kind": "press",
+        "frames": 1,
+        "playedMs": 40
+      },
+      {
+        "name": "installed-again",
+        "kind": "wait",
+        "frames": 2,
+        "playedMs": 120,
+        "realMs": 179,
+        "speed": 1
+      },
+      {
+        "name": "to-rest",
+        "kind": "move",
+        "frames": 16,
+        "playedMs": 640
+      },
+      {
+        "name": "end",
+        "kind": "hold",
+        "frames": 1,
+        "playedMs": 1800
       }
     ],
-    "frames": 6,
-    "durationMs": 13500,
-    "bytes": 264001,
-    "sha256": "6dd243daf5f1736d085a942fff8f0e5baf1736c86523a83992caa5a32b9634c7"
+    "shots": 290,
+    "framesSha256": "f90d810c1f0b57d4f338c2cb019e271c7588efbfdd4a19f7d842811a109e8a0c",
+    "frames": 267,
+    "durationMs": 21700,
+    "bytes": 1208388,
+    "sha256": "819eaac5607b56499b1e1183ceadd816d8e053a2d4f16da26df8c1dcef08c160"
   }
 }

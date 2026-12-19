@@ -6,13 +6,13 @@ Manage the NuGet packages of your .NET projects without leaving VS Code.
 
 [![Open VSX Version](https://img.shields.io/open-vsx/v/Gasrulle/nuiget?label=Open%20VSX)](https://open-vsx.org/extension/Gasrulle/nuiget) [![Open VSX Downloads](https://img.shields.io/open-vsx/dt/Gasrulle/nuiget)](https://open-vsx.org/extension/Gasrulle/nuiget) [![Open VSX Rating](https://img.shields.io/open-vsx/stars/Gasrulle/nuiget)](https://open-vsx.org/extension/Gasrulle/nuiget)
 
-![The nUIget main panel: the installed packages of a project, a search for a package, its install, the Updates tab and the Update All confirmation](https://raw.githubusercontent.com/gasrulle/nuiget/9352f2c08e7cc7e06124b102d2eed247305a9b71/resources/readme/hero.gif)
+![nUIget in VS Code: the sidebar and the main panel show a project's installed packages, one of them vulnerable; a package is searched for and installed, and Update All brings every package up to date](https://raw.githubusercontent.com/gasrulle/nuiget/0e5f0fbe142bd400638fd2e9ae7c90a4ff14b095/resources/readme/hero.gif)
 
 ## Search and Install
 
 Find a package on any of your sources and add it in a few keys.
 
-![Search results for a package beside the details of the selected result, with its version list and Install button](https://raw.githubusercontent.com/gasrulle/nuiget/9352f2c08e7cc7e06124b102d2eed247305a9b71/resources/readme/main-marketing-browse.dark-modern.png)
+![Search results for a package beside the details of the selected result, with its version list and Install button](https://raw.githubusercontent.com/gasrulle/nuiget/0e5f0fbe142bd400638fd2e9ae7c90a4ff14b095/resources/readme/main-marketing-browse.dark-modern.png)
 
 - Suggestions appear as you type in the main panel's search box, and Enter searches every enabled source.
 - `@installed`, `@updates` and `@vulnerable` filter the lists instead of searching.
@@ -23,7 +23,7 @@ Find a package on any of your sources and add it in a few keys.
 
 See what a package is, what it brings in and whether it is safe before you add it.
 
-![The details of a package with its rendered README beside the Installed list](https://raw.githubusercontent.com/gasrulle/nuiget/9352f2c08e7cc7e06124b102d2eed247305a9b71/resources/readme/main-marketing-readme.dark-modern.png)
+![The details of a package with its rendered README beside the Installed list](https://raw.githubusercontent.com/gasrulle/nuiget/0e5f0fbe142bd400638fd2e9ae7c90a4ff14b095/resources/readme/main-marketing-readme.dark-modern.png)
 
 - The details show the description, authors, license, downloads, size and dependencies by framework, and a README tab renders the package's own README.
 - Vulnerable and deprecated versions are marked in the lists, and the details say why and suggest an alternative.
@@ -34,7 +34,7 @@ See what a package is, what it brings in and whether it is safe before you add i
 
 See updates at a glance in the sidebar and apply them one at a time or all together.
 
-![The nUIget sidebar with its Installed and Updates sections](https://raw.githubusercontent.com/gasrulle/nuiget/9352f2c08e7cc7e06124b102d2eed247305a9b71/resources/readme/sidebar-marketing-sections.dark-modern.png)
+![The nUIget sidebar with its Installed and Updates sections](https://raw.githubusercontent.com/gasrulle/nuiget/0e5f0fbe142bd400638fd2e9ae7c90a4ff14b095/resources/readme/sidebar-marketing-sections.dark-modern.png)
 
 - The sidebar shows the selected project's installed packages and their updates in two sections.
 - Update All lists exactly the packages it will change and asks before it starts.
@@ -45,7 +45,7 @@ See updates at a glance in the sidebar and apply them one at a time or all toget
 
 Work across every project of the workspace from one view.
 
-![The Consolidate tab listing packages referenced at different versions, beside the projects of the selected package](https://raw.githubusercontent.com/gasrulle/nuiget/9352f2c08e7cc7e06124b102d2eed247305a9b71/resources/readme/main-marketing-consolidate.dark-modern.png)
+![The Consolidate tab listing packages referenced at different versions, beside the projects of the selected package](https://raw.githubusercontent.com/gasrulle/nuiget/0e5f0fbe142bd400638fd2e9ae7c90a4ff14b095/resources/readme/main-marketing-consolidate.dark-modern.png)
 
 - All Projects shows the packages and updates of every project in one tree, a row per project.
 - Consolidate lists the packages your projects reference at different versions and brings each to one version.

@@ -5,40 +5,29 @@ import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { encodePng } from '../../../scripts/crop-png.mjs';
 import {
-    composeFrame, FRAME_DELAY, gifFrames, gifInfo, HERO_BUDGET, HERO_TIMING, heroTiming, mapExact, moveFrames, RECORDING_BUDGET, renderHero,
-    renderRecording, TRANSPARENT_INDEX,
+    budgetReasons, composeFrame, gifFrames, gifInfo, HERO_BUDGET, HERO_TIMING, heroLine, heroTiming, infoLine, mapExact, moveFrames, renderRecording,
+    surfacesLine, TRANSPARENT_INDEX,
 } from '../../../scripts/render-hero.mjs';
 
-/** A frame of two panes (a list pane on the left third, a details pane on the rest, one colour when `flat`) with a band whose shade `shade` sets. */
-const framePixels = (width: number, height: number, shade: number, flat = false): Buffer => {
-    const data = Buffer.alloc(width * height * 4);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const i = (y * width + x) * 4;
-            const list = !flat && x < width / 3;
-            const band = y < height / 4;
-            const value = band ? shade : list ? 0x18 : 0x1f;
-            data[i] = value;
-            data[i + 1] = value;
-            data[i + 2] = list ? 0x18 : 0x24;
-            data[i + 3] = 255;
-        }
-    }
-    return data;
-};
-
-const sidecar = (overrides: Record<string, unknown> = {}) => ({ state: 'hero-01-installed', theme: 'dark-modern', run: '123', commit: 'abc1234', dpr: 1, width: 120, height: 60, delayMs: 2500, ...overrides });
-
 describe('the hero GIF (UX-P6.3)', () => {
+    // Rewritten for the recording path by UX-P7.14c (architecture-advisor opening ruling DO 28, docs/plans/handoff/P7.14-rulings.md): three
+    // titles rewritten in place, the other four kept with a new setup. The stills renderer they read left with its hero.
     let root: string;
 
-    /** Writes frame `n` with its sidecar and returns its path. */
-    const frame = (n: number, shade: number, overrides: Record<string, unknown> = {}, size: [number, number] = [120, 60], flat = false): string => {
-        const file = path.join(root, `hero-0${n}-frame.dark-modern.842.png`);
-        encodePng(file, size[0], size[1], framePixels(size[0], size[1], shade, flat));
-        writeFileSync(file.replace(/\.png$/, '.json'), JSON.stringify(sidecar({ state: `hero-0${n}-frame`, ...overrides })));
-        return file;
-    };
+    /** One render of the standard walk as a CI run renders it, read by the tests that need no render of their own. */
+    let hero: { base: string; dir: string; storyboard: string; out: string; walk: Walk; result: ReturnType<typeof renderRecording> };
+
+    beforeAll(() => {
+        const base = mkdtempSync(path.join(tmpdir(), 'nuiget-hero-shared-'));
+        const walk = standardWalk();
+        const { dir, storyboard } = writeRecording(base, walk);
+        const out = path.join(base, 'out', 'hero.gif');
+        hero = { base, dir, storyboard, out, walk, result: renderRecording(dir, out, { storyboard }) };
+    }, 30_000);
+
+    afterAll(() => {
+        rmSync(hero.base, { recursive: true, force: true });
+    });
 
     beforeEach(() => {
         root = mkdtempSync(path.join(tmpdir(), 'nuiget-hero-'));
@@ -49,81 +38,112 @@ describe('the hero GIF (UX-P6.3)', () => {
     });
 
     it('reads its own size, frame count, duration and loop back from the written GIF, and writes hero.json beside it', () => {
-        const frames = [frame(1, 0x40), frame(2, 0x80, { delayMs: 2000 }), frame(3, 0xc0, { delayMs: 1500 })];
-        const out = path.join(root, 'out', 'hero.gif');
-        const { lines, inside, info, manifest } = renderHero(frames, out);
-        const read = gifInfo(readFileSync(out));
-        expect(read).toEqual({ width: 120, height: 60, frames: 3, durationMs: 6000, loop: 0, bytes: readFileSync(out).length });
+        const { out, result: { lines, inside, info, manifest } } = hero;
+        const bytes = readFileSync(out);
+        const read = gifInfo(bytes);
+        expect(read).toEqual({ width: 1280, height: 800, frames: info.frames, durationMs: info.durationMs, loop: 0, bytes: bytes.length });
         expect(info).toEqual(read);
         expect(inside).toBe(true);
-        expect(lines.filter(line => /^\[hero\] frame 0\d hero-0\d-frame: \d+ B, delay \d+, max channel error \d+, pixels over 16: \d+ of 7200 \(as encoded\)$/.test(line))).toHaveLength(3);
-        expect(lines.at(-1)).toMatch(/^\[hero\] 120x60, 3 frames, 6000 ms, \d+ B, palette \d+, list bg and details bg distinct: yes, inside the budget$/);
-        const written = JSON.parse(readFileSync(path.join(root, 'out', 'hero.json'), 'utf8'));
+        // `--info` reads the written file back to the render's last line (UX-P7.14c's gate on the committed hero).
+        expect(infoLine(bytes)).toEqual({ line: lines.at(-1), inside: true, info: read });
+        const written = JSON.parse(readFileSync(path.join(path.dirname(out), 'hero.json'), 'utf8'));
         expect(written).toEqual(manifest);
-        expect(written).toMatchObject({ run: '123', commit: 'abc1234', dpr: 1, theme: 'dark-modern', width: 120, height: 60, frames: 3, durationMs: 6000 });
-        expect(written.sequence).toEqual(['hero-01-frame', 'hero-02-frame', 'hero-03-frame']);
-        expect(written.sources.map((source: { delayMs: number }) => source.delayMs)).toEqual([2500, 2000, 1500]);
-        expect(written.sha256).toMatch(/^[0-9a-f]{64}$/);
+        expect(written).toMatchObject({
+            run: '50500000000', commit: 'abc1234', dpr: 1, theme: 'dark-modern', width: 1280, height: 800, frames: read.frames, durationMs: read.durationMs,
+            bytes: read.bytes, sha256: createHash('sha256').update(bytes).digest('hex'),
+        });
     });
 
     it('writes the same bytes on a second render of the same frames', () => {
-        const frames = [frame(1, 0x40), frame(2, 0x80), frame(3, 0xc0)];
-        renderHero(frames, path.join(root, 'a.gif'));
-        renderHero(frames, path.join(root, 'b.gif'));
-        expect(readFileSync(path.join(root, 'a.gif')).equals(readFileSync(path.join(root, 'b.gif')))).toBe(true);
-    });
+        const again = path.join(root, 'again.gif');
+        renderRecording(hero.dir, again, { storyboard: hero.storyboard });
+        expect(readFileSync(again).equals(readFileSync(hero.out))).toBe(true);
+    }, 30_000);
 
     it('merges a frame equal to the previous one into its delay and prints it', () => {
-        const frames = [frame(1, 0x40), frame(2, 0x40, { delayMs: 2000 }), frame(3, 0xc0)];
-        const { lines, info, manifest } = renderHero(frames, path.join(root, 'hero.gif'));
-        expect(lines).toContain('[hero] merged hero-02-frame into the previous frame (4500 ms)');
-        expect(info.frames).toBe(2);
-        expect(info.durationMs).toBe(7000);
-        expect(manifest.sequence).toHaveLength(3);
-        expect(manifest.frames).toBe(2);
+        const { walk, out, result: { lines, info } } = hero;
+        // row-details' last two shots are equal: the segment line counts four shots, the file holds them as three frames.
+        expect(lines).toContainEqual(expect.stringMatching(/^\[hero\] segment 04 row-details wait: real \d+ ms, played \d+ ms, speed 1\.00, frames 4, /));
+        expect(lines).toContain(`[hero] frames: 1 full, ${walk.shots.length - 2} delta (dispose 1, transparent 255)`);
+        expect(info.frames).toBe(walk.shots.length - 1);
+        const delays = heroTiming({ segments: walk.segments }, recordingOf(walk)).frames.filter(frame => frame.segment === 'row-details').map(frame => frame.delayMs);
+        const third = walk.shots.findIndex(shot => shot.segment === 'row-details') + 2;
+        const controls = gifFrames(readFileSync(out));
+        expect(controls[third].delayMs).toBe(delays[2] + delays[3]);
+        expect(controls.reduce((sum, control) => sum + control.delayMs, 0)).toBe(info.durationMs);
     });
 
-    it('says when a GIF is outside the budget and when the panes\' backgrounds are equal', () => {
-        const { lines, inside } = renderHero([frame(1, 0x40, { delayMs: 1500 }), frame(2, 0x80, { delayMs: 1500 })], path.join(root, 'hero.gif'));
-        expect(inside).toBe(false);
-        expect(lines.at(-1)).toContain(`3000 ms`);
-        expect(lines.at(-1)).toContain(`OUTSIDE the budget (${HERO_BUDGET.minMs} to ${HERO_BUDGET.maxMs} ms, at most ${HERO_BUDGET.maxBytes} B)`);
-        const flat = renderHero([frame(1, 0x40, {}, [120, 60], true), frame(2, 0x80, {}, [120, 60], true), frame(3, 0xc0, {}, [120, 60], true)], path.join(root, 'flat.gif'));
-        expect(flat.lines.at(-1)).toContain('list bg and details bg distinct: no (equal before encoding), inside the budget');
+    it('says when a GIF is outside the budget and when two probed colours merge', () => {
+        // The budget, read from a GIF's own blocks: exactly 1280 x 800, 16,000 to 23,000 ms, at most 5,000,000 B.
+        const fits = { width: 1280, height: 800, frames: 2, durationMs: 20000, loop: 0, bytes: 1000 };
+        expect(HERO_BUDGET).toEqual({ width: 1280, height: 800, minMs: 16000, maxMs: 23000, maxBytes: 5_000_000 });
+        expect(budgetReasons(fits)).toEqual([]);
+        expect(budgetReasons({ ...fits, durationMs: 16000 })).toEqual([]);
+        expect(budgetReasons({ ...fits, durationMs: 23000, bytes: 5_000_000 })).toEqual([]);
+        expect(budgetReasons({ ...fits, width: 842, height: 803, durationMs: 13500, bytes: 5_000_001 })).toEqual(['1280x800', '16000 to 23000 ms', 'at most 5000000 B']);
+        expect(budgetReasons({ ...fits, height: 801 })).toEqual(['1280x800']);
+        expect(budgetReasons({ ...fits, durationMs: 23010 })).toEqual(['16000 to 23000 ms']);
+        expect(heroLine({ ...fits, width: 842, height: 803 }, 256, ['1280x800'])).toBe('[hero] 842x803, 2 frames, 20000 ms, 1000 B, palette 256, loop forever, OUTSIDE the budget (1280x800)');
+        expect(heroLine(fits, 256, [])).toBe('[hero] 1280x800, 2 frames, 20000 ms, 1000 B, palette 256, loop forever, inside the budget');
+        expect(heroLine(fits, 256, ['16000 to 23000 ms'], true)).toBe('[hero] 1280x800, 2 frames, 20000 ms, 1000 B, palette 256, loop forever, local, not judged');
+        // Two probed colours the palette maps to one entry merge; a pair equal before mapping is never counted.
+        const probes = [
+            { name: 'sidebar-bg', label: 'side bar', pixel: 0, colour: '#181818' }, { name: 'list-bg', label: 'list', pixel: 1, colour: '#181818' },
+            { name: 'details-bg', label: 'details', pixel: 2, colour: '#1f1f1f' }, { name: 'titlebar-bg', label: 'title bar', pixel: 3, colour: '#2c2c50' },
+        ];
+        expect(surfacesLine(probes, [[0x18, 0x18, 0x18], [0x2c, 0x2c, 0x50]], Uint8Array.from([0, 0, 0, 1]), ['#181818', '#2c2c50'])).toEqual({
+            line: '[hero] surfaces distinct: side bar, list, details, title bar no (sidebar-bg and details-bg #181818; list-bg and details-bg #181818)', distinct: false,
+        });
+        expect(surfacesLine(probes, [[0x18, 0x18, 0x18], [0x1f, 0x1f, 0x1f], [0x2c, 0x2c, 0x50]], Uint8Array.from([0, 0, 1, 2]), ['#181818', '#1f1f1f', '#2c2c50'])).toEqual({
+            line: '[hero] surfaces distinct: side bar, list, details, title bar yes (pinned #181818, #1f1f1f, #2c2c50)', distinct: true,
+        });
     });
 
-    it('refuses a missing frame or sidecar, a delay off the step or the range, frames of two sizes or two runs', () => {
-        const one = frame(1, 0x40);
+    it('refuses a missing frame or timing file, a delay off the step or the range, and a frame of another size than the timing file\'s', () => {
         const out = path.join(root, 'hero.gif');
-        expect(() => renderHero([], out)).toThrow(/no frame given/);
-        expect(() => renderHero([one, path.join(root, 'missing.png')], out)).toThrow(/no such frame/);
-        const bare = path.join(root, 'bare.png');
-        encodePng(bare, 120, 60, framePixels(120, 60, 0x40));
-        expect(() => renderHero([one, bare], out)).toThrow(/no sidecar bare\.json/);
-        expect(() => renderHero([one, frame(2, 0x80, { delayMs: 2005 })], out)).toThrow(/a delay of 2005 ms/);
-        expect(() => renderHero([one, frame(2, 0x80, { delayMs: FRAME_DELAY.minMs - 10 })], out)).toThrow(/a delay of 1490 ms/);
-        expect(() => renderHero([one, frame(2, 0x80, { delayMs: FRAME_DELAY.maxMs + 10 })], out)).toThrow(/a delay of 3010 ms/);
-        expect(() => renderHero([one, frame(2, 0x80, {}, [100, 60])], out)).toThrow(/100x60, the first frame is 120x60/);
-        expect(() => renderHero([one, frame(2, 0x80, { run: '999' })], out)).toThrow(/run 999/);
-        expect(() => renderHero([one, frame(2, 0x80, { commit: 'def' })], out)).toThrow(/commit def/);
-        expect(() => renderHero([one, frame(2, 0x80, { dpr: 2 })], out)).toThrow(/DPR 2/);
-    });
+        const missing = writeRecording(root, standardWalk(), {}, 'missing');
+        rmSync(path.join(missing.dir, 'frames', 'f0003.png'));
+        expect(() => renderRecording(missing.dir, out, { storyboard: missing.storyboard })).toThrow(/frames\/f0003\.png: no such frame under frames\/ \(refusal 10\)/);
+        expect(() => renderRecording(path.join(root, 'none'), out, { storyboard: hero.storyboard })).toThrow(/frames\.json: no such file/);
+        /** The shared recording against a storyboard whose segment `name` takes `change`. */
+        const against = (name: string, change: Record<string, unknown>) => {
+            const storyboard = path.join(root, `storyboard-${name}-${Object.values(change).join('-')}.json`);
+            writeFileSync(storyboard, JSON.stringify({ segments: hero.walk.segments.map(segment => (segment.name === name ? { ...segment, ...change } : segment)) }));
+            return () => renderRecording(hero.dir, out, { storyboard });
+        };
+        expect(against('search', { keyMs: 125 })).toThrow(/search: a key delay of 125 ms \(a multiple of 10 from 100 to 150\) \(refusal 3/);
+        expect(against('search', { keyMs: 160 })).toThrow(/search: a key delay of 160 ms/);
+        expect(against('click-row', { prePressMs: 210 })).toThrow(/click-row: a pre-press delay of 210 ms \(a multiple of 10 from 140 to 200\)/);
+        expect(against('look-1', { delayMs: 3010 })).toThrow(/look-1: a hold of 3010 ms/);
+        expect(against('look-1', { delayMs: 2995 })).toThrow(/look-1: a hold of 2995 ms/);
+        const sized = standardWalk();
+        sized.shots.filter(shot => shot.segment === 'details')[0].size = [1280, 801];
+        const wrongSize = writeRecording(root, sized, {}, 'sized');
+        expect(() => renderRecording(wrongSize.dir, out, { storyboard: wrongSize.storyboard })).toThrow(/1280x801, not 1280x800 \(refusal 10\)/);
+        const header = writeRecording(root, standardWalk(), { width: 1440, height: 900 }, 'header');
+        expect(() => renderRecording(header.dir, out, { storyboard: header.storyboard })).toThrow(/frames\.json: 1440x900, not 1280x800 \(refusal 10\)/);
+    }, 30_000);
 
-    it('refuses a local run, a DPR 2 frame and a frame wider than the README body, unless rendered as local, which is never judged', () => {
+    it('refuses a local run, a DPR 2 frame and a frame that is not 1280 x 800, unless rendered as local, which is never judged', () => {
         const out = path.join(root, 'hero.gif');
-        expect(() => renderHero([frame(1, 0x40, { run: 'local' })], out)).toThrow(/a local run/);
-        expect(() => renderHero([frame(1, 0x40, { dpr: 2 })], out)).toThrow(/DPR 2 \(a CI frame is DPR 1\)/);
-        expect(() => renderHero([frame(1, 0x40, {}, [900, 4])], out)).toThrow(/900 px wide, above 882/);
-        const { lines, inside } = renderHero([frame(1, 0x40, { run: 'local', dpr: 2 }), frame(2, 0x80, { run: 'local', dpr: 2 })], out, { local: true });
+        const local = writeRecording(root, standardWalk(), { run: 'local', dpr: 2 }, 'local');
+        expect(() => renderRecording(local.dir, out, { storyboard: local.storyboard })).toThrow(/frames\.json: run local .* \(refusal 10\)/);
+        const dpr = writeRecording(root, standardWalk(), { dpr: 2 }, 'dpr');
+        expect(() => renderRecording(dpr.dir, out, { storyboard: dpr.storyboard })).toThrow(/frames\.json: DPR 2 \(a CI frame is DPR 1\) \(refusal 10\)/);
+        const small = standardWalk();
+        small.shots[0].size = [842, 803];
+        const narrow = writeRecording(root, small, {}, 'narrow');
+        expect(() => renderRecording(narrow.dir, out, { storyboard: narrow.storyboard })).toThrow(/frames\/f0000\.png: 842x803, not 1280x800 \(refusal 10\)/);
+        expect(() => renderRecording(narrow.dir, out, { storyboard: narrow.storyboard, local: true })).toThrow(/842x803, not 1280x800/);
+        const { lines, inside } = renderRecording(local.dir, out, { storyboard: local.storyboard, local: true });
         expect(inside).toBe(true);
         expect(lines.at(-1)).toMatch(/, local, not judged$/);
-    });
+    }, 30_000);
 
     it('refuses a file that is not a GIF, and a GIF cut short or with an unknown block', () => {
         expect(() => gifInfo(Buffer.from('PNG not a gif'))).toThrow(/not a GIF/);
-        const out = path.join(root, 'hero.gif');
-        renderHero([frame(1, 0x40), frame(2, 0x80), frame(3, 0xc0)], out);
-        const gif = readFileSync(out);
+        expect(() => infoLine(Buffer.from('PNG not a gif'))).toThrow(/not a GIF/);
+        const gif = readFileSync(hero.out);
         expect(() => gifInfo(gif.subarray(0, gif.length - 1))).toThrow(/no trailer/);
         const odd = Buffer.from(gif);
         odd[gif.length - 1] = 0x99;
@@ -243,19 +263,22 @@ const recordingOf = (walk: Walk, header: Record<string, unknown> = {}) => ({
     ...header,
 });
 
+/** Writes a walk as a recording under `<base>/<name>` with its storyboard beside it; returns the directory and the storyboard's path. */
+const writeRecording = (base: string, walk: Walk, header: Record<string, unknown> = {}, name = 'rec', surfaces = SURFACES) => {
+    const dir = path.join(base, name);
+    mkdirSync(path.join(dir, 'frames'), { recursive: true });
+    walk.shots.forEach((shot, index) => writeFileSync(path.join(dir, 'frames', `f${String(index).padStart(4, '0')}.png`), windowPng(shot.marks, surfaces, shot.size)));
+    writeFileSync(path.join(dir, 'frames.json'), JSON.stringify(recordingOf(walk, header)));
+    const storyboard = path.join(dir, 'storyboard.json');
+    writeFileSync(storyboard, JSON.stringify({ segments: walk.segments }));
+    return { dir, storyboard };
+};
+
 describe('the recording renderer (UX-P7.14)', () => {
     let root: string;
 
     /** Writes a walk as a recording under `<base>/<name>` (`root` by default) with its storyboard beside it; returns the directory and the storyboard's path. */
-    const write = (walk: Walk, header: Record<string, unknown> = {}, name = 'rec', surfaces = SURFACES, base = root) => {
-        const dir = path.join(base, name);
-        mkdirSync(path.join(dir, 'frames'), { recursive: true });
-        walk.shots.forEach((shot, index) => writeFileSync(path.join(dir, 'frames', `f${String(index).padStart(4, '0')}.png`), windowPng(shot.marks, surfaces, shot.size)));
-        writeFileSync(path.join(dir, 'frames.json'), JSON.stringify(recordingOf(walk, header)));
-        const storyboard = path.join(dir, 'storyboard.json');
-        writeFileSync(storyboard, JSON.stringify({ segments: walk.segments }));
-        return { dir, storyboard };
-    };
+    const write = (walk: Walk, header: Record<string, unknown> = {}, name = 'rec', surfaces = SURFACES, base = root) => writeRecording(base, walk, header, name, surfaces);
     const timing = (walk: Walk, header: Record<string, unknown> = {}) => heroTiming({ segments: walk.segments }, recordingOf(walk, header));
     const segmentOf = (walk: Walk, name: string) => walk.segments.find(segment => segment.name === name) as Segment;
     const shotsOf = (walk: Walk, name: string) => walk.shots.filter(shot => shot.segment === name);
@@ -294,7 +317,7 @@ describe('the recording renderer (UX-P7.14)', () => {
         expect(inside).toBe(true);
         expect(info).toEqual(gifInfo(readFileSync(out)));
         expect(info).toMatchObject({ width: 1280, height: 800, durationMs: expected.totalMs, loop: 0 });
-        expect(expected.totalMs).toBeGreaterThanOrEqual(RECORDING_BUDGET.minMs);
+        expect(expected.totalMs).toBeGreaterThanOrEqual(HERO_BUDGET.minMs);
         expect(lines.slice(0, 11)).toEqual(expected.segments.map(() => expect.stringMatching(/^\[hero\] segment \d\d /)));
         expect(lines[0]).toMatch(/^\[hero\] segment 01 frame-1 step hold: assigned 1000 ms, frames 1, shot 0 ms$/);
         expect(lines[1]).toMatch(/^\[hero\] segment 02 to-row step move: assigned 440 ms, frames 8, shot \d+ ms, distance 224 px$/);
@@ -624,7 +647,7 @@ describe('the recording renderer (UX-P7.14)', () => {
         expect(lines.some(line => line.includes(' no ('))).toBe(false);
         // Three holds of 600 ms leave the recording under its minimum duration.
         expect(inside).toBe(false);
-        expect(lines.at(-1)).toMatch(new RegExp(`OUTSIDE the budget \\(${RECORDING_BUDGET.minMs} to ${RECORDING_BUDGET.maxMs} ms\\)$`));
+        expect(lines.at(-1)).toMatch(new RegExp(`OUTSIDE the budget \\(${HERO_BUDGET.minMs} to ${HERO_BUDGET.maxMs} ms\\)$`));
     }, 30_000);
 
     it('maps a colour off the palette to its exact nearest entry by squared RGB distance, where rgb565 bins would merge them (UX-P7.14)', () => {
