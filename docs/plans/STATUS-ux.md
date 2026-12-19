@@ -4019,7 +4019,7 @@ the gate: the gate is collected on the P0.fix-1 SHA.
     command, which split the cell; escaped here.
   - **Merged.** Squash-merged on 2026-12-19 as bca8bcdf; the branch `labs/ux-p7-fix-10` is gone. `main`'s push run on the
     merge: run 50459550052 `success` on attempt 1, every job green (`UI shard (A)` 15m38s in the job, B 11m43s, C 7m39s),
-  the critical path 16m45s.
+    the critical path 16m45s.
 
   | Ask (source) | Disposition |
   |---|---|
