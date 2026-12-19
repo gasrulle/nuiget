@@ -18,6 +18,11 @@ on:
         description: 'A commit whose VSIX the harness of HEAD measures (negative control).'
         type: string
         default: ''
+      # Read by the hero job (UX-P7.14a): the README's animation recorded in a whole VS Code window.
+      hero:
+        description: 'Record the README animation (the Hero job).'
+        type: boolean
+        default: false
 
 concurrency:
   # A dispatch and a push of the same ref do not cancel each other.
@@ -1461,3 +1466,74 @@ jobs:
           name: perf-baseline
           path: ${{ runner.temp }}/perf-baseline.json
           if-no-files-found: ignore
+
+  # The README's animation (UX-P7.14a): the hero suite drives real operations (an install, Update All) in a whole VS Code
+  # window at 1280x800 on a scratch copy of the hero workspace the harness makes, then render-hero.mjs encodes the frames.
+  # Only on a dispatch with hero=true, never per push: two live writes and a render would add minutes to every push. A job
+  # above 14 minutes, or the recording case above 240 s of its 420 s, is a stop-and-ask; never a raised limit (rulings §1).
+  hero:
+    name: Hero
+    if: github.event_name == 'workflow_dispatch' && inputs.hero
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check that dotnet resolves SDK 10
+        shell: bash
+        run: |
+          version=$(dotnet --version)
+          echo "resolves .NET SDK $version"
+          case "$version" in
+            10.*) ;;
+            *) echo "::error::expected .NET SDK 10.x, dotnet resolved $version: the runner image preinstalls a newer SDK and DOTNET_INSTALL_DIR did not isolate it"; exit 1;;
+          esac
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Cache the VS Code of the UI tests
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/nuiget-ui/VSCode-linux-x64
+          key: extester-vscode-1.140.0-${{ runner.os }}
+
+      - name: Cache the hero workspace's packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-hero-${{ runner.os }}-${{ hashFiles('src/test/ui/fixtures/hero-workspace/**') }}
+
+      - name: Record the hero
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:ui:hero 2>&1 | tee "$RUNNER_TEMP/hero-output.txt"
+
+      - name: Check that the checkout is unchanged
+        run: test -z "$(git status --porcelain --untracked-files=all)"
+
+      - name: Upload the hero's log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hero-log
+          path: ${{ runner.temp }}/hero-output.txt
+          if-no-files-found: ignore
+
+      - name: Upload the hero
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hero
+          path: /tmp/nuiget-ui/screenshots/hero-recording
+          if-no-files-found: error

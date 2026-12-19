@@ -1,0 +1,18 @@
+{
+    "workbench.colorTheme": "Default Dark Modern",
+    "workbench.experimental.modernUI": true,
+    "window.density.layout": "default",
+    "workbench.experimental.modernUIUppercaseViewHeaders": false,
+    "workbench.reduceMotion": "off",
+    "window.commandCenter": true,
+    "workbench.secondarySideBar.defaultVisibility": "hidden",
+    "workbench.layoutControl.enabled": false,
+    "chat.disableAIFeatures": true,
+    "chat.commandCenter.enabled": false,
+    "extensions.ignoreRecommendations": true,
+    "workbench.tips.enabled": false,
+    "telemetry.telemetryLevel": "off",
+    "update.mode": "none",
+    "git.enabled": false,
+    "git.openRepositoryInParentFolders": "never"
+}
