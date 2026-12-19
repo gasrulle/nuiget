@@ -229,14 +229,22 @@ jobs:
 
   # Whether the change touches only docs/plans/** (UX-P7.16): scripts/ci-changes.mjs diffs from the merge base without
   # renames and fails closed (a push to main, a dispatch, any git error, an empty list or a missing base give false).
+  # Since UX-P7.16c a branch push is also docs-only when every file changed since the newest commit that its own push run
+  # of this workflow fully tested is under docs/plans/ (tested_sha, tested_run); reading those runs is why this job may read
+  # actions (as the aggregate UI does), and why the token is in the env of its script step alone. Every unknown reads false.
   # Not a required check: e2e and ui run whatever its result (job-level !cancelled()) and fail at their first step
   # unless it succeeded, so a failed or skipped changes job can never end as a green E2E or UI.
   changes:
     name: Changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       docs_only: ${{ steps.changes.outputs.docs_only }}
+      tested_sha: ${{ steps.changes.outputs.tested_sha }}
+      tested_run: ${{ steps.changes.outputs.tested_run }}
       product_code: ${{ steps.changes.outputs.product_code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -248,6 +256,7 @@ jobs:
         id: changes
         env:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci-changes.mjs
 
   # The extension host suites (`v2-*`, selected by .vscode-test.mjs; plan items P3.5 and P8.1).
@@ -277,8 +286,11 @@ jobs:
 
       - name: Note a docs-only change
         if: needs.changes.outputs.docs_only == 'true'
+        env:
+          TESTED_SHA: ${{ needs.changes.outputs.tested_sha }}
+          TESTED_RUN: ${{ needs.changes.outputs.tested_run }}
         run: |
-          echo "not run: the change touches only docs/plans/**" >> "$GITHUB_STEP_SUMMARY"
+          echo "not run: the change touches only docs/plans/**${TESTED_SHA:+ since $TESTED_SHA (run $TESTED_RUN)}" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.docs_only != 'true'
@@ -422,8 +434,11 @@ jobs:
 
       - name: Note a docs-only change
         if: needs.changes.outputs.docs_only == 'true'
+        env:
+          TESTED_SHA: ${{ needs.changes.outputs.tested_sha }}
+          TESTED_RUN: ${{ needs.changes.outputs.tested_run }}
         run: |
-          echo "not run: the change touches only docs/plans/**" >> "$GITHUB_STEP_SUMMARY"
+          echo "not run: the change touches only docs/plans/**${TESTED_SHA:+ since $TESTED_SHA (run $TESTED_RUN)}" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.docs_only != 'true'
@@ -582,8 +597,11 @@ jobs:
 
       - name: Note a docs-only change
         if: needs.changes.outputs.docs_only == 'true'
+        env:
+          TESTED_SHA: ${{ needs.changes.outputs.tested_sha }}
+          TESTED_RUN: ${{ needs.changes.outputs.tested_run }}
         run: |
-          echo "not run: the change touches only docs/plans/**" >> "$GITHUB_STEP_SUMMARY"
+          echo "not run: the change touches only docs/plans/**${TESTED_SHA:+ since $TESTED_SHA (run $TESTED_RUN)}" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.docs_only != 'true'

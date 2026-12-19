@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TESTED_JOBS, TESTED_WORKFLOW } from '../../../scripts/ci-changes.mjs';
 
 /**
  * UX-P7.16 (the architecture-advisor's ruling of 2026-12-18, UX-P7.16 DO 1 to 5, in `docs/plans/handoff/P7.16-rulings.md`
@@ -24,6 +25,9 @@ const BASH = process.platform === 'win32' && existsSync(path.join(process.env.Pr
 const REQUIRED = ['Lint', 'Build & Package', 'Test (${{ matrix.os }})', 'E2E (${{ matrix.vscode }})', 'UI'];
 const GUARD = "needs.changes.outputs.docs_only != 'true'";
 const SUMMARY = 'not run: the change touches only docs/plans/**';
+/** The docs-only line as each guarded job writes it: the SUMMARY prefix, then " since <sha> (run <id>)" under UX-P7.16c. */
+const SUMMARY_LINE = 'echo "' + SUMMARY + '${TESTED_SHA:+ since $TESTED_SHA (run $TESTED_RUN)}" >> "$GITHUB_STEP_SUMMARY"';
+const NOTE_ENV = '        env:\n          TESTED_SHA: ${{ needs.changes.outputs.tested_sha }}\n          TESTED_RUN: ${{ needs.changes.outputs.tested_run }}\n';
 /** The two informational jobs that may carry `continue-on-error` (plan D8, P7.2a), and nothing else. */
 const INFORMATIONAL = ['benchmark', 'perf'];
 /** The UI shard jobs' key (UX-P7.16a), which the aggregating job UI needs. */
@@ -135,7 +139,7 @@ function workflowProblems(workflow: string): string[] {
         if (!check?.includes('CHANGES_RESULT: ${{ needs.changes.result }}') || !check.includes('if [ "$CHANGES_RESULT" != "success" ]; then') || !check.includes('exit 1') || stepIf(check) !== undefined) {
             problems.push(`${key}'s first step does not fail unless the changes job succeeded`);
         }
-        if (stepIf(note ?? '') !== "needs.changes.outputs.docs_only == 'true'" || !note?.includes(`echo "${SUMMARY}" >> "$GITHUB_STEP_SUMMARY"`)) {
+        if (stepIf(note ?? '') !== "needs.changes.outputs.docs_only == 'true'" || !note?.includes(`\n${NOTE_ENV}        run: |\n          ${SUMMARY_LINE}\n`)) {
             problems.push(`${key}'s second step does not write the docs-only line to the job summary`);
         }
         for (const step of rest) {
@@ -304,7 +308,7 @@ describe('the CI workflow ci.yml (UX-P7.16)', () => {
             expect(workflowProblems(CI.replace(ui, ui.replace(vsix, vsix.replace(`        if: ${GUARD}\n`, ''))))).toEqual([`ui's step "Check VSIX contents" is not guarded by ${GUARD}`]);
             const upload = stepsOf(ui).find(step => step.includes('- name: Upload UI log\n')) ?? '';
             expect(workflowProblems(CI.replace(ui, ui.replace(upload, upload.replace(`if: always() && ${GUARD}`, 'if: always()'))))).toEqual([`ui's step "Upload UI log" is not guarded by ${GUARD}`]);
-            expect(workflowProblems(plant(`        run: |\n          echo "${SUMMARY}" >> "$GITHUB_STEP_SUMMARY"\n\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        if: ${GUARD}\n        with:\n          persist-credentials: false\n\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        if: ${GUARD}\n        with:\n          node-version-file: .nvmrc\n          cache: npm\n\n      # SDK 10`, `        run: |\n          echo "skipped" >> "$GITHUB_STEP_SUMMARY"\n\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        if: ${GUARD}\n        with:\n          persist-credentials: false\n\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        if: ${GUARD}\n        with:\n          node-version-file: .nvmrc\n          cache: npm\n\n      # SDK 10`))).toEqual(["ui-shard's second step does not write the docs-only line to the job summary"]);
+            expect(workflowProblems(plant(`        run: |\n          ${SUMMARY_LINE}\n\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        if: ${GUARD}\n        with:\n          persist-credentials: false\n\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        if: ${GUARD}\n        with:\n          node-version-file: .nvmrc\n          cache: npm\n\n      # SDK 10`, `        run: |\n          echo "skipped" >> "$GITHUB_STEP_SUMMARY"\n\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        if: ${GUARD}\n        with:\n          persist-credentials: false\n\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        if: ${GUARD}\n        with:\n          node-version-file: .nvmrc\n          cache: npm\n\n      # SDK 10`))).toEqual(["ui-shard's second step does not write the docs-only line to the job summary"]);
         });
 
         it('E2E or UI not reading the changes job', () => {
@@ -461,5 +465,154 @@ describe('the [retry] lines in the job summaries (UX-P7.13c)', () => {
         expect(CI.split('NUIGET_UI_RECOVERY').length - 1).toBe(1);
         const measure = stepsOf(jobs.get('negative-control') ?? '').find(step => step.includes("- name: Measure the commit with HEAD's harness\n")) ?? '';
         expect(measure).toContain("\n          NUIGET_UI_RECOVERY: 'off'\n");
+    });
+});
+
+/**
+ * UX-P7.16c (the architecture-advisor's ruling of 2026-12-19, DO 16 to 19, in `docs/plans/handoff/faster-flow-rulings.md`
+ * §2): `scripts/ci-changes.mjs` reads a commit as fully tested only when the jobs and steps it names concluded `success`.
+ * Those names must exist in ci.yml, and its jobs must be exactly the jobs that read `docs_only`: a renamed step would make
+ * the rule false (harmless), a new skippable job would make it unsafe. The changes job alone gains `actions: read`, and
+ * the token is in the env of its script step alone.
+ */
+describe('the tested-commit path (UX-P7.16c)', () => {
+    const WORKFLOW_PERMISSIONS = '\npermissions:\n  contents: read\n\n';
+    const READ_ACTIONS = '\n    permissions:\n      contents: read\n      actions: read\n';
+
+    /** The values of a job's matrix key, from its `key: [ … ]` line. */
+    const matrixValues = (job: string, key: string): string[] =>
+        (new RegExp(`^ {8}${key}: \\[(.*)\\]$`, 'm').exec(job)?.[1] ?? '').split(',').map(value => value.trim().replace(/^'|'$/g, '')).filter(value => value !== '');
+
+    /** Every expanded job name of the jobs that read docs_only, with its job key and matrix value. */
+    function guardedJobs(workflow: string): Map<string, { key: string; value?: string }> {
+        const named = new Map<string, { key: string; value?: string }>();
+        for (const [key, job] of jobsOf(workflow)) {
+            if (!job.includes("needs.changes.outputs.docs_only")) {
+                continue;
+            }
+            const name = jobKey(job, 'name') ?? key;
+            const variable = /\$\{\{ matrix\.(\w+) \}\}/.exec(name)?.[1];
+            if (variable === undefined) {
+                named.set(name, { key });
+                continue;
+            }
+            for (const value of matrixValues(job, variable)) {
+                named.set(name.replace(`\${{ matrix.${variable} }}`, value), { key, value });
+            }
+        }
+        return named;
+    }
+
+    /** Every rule of this describe, as findings on the workflow's text. */
+    function testedProblems(workflow: string): string[] {
+        const problems: string[] = [];
+        const jobs = jobsOf(workflow);
+        const guarded = guardedJobs(workflow);
+        const checked = Object.keys(TESTED_JOBS).sort();
+        if ([...guarded.keys()].sort().join(',') !== checked.join(',')) {
+            problems.push(`the jobs that read docs_only are [${[...guarded.keys()].sort().join(', ')}], not [${checked.join(', ')}]`);
+        }
+        for (const [name, steps] of Object.entries(TESTED_JOBS)) {
+            const holder = guarded.get(name);
+            if (holder === undefined) {
+                continue;
+            }
+            for (const label of steps) {
+                const found = stepsOf(jobs.get(holder.key) ?? '').filter(step => step.startsWith(`      - name: ${label}\n`));
+                if (found.length !== 1) {
+                    problems.push(`${name} has ${found.length} steps named "${label}"`);
+                    continue;
+                }
+                // A shard's step runs in that shard: its condition on matrix.shard must hold for the shard's value.
+                const condition = stepIf(found[0]) ?? '';
+                const equal = /matrix\.shard == '(\w+)'/.exec(condition)?.[1];
+                const unequal = /matrix\.shard != '(\w+)'/.exec(condition)?.[1];
+                if ((equal !== undefined && equal !== holder.value) || (unequal !== undefined && unequal === holder.value)) {
+                    problems.push(`${name}'s step "${label}" does not run in that job (${condition})`);
+                }
+            }
+        }
+        if (!workflow.includes(WORKFLOW_PERMISSIONS)) {
+            problems.push('the workflow permissions are not contents: read alone');
+        }
+        for (const [key, job] of jobs) {
+            const block = /\n {4}permissions:\n(?: {6}.*\n)*/.exec(job)?.[0];
+            const allowed = key === 'changes' || key === 'ui';
+            if (allowed ? block !== READ_ACTIONS : block !== undefined) {
+                problems.push(`${key} has the job permissions ${JSON.stringify(block ?? 'none')}`);
+            }
+        }
+        const changes = jobs.get('changes') ?? '';
+        const [checkout, script] = stepsOf(changes);
+        if (changes.split('${{ github.token }}').length !== 2 || !script?.includes('\n          GITHUB_TOKEN: ${{ github.token }}\n') || /token/i.test(checkout ?? '')) {
+            problems.push('the token is not in the env of the changes job\'s script step alone');
+        }
+        if (!checkout?.includes('\n          persist-credentials: false\n')) {
+            problems.push('the changes job\'s checkout keeps its credentials');
+        }
+        for (const output of ['docs_only', 'tested_sha', 'tested_run', 'product_code']) {
+            if (!changes.includes(`\n      ${output}: \${{ steps.changes.outputs.${output} }}\n`)) {
+                problems.push(`the changes job does not output ${output}`);
+            }
+        }
+        return problems;
+    }
+
+    it('names jobs and steps that exist, and exactly the jobs that read docs_only', () => {
+        expect(TESTED_WORKFLOW).toBe('.github/workflows/ci.yml');
+        expect([...guardedJobs(CI).keys()].sort()).toEqual(['E2E (1.90.0)', 'E2E (stable)', 'UI', 'UI shard (A)', 'UI shard (B)', 'UI shard (C)']);
+        expect(testedProblems(CI)).toEqual([]);
+    });
+
+    it('writes the docs-only line with the tested commit, as the runner runs it', () => {
+        const notes = [...jobsOf(CI)].map(([, job]) => stepsOf(job)[1] ?? '').filter(step => step.includes('- name: Note a docs-only change\n'));
+        expect(notes).toHaveLength(3);
+        const dir = mkdtempSync(path.join(os.tmpdir(), 'nuiget-docs-only-note-'));
+        try {
+            const summary = path.join(dir, 'summary.md');
+            for (const note of notes) {
+                expect(note).toContain(NOTE_ENV);
+                const script = /^ {8}run: \|\n((?: {10}.*\n?)+)/m.exec(note)?.[1].replace(/^ {10}/gm, '') ?? '';
+                const run = (sha: string, id: string): string => {
+                    writeFileSync(summary, '');
+                    spawnSync(BASH, ['-eo', 'pipefail', '-c', script], { env: { ...process.env, GITHUB_STEP_SUMMARY: summary.replace(/\\/g, '/'), TESTED_SHA: sha, TESTED_RUN: id }, encoding: 'utf8' });
+                    return readFileSync(summary, 'utf8');
+                };
+                expect(run('', '')).toBe(`${SUMMARY}\n`);
+                expect(run('f00d', '123')).toBe(`${SUMMARY} since f00d (run 123)\n`);
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    describe('reports each planted defect', () => {
+        it('a renamed step, a job no longer guarded, or a new skippable job', () => {
+            expect(testedProblems(plant('      - name: Merge the shards\n', '      - name: Merge the shard artifacts\n'))).toEqual(['UI has 0 steps named "Merge the shards"']);
+            expect(testedProblems(plant("        vscode: [ '1.90.0', 'stable' ]\n", "        vscode: [ '1.90.0', '1.95.0', 'stable' ]\n"))).toEqual([
+                'the jobs that read docs_only are [E2E (1.90.0), E2E (1.95.0), E2E (stable), UI, UI shard (A), UI shard (B), UI shard (C)], not [E2E (1.90.0), E2E (stable), UI, UI shard (A), UI shard (B), UI shard (C)]',
+            ]);
+            expect(testedProblems(plant("        if: matrix.shard == 'C' && needs.changes.outputs.docs_only != 'true'\n        run: xvfb-run -a -s \"-screen 0 1920x1080x24\" npm run test:ui:classic", "        if: matrix.shard == 'B' && needs.changes.outputs.docs_only != 'true'\n        run: xvfb-run -a -s \"-screen 0 1920x1080x24\" npm run test:ui:classic"))).toEqual([
+                "UI shard (C)'s step \"Capture the classic look\" does not run in that job (matrix.shard == 'B' && needs.changes.outputs.docs_only != 'true')",
+            ]);
+            expect(testedProblems(`${CI}  extra:\n    name: Extra\n    needs: [ changes ]\n    steps:\n      - run: true\n        if: needs.changes.outputs.docs_only != 'true'\n`)).toEqual([
+                'the jobs that read docs_only are [E2E (1.90.0), E2E (stable), Extra, UI, UI shard (A), UI shard (B), UI shard (C)], not [E2E (1.90.0), E2E (stable), UI, UI shard (A), UI shard (B), UI shard (C)]',
+            ]);
+        });
+
+        it('wider permissions, the token outside the script step, credentials kept or an output missing', () => {
+            expect(testedProblems(plant('    timeout-minutes: 5\n    permissions:\n      contents: read\n      actions: read\n', '    timeout-minutes: 5\n    permissions:\n      contents: read\n      actions: write\n'))).toEqual([
+                'changes has the job permissions "\\n    permissions:\\n      contents: read\\n      actions: write\\n"',
+            ]);
+            expect(testedProblems(plant('\npermissions:\n  contents: read\n\n', '\npermissions:\n  contents: read\n  actions: read\n\n'))).toEqual(['the workflow permissions are not contents: read alone']);
+            expect(testedProblems(plant('    name: Lint\n', '    name: Lint\n    permissions:\n      contents: read\n      actions: read\n'))).toEqual([
+                'lint has the job permissions "\\n    permissions:\\n      contents: read\\n      actions: read\\n"',
+            ]);
+            expect(testedProblems(plant('          GITHUB_TOKEN: ${{ github.token }}\n        run: node scripts/ci-changes.mjs\n', '        run: node scripts/ci-changes.mjs\n'))).toEqual(["the token is not in the env of the changes job's script step alone"]);
+            expect(testedProblems(plant('          fetch-depth: 0\n          persist-credentials: false\n', '          fetch-depth: 0\n          token: ${{ github.token }}\n'))).toEqual([
+                "the token is not in the env of the changes job's script step alone", "the changes job's checkout keeps its credentials",
+            ]);
+            expect(testedProblems(plant('      tested_run: ${{ steps.changes.outputs.tested_run }}\n', ''))).toEqual(['the changes job does not output tested_run']);
+        });
     });
 });

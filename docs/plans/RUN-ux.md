@@ -173,7 +173,8 @@ This replaces `RUN.md`'s visual-evidence rule. **A session never certifies a cap
 whose steps were skipped because the change touches only `docs/plans/**` (UX-P7.16) is no capture run and no rerun
 candidate: its green is evidence for nothing visual, so no golden, `aria/` snapshot, README pool, hero, `docs/design/`
 copy, "Visual evidence" or gate proof cites it, and a row set `done` in a docs-only pull request cites the run of the
-commit that carried its code. After CI is green on the item's push:
+commit that carried its code; a skip under UX-P7.16c cites that run (the `since <sha> (run <id>)` of its summaries).
+After CI is green on the item's push:
 
 1. `gh run download <run-id> -n ui-screenshots -D captures/<run-id>` and `gh run download <run-id> -n ui-log -D
    captures/<run-id>` (and the `ui-screenshots-<theme>-<part>`, `ui-screenshots-floor` and `ui-screenshots-macos-<look>` artifacts at a phase gate).
