@@ -1225,7 +1225,7 @@ These parts are the current truth for the build, test and release pipeline.
   file.
 - **Continuous integration.** `.github/workflows/ci.yml` runs on pushes to `main` and `labs/**`, on pull
   requests to `main` and on `workflow_dispatch`, whose `tier=B` adds the three lane jobs below (`negative_sha` is
-  reserved for the negative control); a dispatch and a push of one ref do not cancel each other. Every job installs
+  reserved for the negative control, and `hero=true` adds the Hero job); a dispatch and a push of one ref do not cancel each other. Every job installs
   with `npm ci`; actions are pinned by commit SHA.
 
   | Job | Needs | What it does |
@@ -1243,6 +1243,7 @@ These parts are the current truth for the build, test and release pipeline.
   | SDK probe (10.0.x, 11.0.x) | — | One lane per probed SDK major: checks that `dotnet` resolves the lane's major, `node scripts/probe-sdk.mjs --check` against that major's fixture (`sdk-probe-<sdk>` artifact), then the gated real-SDK tests of `src/core/cli`, `src/core/project` and the CPM workflow on that SDK |
   | Build & Package | Lint, Test, E2E | Type check, production build, `check:vsix`, VSIX uploaded as artifact `vsix` |
   | Benchmark (informational) | — | Compares against `benchmarks/baseline.json`; never fails the run |
+  | Hero | — | `workflow_dispatch` with `hero=true` only, never on a push (UX-P7.14a): `npm run test:ui:hero` under `xvfb-run` records the README animation in a whole VS Code window at 1280x800 and renders it; the checkout must be unchanged after it; `hero-log`, `hero` (the frames, `frames.json`, `hero.gif` and `hero.json`); 20-minute limit |
 
   The end-to-end run on VS Code 1.90.0 is what proves the extension works on the minimum supported host.
 - **Publishing.** `.github/workflows/publish.yml` (UX-P7.4c and UX-P7.13; ADR-000 D9 as amended 2026-12-05 and 2026-12-19) is dispatched by hand on
@@ -1312,7 +1313,21 @@ These parts are the current truth for the build, test and release pipeline.
   (`docs/design/export-method.md`) and writes its panel per width, theme and look under the capture names, and its spec,
   into `artboards/`; every render reads back one saturated pixel the page computes and fails on a colour-profile mismatch
   (`[artboard]` lines, UX-P0.27); the copies kept are in `docs/design/artboards/`. `scripts/render-artboards.mjs` runs the
-  export suite alone, narrowed by state, theme and look, with the extensions directory under the storage directory. A pending state names the item that renders its markers and
+  export suite alone, narrowed by state, theme and look, with the extensions directory under the storage directory. The
+  hero suite (`src/test/ui/v2/hero/hero.ui.test.ts`, UX-P7.14a) lies outside both globs and runs only through
+  `npm run test:ui:hero` (`scripts/ui-harness.mjs --hero`): the harness packages and installs the working tree, deletes and
+  re-copies the hero workspace (`src/test/ui/fixtures/hero-workspace/Storefront`, three projects, nuget.org only) to
+  `<storage>/hero-workspace/Storefront` with the marker `.scratch` beside it, restores each project of the copy, runs the
+  suite on it with `src/test/ui/settings.hero.json` (the capture suites' look keys, motion on, the window's extra chrome
+  hidden) and renders the recording with `scripts/render-hero.mjs --recording`. The suite sets the window to 1280x800
+  (`VSBrowser.instance.setSize`), walks a pre-roll that is not recorded, then drives real input in the order of
+  `src/test/ui/v2/hero/storyboard.json` (a vulnerable package's details, a search typed key by key, an install, Update
+  All and its confirmation, the Installed tab), shooting the whole window after each pointer step, key and poll; it draws
+  one element into the top document, a pointer at the real mouse position, and writes frames and raw facts
+  (`frames.json`: each frame's time and pointer, each wait's input and outcome times) and never a delay: the renderer
+  derives every delay from the storyboard and refuses a recording that breaks its rules. Every beat is reached by a
+  page predicate, printed as a `[hero]` line, and a lost one fails the run as `not reachable`. It is the one suite
+  that runs operations and confirms a dialog, only on the scratch copy. A pending state names the item that renders its markers and
   is never captured. The two suites divide the work by what each can see. The
   extension-host suite (`src/test/e2e/v2-*.e2e.test.ts`, one file per legacy e2e file since P5.12a, shared steps in `v2Support.ts`; `v2-row-menu.e2e.test.ts` runs the command a row menu item runs, ExTester's `[menu]` probe opens the menu itself)
   shows that the extension activates,

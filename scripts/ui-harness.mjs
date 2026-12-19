@@ -2,6 +2,8 @@
 //   node scripts/ui-harness.mjs [--vsix <path> | --build-sha <sha> | --installed] [--tier A|B | --states <a,b,…>]
 //       [--look modern|classic] [--storage <dir>] [--extensions_dir <dir>] [--code_version <version>]
 //       [--code_settings <file>] [--open_resource <workspace>] [--dry-run]
+//   node scripts/ui-harness.mjs --hero [--vsix <path> | --installed] [--storage <dir>] [--extensions_dir <dir>]
+//       [--code_version <version>] [--code_settings <file>] [--dry-run]
 //
 // UX-P0.16 (H11; plan D36). Without `--vsix` it packages the working tree once (`npx vsce package`, which runs
 // `vscode:prepublish`) into `<storage>/nuiget-working-tree.vsix`; with `--vsix` it installs that file as it is; with
@@ -19,9 +21,17 @@
 // unless `--code_version` names one. The suites are handed to ExTester as files in name order, once they are compiled:
 // ExTester runs a glob in the file system's order, and the artboard export must follow the capture suite. The exit code
 // is the first failing step's, else the test run's.
+//
+// UX-P7.14a (rulings docs/plans/handoff/P7.14-rulings.md §1 DO 3, §4 F20): `--hero` runs the hero recorder instead of the
+// capture suites. It refuses `--tier`, `--states`, the classic look and `--open_resource`; after the install it deletes and
+// re-copies the tracked hero workspace to `<storage>/hero-workspace/<Name>` with the marker `<storage>/hero-workspace/.scratch`
+// beside it (never inside it), restores each project of the copy, runs `out/test/ui/v2/hero/*.ui.test.js` on the copy with
+// `NUIGET_UI_LANE=hero` and `NUIGET_HERO_WORKSPACE`, and renders the recording in
+// `<storage>/screenshots/hero-recording` with `scripts/render-hero.mjs --recording` (`--local` outside CI, where
+// `GITHUB_RUN_ID` is unset). The tracked workspace is never written.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,20 +43,40 @@ export const CAPTURE_DIR = 'out/test/ui/v2/capture';
 export const CAPTURE_SUITES = `${CAPTURE_DIR}/*.ui.test.js`;
 
 /** The compiled capture suites under `root`, in name order. */
-export function captureSuites(root = ROOT) {
-    const dir = path.join(root, CAPTURE_DIR);
-    return existsSync(dir) ? readdirSync(dir).filter(file => file.endsWith('.ui.test.js')).sort().map(file => `${CAPTURE_DIR}/${file}`) : [];
+export function captureSuites(root = ROOT, dir = CAPTURE_DIR) {
+    const folder = path.join(root, dir);
+    return existsSync(folder) ? readdirSync(folder).filter(file => file.endsWith('.ui.test.js')).sort().map(file => `${dir}/${file}`) : [];
+}
+
+/** The folder of HEAD's compiled hero suite, and the run step's placeholder for it. */
+export const HERO_DIR = 'out/test/ui/v2/hero';
+export const HERO_SUITES = `${HERO_DIR}/*.ui.test.js`;
+/** The tracked hero workspace; the harness copies it, and nothing writes it. */
+export const HERO_FIXTURE = 'src/test/ui/fixtures/hero-workspace/Storefront';
+export const HERO_SETTINGS = 'src/test/ui/settings.hero.json';
+/** Where the copy goes under the storage folder, and the marker beside it. */
+export const heroWorkspace = storage => path.join(storage, 'hero-workspace', path.basename(HERO_FIXTURE));
+export const heroMarker = storage => path.join(storage, 'hero-workspace', '.scratch');
+/** The folder the hero suite writes its frames and `frames.json` into, and the renderer its GIF. */
+export const heroRecording = storage => path.join(storage, 'screenshots', 'hero-recording');
+
+/** The projects of the tracked hero workspace, relative to it, in name order. */
+export function heroProjects(root = ROOT) {
+    const fixture = path.join(root, HERO_FIXTURE);
+    return existsSync(fixture)
+        ? readdirSync(fixture, { recursive: true }).map(String).filter(file => file.endsWith('.csproj')).map(file => file.split(path.sep).join('/')).sort()
+        : [];
 }
 export const DENSE_WORKSPACE = 'src/test/ui/fixtures/dense-workspace/dense.code-workspace';
 export const SETTINGS = { modern: 'src/test/ui/settings.json', classic: 'src/test/ui/settings.classic.json' };
 export const DEFAULT_STORAGE = '/tmp/nuiget-ui';
 
-export const USAGE = 'usage: node scripts/ui-harness.mjs [--vsix <path> | --build-sha <sha> | --installed] [--tier A|B | --states <a,b,…>]'
+export const USAGE = 'usage: node scripts/ui-harness.mjs [--vsix <path> | --build-sha <sha> | --installed] [--tier A|B | --states <a,b,…> | --hero]'
     + ' [--look modern|classic] [--storage <dir>] [--extensions_dir <dir>] [--code_version <version>] [--code_settings <file>]'
     + ' [--open_resource <workspace>] [--dry-run]';
 
 const VALUE_OPTIONS = ['--vsix', '--build-sha', '--tier', '--states', '--look', '--storage', '--extensions_dir', '--code_version', '--code_settings', '--open_resource'];
-const FLAG_OPTIONS = ['--installed', '--dry-run'];
+const FLAG_OPTIONS = ['--installed', '--dry-run', '--hero'];
 
 /** A wrong usage: the CLI prints it with the usage line and exits 2. */
 export class UsageError extends Error {}
@@ -109,7 +139,15 @@ export function parseArgs(argv, { env = process.env, packageJson } = {}) {
     if (look !== 'modern' && look !== 'classic') {
         throw new UsageError(`--look is modern or classic, not ${look}`);
     }
-    const run = tier !== undefined || states !== undefined;
+    const hero = flags.has('--hero');
+    if (hero) {
+        const refused = [['--tier', tier !== undefined], ['--states', states !== undefined], ['--look classic', look === 'classic'], ['--open_resource', values['--open_resource'] !== undefined], ['--build-sha', buildSha !== undefined]]
+            .filter(([, given]) => given).map(([name]) => name);
+        if (refused.length > 0) {
+            throw new UsageError(`--hero refuses ${refused.join(', ')}`);
+        }
+    }
+    const run = hero || tier !== undefined || states !== undefined;
     if (!run && buildSha === undefined) {
         throw new UsageError('name the captures with --tier or --states (only --build-sha builds without a run)');
     }
@@ -125,8 +163,9 @@ export function parseArgs(argv, { env = process.env, packageJson } = {}) {
         storage,
         extensionsDir: path.resolve(values['--extensions_dir'] ?? path.join(storage, 'extensions')),
         codeVersion: values['--code_version'] ?? pinnedCodeVersion(packageJson ?? JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'))),
-        codeSettings: values['--code_settings'] ?? SETTINGS[look],
-        openResource: values['--open_resource'] ?? DENSE_WORKSPACE,
+        hero,
+        codeSettings: values['--code_settings'] ?? (hero ? HERO_SETTINGS : SETTINGS[look]),
+        openResource: hero ? heroWorkspace(storage) : values['--open_resource'] ?? DENSE_WORKSPACE,
         dryRun: flags.has('--dry-run'),
     };
 }
@@ -144,7 +183,7 @@ export const buildDir = sha => `/tmp/nuiget-${sha}`;
  * `outDir`, the folder vsce writes into), `{ title, vsix }` prints the VSIX path and its sha256. `exists` tells whether a
  * `--build-sha` worktree is already there (it is reused).
  */
-export function plan(options, { root = ROOT, exists = existsSync } = {}) {
+export function plan(options, { root = ROOT, exists = existsSync, environment = process.env, projects = heroProjects } = {}) {
     const steps = [];
     let vsix = options.vsix;
     if (options.buildSha !== undefined) {
@@ -177,6 +216,26 @@ export function plan(options, { root = ROOT, exists = existsSync } = {}) {
             args: ['extest', 'install-vsix', '--vsix_file', vsix, '--storage', options.storage, '--extensions_dir', options.extensionsDir],
         });
     }
+    if (options.hero) {
+        const copy = heroWorkspace(options.storage);
+        steps.push({ title: 'copy the hero workspace', copy: { from: path.join(root, HERO_FIXTURE), to: copy, marker: heroMarker(options.storage) } });
+        for (const project of projects(root)) {
+            steps.push({ title: `restore ${project}`, command: 'dotnet', args: ['restore', path.join(copy, ...project.split('/'))], cwd: copy });
+        }
+        steps.push({
+            title: 'run the hero suite', command: 'npx', cwd: root, env: { NUIGET_UI_LOOK: 'modern', NUIGET_UI_LANE: 'hero', NUIGET_HERO_WORKSPACE: copy },
+            args: [
+                'extest', 'run-tests', HERO_SUITES, '--code_version', options.codeVersion, '--code_settings', options.codeSettings,
+                '--open_resource', copy, '--storage', options.storage, '--extensions_dir', options.extensionsDir,
+            ],
+        });
+        const recording = heroRecording(options.storage);
+        steps.push({
+            title: 'render the recording', command: 'node', cwd: root,
+            args: ['scripts/render-hero.mjs', ...(environment.GITHUB_RUN_ID ? [] : ['--local']), '--recording', recording, path.join(recording, 'hero.gif')],
+        });
+        return steps;
+    }
     const env = { NUIGET_UI_LOOK: options.look };
     if (options.tier === 'B') {
         env.NUIGET_UI_LANE = 'matrix';
@@ -199,6 +258,9 @@ export function describeStep(step) {
     if (step.vsix !== undefined) {
         return `[harness] ${step.title}: ${step.vsix}`;
     }
+    if (step.copy !== undefined) {
+        return `[harness] ${step.title}: ${step.copy.from} -> ${step.copy.to}, marker ${step.copy.marker}`;
+    }
     const env = Object.entries(step.env ?? {}).map(([key, value]) => `${key}=${JSON.stringify(value)} `).join('');
     return `[harness] ${step.title}: (cd ${step.cwd} && ${env}${[step.command, ...step.args].join(' ')})`;
 }
@@ -220,14 +282,24 @@ export function execute(steps, { spawn = spawnSync, log = console.log } = {}) {
             log(`[harness] vsix ${step.vsix} sha256 ${createHash('sha256').update(readFileSync(step.vsix)).digest('hex')}`);
             continue;
         }
+        if (step.copy !== undefined) {
+            log(describeStep(step));
+            const { from, to, marker } = step.copy;
+            rmSync(path.dirname(to), { recursive: true, force: true });
+            cpSync(from, to, { recursive: true });
+            writeFileSync(marker, '');
+            continue;
+        }
         let args = step.args;
-        if (args.includes(CAPTURE_SUITES)) {
-            const suites = captureSuites(step.cwd);
-            if (suites.length === 0) {
-                log(`[harness] no compiled capture suite under ${path.join(step.cwd, CAPTURE_DIR)}`);
-                return 1;
+        for (const [placeholder, dir, what] of [[CAPTURE_SUITES, CAPTURE_DIR, 'capture suite'], [HERO_SUITES, HERO_DIR, 'hero suite']]) {
+            if (args.includes(placeholder)) {
+                const suites = captureSuites(step.cwd, dir);
+                if (suites.length === 0) {
+                    log(`[harness] no compiled ${what} under ${path.join(step.cwd, dir)}`);
+                    return 1;
+                }
+                args = args.flatMap(arg => (arg === placeholder ? suites : [arg]));
             }
-            args = args.flatMap(arg => (arg === CAPTURE_SUITES ? suites : [arg]));
         }
         if (step.outDir !== undefined) {
             mkdirSync(step.outDir, { recursive: true });

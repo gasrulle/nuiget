@@ -4,7 +4,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { buildDir, CAPTURE_DIR, CAPTURE_SUITES, captureSuites, DENSE_WORKSPACE, describeStep, execute, parseArgs, pinnedCodeVersion, plan, stateGrep, UsageError } from '../../../scripts/ui-harness.mjs';
+import {
+    buildDir, CAPTURE_DIR, CAPTURE_SUITES, captureSuites, DENSE_WORKSPACE, describeStep, execute, HERO_DIR, HERO_FIXTURE, HERO_SETTINGS, HERO_SUITES, heroMarker,
+    heroProjects, heroRecording, heroWorkspace, parseArgs, pinnedCodeVersion, plan, stateGrep, UsageError,
+} from '../../../scripts/ui-harness.mjs';
 import { captureFile, isReady, STATES } from '../ui/v2/states';
 
 /**
@@ -222,5 +225,106 @@ describe('the UI harness (UX-P0.16)', () => {
         // No expression is expanded inside a script.
         const runs = [...job.matchAll(/run: \|\n((?: {10}.*\n)+)/g)].map(match => match[1]).join('');
         expect(runs).not.toContain('${{');
+    });
+
+    it('runs the hero with --hero: the hero settings, the scratch copy as the workspace, and nothing the capture suites take', () => {
+        const options = parse(['--hero']);
+        expect(options).toMatchObject({
+            hero: true, run: true, look: 'modern', installed: false, tier: undefined, states: undefined, storage: STORAGE, extensionsDir: EXTENSIONS,
+            codeVersion: PIN, codeSettings: HERO_SETTINGS, openResource: heroWorkspace(STORAGE),
+        });
+        expect(heroWorkspace(STORAGE)).toBe(path.join(STORAGE, 'hero-workspace', 'Storefront'));
+        // The marker sits beside the copy, never inside it: the suite refuses a workspace without it (rulings §4 F20).
+        expect(path.dirname(heroMarker(STORAGE))).toBe(path.dirname(heroWorkspace(STORAGE)));
+        expect(heroRecording(STORAGE)).toBe(path.join(STORAGE, 'screenshots', 'hero-recording'));
+        for (const argv of [['--hero', '--tier', 'A'], ['--hero', '--states', 'main-updates'], ['--hero', '--look', 'classic'], ['--hero', '--open_resource', 'x'], ['--hero', '--build-sha', 'abc1234']]) {
+            expect(() => parse(argv), argv.join(' ')).toThrow(UsageError);
+        }
+        expect(() => parse(['--hero'], { NUIGET_UI_LOOK: 'classic' })).toThrow(UsageError);
+    });
+
+    it('plans the hero: package and install, copy the workspace, restore each project of the copy, run the hero suite, render the recording', () => {
+        const projects = heroProjects(root);
+        expect(projects).toEqual(['src/Storefront.Api/Storefront.Api.csproj', 'src/Storefront.Core/Storefront.Core.csproj', 'tests/Storefront.Tests/Storefront.Tests.csproj']);
+        const copy = heroWorkspace(STORAGE);
+        const recording = heroRecording(STORAGE);
+        const steps = plan(parse(['--hero']), { root, environment: {} });
+        expect(titles(steps)).toEqual([
+            "compile HEAD's suites", 'package the working tree', 'the VSIX', 'get VS Code', 'get ChromeDriver', 'install the VSIX', 'copy the hero workspace',
+            ...projects.map(project => `restore ${project}`), 'run the hero suite', 'render the recording',
+        ]);
+        expect(steps.find(step => step.title === 'copy the hero workspace')).toEqual({
+            title: 'copy the hero workspace', copy: { from: path.join(root, HERO_FIXTURE), to: copy, marker: heroMarker(STORAGE) },
+        });
+        // Every restore reads the copy, never the tracked fixture.
+        for (const step of steps.filter(each => each.title.startsWith('restore '))) {
+            expect(step.cwd).toBe(copy);
+            expect(step.args![1].startsWith(copy + path.sep)).toBe(true);
+        }
+        const run = steps.find(step => step.title === 'run the hero suite')!;
+        expect(run.env).toEqual({ NUIGET_UI_LOOK: 'modern', NUIGET_UI_LANE: 'hero', NUIGET_HERO_WORKSPACE: copy });
+        expect(run.args).toEqual([
+            'extest', 'run-tests', HERO_SUITES, '--code_version', PIN, '--code_settings', HERO_SETTINGS, '--open_resource', copy,
+            '--storage', STORAGE, '--extensions_dir', EXTENSIONS,
+        ]);
+        expect(steps.at(-1)!.args).toEqual(['scripts/render-hero.mjs', '--local', '--recording', recording, path.join(recording, 'hero.gif')]);
+        // On CI the render is judged: no --local.
+        expect(plan(parse(['--hero']), { root, environment: { GITHUB_RUN_ID: '1' } }).at(-1)!.args).toEqual(['scripts/render-hero.mjs', '--recording', recording, path.join(recording, 'hero.gif')]);
+        // With --installed the hero runs on the extension a previous step installed.
+        expect(titles(plan(parse(['--hero', '--installed']), { root, environment: {} })).slice(0, 2)).toEqual(["compile HEAD's suites", 'copy the hero workspace']);
+    });
+
+    it('copies the hero workspace afresh with its marker beside it, and hands ExTester the compiled hero suite', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nuiget-harness-'));
+        try {
+            const from = path.join(dir, 'fixture', 'Storefront');
+            fs.mkdirSync(path.join(from, 'src'), { recursive: true });
+            fs.writeFileSync(path.join(from, 'src', 'a.csproj'), '<Project />');
+            const to = path.join(dir, 'storage', 'hero-workspace', 'Storefront');
+            const marker = path.join(dir, 'storage', 'hero-workspace', '.scratch');
+            // A file a previous run left in the copy's folder goes with it.
+            fs.mkdirSync(path.dirname(to), { recursive: true });
+            fs.writeFileSync(path.join(path.dirname(to), 'stale'), '');
+            const suites = path.join(dir, HERO_DIR);
+            fs.mkdirSync(suites, { recursive: true });
+            for (const file of ['hero.ui.test.js', 'hero.ui.test.js.map']) {
+                fs.writeFileSync(path.join(suites, file), '');
+            }
+            const seen: string[][] = [];
+            const lines: string[] = [];
+            const spawn = (_command: string, args: string[]) => {
+                seen.push(args);
+                return { status: 0 };
+            };
+            const steps = [
+                { title: 'copy the hero workspace', copy: { from, to, marker } },
+                { title: 'run the hero suite', command: 'npx', args: ['extest', 'run-tests', HERO_SUITES], cwd: dir },
+            ];
+            expect(execute(steps, { spawn, log: line => lines.push(line) })).toBe(0);
+            expect(fs.readFileSync(path.join(to, 'src', 'a.csproj'), 'utf8')).toBe('<Project />');
+            expect(fs.existsSync(marker)).toBe(true);
+            expect(fs.existsSync(path.join(path.dirname(to), 'stale'))).toBe(false);
+            expect(fs.existsSync(path.join(to, '.scratch'))).toBe(false);
+            expect(lines[0]).toBe(`[harness] copy the hero workspace: ${from} -> ${to}, marker ${marker}`);
+            expect(seen).toEqual([['extest', 'run-tests', `${HERO_DIR}/hero.ui.test.js`]]);
+            fs.rmSync(suites, { recursive: true });
+            expect(execute([steps[1]], { spawn, log: () => undefined })).toBe(1);
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it('is how test:ui:hero runs the hero, with the storage, extensions directory and VS Code of test:ui', () => {
+        const script = packageJson.scripts['test:ui:hero'];
+        expect(script.startsWith('node scripts/ui-harness.mjs --hero ')).toBe(true);
+        const args = script.slice('node scripts/ui-harness.mjs '.length).split(' ');
+        expect(parse(args)).toMatchObject({ hero: true, installed: false, codeVersion: PIN, storage: STORAGE, extensionsDir: EXTENSIONS, codeSettings: HERO_SETTINGS });
+        for (const flag of ['--code_version', '--storage', '--extensions_dir']) {
+            const value = (text: string) => new RegExp(`${flag} (\\S+)`).exec(text)?.[1];
+            expect(value(script), flag).toBe(value(packageJson.scripts['test:ui']));
+        }
+        const out = execFileSync(process.execPath, [path.join(root, 'scripts/ui-harness.mjs'), ...args, '--dry-run'], { encoding: 'utf8', cwd: root, env: { ...process.env, GITHUB_RUN_ID: '' } });
+        const steps = plan(parse(args), { root, environment: {} });
+        expect(out.trim().split('\n').map(line => line.slice(0, line.indexOf(':')))).toEqual(steps.map(step => `[harness] ${step.title}`));
     });
 });
