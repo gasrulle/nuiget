@@ -4,9 +4,11 @@ UX plan items P7.4c and P7.5 (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md
 ADR-000 D9 as amended on 2026-12-05 (for 2.0.0) and on 2026-12-19 (UX-P7.13a, for every release from 2.0.1 on): each release is a regular release, with no pre-release first. CI builds the VSIX (artifact
 `vsix`); `.github/workflows/publish.yml` publishes it from the release tag through the Marketplace's Trusted Publishing
 policy (`vsce publish --oidc`), then to Open VSX through its trusted publisher (`ovsx publish --trusted-publishing`,
-since UX-P7.13); a dry run skips both publish steps. The release steps below are the planning session's, on the
-owner's instruction and under his permission prompt for each command; implementing sessions never publish, tag, merge
-or close the release pull request, and nobody creates or asks for a publishing token.
+since UX-P7.13); a dry run skips both publish steps. Since UX-P7.17 two more workflows, dispatched on `main`, make the
+tag (`.github/workflows/release-tag.yml`) and the GitHub release (`.github/workflows/github-release.yml`), so a cloud
+release thread runs every step. The release steps below are the planning session's, on the owner's instruction and
+under his permission prompt for each command; implementing sessions never publish, tag, merge, dispatch a release
+workflow or close the release pull request, and nobody creates or asks for a publishing token.
 
 ## Filled by the session
 
@@ -44,9 +46,30 @@ run or waive.
 
 The planning session runs these on the owner's instruction (ADR-000 D9 as amended by UX-P7.4c and UX-P7.13a). Each command raises its
 own permission prompt, which is the owner's consent for that command; no allow rule is added for any of them. A cloud
-session cannot create a tag, so steps 4 to 7 run on the owner's machine (UX-P7.11a,
-as for 2.0.2); where that machine's session raises no prompt for a command, the consent for each step is the owner's
-word in the release thread.
+release thread runs every step: a cloud session cannot push a tag, so `release-tag.yml` creates it (step 4), and
+`github-release.yml` reads both stores back and creates the GitHub release (step 7) (UX-P7.17). Where a session raises
+no prompt for a command, the consent for each step is the owner's word in the release thread. The order of a release:
+the bump pull request; its merge; `main`'s `CI` push run on the merge commit green; `release-tag.yml` on `main`;
+`publish.yml` on the tag, a dry run and then the real run; `github-release.yml` on `main` with the real run's id; the
+record. Until UX-P7.17a and UX-P7.17b are `done`, the release path stays 2.0.3's (the architecture-advisor's ruling of
+2026-12-19, `docs/plans/handoff/P7.17-rulings.md`): steps 4 to 7 on the owner's machine, as written in
+`git show 5210a241:docs/release-checklist.md` and recorded for 2.0.3 below. There the tag is pushed by hand
+(`git fetch origin main`, `git tag v<version> origin/main`, `git push origin v<version>`), Open VSX is read back from that
+machine (`https://open-vsx.org/api/Gasrulle/nuiget/<version>` shows the version, `verified: true` and
+`publishedWithTrustedPublishing: true`, and the file it links for download has the sha256 of the run's summary), and the
+GitHub release is made by hand with the CHANGELOG section as its body and the run's `vsix` as its asset.
+
+Failure rules (the same ruling, DO 7):
+
+- `release-tag.yml` red before `Create the tag`: nothing was written. Fix the cause (a red `CI` run, or `main` moved on)
+  and dispatch it again on the owner's word. Red at or after `Create the tag`: the owner's.
+- `publish.yml` red: the owner's, never rerun (step 6), the Open VSX fallback by upload included.
+- `github-release.yml` red before `Create the release` (for example the Marketplace not listing the version within its
+  20 minutes): dispatch it again on the owner's word, never `gh run rerun`. Red at or after `Create the release`: the
+  owner's.
+- `Publish to Open VSX` red and the owner uploaded by hand: `github-release.yml` refuses that run (its conclusion is not
+  success), so the GitHub release is the owner's to make in the web UI, or a new architecture-advisor consultation.
+- No workflow and no session moves, edits or deletes a tag or a release.
 
 ### 1. Replace the required E2E check (first)
 
@@ -97,20 +120,20 @@ gh pr merge --squash
 
 ### 4. Tag the merged commit
 
-Tag the squash commit on `main` `v2.0.0` before publishing (D41). The `tags` ruleset (id 12525027) restricts tag
-creation; the repository admin role bypasses it.
+Tag the squash commit on `main` `v<version>` before publishing (D41). First wait for `main`'s `CI` push run on the
+merge commit to end green; then dispatch the tag workflow on `main` and watch it to green:
 
 ```bash
-git fetch origin main
+gh workflow run release-tag.yml --ref main
 ```
 
-```bash
-git tag v2.0.0 origin/main
-```
-
-```bash
-git push origin v2.0.0
-```
+`release-tag.yml` refuses a ref other than `main`, a commit other than `main`'s tip, a CHANGELOG without the version's
+dated section, a commit whose `CI` push run on `main` is not green, and a version that is already tagged or not above
+every `v*` tag; only then does it create the lightweight tag `v<version>` at that commit with its own run's token
+(`contents: write`) and read it back (its summary reads `v<version> at <sha>`). Every check runs before the write, so a
+refusal leaves nothing behind. Nothing restricts tag creation any more: the owner deleted the `tags` ruleset (id
+12525027) on 2026-12-19. A `tags` ruleset created again must let GitHub Actions bypass it, or the step `Create the tag`
+fails.
 
 ### 5. Dry run of the publishing workflow
 
@@ -146,23 +169,36 @@ A failed run is the owner's to resolve: it is never read as environmental and ne
   management page: upload the `vsix` artifact of the green dry run as an update of nUIget; never a token.
 - `Publish` green and `Publish to Open VSX` red: the Marketplace release stands, and the run is never rerun (it would
   fail at the version the Marketplace already has). The owner uploads that run's `vsix` artifact at open-vsx.org,
-  signed in (Publish extension), as for 2.0.2; never a token. Step 7 uses that run's artifact.
+  signed in (Publish extension), as for 2.0.2; never a token. `github-release.yml` then refuses that run (its
+  conclusion is not success), so the GitHub release is the owner's to make in the web UI, or a new architecture-advisor
+  consultation (the failure rules above).
 
-Read the Open VSX version back from the owner's machine (the cloud container does not reach open-vsx.org):
-`https://open-vsx.org/api/Gasrulle/nuiget/<version>` shows the version, `verified: true` and
-`publishedWithTrustedPublishing: true`, and the file it links for download has the sha256 of the run's summary. The
-step is proven: 2.0.3's real run 50525337204 published to Open VSX with no token, and its read-back of 2026-12-19
-shows `publishedWithTrustedPublishing: true` (row P7.15, UX-P7.15a). Every release still reads it back.
+Both stores are read back by step 7's workflow, before it creates the GitHub release: the cloud container does not
+reach open-vsx.org, and the workflow's runner does. The Open VSX step is proven: 2.0.3's real run 50525337204 published
+to Open VSX with no token, and its read-back of 2026-12-19 shows `publishedWithTrustedPublishing: true` (row P7.15,
+UX-P7.15a). Every release still reads it back.
 
 The next release needs a higher version (2.0.1 or later), through a `bump-version` pull request branched
 from `main`.
 
 ### 7. GitHub release
 
-Create the GitHub release for `v2.0.0`, not marked as a pre-release, with the CHANGELOG's `## [2.0.0]` section as its
-body and the `vsix` artifact of the green publishing run as its asset; record the run id and the file's sha256 in the
-tracker's P7.5 row. `docs/images/nuiget.gif` stays in the repository: the 1.18.9 README that VS Code 1.85 to 1.89 users
-still install links it.
+Dispatch the release workflow on `main` with the id of the green real publishing run of step 6, and watch it to green:
+
+```bash
+gh workflow run github-release.yml --ref main -f run_id=<the real run's id>
+```
+
+`github-release.yml` checks that run (`publish.yml`, dispatched by hand, its first attempt, green with both `Publish` and
+`Publish to Open VSX` green, on a `v<x.y.z>` tag that names its commit on `main`'s history), downloads its `vsix`
+artifact, writes the notes from that commit's CHANGELOG section (`node scripts/release-notes.mjs`), and reads both stores
+back for up to 20 minutes (`node scripts/release-readback.mjs stores`): the Marketplace lists the version and serves a
+file of the run's sha256, and Open VSX reads it `verified` and `publishedWithTrustedPublishing` and serves the same file.
+Only then does it create the release `nUIget <version>`, neither a draft nor a pre-release, with the section as its body
+and the VSIX as its one asset, and read it back (its summary names the release, the run id and the sha256); record those
+in the release's row. A run red before `Create the release` wrote nothing and may be dispatched again on the owner's word.
+The release's author is `github-actions[bot]`. `docs/images/nuiget.gif` stays in the repository: the 1.18.9 README that
+VS Code 1.85 to 1.89 users still install links it.
 
 ### 8. After publishing
 

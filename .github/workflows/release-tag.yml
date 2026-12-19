@@ -1,0 +1,94 @@
+name: Release tag
+
+# UX-P7.17 (ADR-000 D9; the architecture-advisor's ruling of 2026-12-19, DO 1, and its follow-up 1): creates the release
+# tag v<version> on main's tip, so a release needs no step on the owner's machine. Dispatched by hand on main
+# (`gh workflow run release-tag.yml --ref main`) after the version bump's merge and a green CI run on that commit; every
+# check runs before the one write, so a refusal writes nothing. `docs/release-checklist.md` holds the steps.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tag:
+    name: Tag the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # The run must be on main's tip, whose CHANGELOG dates the version's section and whose CI run on main is green.
+      - name: Check the commit
+        env:
+          REF: ${{ github.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Dispatch this workflow on main (--ref main), not on '$REF'."
+            exit 1
+          fi
+          TIP=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$(git rev-parse HEAD)" != "$TIP" ]; then
+            echo "::error::$(git rev-parse HEAD) is not main's tip ($TIP); dispatch again."
+            exit 1
+          fi
+          VERSION=$(node -p "require('./package.json').version")
+          if ! node scripts/release-notes.mjs --check --version "$VERSION" --changelog CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no dated section for $VERSION."
+            exit 1
+          fi
+          CI=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${GITHUB_SHA}&per_page=1" --jq '.workflow_runs[0].conclusion // "none"')
+          if [ "$CI" != "success" ]; then
+            echo "::error::The CI run on main for ${GITHUB_SHA} is '$CI', not success."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      # The version must be untagged and above every release tag on the remote.
+      - name: Check the version is new
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}"; then
+            echo "::error::v${VERSION} exists."
+            exit 1
+          fi
+          LATEST=$(git ls-remote --tags --refs origin 'refs/tags/v*' | cut -f2 | sed 's|^refs/tags/||' | sort -V | tail -n 1)
+          HIGHEST=$(printf '%s\n' "$LATEST" "v${VERSION}" | sort -V | tail -n 1)
+          if [ "$HIGHEST" != "v${VERSION}" ] || [ "$LATEST" = "v${VERSION}" ]; then
+            echo "::error::v${VERSION} is not above the latest release tag $LATEST."
+            exit 1
+          fi
+
+      # A lightweight tag on the commit this run checked, as v2.0.0 to v2.0.3 are.
+      - name: Create the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/v${VERSION}" -f sha="${GITHUB_SHA}"
+
+      - name: Read the tag back
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          READ=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}" --jq '.object.type + " " + .object.sha')
+          if [ "$READ" != "commit ${GITHUB_SHA}" ]; then
+            echo "::error::v${VERSION} reads '$READ', not 'commit ${GITHUB_SHA}'."
+            exit 1
+          fi
+          echo "v${VERSION} at ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"

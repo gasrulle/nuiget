@@ -1262,7 +1262,13 @@ These parts are the current truth for the build, test and release pipeline.
   uploads that run's VSIX at open-vsx.org. The step is proven only by a real run's read-back showing
   `publishedWithTrustedPublishing: true`, the first at the release after 2.0.2.
   `src/test/lint/publish-workflow.test.ts` holds the shape;
-  `docs/release-checklist.md` holds the release steps around it.
+  `docs/release-checklist.md` holds the release steps around it. Since UX-P7.17 two more workflows, each dispatched by
+  hand on `main` with `contents: write` and `actions: read` and no OIDC token or package, carry the steps around it:
+  `.github/workflows/release-tag.yml` creates the lightweight tag `v<version>` on `main`'s tip once the dated CHANGELOG
+  section, the green `CI` run and a new, higher version are checked, and `.github/workflows/github-release.yml`, given
+  the real publishing run's id, checks that run, reads both stores back (`scripts/release-readback.mjs`) and only then
+  creates the GitHub release with that run's VSIX and the notes of `scripts/release-notes.mjs`. `publish.yml` is
+  unchanged and still dispatched on the tag; `src/test/lint/release-workflows.test.ts` holds the two new shapes.
 - **The suites under test.** `npm run test:e2e` runs the extension-host suite: `.vscode-test.mjs` selects
   `out/test/e2e/v2-*.e2e.test.js` against what
   was last built into `dist/`. `npm run test:ui` runs `src/test/ui/v2` through ExTester, which packages its VSIX

@@ -1,0 +1,134 @@
+name: GitHub release
+
+# UX-P7.17 (ADR-000 D9; the architecture-advisor's ruling of 2026-12-19, DO 2, and its follow-up 1): creates the GitHub
+# release of a published version, with the VSIX of the real publishing run as its one asset and the version's CHANGELOG
+# section as its notes. Dispatched by hand on main with that run's id (`gh workflow run github-release.yml --ref main -f
+# run_id=<id>`); it checks the run, reads both stores back and only then writes, so a refusal before `Create the
+# release` writes nothing. `docs/release-checklist.md` holds the steps.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'The id of the green publishing run whose VSIX the release carries.'
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: Create the GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # The run must be a green real run of publish.yml on its first attempt, on a release tag of main's history.
+      - name: Check the publishing run
+        env:
+          REF: ${{ github.ref }}
+          RUN_ID: ${{ inputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Dispatch this workflow on main (--ref main), not on '$REF'."
+            exit 1
+          fi
+          if ! [[ "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::'$RUN_ID' is not a run id."
+            exit 1
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}" > "$RUNNER_TEMP/run.json"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" > "$RUNNER_TEMP/jobs.json"
+          node scripts/release-readback.mjs run --run "$RUNNER_TEMP/run.json" --jobs "$RUNNER_TEMP/jobs.json" > "$RUNNER_TEMP/run.env"
+          TAG=$(sed -n 's/^TAG=//p' "$RUNNER_TEMP/run.env")
+          VERSION=$(sed -n 's/^VERSION=//p' "$RUNNER_TEMP/run.env")
+          RUN_SHA=$(sed -n 's/^RUN_SHA=//p' "$RUNNER_TEMP/run.env")
+          READ=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.type + " " + .object.sha')
+          if [ "$READ" != "commit ${RUN_SHA}" ]; then
+            echo "::error::${TAG} reads '$READ', not 'commit ${RUN_SHA}'."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$RUN_SHA" origin/main; then
+            echo "::error::${RUN_SHA} is not on main's history."
+            exit 1
+          fi
+          git show "${RUN_SHA}:package.json" > "$RUNNER_TEMP/package.json"
+          RUN_VERSION=$(node -p "require(process.argv[1]).version" "$RUNNER_TEMP/package.json")
+          if [ "$RUN_VERSION" != "$VERSION" ]; then
+            echo "::error::package.json at ${RUN_SHA} has version $RUN_VERSION, not $VERSION."
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/run.env" >> "$GITHUB_ENV"
+
+      - name: Download the run's VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n vsix -D "$RUNNER_TEMP/vsix"
+          FILES=$(ls -A "$RUNNER_TEMP/vsix")
+          if [ "$FILES" != "nuiget-v${VERSION}.vsix" ]; then
+            echo "::error::The run's vsix artifact holds '$FILES', not nuiget-v${VERSION}.vsix alone."
+            exit 1
+          fi
+          SHA256=$(sha256sum "$RUNNER_TEMP/vsix/nuiget-v${VERSION}.vsix" | cut -d ' ' -f 1)
+          echo "SHA256=$SHA256" >> "$GITHUB_ENV"
+          {
+            echo "## nuiget-v${VERSION}.vsix of run ${RUN_ID}"
+            echo ""
+            echo "sha256 $SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The notes are the version's section of the CHANGELOG at the published commit.
+      - name: Write the release notes
+        run: |
+          git show "${RUN_SHA}:CHANGELOG.md" > "$RUNNER_TEMP/CHANGELOG.md"
+          node scripts/release-notes.mjs --version "$VERSION" --changelog "$RUNNER_TEMP/CHANGELOG.md" --out "$RUNNER_TEMP/notes.md"
+
+      # Both stores must serve the version with the run's sha256; Open VSX must read it verified and trusted-published.
+      - name: Read the stores back
+        run: node scripts/release-readback.mjs stores --version "$VERSION" --sha256 "$SHA256" --timeout-s 1200
+
+      - name: Check that the release is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::The release ${TAG} exists."
+            exit 1
+          fi
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" "$RUNNER_TEMP/vsix/nuiget-v${VERSION}.vsix" --repo "$GITHUB_REPOSITORY" --verify-tag --title "nUIget ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Read the release back
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > "$RUNNER_TEMP/release.json"
+          node scripts/release-readback.mjs release --release "$RUNNER_TEMP/release.json" --version "$VERSION" --sha256 "$SHA256" --notes "$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/release.txt"
+          {
+            cat "$RUNNER_TEMP/release.txt"
+            echo ""
+            echo "run ${RUN_ID}, sha256 ${SHA256}"
+          } >> "$GITHUB_STEP_SUMMARY"
