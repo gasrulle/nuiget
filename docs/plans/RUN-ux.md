@@ -177,7 +177,9 @@ Every rule in `src/test/ui/v2/measure.ts` is, per state group, `hard` or `pendin
 measurement rules" table. Never flip a rule in another item, never set a `hard` rule back to `pending`, never change a
 tolerance (written once in the helper) to go green: each is design trigger 1. The run's `ui-output.txt` prints the
 pending list at its end; G-UI step 2 greps it for the item's ID (expected 0). Since UX-P7.16a each shard's log prints its
-own list and `ui-merge.txt` prints them with their union: grep the union.
+own list and `ui-merge.txt` prints them with their union: grep the entries printed after `[merge] pending list,
+union of the shards: <n> lines` for the item's ID (expected none), not only the count line, and compare pending lists entry
+by entry, never by count, since the union removes duplicates (design-advisor, 2026-12-19, ratified by the 48th entry).
 
 ### 4.3 The judge step (G-UI step 4)
 
@@ -192,7 +194,11 @@ Call the `Workflow` tool by name `design-judge` with `args`:
 ```
 
 - `measurements` is the log of the shard that holds the states (UX-P7.16a: `uiShard` in `src/test/ui/v2/states.ts`; the
-  classic cells' lines are in `ui-classic-output.txt`); states of two shards take one call per shard.
+  classic cells' lines are in `ui-classic-output.txt`); states of two shards take one call per shard. The shard is chosen per
+  cell, not per state name, by `uiShard(state, capture)` with the cell's theme, width and look (a state's Dark Modern
+  default-width cell is in A, its other Modern cells in B; classic cells read `ui-classic-output.txt`, listing mode
+  `ui-output.B.txt`); one call never mixes cells of two shards, and `measurements` is never `ui-merge.txt` or a
+  concatenation of shard logs (design-advisor, 2026-12-19, ratified by the 48th entry).
 - One entry per state the item touched (theme and width of its Tier A capture); at most 6 states per call (4 agents per
   state, ≤ 25 agents per run); more states → several calls, results merged. The README listing item (P6.5) passes
   `"mode": "listing"` with `artboardPng` and `spec` null. The P0.19 negative-control run uses screen mode with the

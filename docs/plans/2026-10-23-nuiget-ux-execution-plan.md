@@ -289,7 +289,7 @@ ARIA snapshots P0.23, keyboard paths and reduced motion P0.24; step 6 P0.8.
 1. **Lint gate:** `npx vitest run --project backend src/test/lint` → green (no hit outside the baseline);
    `node scripts/check-css-baseline.mjs --item <ID>` → `0 entries` for a screen or primitive item (P0.21).
 2. **Measurements:** the UI job green; the item's `pending` rules flipped (`grep -c 'pending <ID>)'` on the run's
-   `ui-output.txt` → 0); spec conformance (helper 8) `hard` for every touched state with a `<state>.spec.json`.
+   `ui-output.txt` → 0; since UX-P7.16a the union `ui-merge.txt` prints, RUN-ux §4.2); spec conformance (helper 8) `hard` for every touched state with a `<state>.spec.json`.
 3. **Self-regression diff:** every touched state's `[diff]` within tolerance, or the STATUS note says why the state
    changed and the golden is updated in the same commit from `captures/<run-id>/` (CI-to-CI only).
 4. **Judge:** `design-judge` output pasted; **zero `incomplete` states** (a state with a missing judge, a missing
