@@ -143,4 +143,36 @@ describe('the hero suite (UX-P7.14a)', () => {
         }
         expect(suite).toContain("path.resolve('src/test/ui/v2/hero/storyboard.json')");
     });
+
+    it('holds every beat of the storyboard at its ruled floor, frame 1 and the end hold inside their ranges (UX-P7.fix-11)', () => {
+        // The design-advisor's floors per beat (docs/plans/handoff/P7.14.md, "The hold floors per beat"; follow-up A of
+        // 2026-12-19, DO 1 and 2): the renderer knows no beat, so the floors are held here, against the tracked storyboard.
+        const FLOORS: Record<string, number> = {
+            'frame-1': 800,
+            'read-vulnerable': 1000,
+            'read-installed': 800,
+            'read-hero-installed': 600,
+            'read-dialog': 900,
+            'read-updated': 800,
+            end: 1800,
+        };
+        const RANGE_MAX: Record<string, number> = { 'frame-1': 1200, end: 2500 };
+        const { segments } = JSON.parse(read('src/test/ui/v2/hero/storyboard.json')) as {
+            segments: { name: string, kind: string, delayMs?: number, floorMs?: number }[]
+        };
+        // Frame 1 opens the walk and the end hold closes it: the renderer reads their ranges by position.
+        expect(segments[0]?.name).toBe('frame-1');
+        expect(segments.at(-1)?.name).toBe('end');
+        for (const [name, floor] of Object.entries(FLOORS)) {
+            const beats = segments.filter(segment => segment.name === name);
+            expect(beats, name).toHaveLength(1);
+            const [beat] = beats;
+            expect(beat.kind, name).toBe('hold');
+            expect(beat.floorMs, `${name} floorMs`).toBe(floor);
+            expect(beat.delayMs, `${name} delayMs`).toBeGreaterThanOrEqual(floor);
+            if (name in RANGE_MAX) {
+                expect(beat.delayMs, `${name} delayMs`).toBeLessThanOrEqual(RANGE_MAX[name]);
+            }
+        }
+    });
 });
