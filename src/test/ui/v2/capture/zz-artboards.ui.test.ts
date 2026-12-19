@@ -4,6 +4,7 @@ import * as path from 'path';
 import { By, EditorView, InputBox, VSBrowser, Workbench } from 'vscode-extension-tester';
 import { artboardFile, artboardFilter, artboardJobs, ARTBOARDS, type ColourSample, isSpecRender, pixelAt, SAMPLE_COLOUR, sampleVerdict, SATURATION_MIN } from '../artboards';
 import { driverOf, poll } from '../sidebarWebview';
+import { parseUiShard, tailShard } from '../states';
 
 /**
  * The artboard export (UX-P0.27a, generalized by UX-P0.27): renders each artboard of `ARTBOARDS` (`../artboards.ts`) in VS
@@ -14,11 +15,13 @@ import { driverOf, poll } from '../sidebarWebview';
  * inset relative to the panel, padding, gap, and the artboard's `--nuiget-*` names their inline style uses). Each render's
  * colour sample is read back from its PNG; a mismatch fails the test once every PNG is written. The files are copied into
  * `docs/design/artboards/` from the `ui` job's artifact. It runs in the `ui` lane's Modern UI pass only, after the capture
- * suite (the file name sorts last), or alone through `scripts/render-artboards.mjs`, and leaves no editor open.
+ * suite (the file name sorts last; in shard B when the pass is sharded, UX-P7.16a), or alone through `scripts/render-artboards.mjs`, and leaves no editor open.
  */
 
 const LANE = process.env.NUIGET_UI_LANE ?? 'ui';
 const LOOK = process.env.NUIGET_UI_LOOK === 'classic' ? 'classic' : 'modern';
+/** The `ui` lane's shard (UX-P7.16a): the export is the last of the Modern pass's tail, so it runs where that tail runs, B, or in a whole pass. */
+const SHARD = parseUiShard(process.env.NUIGET_UI_SHARD);
 /** The viewport's height; its width is the render's (artboard A: 1280, which holds its 1252 px at DPR 1). */
 const VIEWPORT_HEIGHT = 900;
 
@@ -92,7 +95,7 @@ async function openIntegratedBrowser(): Promise<void> {
     }, 'the palette entry "Open Integrated Browser"', 60_000);
 }
 
-if (LANE === 'ui' && LOOK === 'modern') {
+if (LANE === 'ui' && LOOK === 'modern' && (SHARD === undefined || SHARD === tailShard('modern'))) {
     describe('artboard export (UX-P0.27a)', () => {
         let server: ChildProcess | undefined;
         let main: string | undefined;

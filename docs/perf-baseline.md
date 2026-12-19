@@ -114,7 +114,8 @@ beyond tolerance.
 Informational, with no tolerance: a later item compares its own `[perf]` lines with these (UX plan P4.9 "not worse",
 P5.9a "`[perf] search → first result` below its baseline"). The lines come from the capture suite's test "in-page timings
 (UX-P0.26)" in the `UI` job's Modern UI pass, on the dense workspace (`src/test/ui/fixtures/dense-workspace/`), after every
-capture and keyboard walk; the job log's artifact `ui-log`, file `ui-output.txt`. Every run below ran on GitHub-hosted
+capture and keyboard walk; the job log's artifact `ui-log`, file `ui-output.txt` (since UX-P7.16a the timings run in the
+shard `UI shard (B)`, and the aggregate `UI`'s `ui-log` holds them in `ui-output.B.txt`). Every run below ran on GitHub-hosted
 `ubuntu-26.04`, image version `20261026.180.1`, VS Code 1.140.0, Chromium 150. Times in ms.
 
 | Mark | 41023390081 (`48dd773`) | 41025682652 (`7386a58`) | 41027778946 (`5c16a70`) | Median |
@@ -176,6 +177,10 @@ from the capture pass's own Mocha total (the second `N passing (Xm)` line of `ui
 ≥ 15 min. Each after-run's line is divided by the before-median of its own class; a line passes when the median of the three
 ratios is at most 1.5 (the dotnet rows' tolerance, unchanged). One run is never judged. The first reading compared three
 before-runs that were all fast-class with after-runs that were slow-class, and read red for that reason.
+Since UX-P7.16a the capture pass runs in two shards, A and B, and no Mocha total reads the whole pass: B's total, which
+holds the `[perf]` lines, covers only part of it, so the class rule above no longer applies. A comparison across that cut
+(one side unsharded, the other sharded) is invalid, and any item that compares `[perf]` lines is a stop-and-ask until ten
+sharded runs per class set a new class reading from B's Mocha total.
 
 **The before set.** The 61 pre-item green push runs on `labs/ux` with `[perf]` lines among the run folders under `captures/`
 numbered from 44006473449 (2026-11-15) to 44725528260, each checked `push success labs/ux` with `gh api`; nothing was fetched
@@ -340,5 +345,6 @@ are tracked; `obj/` is not.
   Read the `[P5.6] cold search` and `[P7.2] warm search` lines in the output. The tables above name the CI jobs as
   they were called at the time: `UI 2.0` and `E2E 2.0` are `UI` and `E2E` since P8.1.
 - Bundles: `rm -rf dist && node esbuild.mjs --production --analyze`. The metafiles go to `out/esbuild/`.
-- In-page timings: the `[perf]` lines of the `UI` job's `ui-output.txt` (`gh run download <run-id> -n ui-log`), or of a
+- In-page timings: the `[perf]` lines of the `UI` job's `ui-output.txt` (`gh run download <run-id> -n ui-log`; since
+  UX-P7.16a its `ui-output.B.txt`, the log of the shard that runs them), or of a
   local `npm run test:ui`. Local numbers on other hardware are not comparable with the table above.

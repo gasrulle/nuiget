@@ -90,11 +90,11 @@ describe('the dense fixture workspace (UX-P0.6)', () => {
     });
 });
 
-/** The `ui` job of the CI workflow, from its key to the next job. */
+/** The job that runs the UI work of the CI workflow, from its key to the next job: `ui-shard` since UX-P7.16a (`ui` aggregates). */
 function uiJob(): string {
     const workflow = text(path.join(process.cwd(), '.github/workflows/ci.yml'));
-    const start = workflow.indexOf('\n  ui:\n');
-    expect(start, 'the ui job').toBeGreaterThan(-1);
+    const start = workflow.indexOf('\n  ui-shard:\n');
+    expect(start, 'the ui-shard job').toBeGreaterThan(-1);
     const end = workflow.slice(start + 1).search(/\n {2}[a-z][\w-]*:\n/);
     return end === -1 ? workflow.slice(start) : workflow.slice(start, start + 1 + end);
 }

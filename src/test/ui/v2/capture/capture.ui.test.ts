@@ -12,7 +12,7 @@ import { authoritative, BROWSE_ROW, dependencies, details, icons, INSTALLED_ROW,
 import { driverOf, enterSidebarWebview, findByTestId, leaveWebview, openSidebarView, poll, typeHeld, waitForTestIdGone, waitForText } from '../sidebarWebview';
 import { measureExemplar, measureWorkbench, runLooked, setReduceMotion, setZoomLevel, sideBarShown } from '../workbench';
 import { artboardOf } from '../artboards';
-import { type Capture, captureFile, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroFrame, isReady, type Lane, LISTING_THEMES, listingCaptureFile, listingStateName, type Look, marketingCaptureFile, MARKETING_PANEL_WIDTH, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, SIDEBAR_WIDTH, STATES, type Theme, THEMES } from '../states';
+import { type Capture, captureFile, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroFrame, isReady, type Lane, LISTING_THEMES, listingCaptureFile, listingStateName, type Look, marketingCaptureFile, MARKETING_PANEL_WIDTH, MARKETING_STATES, type MarketingState, matrixCaptures, MATRIX_PARTS, type MatrixPart, MATRIX_THEMES, type NamedState, PANEL_WIDTH, parseUiShard, SIDEBAR_WIDTH, STATES, headShard, tailShard, type Theme, THEMES, uiShard, type UiShard } from '../states';
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
 import { CAPTURE_FACTS, type CropRect, type OccludedBy, type Sidecar, sidecarFile } from '../golden';
 import { contrastRatio, parseCssColor } from '../contrast';
@@ -48,6 +48,32 @@ const SHARD_PART: MatrixPart | undefined = (() => {
     }
     return part;
 })();
+
+/**
+ * The `ui` lane's shard (`NUIGET_UI_SHARD`, UX-P7.16a; rulings file `docs/plans/handoff/P7.16-rulings.md` §2 to §4): unset or empty runs
+ * the whole pass. A runs the Modern pass's head (the `before`'s run-wide lines, the workbench exemplar) and its Dark Modern default-width
+ * cells, B every later Modern cell and the whole tail, C the classic pass whole. A value outside the `ui` lane, or a shard that holds no
+ * cell of this look (never an empty pass), fails at load.
+ */
+const SHARD: UiShard | undefined = (() => {
+    const shard = parseUiShard(process.env.NUIGET_UI_SHARD);
+    if (shard !== undefined && (LANE !== 'ui' || (shard !== headShard(LOOK) && shard !== tailShard(LOOK)))) {
+        throw new Error(`NUIGET_UI_SHARD ${shard} runs no part of the ${LANE} lane's ${LOOK} pass`);
+    }
+    return shard;
+})();
+/**
+ * The shard and the run attempt every sidecar carries beside its run (UX-P7.16a, design-advisor ruling DO 4): `compare-goldens.mjs
+ * --adopt` copies both into `index.json`; neither is a fingerprint key. A whole pass names no shard, a local run no attempt.
+ */
+const SIDECAR_PROVENANCE: { shard?: UiShard; attempt?: number } = {
+    ...(SHARD === undefined ? {} : { shard: SHARD }),
+    ...(process.env.GITHUB_RUN_ATTEMPT === undefined ? {} : { attempt: Number(process.env.GITHUB_RUN_ATTEMPT) }),
+};
+/** This process runs the look's head: the run-wide lines of the `before` and the workbench exemplar. */
+const RUNS_HEAD = SHARD === undefined || SHARD === headShard(LOOK);
+/** This process runs the look's tail: every describe after the cells, in today's order. */
+const RUNS_TAIL = SHARD === undefined || SHARD === tailShard(LOOK);
 
 /** Throws `not reachable` with what the readiness predicate waited for. */
 class NotReachable extends Error {}
@@ -2343,7 +2369,7 @@ async function shootMarketingCell(marketing: MarketingState, theme: Theme): Prom
         ], { stdio: 'pipe' });
         const sidecar = {
             state: marketing.name, from: marketing.from, theme, surface: marketing.surface,
-            run: process.env.GITHUB_RUN_ID ?? 'local', commit: process.env.GITHUB_SHA ?? 'local',
+            run: process.env.GITHUB_RUN_ID ?? 'local', ...SIDECAR_PROVENANCE, commit: process.env.GITHUB_SHA ?? 'local',
             vscode: VSBrowser.instance.version, chromium: host.chromium, platform: process.platform, dpr,
             width: marketing.width, height: Math.round(rect.height),
             defaultIcons: facts.defaultIcons, rows: facts.rows, namesCut: facts.namesCut, headerRows: facts.headerRows,
@@ -2430,7 +2456,7 @@ async function shootHeroFrame(frame: HeroFrame): Promise<void> {
     ], { stdio: 'pipe' });
     const sidecar = {
         state: frame.name, step: frame.step, focus: frame.focus, delayMs: frame.delayMs, theme: HERO_THEME,
-        run: process.env.GITHUB_RUN_ID ?? 'local', commit: process.env.GITHUB_SHA ?? 'local',
+        run: process.env.GITHUB_RUN_ID ?? 'local', ...SIDECAR_PROVENANCE, commit: process.env.GITHUB_SHA ?? 'local',
         vscode: VSBrowser.instance.version, chromium: host.chromium, platform: process.platform, dpr,
         width: MARKETING_PANEL_WIDTH, height: Math.round(rect.height),
         defaultIcons: facts.defaultIcons, rows: facts.rows, namesCut: facts.namesCut, headerRows: facts.headerRows,
@@ -3507,7 +3533,8 @@ let scrollbarProbed = false;
  */
 function probeScrollbar(state: NamedState, capture: Capture, layout: Layout, shot: Shot): void {
     const scroller = layout.root ? layout.scrollbar.scrollers.find(candidate => candidate.size > 0) ?? layout.scrollbar.scrollers[0] : undefined;
-    if (scrollbarProbed || scroller === undefined) {
+    // Once per pass, at its first cell with a list that scrolls: the head of a sharded pass takes it (UX-P7.16a, DO 1).
+    if (scrollbarProbed || scroller === undefined || !RUNS_HEAD) {
         return;
     }
     scrollbarProbed = true;
@@ -3568,6 +3595,7 @@ function writeSidecar(state: NamedState, capture: Capture, facts: CaptureFacts):
             vscode: VSBrowser.instance.version, chromium: host.chromium, image: host.image,
         },
         run: process.env.GITHUB_RUN_ID ?? 'local',
+        ...SIDECAR_PROVENANCE,
     };
     fs.writeFileSync(path.join(path.dirname(VSBrowser.instance.getScreenshotsDir()), sidecarFile(file)), JSON.stringify(sidecar, null, 2) + '\n');
 }
@@ -3730,12 +3758,45 @@ const isDefaultWidth = (job: { state: NamedState; capture: Capture }): boolean =
     job.capture.width === (job.state.surface === 'main' ? PANEL_WIDTH : SIDEBAR_WIDTH);
 /** A zoomed state (UX-P4.10) is captured by the last nested describe, never in the per-cell loop: its zoom would outlive a failed cell. */
 const zoomJobs = laneJobs.filter(job => job.state.zoomLevel !== undefined);
-const jobs = laneJobs
+const passJobs = laneJobs
     .filter(job => job.state.zoomLevel === undefined)
     .map((job, order) => ({ ...job, order }))
     .sort((a, b) => MATRIX_THEMES.indexOf(a.capture.theme) - MATRIX_THEMES.indexOf(b.capture.theme)
         || Number(!isDefaultWidth(a)) - Number(!isDefaultWidth(b))
         || a.order - b.order);
+/** This process's cells: the shard's (UX-P7.16a), each block whole and in the pass's order; the whole pass when no shard is named. */
+const jobs = passJobs.filter(job => SHARD === undefined || uiShard(job.state, job.capture) === SHARD);
+/**
+ * The run-wide "once" readings (UX-P7.16a, design-advisor ruling DO 1): the shard that holds a state's first cell in the whole pass's
+ * order takes its audit and its chrome probes, never a shard that meets the state later; within that shard a later cell of the state
+ * takes them when the first cell failed before them, as the whole pass does.
+ */
+const firstShardOf = new Map<string, UiShard | undefined>();
+for (const job of passJobs) {
+    if (!firstShardOf.has(job.state.name)) {
+        firstShardOf.set(job.state.name, LANE === 'ui' ? uiShard(job.state, job.capture) : undefined);
+    }
+}
+const takesOnce = (state: NamedState): boolean => SHARD === undefined || firstShardOf.get(state.name) === SHARD;
+
+/**
+ * The sha256 of the installed extension's bundles (UX-P7.16a, architecture-advisor follow-up 1 DO 3): `dist/*.js` and `dist/*.css` of
+ * the nUIget folder under `<storage>/extensions`, each as `<name> <sha256>` in name order, hashed together; `none` when no folder holds them.
+ */
+function installedBundle(storage: string): string {
+    const extensions = path.join(storage, 'extensions');
+    const folders = fs.existsSync(extensions) ? fs.readdirSync(extensions).filter(name => /^gasrulle\.nuiget-/i.test(name)).sort() : [];
+    if (folders.length !== 1) {
+        return folders.length === 0 ? 'none' : `ambiguous (${folders.join(', ')})`;
+    }
+    const dist = path.join(extensions, folders[0], 'dist');
+    const files = fs.existsSync(dist) ? fs.readdirSync(dist).filter(name => /\.(js|css)$/.test(name)).sort() : [];
+    if (files.length === 0) {
+        return 'none';
+    }
+    const list = files.map(name => `${name} ${createHash('sha256').update(fs.readFileSync(path.join(dist, name))).digest('hex')}\n`).join('');
+    return createHash('sha256').update(list).digest('hex');
+}
 
 /** The width and height of a PNG, from its IHDR chunk. */
 const pngSize = (png: Buffer): string => `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
@@ -3744,7 +3805,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
     before(async function () {
         // The workbench phases (at most about 3 minutes when every control is absent) and the panel's first list.
         this.timeout(600_000);
-        if (LANE === 'ui' && LOOK === 'modern') {
+        if (LANE === 'ui' && LOOK === 'modern' && RUNS_HEAD) {
             for (const state of STATES) {
                 if (typeof state.status === 'object') {
                     console.warn(`[capture] ${state.name}: not captured (pending ${state.status.pending})`);
@@ -3758,7 +3819,9 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
         host.chromium = chromium;
         const dpr = await script<number>('return window.devicePixelRatio;');
         const png = Buffer.from(await driverOf().takeScreenshot(), 'base64');
-        console.warn(`[capture] lane ${LANE}${SHARD_PART === undefined ? '' : ` part ${SHARD_PART}`} vscode ${VSBrowser.instance.version} chromium ${chromium} ${process.platform} dpr ${dpr} look ${LOOK} window ${window.width}x${window.height} png ${pngSize(png)}`);
+        // A shard names itself and the bundle it installed (UX-P7.16a): the aggregate fails when the shards' bundles differ.
+        const sharded = SHARD === undefined ? '' : ` shard ${SHARD} bundle ${installedBundle(path.dirname(path.dirname(VSBrowser.instance.getScreenshotsDir())))}`;
+        console.warn(`[capture] lane ${LANE}${SHARD_PART === undefined ? '' : ` part ${SHARD_PART}`} vscode ${VSBrowser.instance.version} chromium ${chromium} ${process.platform} dpr ${dpr} look ${LOOK} window ${window.width}x${window.height} png ${pngSize(png)}${sharded}`);
         // The workbench of this run, in its look (UX-P0.11): written next to the crops as workbench.<look>.json, the
         // file docs/design/workbench/<look>.json is copied from.
         const widgets = await measureWorkbench();
@@ -3794,7 +3857,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
         await leaveWebview();
     });
 
-    if (LANE === 'ui') {
+    if (LANE === 'ui' && RUNS_HEAD) {
         // First, so the captures start from the side bar width it restores. A probe that logs and goes on, as the heights
         // of the `before` do: a step that fails prints `[exemplar] <step>: <reason>` and leaves its entries out; a test of
         // its own, so its time is its own and not the `before`'s (UX-P0.14).
@@ -3883,7 +3946,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
                     console.warn(`[virtual] ${captureFile(state.name, capture).replace(/\.png$/, '')}: client ${virtual.client}, scroll ${virtual.scroll}, sizer ${virtual.sizer}, rendered ${virtual.rendered} of ${virtual.items}, rendered heights ${virtual.heights}, scrollTop ${virtual.scrollTop}, clip y ${virtual.clip}, direct header y ${virtual.direct}`);
                 }
                 // UX-P3.9 push 1 (DO 1e, 1g): the chrome probes, once per state, in the webview under the same settle.
-                if (LANE === 'ui' && LOOK === 'modern' && CHROME_PROBE_STATES.includes(state.name) && !chromeProbed.has(state.name)) {
+                if (LANE === 'ui' && LOOK === 'modern' && CHROME_PROBE_STATES.includes(state.name) && takesOnce(state) && !chromeProbed.has(state.name)) {
                     chromeProbed.add(state.name);
                     printLines(await chromeProbes(state.name));
                 }
@@ -3921,7 +3984,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
                     }
                 }
                 // Once per state in the `ui` lane, after the PNG and before the setup's layer closes.
-                const inaccessible = LANE === 'ui' && !audited.has(state.name) ? await auditSafely(state) : [];
+                const inaccessible = LANE === 'ui' && takesOnce(state) && !audited.has(state.name) ? await auditSafely(state) : [];
                 audited.add(state.name);
                 // The PNG is written first: a red hard rule leaves its evidence.
                 if (red.length > 0) {
@@ -3951,7 +4014,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
         });
     }
 
-    if (LANE === 'ui' && LOOK === 'modern') {
+    if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) {
         // UX-P0.24 (H48): the keyboard paths of interaction model §5, each screen from scratch in Dark Modern at its default
         // width; a key that writes on today's tree (Enter on a main Updates row, Enter or Delete on a sidebar or Installed row,
         // Ctrl+Enter, Confirm) is never pressed. Before the theme dump, after every capture.
@@ -4066,7 +4129,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
         });
     }
 
-    if (LANE === 'ui') {
+    if (LANE === 'ui' && RUNS_TAIL) {
         // Last, so the captures above keep their theme order.
         it(`theme dump, six themes, ${LOOK} look (UX-P0.14)`, async function () {
             this.timeout(600_000);
@@ -4097,7 +4160,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
 
     // UX-P2.9b: the menu is the workbench's, read from the top document; on Linux with the custom title bar it is HTML (ruling).
     // Last in the suite: a right-click makes its row the list's current row and tab stop, which the sidebar's walk reads.
-    if ((LANE === 'ui' && LOOK === 'modern') || LANE === 'floor') {
+    if ((LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) || LANE === 'floor') {
         it('the row menu opens on right-click and Shift+F10 (UX-P2.9b)', async function () {
             this.timeout(240_000);
             if (process.platform !== 'linux') {
@@ -4154,7 +4217,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
     // The side bar rings after a click in the classic look only: a row, and a pointer-opened dialog's initial focus. After the
     // walks and the row menu, since the side bar click makes Serilog its list's tab stop. No key before a reading (a key puts
     // Chromium in keyboard modality), never Confirm, never Enter on a row.
-    if (LANE === 'ui' || LANE === 'floor') {
+    if ((LANE === 'ui' && RUNS_TAIL) || LANE === 'floor') {
         describe('DS-FOCUS-3 after a click (UX-P5.fix-10)', () => {
             // UX-P5.fix-11 (design-advisor opening ruling DO 4): the toggles the probe clicked, with the state each started in.
             const toggled: Array<{ webview: 'main' | 'sidebar'; selector: string; expanded: string }> = [];
@@ -4307,7 +4370,7 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
         });
     }
 
-    if (LANE === 'ui') {
+    if (LANE === 'ui' && RUNS_TAIL) {
         // UX-P5.fix-31 (design-advisor opening ruling of 2026-11-29, DO 4 and DO 6): under All Projects, the bulk toolbar's primary width
         // with every package selected (a reading, no status) and the Collapse All / Expand All toggle keeping the focus on its swap (A6),
         // by pointer and by Enter. Never Restore, Ctrl+Enter or Confirm; the selection and the collapsed groups are restored.
@@ -4368,7 +4431,7 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
         });
     }
 
-    if (LANE === 'ui' && LOOK === 'modern') {
+    if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) {
         // UX-P6.2 (design-advisor opening ruling of 2026-12-02): the README image pool, after the walks and the theme dump and before
         // "motion on", which stays last. Each cell reaches its `from` state, parks the pointer, blurs the focus and shoots into
         // `marketing/`; no measure(), axe, ARIA, golden or [measure] line. Its predicates fail as `not reachable`.
@@ -4385,7 +4448,7 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
         });
     }
 
-    if (LANE === 'ui' && LOOK === 'modern') {
+    if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) {
         // UX-P6.3 (architecture-advisor opening ruling and follow-up 1 of 2026-12-03; design-advisor opening ruling): the hero GIF's
         // frames, one walk in one main panel, then the GIF rendered from them by scripts/render-hero.mjs (on CI into `marketing/`, which
         // `check-readme-images.mjs --adopt` reads; on a local run into `hero/hero.local.gif`, never judged). After the marketing pool,
@@ -4452,7 +4515,7 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
         });
     }
 
-    if (LANE === 'ui' && LOOK === 'modern') {
+    if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) {
         // UX-P6.fix-2 (UX-P5.11b's note DO 13 b; the P5.11 review's design 3): where the focus is after VS Code's central-change modal
         // (ExTester's custom dialog style) is dismissed with Escape, opened from the details button and from the Updates row's action on
         // Catalog, the dense workspace's one project under Central Package Management. Never Confirm, never
@@ -5090,7 +5153,7 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
         });
     }
 
-    if (LANE === 'ui' && LOOK === 'modern') {
+    if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) {
         // UX-P6.5 (design-advisor opening ruling of 2026-12-04): the README preview, nUIget's own Details tab in the Extensions view, cut
         // into screens of the README webview's height in Dark Modern and Light Modern under `listing/`. Hard: the extension and page are
         // nUIget's own README (identity), no image is broken, the pinned images draw 1:1, the rendered structure equals the file's
@@ -5361,7 +5424,7 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
                         ], { stdio: 'pipe' });
                         fs.writeFileSync(path.join(outDir, file.replace(/\.png$/, '.json')), JSON.stringify({
                             state: listingStateName(theme, screen, total), theme, screen, of: total,
-                            run: process.env.GITHUB_RUN_ID ?? 'local', commit: process.env.GITHUB_SHA ?? 'local',
+                            run: process.env.GITHUB_RUN_ID ?? 'local', ...SIDECAR_PROVENANCE, commit: process.env.GITHUB_SHA ?? 'local',
                             vscode: VSBrowser.instance.version, chromium: host.chromium, platform: process.platform, dpr,
                             scrollTop: at.scrollTop, viewport: pageFacts.innerHeight, webview: Math.round(rect.width), width: Math.round(rect.width), height: Math.round(rect.height),
                         }, null, 2) + '\n');
@@ -5423,7 +5486,7 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
     // 24 x 24 and the tab's tile 16 x 16, each centred in its box within 1 px (D34). VS Code's own boxes, the tab's height and the
     // colours are printed after the last `|`, never asserted. `brand/workbench.<cell>.png` is evidence for the owner: no golden,
     // no sidecar, no diff. Nothing on the activity bar or the tab is pressed or hovered.
-    if (LANE === 'ui') {
+    if (LANE === 'ui' && RUNS_TAIL) {
         describe('brand in the workbench (UX-P7.fix-6)', () => {
             const BRAND_THEMES: readonly Theme[] = ['dark-modern', 'light-modern'];
             const manifest = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as {
@@ -5667,7 +5730,7 @@ image.src = url;`;
     // `none`, width 0px). A missed reach fails as not measurable. Focus moves only by the reach's keys, clicks on a row or a search
     // box, the walks' list key, the arrows after a click, and the bulk reach's Ctrl/Cmd+click; never Enter, Ctrl+Enter, Delete, a row
     // check box or a toolbar button.
-    if ((LANE === 'ui' && LOOK === 'modern') || (LANE === 'matrix' && SHARD_THEME === 'dark-high-contrast' && SHARD_PART === '2')) {
+    if ((LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) || (LANE === 'matrix' && SHARD_THEME === 'dark-high-contrast' && SHARD_PART === '2')) {
         describe('forced colours (UX-P7.0a)', () => {
             const FORCED_THEME: Theme = LANE === 'matrix' ? 'dark-high-contrast' : 'dark-modern';
             const MATCH = 'return matchMedia("(forced-colors: active)").matches;';
@@ -6086,7 +6149,7 @@ return { border: c ? getComputedStyle(c).borderLeftColor : 'none', check: c !== 
         });
     }
 
-    if (LANE === 'ui' && LOOK === 'modern') {
+    if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL) {
         // UX-P4.fix-8 (architecture-advisor and design-advisor rulings of 2026-11-18): the one reading with motion on. A nested
         // describe, so it runs after every test above it, the walks and the theme dump included (the dump's body class is tracked
         // evidence); never a shot, a measure() or a golden. `workbench.reduceMotion` is written off for this reading alone and
@@ -6242,7 +6305,7 @@ return { border: c ? getComputedStyle(c).borderLeftColor : 'none', check: c !== 
         for (const waiting of deferredFringe.splice(0)) {
             judgeFringe(waiting, hostReading ?? 'not read', deferredRed);
         }
-        if (!scrollbarProbed) {
+        if (!scrollbarProbed && RUNS_HEAD) {
             console.warn('[probe] scrollbar: no capture of this run had a list that scrolls');
         }
         // The pending list (plan §2.7): the rules each pending item flips, at the end of the run.
