@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bundleProblems, mergePlan, SHARDS } from '../../../scripts/merge-ui-shards.mjs';
@@ -98,7 +98,8 @@ describe('the named states (UX-P0.8)', () => {
 
     it('the two held details cells wait for the version list (UX-P5.fix-38)', () => {
         const suite = read('src/test/ui/v2/capture/capture.ui.test.ts');
-        expect(suite.split("await until(VERSIONS_LISTED, 'the version list in the details header', 60_000)").length - 1).toBe(2);
+        // The ask names the live answer the wait depends on (UX-P7.13c), so a lost version list may be recovered once.
+        expect(suite.split("await until(VERSIONS_LISTED, 'the version list in the details header', 60_000, 'versions')").length - 1).toBe(2);
     });
 
     it('captures the Tier A defaults, the theme subset, the classic pass and the widths of the plan', () => {
@@ -525,5 +526,113 @@ describe('the ui lane\'s shards (UX-P7.16a)', () => {
         const two = 'b'.repeat(64);
         expect(bundleProblems({ A: [header('A', one)], B: [header('B', one)], C: [header('C', one)] }).problems).toEqual([]);
         expect(bundleProblems({ A: [header('A', one)], B: [header('B', two)], C: [header('C', one)] }).problems).toEqual([`the shards installed different bundles: ${one}, ${two}`]);
+    });
+});
+
+/**
+ * UX-P7.13c (the rulings' R2, R6, R11 and S3 in docs/plans/handoff/P7.13c-rulings.md): one recovery for a lost nuget.org
+ * answer, in one helper of the capture suite, called at exactly three sites, on the product's own sentences only, never
+ * through Mocha's retries, and never adopted from.
+ */
+describe('the recovery from a lost answer (UX-P7.13c)', () => {
+    const suite = read('src/test/ui/v2/capture/capture.ui.test.ts');
+    /** The source of the helper: from its declaration to the first line that closes a top-level block. */
+    const helper = (() => {
+        const start = suite.indexOf('async function reachWithRecovery(');
+        return suite.slice(start, suite.indexOf('\n}\n', start) + 2);
+    })();
+
+    it('has one helper, called at exactly three sites: the named-state reach, the marketing reach and the probe', () => {
+        expect(suite.split('async function reachWithRecovery(').length - 1).toBe(1);
+        const calls = [...suite.matchAll(/(?<!function )reachWithRecovery\(/g)];
+        expect(calls).toHaveLength(3);
+        expect(suite).toContain('retry = await reachWithRecovery({ file: captureFile(state.name, capture), surface: state.surface }, { reach: () => reach.reach(), leave: reach.leave });');
+        expect(suite).toContain('retry = await reachWithRecovery({ file, surface: from.surface }, {');
+        expect(suite).toContain("reachWithRecovery({ file, surface: 'main', probe: true }, { reach: lostVersions(file, reason, seen), leave: () => releaseHeld(file) });");
+        // The marketing site sits in shootMarketingCell, never in the hero's, the listing's or a walk's code.
+        const marketing = suite.slice(suite.indexOf('async function shootMarketingCell('), suite.indexOf('const heroDir = '));
+        expect(marketing).toContain('reachWithRecovery(');
+        // It catches only NotReachable, and recovers only the timeout of a wait that names its live ask.
+        expect(helper).toContain('if (!(error instanceof NotReachable) || !(error instanceof LiveWaitTimedOut) || cell.surface !== \'main\') {');
+        // Never the product's Retry, Refresh or the health indicator: the helper presses nothing.
+        expect(helper).not.toMatch(/\.click\(|clickVisible|sendKeys|refresh-button|source-health-indicator"\]'\)\.click/);
+    });
+
+    it('prints every [retry] line in the helper alone', () => {
+        const outside = suite.replace(helper, '');
+        expect(helper).toContain('console.warn(`[retry] ');
+        expect(outside).not.toMatch(/`\[retry\]/);
+    });
+
+    it('lists exactly the product\'s four sentences, each where the product writes it', () => {
+        const block = /const LOST_ANSWERS = \{\n([\s\S]*?)\n\} as const;/.exec(suite);
+        expect(block).not.toBeNull();
+        const listed = Object.fromEntries([...(block?.[1] ?? '').matchAll(/^ {4}(\w+): '([^']*)',$/gm)].map(match => [match[1], match[2]]));
+        const reason = 'No package source could be reached for this package';
+        expect(read('src/host/handlers.ts')).toContain(`throw new HostRequestError('failed', '${reason}');`);
+        expect(read('src/webview/main/features/details/DetailsPane.tsx')).toContain("{failure('The versions', 'listed', versions.error.message)}");
+        expect(read('src/webview/shared/updates/sentence.ts')).toContain('`${what} could not be ${verb}: ${told}.`');
+        expect(listed).toEqual({
+            versions: `The versions could not be listed: ${reason}.`,
+            search: 'Some package sources could not be searched.',
+            updates: 'Some package sources could not be checked.',
+            details: 'No details: a package source could not be reached.',
+        });
+        expect(read('src/webview/main/features/search/BrowseList.tsx')).toContain(`>${listed.search}</Banner>`);
+        expect(read('src/webview/main/features/updates/UpdatesTab.tsx')).toContain(`>${listed.updates}</Banner>`);
+        expect(read('src/webview/main/features/details/DetailsInfo.tsx')).toContain(`'${listed.details}'`);
+    });
+
+    it('reads each ask\'s sentence only in its own container (architecture-advisor implementation ruling P1)', () => {
+        const block = /const LOSS_CONTAINERS: Record<LiveAsk, \{ testid: string; text: string \}> = \{\n([\s\S]*?)\n\};/.exec(suite);
+        expect(block).not.toBeNull();
+        expect(block?.[1].split('\n')).toEqual([
+            "    versions: { testid: 'details-header', text: '.nuiget-banner-text' },",
+            "    search: { testid: 'browse-unavailable-banner', text: '.nuiget-banner-text' },",
+            "    updates: { testid: 'updates-unavailable-banner', text: '.nuiget-banner-text' },",
+            "    details: { testid: 'package-details-panel', text: '.nuiget-empty-text' },",
+        ]);
+        expect(read('src/webview/main/features/search/BrowseList.tsx')).toContain('data-testid="browse-unavailable-banner"');
+        expect(read('src/webview/main/features/updates/UpdatesTab.tsx')).toContain('data-testid="updates-unavailable-banner"');
+        expect(helper).toContain('if (!seen.asks[error.ask].includes(sentence)) {');
+    });
+
+    it('tags only waits whose sentence the main panel can show at that moment (P1 (b), (d))', () => {
+        const body = (name: string): string => {
+            const start = suite.indexOf(`async function ${name}(`);
+            return suite.slice(start, suite.indexOf('\n}\n', start));
+        };
+        // The Installed tab shows no update banner, and the hero is never recovered.
+        expect(body('gatewayInstalled')).not.toMatch(/liveWait\(|, '(versions|search|updates|details)'\)/);
+        expect(body('walkHero')).not.toMatch(/liveWait\(|, '(versions|search|updates|details)'\)/);
+        // The one wait tagged with the update check is the one that runs out on the Updates tab: holdTab's, in gatewayUpdates.
+        expect([...suite.matchAll(/'updates'/g)]).toHaveLength(1);
+        expect(body('gatewayUpdates')).toContain("await liveWait('updates', 'an update row', () => holdTab('updates-tab', ");
+        expect(body('gatewayUpdates')).not.toMatch(/, 120_000, 'updates'\)/);
+    });
+
+    it('reads NUIGET_UI_RECOVERY once, as off or unset, and registers the probe only when it is not off (P3, P5)', () => {
+        expect(suite.split('process.env.NUIGET_UI_RECOVERY').length - 1).toBe(1);
+        expect(suite).toContain("if (value !== undefined && value !== '' && value !== 'off') {");
+        expect(suite).toContain("if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL && !RECOVERY_OFF) {");
+    });
+
+    it('never uses Mocha\'s retries under src/test/ui/v2', () => {
+        const files = (dir: string): string[] => readdirSync(path.join(process.cwd(), dir), { withFileTypes: true })
+            .flatMap(entry => (entry.isDirectory() ? files(path.join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [path.join(dir, entry.name)] : []));
+        const sources = files('src/test/ui/v2');
+        expect(sources.length).toBeGreaterThan(10);
+        for (const file of sources) {
+            expect(read(file), file).not.toMatch(/retries\(/);
+        }
+    });
+
+    it('keeps every committed ARIA snapshot to a cell nobody helped (R3)', () => {
+        const dir = 'src/test/ui/v2/aria';
+        const snapshots = readdirSync(path.join(process.cwd(), dir)).filter(name => name.endsWith('.json'));
+        expect(snapshots.length).toBeGreaterThan(0);
+        for (const file of snapshots) {
+            expect(JSON.parse(read(path.join(dir, file))), file).not.toHaveProperty('retry');
+        }
     });
 });

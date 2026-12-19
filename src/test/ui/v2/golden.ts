@@ -47,6 +47,11 @@ export interface Sidecar {
     shard?: string;
     /** The run attempt (`GITHUB_RUN_ATTEMPT`, UX-P7.16a), absent from a local run; never a fingerprint key. */
     attempt?: number;
+    /**
+     * A cell reached on its second attempt after a lost nuget.org answer (UX-P7.13c, R3): the sentence seen, the wait that timed out
+     * and attempt 1's time. `compare-goldens.mjs --adopt` refuses such a crop; never a fingerprint key.
+     */
+    retry?: { sentence: string; wait: string; attempt1Ms: number };
 }
 
 /** The layer a mask is cut by in the page (UX-P5.fix-33): its box in the crop, its largest corner radius, and whether the cut ran. */

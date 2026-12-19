@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { adopt, compare, compareAll, formatDiff, MATCH, maskOf, parseCapture, readCapture, refusal, textSha256 } from '../../../scripts/compare-goldens.mjs';
+import { adopt, adoptionRefusal, compare, compareAll, formatDiff, MATCH, maskOf, parseCapture, readCapture, refusal, textSha256 } from '../../../scripts/compare-goldens.mjs';
 import { encodePng } from '../../../scripts/crop-png.mjs';
 import { captureFile, expectedFiles, isReady, STATES } from '../ui/v2/states';
 
@@ -20,7 +20,7 @@ type Pixel = [number, number, number, number];
 type Rect = { x: number; y: number; w: number; h: number };
 
 /** A crop and its sidecar: a grey canvas with the given pixels changed. */
-function writeCrop(dir: string, file: string, options: { width?: number; dpr?: number; changed?: Array<[number, number]>; masks?: Rect[]; tolerance?: number; image?: string; sidecar?: boolean; provenance?: { shard?: string; attempt?: number } } = {}): void {
+function writeCrop(dir: string, file: string, options: { width?: number; dpr?: number; changed?: Array<[number, number]>; masks?: Rect[]; tolerance?: number; image?: string; sidecar?: boolean; provenance?: { shard?: string; attempt?: number }; retry?: { sentence: string; wait: string; attempt1Ms: number } } = {}): void {
     const width = options.width ?? WIDTH;
     const pixels = Buffer.alloc(width * HEIGHT * 4);
     for (let i = 0; i < width * HEIGHT; i++) {
@@ -40,6 +40,7 @@ function writeCrop(dir: string, file: string, options: { width?: number; dpr?: n
         fingerprint: { fontFamily: 'system-ui', font: '400 13px system-ui', referenceWidth: 360.5, dpr: options.dpr ?? 1, vscode: '1.140.0', chromium: '150', image: options.image ?? 'ubuntu24 20261012' },
         run: '1',
         ...options.provenance,
+        ...(options.retry === undefined ? {} : { retry: options.retry }),
     }));
 }
 
@@ -208,6 +209,40 @@ describe('scripts/compare-goldens.mjs (UX-P0.15)', () => {
             expect(formatDiff('x', compare(readCapture(again, FILE), readCapture(goldens, FILE)))).toBe('[diff] x: 0 px (0.000 %, tolerance 0 %, within)');
         } finally {
             fs.rmSync(again, { recursive: true, force: true });
+        }
+    });
+
+    it('compares a crop reached after a recovery from a lost answer, and refuses to adopt it (UX-P7.13c R3, R10)', () => {
+        const retry = { sentence: 'The versions could not be listed: No package source could be reached for this package.', wait: 'the version list in the details header', attempt1Ms: 61_234 };
+        writeCrop(goldens, FILE);
+        writeCrop(crops, FILE, { retry });
+        // Still compared: the [diff] of a recovered cell must stay within tolerance.
+        expect(refusal(readCapture(crops, FILE))).toBeUndefined();
+        expect(formatDiff('x', compare(readCapture(crops, FILE), readCapture(goldens, FILE)))).toBe('[diff] x: 0 px (0.000 %, tolerance 0 %, within)');
+        expect(adoptionRefusal(readCapture(crops, FILE))).toBe(`reached after a recovery from a lost answer ("${retry.sentence}"): never adopted`);
+        const before = fs.readFileSync(path.join(goldens, FILE));
+        expect(() => adopt(crops, goldens, { run: '44', status: 'baseline' })).toThrow(`${FILE} (reached after a recovery from a lost answer`);
+        // Nothing is copied: the refusal comes before any file is written.
+        expect(fs.readFileSync(path.join(goldens, FILE)).equals(before)).toBe(true);
+        expect(fs.existsSync(path.join(goldens, 'index.json'))).toBe(false);
+        // The command line exits 1 for it.
+        const cli = (() => {
+            try {
+                execFileSync(process.execPath, [path.join(root, 'scripts/compare-goldens.mjs'), '--adopt', crops, '--run', '44', '--status', 'baseline', '--golden', goldens], { stdio: 'pipe' });
+                return 0;
+            } catch (error) {
+                return (error as { status: number }).status;
+            }
+        })();
+        expect(cli).toBe(1);
+    });
+
+    it('keeps every committed golden\'s sidecar free of a recovered cell (UX-P7.13c R3)', () => {
+        const dir = path.join(root, 'src/test/ui/v2/golden');
+        const sidecars = fs.readdirSync(dir).filter(name => name.endsWith('.json') && name !== 'index.json');
+        expect(sidecars.length).toBeGreaterThan(0);
+        for (const file of sidecars) {
+            expect(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')), file).not.toHaveProperty('retry');
         }
     });
 

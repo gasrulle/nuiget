@@ -270,7 +270,7 @@ function adoptableHero(from, main) {
 
 /**
  * Adopts the marketing crops of `from` (a downloaded `ui-screenshots/marketing` folder): refuses a crop without its sidecar, a
- * local run, a DPR other than 1, a width other than the sidecar's or above the budget, sidecars of two runs or commits in one
+ * local run, a DPR other than 1, a cell reached after a recovery (`retry`, UX-P7.13c), a width other than the sidecar's or above the budget, sidecars of two runs or commits in one
  * surface, and a tree whose screen files differ from the sidecars' commit. Returns the manifest it wrote.
  */
 export function adopt(root, from, git = (args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' })) {
@@ -292,6 +292,10 @@ export function adopt(root, from, git = (args) => execFileSync('git', args, { cw
         }
         if (sidecar.dpr !== 1) {
             throw new Error(`${crop}: DPR ${sidecar.dpr}, not 1`);
+        }
+        // UX-P7.13c (R3): a README image comes only from a cell nobody helped; a recovered cell's sidecar carries `retry`.
+        if (sidecar.retry !== undefined) {
+            throw new Error(`${crop}: reached after a recovery from a lost answer ("${sidecar.retry.sentence}"), never adopted`);
         }
         const buffer = readFileSync(path.join(from, crop));
         const { width, height } = pngSize(buffer);
