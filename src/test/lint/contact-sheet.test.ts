@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { composeSheet, diffLine, gifSize, judgeVerdict, listingScreens, measurementSummary, pairCells, parseArgs, PNG, renderHtml } from '../../../scripts/contact-sheet.mjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { composeSheet, diffLine, gifSize, judgeVerdict, listingScreens, measurementSummary, pairCells, parseArgs, PNG, readRunLogs, renderHtml } from '../../../scripts/contact-sheet.mjs';
 
 /**
  * UX-P2.10: `scripts/contact-sheet.mjs`, the owner's before/after page. This test holds what the page may not get wrong: the
@@ -98,5 +101,55 @@ describe('contact-sheet (UX-P2.10)', () => {
         expect(at(24 * 2 + 6, 24)).toBe(100);
         expect(at(24, 24 + 3 + 24)).toBe(0x80);
         expect(at(24 * 2 + 6, 24 + 3 + 24)).toBe(50);
+    });
+});
+
+// UX-P7.fix-10: since UX-P7.16a the aggregate `UI` uploads the shard logs `ui-output.A.txt`, `.B.txt` and `.C.txt` in place of
+// `ui-output.txt`; the script reads either form, and a folder with neither fails instead of writing empty summaries.
+describe('contact-sheet run logs (UX-P7.fix-10)', () => {
+    const dirs: string[] = [];
+    const folder = (files: Record<string, string>) => {
+        const dir = mkdtempSync(path.join(tmpdir(), 'contact-sheet-'));
+        dirs.push(dir);
+        for (const [name, text] of Object.entries(files)) {
+            writeFileSync(path.join(dir, name), text);
+        }
+        return dir;
+    };
+    afterEach(() => {
+        dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true }));
+    });
+    const line = (rule: string, state: string) => `[measure] ${rule}@${state}: 1 (hard)`;
+
+    it('unsharded: reads ui-output.txt and the classic log, and ignores shard logs beside it', () => {
+        const dir = folder({
+            'ui-output.txt': line('DS-A', 's'),
+            'ui-output.A.txt': line('DS-B', 's'),
+            'ui-classic-output.txt': line('DS-C', 's'),
+        });
+        const { files, text } = readRunLogs(dir);
+        expect(files).toEqual(['ui-output.txt', 'ui-classic-output.txt']);
+        expect(measurementSummary('s', text)).toBe('Measurements: 2 hard; 0 pending');
+        expect(readRunLogs(folder({ 'ui-output.txt': line('DS-A', 's') })).files).toEqual(['ui-output.txt']);
+    });
+
+    it('shard logs: reads A, B and C with the classic log, and refuses an incomplete set by name', () => {
+        const { files, text } = readRunLogs(folder({
+            'ui-output.A.txt': line('DS-A', 's'),
+            'ui-output.B.txt': `${line('DS-B', 's')}\r\n${line('DS-B', 't')}`,
+            'ui-output.C.txt': 'v2 suites',
+            'ui-classic-output.txt': line('DS-C', 's'),
+        }));
+        expect(files).toEqual(['ui-output.A.txt', 'ui-output.B.txt', 'ui-output.C.txt', 'ui-classic-output.txt']);
+        expect(measurementSummary('s', text)).toBe('Measurements: 3 hard; 0 pending');
+        expect(measurementSummary('t', text)).toBe('Measurements: 1 hard; 0 pending');
+        expect(readRunLogs(folder({ 'ui-output.A.txt': '', 'ui-output.B.txt': '', 'ui-output.C.txt': '' })).files)
+            .toEqual(['ui-output.A.txt', 'ui-output.B.txt', 'ui-output.C.txt']);
+        expect(() => readRunLogs(folder({ 'ui-output.A.txt': '', 'ui-output.B.txt': '' }))).toThrow(/missing ui-output\.C\.txt$/);
+    });
+
+    it('none: a folder with no capture log throws naming the files it looked for', () => {
+        expect(() => readRunLogs(folder({ 'ui-classic-output.txt': line('DS-C', 's'), 'ui-diff.txt': '' })))
+            .toThrow('no capture log; looked for ui-output.txt, ui-output.A.txt, ui-output.B.txt, ui-output.C.txt');
     });
 });
