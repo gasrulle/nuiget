@@ -1,10 +1,10 @@
 name: CI
 
 on:
+  # One run per push, on every branch (UX-P7.16b): a pull request's checks are its head's push run, and no run is made
+  # for the pull request itself. A branch filter leaves tags out, so a release tag triggers no CI.
   push:
-    branches: [ main, "labs/**" ]
-  pull_request:
-    branches: [ main ]
+    branches: [ "**" ]
   workflow_dispatch:
     inputs:
       # B adds the Tier B matrix, the VS Code 1.90.0 floor lane and the macOS lane (UX-P0.9; RUN-ux §6 at phase gates).
@@ -25,9 +25,10 @@ on:
         default: false
 
 concurrency:
-  # A dispatch and a push of the same ref do not cancel each other.
+  # A dispatch and a push of the same ref do not cancel each other. A run on main is never cancelled (UX-P7.16b): it is
+  # the merged result's test whenever a branch was not up to date with main when it merged.
   group: ci-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -246,7 +247,6 @@ jobs:
       - name: List the changed files
         id: changes
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: node scripts/ci-changes.mjs
 

@@ -21,7 +21,7 @@ function fakeGit(files: string[], base = 'abc123'): { git: (args: string[]) => s
     return { git, calls };
 }
 
-const branchPush = (files: string[]) => decide({ event: 'push', ref: 'refs/heads/labs/ux-p7-16', baseSha: '', git: fakeGit(files).git });
+const branchPush = (files: string[]) => decide({ event: 'push', ref: 'refs/heads/labs/ux-p7-16', git: fakeGit(files).git });
 
 describe('ci-changes: the docs-only decision (UX-P7.16)', () => {
     it('an empty list is not docs-only', () => {
@@ -51,36 +51,35 @@ describe('ci-changes: the docs-only decision (UX-P7.16)', () => {
 
     it('diffs from the merge base with origin/main on a branch push, without renames', () => {
         const { git, calls } = fakeGit(['docs/plans/STATUS-ux.md'], 'feed');
-        decide({ event: 'push', ref: 'refs/heads/labs/ux-p7-16', baseSha: '', git });
+        decide({ event: 'push', ref: 'refs/heads/labs/ux-p7-16', git });
         expect(calls).toEqual([['merge-base', 'origin/main', 'HEAD'], ['diff', '--name-only', '--no-renames', 'feed', 'HEAD']]);
     });
 
-    it('diffs from the merge base with the base SHA on a pull request; no base SHA runs everything', () => {
-        const { git, calls } = fakeGit(['docs/plans/STATUS-ux.md'], 'feed');
-        expect(decide({ event: 'pull_request', ref: 'refs/pull/7/merge', baseSha: '0123abcd', git }).docsOnly).toBe(true);
-        expect(calls[0]).toEqual(['merge-base', '0123abcd', 'HEAD']);
-        const none = fakeGit(['docs/plans/STATUS-ux.md']);
-        expect(decide({ event: 'pull_request', ref: 'refs/pull/7/merge', baseSha: '', git: none.git })).toMatchObject({ docsOnly: false, reason: 'the pull request has no base SHA' });
-        expect(none.calls).toEqual([]);
+    it('a pull request event runs everything without asking git: CI makes no pull request run (UX-P7.16b)', () => {
+        for (const event of ['pull_request', 'pull_request_target']) {
+            const { git, calls } = fakeGit(['docs/plans/STATUS-ux.md'], 'feed');
+            expect(decide({ event, ref: 'refs/pull/7/merge', git }), event).toEqual({ docsOnly: false, reason: `a ${event} runs everything`, files: [] });
+            expect(calls, event).toEqual([]);
+        }
     });
 
     it('a git failure is not docs-only', () => {
         const git = (): string => {
             throw new Error('fatal: Not a valid object name origin/main\nmore');
         };
-        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', git })).toEqual({
+        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', git })).toEqual({
             docsOnly: false,
             reason: 'git failed: fatal: Not a valid object name origin/main',
             files: [],
         });
         // An empty merge base is a missing base.
-        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', git: fakeGit(['docs/plans/a.md'], '').git }).docsOnly).toBe(false);
+        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', git: fakeGit(['docs/plans/a.md'], '').git }).docsOnly).toBe(false);
     });
 
     it('main, a dispatch and any other event run everything without asking git', () => {
         for (const [event, ref] of [['push', 'refs/heads/main'], ['workflow_dispatch', 'refs/heads/labs/x'], ['workflow_dispatch', 'refs/heads/main'], ['schedule', 'refs/heads/main'], ['', '']]) {
             const { git, calls } = fakeGit(['docs/plans/STATUS-ux.md']);
-            expect(decide({ event, ref, baseSha: 'abc', git }).docsOnly, `${event} ${ref}`).toBe(false);
+            expect(decide({ event, ref, git }).docsOnly, `${event} ${ref}`).toBe(false);
             expect(calls, `${event} ${ref}`).toEqual([]);
         }
     });
@@ -91,10 +90,10 @@ describe('ci-changes: the docs-only decision (UX-P7.16)', () => {
  * outside `src/test/`, and for every case that cannot be diffed.
  */
 describe('ci-changes: the product-code decision (UX-P7.13c)', () => {
-    const at = (files: string[], event = 'push', ref = 'refs/heads/labs/ux-p7-13c', extra: { baseSha?: string; before?: string } = {}) => {
+    const at = (files: string[], event = 'push', ref = 'refs/heads/labs/ux-p7-13c', extra: { before?: string } = {}) => {
         const fake = fakeGit(files, 'feed');
         const git = (args: string[]): string => (args[0] === 'rev-parse' ? 'cafe' : fake.git(args));
-        return { result: decideProductCode({ event, ref, baseSha: extra.baseSha ?? '', before: extra.before ?? '', git }), calls: fake.calls };
+        return { result: decideProductCode({ event, ref, before: extra.before ?? '', git }), calls: fake.calls };
     };
 
     it('src/test/ alone, or no src/ file, is not product code; any other src/ file is', () => {
@@ -112,11 +111,12 @@ describe('ci-changes: the product-code decision (UX-P7.13c)', () => {
         expect(calls).toEqual([['merge-base', 'origin/main', 'HEAD'], ['diff', '--name-only', '--no-renames', 'feed', 'HEAD']]);
     });
 
-    it('a pull request diffs from the merge base with its base SHA; no base SHA is product code', () => {
-        const { result, calls } = at(['src/test/a.ts'], 'pull_request', 'refs/pull/7/merge', { baseSha: '0123abcd' });
-        expect(result.productCode).toBe(false);
-        expect(calls[0]).toEqual(['merge-base', '0123abcd', 'HEAD']);
-        expect(at(['src/test/a.ts'], 'pull_request', 'refs/pull/7/merge').result).toMatchObject({ productCode: true, reason: 'the pull request has no base SHA' });
+    it('a pull request event is product code without asking git: CI makes no pull request run (UX-P7.16b)', () => {
+        for (const event of ['pull_request', 'pull_request_target']) {
+            const { result, calls } = at(['src/test/a.ts'], event, 'refs/pull/7/merge');
+            expect(result, event).toEqual({ productCode: true, reason: `a ${event} has no push diff`, files: [] });
+            expect(calls, event).toEqual([]);
+        }
     });
 
     it('a push to main diffs from its before commit; an all-zero or missing one is product code', () => {
@@ -131,8 +131,8 @@ describe('ci-changes: the product-code decision (UX-P7.13c)', () => {
         const fails = (): string => {
             throw new Error('fatal: bad object beef\nmore');
         };
-        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', baseSha: '', before: 'beef', git: fails })).toEqual({ productCode: true, reason: 'git failed: fatal: bad object beef', files: [] });
-        expect(decideProductCode({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', before: '', git: fails }).productCode).toBe(true);
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', before: 'beef', git: fails })).toEqual({ productCode: true, reason: 'git failed: fatal: bad object beef', files: [] });
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/labs/x', before: '', git: fails }).productCode).toBe(true);
         expect(at([]).result.productCode).toBe(true);
         for (const event of ['workflow_dispatch', 'schedule', '']) {
             const { result, calls } = at(['src/test/a.ts'], event);
@@ -174,7 +174,7 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
 
     it('a rename out of src/ into docs/plans/ lists the old path and is not docs-only', () => {
         const git = repository((_root, run) => run(['mv', 'src/a.ts', 'docs/plans/a.ts']));
-        const result = decide({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', git });
+        const result = decide({ event: 'push', ref: 'refs/heads/labs/x', git });
         expect(result.files.sort()).toEqual(['docs/plans/a.ts', 'src/a.ts']);
         expect(result.docsOnly).toBe(false);
         // With rename detection git would have listed the new path alone.
@@ -183,7 +183,7 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
 
     it('a commit that edits the tracker alone is docs-only', () => {
         const git = repository(root => writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n'));
-        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', git })).toMatchObject({ docsOnly: true, files: ['docs/plans/STATUS-ux.md'] });
+        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', git })).toMatchObject({ docsOnly: true, files: ['docs/plans/STATUS-ux.md'] });
     });
 
     it('as the changes job runs it: prints the files and both decisions, and writes docs_only and product_code to GITHUB_OUTPUT', () => {
@@ -193,7 +193,7 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
             execFileSync(process.execPath, [path.join(process.cwd(), 'scripts/ci-changes.mjs')], {
                 cwd: dir,
                 encoding: 'utf8',
-                env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF: ref, PR_BASE_SHA: '', GITHUB_EVENT_BEFORE: '', GITHUB_OUTPUT: output },
+                env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_BEFORE: '', GITHUB_OUTPUT: output },
             });
         const stdout = run('push', 'refs/heads/labs/x');
         expect(stdout.replace(/\r\n/g, '\n')).toBe('changed files (1):\n  docs/plans/STATUS-ux.md\nreason: every changed file is under docs/plans/\ndocs_only=true\n'
@@ -207,8 +207,8 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
     it('a push to main whose before commit is unreachable is product code (UX-P7.13c)', () => {
         const git = repository(root => writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n'));
         const before = git(['rev-parse', 'HEAD~1']);
-        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', baseSha: '', before, git })).toMatchObject({ productCode: false, files: ['docs/plans/STATUS-ux.md'] });
-        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', baseSha: '', before: 'f'.repeat(40), git }).productCode).toBe(true);
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', before, git })).toMatchObject({ productCode: false, files: ['docs/plans/STATUS-ux.md'] });
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', before: 'f'.repeat(40), git }).productCode).toBe(true);
     });
 
     it('a repository without origin/main is not docs-only', () => {
@@ -216,6 +216,6 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
             writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n');
             run(['update-ref', '-d', 'refs/remotes/origin/main']);
         });
-        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', git })).toMatchObject({ docsOnly: false, files: [] });
+        expect(decide({ event: 'push', ref: 'refs/heads/labs/x', git })).toMatchObject({ docsOnly: false, files: [] });
     });
 });

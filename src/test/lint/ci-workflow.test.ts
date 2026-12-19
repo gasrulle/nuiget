@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +28,13 @@ const SUMMARY = 'not run: the change touches only docs/plans/**';
 const INFORMATIONAL = ['benchmark', 'perf'];
 /** The UI shard jobs' key (UX-P7.16a), which the aggregating job UI needs. */
 const SHARD_JOB = 'ui-shard';
+/** The triggers of ci.yml since UX-P7.16b: one run per push on every branch, and the dispatch. */
+const TRIGGERS = ['push', 'workflow_dispatch'];
+const PUSH_TRIGGER = '  push:\n    branches: [ "**" ]\n';
+/** No run on main is cancelled (UX-P7.16b; `docs/plans/handoff/faster-flow-rulings.md` §2 DO 3). */
+const CANCEL_IN_PROGRESS = "${{ github.ref != 'refs/heads/main' }}";
+/** The one workflow that may name a pull request event (it enables auto-merge on Dependabot's pull requests). */
+const PULL_REQUEST_WORKFLOW = 'dependabot-auto-merge.yml';
 
 /** Every job of a workflow by key, each from its key line to the next job's. */
 function jobsOf(workflow: string): Map<string, string> {
@@ -67,6 +74,19 @@ function workflowProblems(workflow: string): string[] {
     const on = /^on:\n((?:[ #].*\n|\n)*)/m.exec(workflow)?.[1] ?? '';
     if (/^\s*paths(?:-ignore)?:/m.test(on)) {
         problems.push('on: has a paths or paths-ignore filter');
+    }
+    // UX-P7.16b: exactly a push on every branch (a branch filter leaves tags out) and the dispatch, no pull request run.
+    const triggers = [...on.matchAll(/^ {2}([a-z_]+):/gm)].map(match => match[1]);
+    if (triggers.join(',') !== TRIGGERS.join(',')) {
+        problems.push(`on: has the triggers [${triggers.join(', ')}], not [${TRIGGERS.join(', ')}]`);
+    }
+    const push = /^ {2}push:\n(?: {4}.*\n|\n)*/m.exec(on)?.[0].replace(/\n+$/, '\n');
+    if (push !== PUSH_TRIGGER) {
+        problems.push('on.push is not exactly branches: [ "**" ]');
+    }
+    const cancel = /^concurrency:\n(?:[ #].*\n)*? {2}cancel-in-progress: (.*)$/m.exec(workflow)?.[1];
+    if (cancel !== CANCEL_IN_PROGRESS) {
+        problems.push(`concurrency.cancel-in-progress is ${cancel ?? 'missing'}, not ${CANCEL_IN_PROGRESS}`);
     }
 
     for (const name of REQUIRED) {
@@ -216,7 +236,8 @@ describe('the CI workflow ci.yml (UX-P7.16)', () => {
         expect(steps[0]).toContain('\n          fetch-depth: 0\n');
         expect(steps[0]).toContain('\n          persist-credentials: false\n');
         expect(steps[1]).toContain('\n        id: changes\n');
-        expect(steps[1]).toContain('\n          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}\n');
+        // UX-P7.16b: no pull request run, so no pull request base.
+        expect(steps[1]).not.toContain('PR_BASE_SHA');
         expect(steps[1]).toContain('\n        run: node scripts/ci-changes.mjs\n');
         // The checkout is ci.yml's own pin; no action outside actions/ anywhere in the workflow.
         const checkout = /uses: (actions\/checkout@[0-9a-f]{40})/.exec(jobs.get('lint') ?? '')?.[1];
@@ -235,8 +256,25 @@ describe('the CI workflow ci.yml (UX-P7.16)', () => {
 
     describe('reports each planted defect', () => {
         it('a paths or paths-ignore filter on a trigger', () => {
-            expect(workflowProblems(plant('  pull_request:\n    branches: [ main ]\n', '  pull_request:\n    branches: [ main ]\n    paths-ignore: [ "docs/plans/**" ]\n'))).toEqual(['on: has a paths or paths-ignore filter']);
-            expect(workflowProblems(plant('  push:\n    branches: [ main, "labs/**" ]\n', '  push:\n    branches: [ main, "labs/**" ]\n    paths:\n      - src/**\n'))).toEqual(['on: has a paths or paths-ignore filter']);
+            expect(workflowProblems(plant(PUSH_TRIGGER, `${PUSH_TRIGGER}    paths-ignore: [ "docs/plans/**" ]\n`))).toEqual(['on: has a paths or paths-ignore filter', 'on.push is not exactly branches: [ "**" ]']);
+            expect(workflowProblems(plant(PUSH_TRIGGER, `${PUSH_TRIGGER}    paths:\n      - src/**\n`))).toEqual(['on: has a paths or paths-ignore filter', 'on.push is not exactly branches: [ "**" ]']);
+        });
+
+        it('a pull request trigger, another trigger, or a push that is not on every branch alone (UX-P7.16b)', () => {
+            expect(workflowProblems(plant(PUSH_TRIGGER, `${PUSH_TRIGGER}  pull_request:\n    branches: [ main ]\n`))).toEqual(['on: has the triggers [push, pull_request, workflow_dispatch], not [push, workflow_dispatch]']);
+            expect(workflowProblems(plant(PUSH_TRIGGER, `${PUSH_TRIGGER}  pull_request_target:\n`))).toEqual(['on: has the triggers [push, pull_request_target, workflow_dispatch], not [push, workflow_dispatch]']);
+            expect(workflowProblems(plant(PUSH_TRIGGER, `${PUSH_TRIGGER}  schedule:\n    - cron: '0 3 * * *'\n`))).toEqual(['on: has the triggers [push, schedule, workflow_dispatch], not [push, workflow_dispatch]']);
+            expect(workflowProblems(plant(PUSH_TRIGGER, '  push:\n    branches: [ main, "labs/**" ]\n'))).toEqual(['on.push is not exactly branches: [ "**" ]']);
+            // A tags filter would let a release tag trigger CI.
+            expect(workflowProblems(plant(PUSH_TRIGGER, `${PUSH_TRIGGER}    tags: [ "v*" ]\n`))).toEqual(['on.push is not exactly branches: [ "**" ]']);
+            expect(workflowProblems(plant(PUSH_TRIGGER, '  push:\n'))).toEqual(['on.push is not exactly branches: [ "**" ]']);
+        });
+
+        it('a run on main that a later push may cancel (UX-P7.16b)', () => {
+            expect(workflowProblems(plant(`  cancel-in-progress: ${CANCEL_IN_PROGRESS}\n`, '  cancel-in-progress: true\n'))).toEqual([`concurrency.cancel-in-progress is true, not ${CANCEL_IN_PROGRESS}`]);
+            expect(workflowProblems(plant(`  cancel-in-progress: ${CANCEL_IN_PROGRESS}\n`, "  cancel-in-progress: ${{ github.ref != 'refs/heads/labs/x' }}\n"))).toEqual([
+                `concurrency.cancel-in-progress is \${{ github.ref != 'refs/heads/labs/x' }}, not ${CANCEL_IN_PROGRESS}`,
+            ]);
         });
 
         it('a job-level if on a required job', () => {
@@ -289,6 +327,41 @@ describe('the CI workflow ci.yml (UX-P7.16)', () => {
             expect(workflowProblems(plant('    needs: [ lint, test, e2e ]\n', '    needs: [ lint, test, e2e, benchmark ]\n'))).toEqual(['build needs the informational job benchmark']);
             expect(workflowProblems(plant('    name: Perf baseline (informational)\n    runs-on: ubuntu-latest\n    continue-on-error: true\n', '    name: Perf baseline (informational)\n    runs-on: ubuntu-latest\n    continue-on-error: false\n'))).toEqual(['perf has continue-on-error: false']);
         });
+    });
+});
+
+/**
+ * UX-P7.16b (`docs/plans/handoff/P7.16-rulings.md` §1 "UX-P7.16b" DO 1 and 2, §3 DO 7, and
+ * `docs/plans/handoff/faster-flow-rulings.md` §2 DO 3): CI runs once per push. ci.yml has exactly a push on every branch
+ * and the dispatch, a run on `main` is never cancelled, and no workflow but the Dependabot auto-merge names a pull request
+ * event, comments included, so no pull request run comes back by another file.
+ */
+describe('one CI run per push (UX-P7.16b)', () => {
+    const DIR = path.join(process.cwd(), '.github/workflows');
+    /** The workflows that name `pull_request` or `pull_request_target`, by file name, from their texts. */
+    const namingPullRequest = (texts: Map<string, string>): string[] =>
+        [...texts].filter(([, text]) => /pull_request/.test(text)).map(([file]) => file).sort();
+    const workflows = new Map(readdirSync(DIR).filter(file => /\.ya?ml$/.test(file)).map(file => [file, readFileSync(path.join(DIR, file), 'utf8')]));
+
+    it('has ci.yml triggered by a push on every branch and the dispatch alone, and never cancels a run on main', () => {
+        expect(CI).toContain(`\non:\n`);
+        expect(CI.split('\non:\n')[1].split(/\n(?=\S)/)[0]).toMatch(/^(?:\s*#.*\n)* {2}push:\n {4}branches: \[ "\*\*" \]\n {2}workflow_dispatch:\n/);
+        expect(CI.match(/^ {2}cancel-in-progress: .*$/gm)).toEqual([`  cancel-in-progress: ${CANCEL_IN_PROGRESS}`]);
+        expect(CI).not.toMatch(/pull_request/);
+    });
+
+    it('lets no workflow but the Dependabot auto-merge name a pull request event', () => {
+        expect(workflows.has('ci.yml')).toBe(true);
+        expect(workflows.has(PULL_REQUEST_WORKFLOW)).toBe(true);
+        expect(namingPullRequest(workflows)).toEqual([PULL_REQUEST_WORKFLOW]);
+    });
+
+    it('reports a pull request event planted in another workflow, in a comment too', () => {
+        for (const [file, planted] of [['ci.yml', '  pull_request:\n'], ['publish.yml', '# runs on pull_request_target too\n'], ['release-tag.yml', '#pull_request\n']]) {
+            const texts = new Map(workflows);
+            texts.set(file, `${texts.get(file) ?? ''}${planted}`);
+            expect(namingPullRequest(texts), file).toEqual([PULL_REQUEST_WORKFLOW, file].sort());
+        }
     });
 });
 

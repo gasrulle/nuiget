@@ -36,13 +36,17 @@ Read docs/plans/RUN-ux.md and follow it exactly until a stop condition is reache
 
 ## 0. Landing model
 
-- All UX work happens on **one long-lived branch, BRANCH**. CI runs on every push to `labs/**`. Items are committed
-  and pushed one at a time; each phase boundary is tagged with TAGS.
+- Until the 2.0.0 release (P7.5) all UX work happened on **one long-lived branch, BRANCH**, and each phase boundary was
+  tagged with TAGS. Since then every row runs on its own short branch `labs/<row id in lower case>` from `origin/main`
+  (for example `labs/ux-p7-16b`) and lands through a pull request against `main`, squash-merged by the planning thread
+  as the project instructions say; where this file names BRANCH or `labs/ux`, read the row's branch. Items are committed
+  and pushed one at a time. CI runs once per push, on every branch: a pull request's checks are its head's push run, and
+  no run is made for the pull request itself (UX-P7.16b).
 - `main` is protected. A session never pushes to `main`, never merges or closes a pull request, never enables
-  auto-merge, never uses `--admin`, `--force` or `--no-verify`. The only pull request is the release one at the end
-  (plan P7.5), which the owner squash-merges and publishes (2026-12-05: the merge is his click or the planning session's
-  on his instruction, the publish the planning session's `publish.yml` run; ADR-000 D9 as amended by UX-P7.4c; a worker
-  still opens the pull request and stops).
+  auto-merge, never uses `--admin`, `--force` or `--no-verify`. Until the 2.0.0 release the only pull request was the
+  release one at the end (plan P7.5), which the owner squash-merged and published (2026-12-05: the merge is his click
+  or the planning session's on his instruction, the publish the planning session's `publish.yml` run; ADR-000 D9 as
+  amended by UX-P7.4c; a worker still opens the pull request and stops).
 - **Pull requests from forks** get no CI run and cannot merge as they are (UX-P7.16b). The planning thread places a
   row for each one (`UX-fork-<n>`). An implementing thread, on a cloud instance, does the rest in this order:
   1. Fetches `refs/pull/<n>/head` without pushing anything.
@@ -276,9 +280,10 @@ the pass yields notes for a new named state, not evidence.
    set to `done`, the HANDOFF NOTE, CHANGELOG and ARCHITECTURE changes. Put the commit's own SHA in the row's
    Commit column in the **next** item's commit. Before committing check `git status --porcelain --untracked-files=all`
    and add files by explicit path.
-2. `git push origin labs/ux` (never `--force`).
-3. Wait for CI on that push: `gh run list --branch labs/ux --limit 1 --json databaseId,headSha,status` until a run for
-   the pushed SHA appears, then `gh run watch <id> --exit-status --interval 60`, in the foreground, in calls of at most
+2. `git push -u origin <branch>`, the row's `labs/<row>` branch (§0; never `--force`).
+3. Wait for CI on that push, the branch's push run (since UX-P7.16b the one run a push makes; a pull request adds none):
+   `gh run list --branch <branch> --event push --limit 1 --json databaseId,headSha,status` until a run for the pushed SHA
+   appears, then `gh run watch <id> --exit-status --interval 60`, in the foreground, in calls of at most
    ten minutes repeated until the run ends; never `run_in_background` and never a `sleep` loop: a turn that ends while
    a run is in progress releases the app's keep-awake hold and the owner's Mac idle-sleeps (2026-11-06, the P2.fix-8
    session lost a night this way). Green → §4.1 for UI items, then the next item.
