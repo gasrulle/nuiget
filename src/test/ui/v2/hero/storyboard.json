@@ -1,0 +1,230 @@
+{
+  "segments": [
+    {
+      "name": "frame-1",
+      "kind": "hold",
+      "delayMs": 800,
+      "floorMs": 700
+    },
+    {
+      "name": "to-vulnerable",
+      "kind": "move"
+    },
+    {
+      "name": "press-vulnerable",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "vulnerable-details",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "read-vulnerable",
+      "kind": "hold",
+      "delayMs": 1000,
+      "floorMs": 900
+    },
+    {
+      "name": "to-search",
+      "kind": "move"
+    },
+    {
+      "name": "press-search",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "search-focus",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "type-id",
+      "kind": "type",
+      "text": "bogus\n",
+      "keyMs": 110
+    },
+    {
+      "name": "browse-results",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "read-results",
+      "kind": "hold",
+      "delayMs": 400,
+      "floorMs": 40
+    },
+    {
+      "name": "to-hero-row",
+      "kind": "move"
+    },
+    {
+      "name": "press-hero-row",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "hero-details",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "read-hero-details",
+      "kind": "hold",
+      "delayMs": 400,
+      "floorMs": 40
+    },
+    {
+      "name": "to-install",
+      "kind": "move"
+    },
+    {
+      "name": "press-install",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "install-started",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "move-off-install",
+      "kind": "move"
+    },
+    {
+      "name": "install",
+      "kind": "wait",
+      "class": "install"
+    },
+    {
+      "name": "read-installed",
+      "kind": "hold",
+      "delayMs": 700,
+      "floorMs": 600
+    },
+    {
+      "name": "to-clear",
+      "kind": "move"
+    },
+    {
+      "name": "press-clear",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "installed-list",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "to-hero-installed",
+      "kind": "move"
+    },
+    {
+      "name": "press-hero-installed",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "hero-installed-details",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "read-hero-installed",
+      "kind": "hold",
+      "delayMs": 600,
+      "floorMs": 500
+    },
+    {
+      "name": "to-updates-tab",
+      "kind": "move"
+    },
+    {
+      "name": "press-updates-tab",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "updates-list",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "to-update-all",
+      "kind": "move"
+    },
+    {
+      "name": "press-update-all",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "update-all-dialog",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "to-confirm",
+      "kind": "move"
+    },
+    {
+      "name": "read-dialog",
+      "kind": "hold",
+      "delayMs": 800,
+      "floorMs": 700
+    },
+    {
+      "name": "press-confirm",
+      "kind": "press"
+    },
+    {
+      "name": "update-started",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "move-off-update",
+      "kind": "move"
+    },
+    {
+      "name": "update-all",
+      "kind": "wait",
+      "class": "update-all"
+    },
+    {
+      "name": "read-updated",
+      "kind": "hold",
+      "delayMs": 800,
+      "floorMs": 700
+    },
+    {
+      "name": "to-installed-tab",
+      "kind": "move"
+    },
+    {
+      "name": "press-installed-tab",
+      "kind": "press",
+      "prePressMs": 140
+    },
+    {
+      "name": "installed-again",
+      "kind": "wait",
+      "class": "load"
+    },
+    {
+      "name": "to-rest",
+      "kind": "move"
+    },
+    {
+      "name": "end",
+      "kind": "hold",
+      "delayMs": 1800,
+      "floorMs": 1800
+    }
+  ]
+}
