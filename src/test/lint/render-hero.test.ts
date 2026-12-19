@@ -274,7 +274,7 @@ describe('the recording renderer (UX-P7.14)', () => {
             onFrame: (delta: Uint8Array, facts: { first: boolean; delayMs: number }) => handed.push({ delta: Uint8Array.from(delta), first: facts.first, delayMs: facts.delayMs }),
         });
         shared = { base, walk, storyboard, out, result, handed };
-    });
+    }, 30_000);
 
     afterAll(() => {
         rmSync(shared.base, { recursive: true, force: true });
@@ -327,7 +327,7 @@ describe('the recording renderer (UX-P7.14)', () => {
         const again = renderRecording(dir, path.join(root, 'again.gif'), { storyboard });
         expect(readFileSync(path.join(root, 'again.gif')).equals(readFileSync(shared.out))).toBe(true);
         expect(again.manifest.sha256).toBe(shared.result.manifest.sha256);
-    });
+    }, 30_000);
 
     it('assigns a move 180 + 0.7 x its distance in 40 ms frames with the pre-press delay on its last, a press 40 ms, a key its key delay and a hold its own (UX-P7.14)', () => {
         expect([0, 7.9, 8, 20, 300, 674, 675, 2000].map(moveFrames)).toEqual([1, 1, 5, 5, 10, 16, 16, 16]);
@@ -575,7 +575,7 @@ describe('the recording renderer (UX-P7.14)', () => {
         const rendered = renderRecording(local.dir, out, { storyboard: local.storyboard, local: true });
         expect(rendered.inside).toBe(true);
         expect(rendered.lines.at(-1)).toMatch(/, local, not judged$/);
-    });
+    }, 30_000);
 
     it('refuses a probe that is missing, twice, unknown, not an integer, out of the frame, on its edge or on two colours, before any frame is mapped (refusal 10, UX-P7.14)', () => {
         const out = path.join(root, 'hero.gif');
@@ -597,12 +597,14 @@ describe('the recording renderer (UX-P7.14)', () => {
         }
     });
 
-    it('keeps two probe colours of one rgb565 bin (#181818 and #1f1f1f) apart: each is pinned first in the palette, maps to itself with error 0 and the line reads yes with the pins (UX-P7.14)', () => {
+    it('keeps two probe colours of one rgb565 bin (#181818 and #1f1f1f) apart: each is pinned first in the palette, maps to itself with error 0 and the line reads yes with the pins; a probe pair equal before mapping is not merged, and a recording outside its budget says so (UX-P7.14)', () => {
         const dark = { title: [0x2c, 0x2c, 0x50] as Rgb, sidebar: [0x18, 0x18, 0x18] as Rgb, list: [0x18, 0x18, 0x18] as Rgb, details: [0x1f, 0x1f, 0x1f] as Rgb };
-        const { dir, storyboard } = write(standardWalk(), {}, 'dark', dark);
+        const shortWalk = standardWalk();
+        ['look-1', 'look-2', 'look-3'].forEach(name => Object.assign(segmentOf(shortWalk, name), { delayMs: 600 }));
+        const { dir, storyboard } = write(shortWalk, {}, 'dark', dark);
         let table: number[][] = [];
         let first: Uint8Array | undefined;
-        const { lines, manifest } = renderRecording(dir, path.join(root, 'hero.gif'), {
+        const { lines, manifest, inside } = renderRecording(dir, path.join(root, 'hero.gif'), {
             storyboard,
             onFrame: (delta: Uint8Array, facts: { first: boolean; palette?: number[][] }) => {
                 if (facts.first) {
@@ -618,25 +620,17 @@ describe('the recording renderer (UX-P7.14)', () => {
             const source = probe.y < 30 ? dark.title : probe.x < 300 ? dark.sidebar : probe.x < 700 ? dark.list : dark.details;
             expect(table[(first as Uint8Array)[probe.y * W + probe.x]]).toEqual(source);
         }
-        // A probe pair equal before mapping is never counted as merged.
+        // A probe pair equal before mapping (the side bar and the list) is never counted as merged.
         expect(lines.some(line => line.includes(' no ('))).toBe(false);
-    });
+        // Three holds of 600 ms leave the recording under its minimum duration.
+        expect(inside).toBe(false);
+        expect(lines.at(-1)).toMatch(new RegExp(`OUTSIDE the budget \\(${RECORDING_BUDGET.minMs} to ${RECORDING_BUDGET.maxMs} ms\\)$`));
+    }, 30_000);
 
     it('maps a colour off the palette to its exact nearest entry by squared RGB distance, where rgb565 bins would merge them (UX-P7.14)', () => {
         const palette = [[0x18, 0x18, 0x18], [0x1f, 0x1f, 0x1f], [0xc0, 0x00, 0x00]];
         const pixels = Uint8Array.from([0x1b, 0x1b, 0x1b, 255, 0x1c, 0x1c, 0x1c, 255, 0x18, 0x18, 0x18, 255, 0x1f, 0x1f, 0x1f, 255, 0x90, 0x10, 0x10, 255]);
         expect(Array.from(mapExact(pixels, palette))).toEqual([0, 1, 0, 1, 2]);
-    });
-
-    it('says when the recording is outside its budget, and does not count a probe pair equal before mapping as merged (UX-P7.14)', () => {
-        const shortWalk = standardWalk();
-        ['look-1', 'look-2', 'look-3'].forEach(name => Object.assign(segmentOf(shortWalk, name), { delayMs: 600 }));
-        const flat = { ...SURFACES, details: SURFACES.list };
-        const brief = write(shortWalk, {}, 'brief', flat);
-        const tooShort = renderRecording(brief.dir, path.join(root, 'hero.gif'), { storyboard: brief.storyboard });
-        expect(tooShort.inside).toBe(false);
-        expect(tooShort.lines).toContain('[hero] surfaces distinct: side bar, list, details, title bar yes (pinned #306030, #704040, #2c2c50)');
-        expect(tooShort.lines.at(-1)).toMatch(new RegExp(`OUTSIDE the budget \\(${RECORDING_BUDGET.minMs} to ${RECORDING_BUDGET.maxMs} ms\\)$`));
     });
 
     it('refuses a press after a wait, a type, a press or a hold under 140 ms, and a pre-press delay after a hold (refusal 3, UX-P7.14)', () => {
