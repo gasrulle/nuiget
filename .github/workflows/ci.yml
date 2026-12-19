@@ -221,9 +221,33 @@ jobs:
       - name: Run the gated real-SDK tests on the lane's SDK
         run: npx vitest run --project backend src/core/cli src/core/project src/core/ops/PackageWorkflows.test.ts --reporter=verbose
 
+  # Whether the change touches only docs/plans/** (UX-P7.16): scripts/ci-changes.mjs diffs from the merge base without
+  # renames and fails closed (a push to main, a dispatch, any git error, an empty list or a missing base give false).
+  # Not a required check: e2e and ui run whatever its result (job-level !cancelled()) and fail at their first step
+  # unless it succeeded, so a failed or skipped changes job can never end as a green E2E or UI.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: List the changed files
+        id: changes
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-changes.mjs
+
   # The extension host suites (`v2-*`, selected by .vscode-test.mjs; plan items P3.5 and P8.1).
   e2e:
     name: E2E (${{ matrix.vscode }})
+    needs: [ changes ]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -234,22 +258,41 @@ jobs:
     env:
       VSCODE_TEST_VERSION: ${{ matrix.vscode }}
     steps:
+      - name: Check the changes job
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+        run: |
+          echo "changes: $CHANGES_RESULT"
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::the changes job ended $CHANGES_RESULT; nothing can be skipped"
+            exit 1
+          fi
+
+      - name: Note a docs-only change
+        if: needs.changes.outputs.docs_only == 'true'
+        run: |
+          echo "not run: the change touches only docs/plans/**" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.docs_only != 'true'
         with:
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.docs_only != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: needs.changes.outputs.docs_only != 'true'
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: 10.0.x
 
       - name: Check that dotnet resolves SDK 10
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: |
           version=$(dotnet --version)
@@ -260,12 +303,15 @@ jobs:
           esac
 
       - name: Warm up dotnet
+        if: needs.changes.outputs.docs_only != 'true'
         run: dotnet --version && dotnet msbuild -version
 
       - run: npm ci --no-audit --no-fund
+        if: needs.changes.outputs.docs_only != 'true'
 
       # The analysis checks the bundle ceilings of esbuild.mjs; the three size lines go to the job summary.
       - name: Build extension
+        if: needs.changes.outputs.docs_only != 'true'
         run: |
           node esbuild.mjs --production --analyze 2>&1 | tee "$RUNNER_TEMP/esbuild.txt"
           grep -E '^dist/.*\.js [0-9]+ / [0-9]+' "$RUNNER_TEMP/esbuild.txt" >> "$GITHUB_STEP_SUMMARY"
@@ -273,6 +319,7 @@ jobs:
       # One retry when no test ran (findings N37, N65: VS Code or ChromeDriver failed to download, or the window hung
       # before Mocha started). A log with a passing or failing count is never retried; the first attempt stays in it.
       - name: Run E2E tests
+        if: needs.changes.outputs.docs_only != 'true'
         run: |
           set +e
           xvfb-run -a npm run test:e2e 2>&1 | tee e2e-output.txt
@@ -286,7 +333,7 @@ jobs:
           exit $STATUS
 
       - name: Add E2E summary
-        if: always()
+        if: always() && needs.changes.outputs.docs_only != 'true'
         run: |
           {
             echo "## 🧪 E2E Test Results (VS Code $VSCODE_TEST_VERSION)"
@@ -319,7 +366,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload E2E log
-        if: always()
+        if: always() && needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-log-${{ matrix.vscode }}
@@ -330,15 +377,33 @@ jobs:
   # check:vsix then checks what that build put into dist/.
   ui:
     name: UI
-    needs: [ lint, test ]
+    needs: [ changes ]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Check the changes job
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+        run: |
+          echo "changes: $CHANGES_RESULT"
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::the changes job ended $CHANGES_RESULT; nothing can be skipped"
+            exit 1
+          fi
+
+      - name: Note a docs-only change
+        if: needs.changes.outputs.docs_only == 'true'
+        run: |
+          echo "not run: the change touches only docs/plans/**" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.docs_only != 'true'
         with:
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.docs_only != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -346,6 +411,7 @@ jobs:
       # SDK 10 for the product, and the exact SDK that the dense workspace's Unsupported project pins in its
       # global.json (never 8.0.x: a different patch would not resolve, and the project would read as supported).
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: needs.changes.outputs.docs_only != 'true'
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
@@ -354,6 +420,7 @@ jobs:
             8.0.425
 
       - name: Check that dotnet resolves SDK 10
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: |
           version=$(dotnet --version)
@@ -364,8 +431,10 @@ jobs:
           esac
 
       - run: npm ci --no-audit --no-fund
+        if: needs.changes.outputs.docs_only != 'true'
 
       - name: Cache the dense workspace's packages
+        if: needs.changes.outputs.docs_only != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
@@ -374,6 +443,7 @@ jobs:
       # The capture states read the restored projects. Unsupported restores from its own directory, so its global.json
       # selects SDK 8.0.425 as it does for the extension.
       - name: Restore the dense workspace
+        if: needs.changes.outputs.docs_only != 'true'
         working-directory: src/test/ui/fixtures/dense-workspace
         run: |
           dotnet restore app/Gateway/Gateway.csproj
@@ -384,6 +454,7 @@ jobs:
 
       # A failed SDK resolution would make the Unsupported project read as supported, and its states would pass.
       - name: Check that the Unsupported project resolves SDK 8.0.425
+        if: needs.changes.outputs.docs_only != 'true'
         working-directory: src/test/ui/fixtures/dense-workspace/tools/Unsupported
         run: |
           version=$(dotnet --version)
@@ -393,6 +464,7 @@ jobs:
       # The VS Code that test:ui pins (--code_version), unpacked into the storage folder; ExTester skips the download
       # when the folder holds that version.
       - name: Cache the VS Code of the UI tests
+        if: needs.changes.outputs.docs_only != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/nuiget-ui/VSCode-linux-x64
@@ -406,24 +478,27 @@ jobs:
       # Electron, H77). The log is written outside the checkout: vsce packages the working directory, and check:vsix
       # below refuses any file it does not allow.
       - name: Run UI tests
+        if: needs.changes.outputs.docs_only != 'true'
         run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:ui 2>&1 | tee "$RUNNER_TEMP/ui-output.txt"
 
       # The classic look's pass of the theme-sensitive states (settings.classic.json, NUIGET_UI_LOOK=classic), through the
       # harness on the same installed VSIX.
       - name: Capture the classic look
+        if: needs.changes.outputs.docs_only != 'true'
         run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:ui:classic 2>&1 | tee "$RUNNER_TEMP/ui-classic-output.txt"
 
       # The pixel diff of every crop against its golden in src/test/ui/v2/golden (UX-P0.15): one [diff] line per crop,
       # the diff image of a crop that differs under diff/ in the screenshots artifact. Informational: the script exits 0.
       - name: Compare the crops with their goldens
-        if: always()
+        if: always() && needs.changes.outputs.docs_only != 'true'
         run: node scripts/compare-goldens.mjs /tmp/nuiget-ui/screenshots --diff /tmp/nuiget-ui/screenshots/diff 2>&1 | tee "$RUNNER_TEMP/ui-diff.txt"
 
       - name: Check VSIX contents
+        if: needs.changes.outputs.docs_only != 'true'
         run: npm run check:vsix
 
       - name: Upload UI log
-        if: always()
+        if: always() && needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-log
@@ -440,7 +515,7 @@ jobs:
       # `node scripts/check-readme-images.mjs --adopt`.
       # Uploaded on success too. No screenshot at all is a failure of this step.
       - name: Upload UI screenshots
-        if: always()
+        if: always() && needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-screenshots
@@ -451,6 +526,7 @@ jobs:
       # a crop at the root, no file exists for a pending state, and every state of the 2.0 set still has its window PNG
       # under a timestamp folder, so none is dropped.
       - name: Check the named screenshots
+        if: needs.changes.outputs.docs_only != 'true'
         run: |
           node -e '
             const fs = require("fs");
