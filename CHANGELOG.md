@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-19
+
 ### Added
 
 - **Available on Open VSX** — nUIget can now be installed from the Open VSX Registry as well as the Visual Studio Marketplace
+
+### Changed
+
+- **A New Animation on the Extension's Page: a Search, an Install and Update All**
 
 ## [2.0.2] - 2026-12-18
 
