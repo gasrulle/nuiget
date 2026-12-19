@@ -1243,7 +1243,7 @@ These parts are the current truth for the build, test and release pipeline.
   | Benchmark (informational) | — | Compares against `benchmarks/baseline.json`; never fails the run |
 
   The end-to-end run on VS Code 1.90.0 is what proves the extension works on the minimum supported host.
-- **Publishing.** `.github/workflows/publish.yml` (UX-P7.4c; ADR-000 D9 as amended 2026-12-05) is dispatched by hand on
+- **Publishing.** `.github/workflows/publish.yml` (UX-P7.4c and UX-P7.13; ADR-000 D9 as amended 2026-12-05 and 2026-12-19) is dispatched by hand on
   the release tag only, with the one input `dry_run` (default true). Its permissions are `contents: read` and
   `id-token: write`; a guard step refuses any ref that is not a tag naming `package.json`'s version on `main`'s
   history; then the type check, the production build with the bundle ceilings, `check:vsix`, `vsce package`, the
