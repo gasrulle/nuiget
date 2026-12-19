@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -288,5 +289,104 @@ describe('the CI workflow ci.yml (UX-P7.16)', () => {
             expect(workflowProblems(plant('    needs: [ lint, test, e2e ]\n', '    needs: [ lint, test, e2e, benchmark ]\n'))).toEqual(['build needs the informational job benchmark']);
             expect(workflowProblems(plant('    name: Perf baseline (informational)\n    runs-on: ubuntu-latest\n    continue-on-error: true\n', '    name: Perf baseline (informational)\n    runs-on: ubuntu-latest\n    continue-on-error: false\n'))).toEqual(['perf has continue-on-error: false']);
         });
+    });
+});
+
+/**
+ * UX-P7.13c (the rulings' R12 and S1 in `docs/plans/handoff/P7.13c-rulings.md`; the architecture-advisor's implementation
+ * ruling P4 and P5): every job that runs the capture suite writes its `[retry]` lines into its job summary, labelled
+ * ` on a product-code commit` unless the changes job decided `product_code=false`, with the probe's lines apart; the step
+ * exits 0 without a log and carries no `continue-on-error`; only the negative control turns the recovery off.
+ */
+describe('the [retry] lines in the job summaries (UX-P7.13c)', () => {
+    const jobs = jobsOf(CI);
+    const STEP = '      - name: Add the [retry] lines to the summary\n';
+    const CAPTURE_JOBS = ['ui', 'ui-shard', 'ui-matrix', 'ui-floor', 'ui-macos'];
+    const stepOf = (key: string): string => stepsOf(jobs.get(key) ?? '').find(step => step.startsWith(STEP)) ?? '';
+    const scriptOf = (step: string): string => /^ {8}run: \|\n((?: {10}.*\n?|\n)+)/m.exec(step)?.[1].replace(/^ {10}/gm, '') ?? '';
+
+    it('has the changes job decide product_code from the push\'s before commit too', () => {
+        const changes = jobs.get('changes') ?? '';
+        expect(changes).toContain('\n      product_code: ${{ steps.changes.outputs.product_code }}\n');
+        expect(stepsOf(changes)[1]).toContain('\n          GITHUB_EVENT_BEFORE: ${{ github.event.before }}\n');
+    });
+
+    it('adds the step, with one script, to every job that runs the capture suite and to no other', () => {
+        expect([...jobs].filter(([, job]) => job.includes(STEP)).map(([key]) => key).sort()).toEqual([...CAPTURE_JOBS].sort());
+        const scripts = new Set(CAPTURE_JOBS.map(key => scriptOf(stepOf(key))));
+        expect(scripts.size).toBe(1);
+        for (const key of ['ui', 'ui-shard']) {
+            expect(stepIf(stepOf(key)), key).toBe(`always() && ${GUARD}`);
+            expect(stepOf(key), key).toContain('\n          PRODUCT_CODE: ${{ needs.changes.outputs.product_code }}\n');
+        }
+        // The Tier B lanes run on a dispatch, which has no diff: they never need changes and label every line (fail closed).
+        for (const key of ['ui-matrix', 'ui-floor', 'ui-macos']) {
+            expect(stepIf(stepOf(key)), key).toBe('always()');
+            expect(stepOf(key), key).not.toContain('\n          PRODUCT_CODE: ');
+            expect(needsOf(jobs.get(key) ?? ''), key).toEqual([]);
+        }
+        expect(stepOf('ui')).toContain('\n          RETRY_LOGS: ${{ runner.temp }}/ui-logs/ui-output.*.txt ${{ runner.temp }}/ui-logs/ui-classic-output.txt\n');
+        expect(stepOf('ui-shard')).toContain('\n          RETRY_LOGS: ${{ runner.temp }}/ui-output.txt ${{ runner.temp }}/ui-classic-output.txt\n');
+        for (const key of CAPTURE_JOBS) {
+            expect(stepOf(key), key).not.toMatch(/continue-on-error/);
+        }
+    });
+
+    it('labels, counts and sets the probe apart, as the runner runs it', () => {
+        const dir = mkdtempSync(path.join(os.tmpdir(), 'nuiget-retry-summary-'));
+        try {
+            const script = scriptOf(stepOf('ui'));
+            const summary = path.join(dir, 'summary.md');
+            const run = (logs: string, product: string | undefined): { status: number | null; text: string } => {
+                writeFileSync(summary, '');
+                // Git's bash on Windows reads C:/ paths; a backslash in an unquoted glob would escape the next character.
+                const posix = (file: string): string => file.replace(/\\/g, '/');
+                const env: Record<string, string | undefined> = { ...process.env, RETRY_LOGS: posix(logs), GITHUB_STEP_SUMMARY: posix(summary), PRODUCT_CODE: product };
+                if (product === undefined) {
+                    delete env.PRODUCT_CODE;
+                }
+                const status = spawnSync(BASH, ['-eo', 'pipefail', '-c', script], { env, encoding: 'utf8' }).status;
+                return { status, text: readFileSync(summary, 'utf8') };
+            };
+            const a = path.join(dir, 'ui-output.A.txt');
+            const b = path.join(dir, 'ui-output.B.txt');
+            const recovered = '[retry] main-details-readme.dark-modern.1200.png: the version list timed out at 60012; seen "The versions could not be listed: No package source could be reached for this package." in details-header; health none; fresh panel; attempt 2 reached in 9000';
+            writeFileSync(a, `  ✔ cell\n${recovered}\n`);
+            writeFileSync(b, '[retry] probe-lost-versions: the version list timed out at 20001; seen "x" in details-header; health none; fresh panel; attempt 2 reached in 4000\n'
+                + '[probe] probe-lost-versions: recovery attempt 2 reached in 4000; a new webview ask yes (hard)\n[retry] main-browse-results.dark-modern.932.png: not attempted, source in failed() (Source health)\n');
+            const glob = path.join(dir, 'ui-output.*.txt');
+            const product = run(glob, 'true');
+            expect(product.status).toBe(0);
+            expect(product.text).toContain(`- ${recovered} on a product-code commit\n`);
+            expect(product.text).toContain('- [retry] main-browse-results.dark-modern.932.png: not attempted, source in failed() (Source health) on a product-code commit\n');
+            expect(product.text).toContain('Recoveries: 1\n');
+            expect(product.text).not.toContain('A second recovery');
+            expect(product.text).toContain('Probe lines:\n- [retry] probe-lost-versions:');
+            expect(product.text).toContain('\n- [probe] probe-lost-versions: recovery attempt 2 reached in 4000; a new webview ask yes (hard)\n');
+            expect(product.text).not.toContain('probe-lost-versions: the version list timed out at 20001; seen "x" in details-header; health none; fresh panel; attempt 2 reached in 4000 on a');
+            const tests = run(glob, 'false');
+            expect(tests.text).toContain(`- ${recovered}\n`);
+            expect(tests.text).not.toContain('on a product-code commit');
+            expect(run(glob, undefined).text).toContain(`- ${recovered} on a product-code commit\n`);
+            writeFileSync(path.join(dir, 'ui-output.C.txt'), `${recovered.replace('main-details-readme', 'main-details-loading')}\n`);
+            const twice = run(glob, 'false');
+            expect(twice.text).toContain('Recoveries: 2\n');
+            expect(twice.text).toContain('A second recovery in one run: stop-and-ask (UX-P7.13c).\n');
+            const none = run(path.join(dir, 'missing.txt'), 'false');
+            expect(none).toEqual({ status: 0, text: '### Recoveries from a lost answer (UX-P7.13c)\nNo UI log to read.\n' });
+            writeFileSync(a, '  ✔ cell\n');
+            rmSync(b);
+            rmSync(path.join(dir, 'ui-output.C.txt'));
+            expect(run(glob, 'false')).toEqual({ status: 0, text: '### Recoveries from a lost answer (UX-P7.13c)\nNo [retry] line.\n\nRecoveries: 0\n' });
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it('turns the recovery off in the negative control alone', () => {
+        expect([...jobs].filter(([, job]) => job.includes('NUIGET_UI_RECOVERY')).map(([key]) => key)).toEqual(['negative-control']);
+        expect(CI.split('NUIGET_UI_RECOVERY').length - 1).toBe(1);
+        const measure = stepsOf(jobs.get('negative-control') ?? '').find(step => step.includes("- name: Measure the commit with HEAD's harness\n")) ?? '';
+        expect(measure).toContain("\n          NUIGET_UI_RECOVERY: 'off'\n");
     });
 });

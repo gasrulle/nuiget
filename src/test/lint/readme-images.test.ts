@@ -107,6 +107,13 @@ describe('the README image pool (UX-P6.2)', () => {
         });
     });
 
+    it('refuses a marketing crop reached after a recovery from a lost answer, and writes nothing (UX-P7.13c R3)', () => {
+        const browse = 'captures/marketing/main-marketing-browse.dark-modern.842';
+        write(root, `${browse}.json`, JSON.stringify(sidecar({ retry: { sentence: 'Some package sources could not be searched.', wait: 'the Newtonsoft.Json Browse row, answered', attempt1Ms: 120_456 } })));
+        expect(() => adopt(root, from, clean)).toThrow('main-marketing-browse.dark-modern.842.png: reached after a recovery from a lost answer ("Some package sources could not be searched."), never adopted');
+        expect(() => readFileSync(path.join(root, 'resources/readme/manifest.json'))).toThrow();
+    });
+
     it('fails a changed, oversized, missing or unlisted image and a .vscodeignore without the line', () => {
         adopt(root, from, clean);
         write(root, 'resources/readme/main-marketing-browse.dark-modern.png', png(842, 803, 9));
