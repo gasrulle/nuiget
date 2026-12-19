@@ -4163,6 +4163,39 @@ the gate: the gate is collected on the P0.fix-1 SHA.
     test or a tolerance; the 30 s budgets follow the gotcha row's own form for a tracked-fixture test that is seconds on CI.
   - **Folded in:** the design-advisor's DO 9 second follow-on, into row P7.14c's DECISIONS clause. Its first follow-on
     (ARCHITECTURE.md's renderer text) is in the merged change.
+  - **This record's own pull request 88 (09aa1f9, `docs/plans/STATUS-ux.md` only, code byte-identical to d99cbfa5):**
+    run 50484052998 attempt 1 red on `Test (windows-latest)` alone (job 155772146154): `src/test/lint/merge-ui-shards.test.ts
+    > scripts/merge-ui-shards.mjs (UX-P7.16a) > merge > copies each shard's files once, writes provenance.json and the
+    logs, and prints the pending lists and host lines` → `TestTimeoutError: Test timed out in 5000ms` (line 210), the
+    file 7057 ms against 380 ms on the parent's push run 50483937653 (492 and 373 ms on pull request 87's runs); the
+    `[P7.fix-3]` cold start 11392 ms against about 2600 ms (2596, 2719, 2396), the CPM real-SDK case 12630 ms against
+    about 10000 ms (9676, 11438, 10025), the step 154.37 s against 106.85 to 134.70 s, all on runner image
+    win25-vs2026 20261213.340. The failed job was rerun once (`rerun-failed-jobs`) before the CPM leg was checked;
+    attempt 2 green (job 155773471614: the file 369 ms, cold start 2681 ms, `Tests  3462 passed | 1 skipped`,
+    109.13 s). The architecture-advisor's ruling of 2026-12-19, verbatim:
+
+    > RULING: unclassed first occurrence, rerun admitted. N96 does not stand.
+    >
+    > REASONING: N96 needs two things together: the `[P7.fix-3]` cold start and the CPM real-SDK case must both read many times their green values (the founding case was 4.3x and 5.2x). Here the cold start is 4.5x but the CPM case is only 1.2x, and the step took about 1.35x its green time. So one leg of the signature is missing, and the case cannot be filed under N96.
+    >
+    > It is still not a code failure. PR 88 changes only `docs/plans/STATUS-ux.md`, and its code is byte-identical to d99cbfa5, whose Windows job was green. On that run this file took 380 ms. The failing test works only on a temporary directory (`src/test/lint/merge-ui-shards.test.ts:210`), and the cold start shows the VM was contended at the time. Every other job passed. That matches how N93 to N96 each began: a ruling on one case. The rerun already requested counts as the one rerun. Do not request another.
+    >
+    > DO:
+    > 1. Wait for attempt 2 of run 50484052998. If `Test (windows-latest)` is green and every other required check is still green, the CI condition for PR 88 is met. This ruling does not give permission to merge. That depends only on whatever standing instruction the owner gave the planning thread.
+    > 2. Paste into the 52nd entry's note: this ruling, the failing line, the file's 7057 ms against 380 ms, the cold start (11392 ms against about 2600 ms), the CPM case (12630 ms against about 10000 ms), the step time (154.37 s against 106.85–134.70 s) and attempt 2's result.
+    > 3. If attempt 2 fails the same way on the same SHA, mark it `blocked` and stop. If it fails with a different signature, that is a stop-and-ask.
+    > 4. If this shape comes back on another SHA (a millisecond-scale test on a temporary directory timing out, the cold start many times its green value, the CPM case not), open a planning row. That row decides whether to widen N96 to a cold-start-only reading or to fix the test.
+    >
+    > DO NOT:
+    > - Record this case as N96, or edit the gotcha row or `findings-ledger.md` to make it fit.
+    > - Request a second rerun of `Test (windows-latest)` on 09aa1f9.
+    > - Put a timeout on this test, raise `testTimeout`, or add `retry`.
+    > - Change any code or test in PR 88 to fix this.
+    > - Call it environmental without this ruling pasted into the note.
+    > - Treat this ruling as permission to merge.
+
+    The merge rests on the owner's standing instruction (project instructions, Merging: "always"). A second occurrence
+    of this shape on another SHA is a planning row (DO 4).
   - **Merged.** Squash-merged on 2026-12-19 as d99cbfa5; the branch `labs/ux-p7-14` is gone with the merge. `main`'s
     push run on the merge: run 50483937653.
 
@@ -4171,6 +4204,7 @@ the gate: the gate is collected on the P0.fix-1 SHA.
   | UX-P7.14, the recording renderer of the new hero (the owner, 2026-12-18 19:20Z to 19:50Z; the 43rd entry) | `done`, Commit d99cbfa5; ships nothing to users until UX-P7.14c and P7.15 |
   | The encoding rulings, the reconciliation and the budget ruling of 2026-12-19 (the item's report) | ratified in this entry |
   | The design-advisor's DO 9 wording for the DECISIONS row | folded into row P7.14c |
+  | The red `Test (windows-latest)` of this record's run 50484052998 (attempt 1) | unclassed first occurrence under the architecture-advisor's ruling above; attempt 2 green; a recurrence on another SHA is a planning row |
   | The next row | UX-P7.14a, `open`, ⚑ ⚑-design |
 
 ## Advisor decisions
