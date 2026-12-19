@@ -135,7 +135,7 @@ const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /**
  * The measurement summary of a state, counted from the run's logs.
  * @param {string} state
- * @param {string} log the run's `ui-output.txt` and `ui-classic-output.txt`
+ * @param {string} log the run's logs as `readRunLogs` reads them
  */
 export function measurementSummary(state, log) {
     const name = escapeRegExp(state);
@@ -287,6 +287,41 @@ function loadImage(file) {
 
 const readIfThere = file => (existsSync(file) ? readFileSync(file, 'utf8') : '');
 
+/** An unsharded run's capture log (a Tier B lane, a local run, or a run before UX-P7.16a). */
+export const RUN_LOG = 'ui-output.txt';
+/** The shard logs the aggregate `UI` uploads in its `ui-log` since UX-P7.16a: A and B the Modern pass, C the v2 suites. */
+export const SHARD_LOGS = ['ui-output.A.txt', 'ui-output.B.txt', 'ui-output.C.txt'];
+/** The classic pass's log, beside either form. */
+export const CLASSIC_LOG = 'ui-classic-output.txt';
+
+/**
+ * The run's measurement logs in `dir`: `ui-output.txt` when present, else the three shard logs, each with
+ * `ui-classic-output.txt` when present (UX-P7.fix-10). A folder with neither form, or with only some of the shard logs,
+ * throws naming the files it looked for, so no page is written with silently empty measurement summaries.
+ * @param {string} dir
+ * @returns {{ files: string[], text: string }}
+ */
+export function readRunLogs(dir) {
+    const has = name => existsSync(path.join(dir, name));
+    let files;
+    if (has(RUN_LOG)) {
+        files = [RUN_LOG];
+    } else {
+        const missing = SHARD_LOGS.filter(name => !has(name));
+        if (missing.length === SHARD_LOGS.length) {
+            throw new Error(`${dir}: no capture log; looked for ${[RUN_LOG, ...SHARD_LOGS].join(', ')}`);
+        }
+        if (missing.length > 0) {
+            throw new Error(`${dir}: the shard logs are incomplete; looked for ${SHARD_LOGS.join(', ')}, missing ${missing.join(', ')}`);
+        }
+        files = [...SHARD_LOGS];
+    }
+    if (has(CLASSIC_LOG)) {
+        files.push(CLASSIC_LOG);
+    }
+    return { files, text: files.map(name => readFileSync(path.join(dir, name), 'utf8')).join('\n') };
+}
+
 /** The judge logs in the tracker's order, the order the items ran in. */
 function loadJudgeLogs() {
     const dir = path.join(ROOT, 'docs/plans/judge-log');
@@ -298,9 +333,10 @@ function loadJudgeLogs() {
 
 function main() {
     const options = parseArgs(process.argv.slice(2));
+    const { files: logFiles, text: log } = readRunLogs(options.after);
+    console.log(`[contact-sheet] logs: ${logFiles.join(', ')}`);
     const states = pairCells(options.checkpoint, readdirSync(options.after), readdirSync(options.before));
     const logs = loadJudgeLogs();
-    const log = readIfThere(path.join(options.after, 'ui-output.txt')) + '\n' + readIfThere(path.join(options.after, 'ui-classic-output.txt'));
     const diffLog = readIfThere(path.join(options.after, 'ui-diff.txt'));
     const rows = [];
     const model = states.map(({ state, cells }) => ({
