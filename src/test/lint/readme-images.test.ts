@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { adopt, BUDGET, readmeImageProblems, setAwaiting } from '../../../scripts/check-readme-images.mjs';
 import { encodePng } from '../../../scripts/crop-png.mjs';
 import { HERO_BUDGET, renderHero } from '../../../scripts/render-hero.mjs';
-import { HERO_SEQUENCE, MARKETING_STATES, marketingFile } from '../ui/v2/states';
+import { MARKETING_STATES, marketingFile } from '../ui/v2/states';
 
 /** A PNG header the script reads (the signature and IHDR's width and height), padded to `bytes`. */
 const png = (width: number, height: number, fill = 0, bytes = 64): Buffer => {
@@ -267,8 +267,8 @@ describe('the README image pool (UX-P6.2)', () => {
         const manifest = JSON.parse(readFileSync(path.join(repo, 'resources/readme/manifest.json'), 'utf8'));
         const expected = MARKETING_STATES.flatMap(state => state.themes.map(theme => marketingFile(state.name, theme))).sort();
         expect(Object.keys(manifest.images).sort()).toEqual(expected);
-        // UX-P6.3: the hero's frames are HERO_SEQUENCE's, in order.
-        expect(manifest.hero.sequence).toEqual(HERO_SEQUENCE.map(frame => frame.name));
+        // The committed hero's frames, as adopted (UX-P6.3); UX-P7.14c rewrites this with its adoption.
+        expect(manifest.hero.sequence).toEqual(['hero-01-installed', 'hero-02-search', 'hero-03-browse', 'hero-04-installing', 'hero-05-updates', 'hero-06-update-all']);
         expect(readmeImageProblems(repo)).toEqual([]);
     });
 });

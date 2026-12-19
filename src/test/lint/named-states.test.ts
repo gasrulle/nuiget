@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bundleProblems, mergePlan, SHARDS } from '../../../scripts/merge-ui-shards.mjs';
 import { DIALOG_FRINGE_STATES, ZOOM_STATUS } from '../ui/v2/measure';
-import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, HERO_PACKAGE, HERO_SEQUENCE, HERO_THEME, heroCaptureFile, type HeroStep, isReady, laneFiles, laneProblems, LISTING_THEMES, listingCaptureFile, listingStateName, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, PANEL_WIDTH, parseUiShard, pending as pendingState, screenshotProblems, shardHostProblems, SIDEBAR_WIDTH, STATES, THEMES, UI_SHARDS, uiShard } from '../ui/v2/states';
+import { captureFile, DIFF_TOLERANCE_START, expectedFiles, floorCaptures, isReady, laneFiles, laneProblems, LISTING_THEMES, listingCaptureFile, listingStateName, MARKETING_PANEL_WIDTH, MARKETING_STATES, marketingCaptureFile, marketingFile, LEGACY_STATES, MATRIX_PARTS, MATRIX_THEMES, matrixCaptures, matrixPart, PANEL_WIDTH, parseUiShard, pending as pendingState, screenshotProblems, shardHostProblems, SIDEBAR_WIDTH, STATES, THEMES, UI_SHARDS, uiShard } from '../ui/v2/states';
 
 /**
  * UX-P0.8: the one list of named states (`src/test/ui/v2/states.ts`). A pending state names an item that is still
@@ -276,44 +276,23 @@ describe('the named states (UX-P0.8)', () => {
         expect(STATES.some(state => state.name.startsWith('listing-'))).toBe(false);
     });
 
-    it('keeps the hero\'s frames apart from the named states and the pool, in the row\'s order, within the GIF\'s timing (UX-P6.3)', () => {
-        const names = HERO_SEQUENCE.map(frame => frame.name);
-        expect(new Set(names).size).toBe(names.length);
-        for (const frame of HERO_SEQUENCE) {
-            expect(frame.name, frame.name).toMatch(/^hero-\d\d-/);
-            expect(STATES.some(state => state.name === frame.name), frame.name).toBe(false);
-            expect(MARKETING_STATES.some(state => state.name === frame.name), frame.name).toBe(false);
-            expect(frame.tier).toBe('hero');
-            expect(frame.delayMs % 10, frame.name).toBe(0);
-            expect(frame.delayMs, frame.name).toBeGreaterThanOrEqual(1500);
-            expect(frame.delayMs, frame.name).toBeLessThanOrEqual(3000);
-            expect(frame.setup.trim(), frame.name).not.toBe('');
-            expect(heroCaptureFile(frame)).toBe(`${frame.name}.dark-modern.${MARKETING_PANEL_WIDTH}.png`);
-        }
-        // The frames are numbered in order, and their steps follow the row's (open, search, install, update all; sources has no frame).
-        expect(names.map(name => Number(/^hero-(\d\d)-/.exec(name)?.[1]))).toEqual(names.map((_, index) => index + 1));
-        const order: readonly HeroStep[] = ['open', 'search', 'install', 'update all'];
-        const steps = HERO_SEQUENCE.map(frame => order.indexOf(frame.step));
-        expect(steps.every((step, index) => step >= 0 && (index === 0 || step >= steps[index - 1]))).toBe(true);
-        expect(new Set(HERO_SEQUENCE.map(frame => frame.step)).size).toBe(order.length);
-        const total = HERO_SEQUENCE.reduce((sum, frame) => sum + frame.delayMs, 0);
-        expect(total).toBeGreaterThanOrEqual(5000);
-        expect(total).toBeLessThanOrEqual(24000);
-        expect(HERO_THEME).toBe('dark-modern');
-        // Gateway references no package of the hero's id, in its project or in the central versions it reads.
-        const id = HERO_PACKAGE.toLowerCase();
-        for (const file of ['src/test/ui/fixtures/dense-workspace/app/Gateway/Gateway.csproj', 'src/test/ui/fixtures/dense-workspace/app/Directory.Packages.props']) {
-            const includes = read(file).split(/\r?\n/).flatMap(line => [...line.matchAll(/Include="([^"]+)"/g)].map(match => match[1].toLowerCase()));
-            expect(includes.length, file).toBeGreaterThan(0);
-            expect(includes, file).not.toContain(id);
-        }
-        expect(STATES.filter(state => (state.tier as string) === 'hero')).toEqual([]);
-        // No lane set holds a hero frame.
+    it('keeps the hero out of the named states, the pool, the lanes and the capture suite: the hero suite records it (UX-P7.14b)', () => {
+        // The UX-P6.3 walk left the capture suite (UX-P7.14b; architecture-advisor follow-up 1 F1): a push run writes no hero frame and no
+        // marketing/hero.gif; the hero suite of UX-P7.14a records the hero on a dispatch.
+        expect(STATES.filter(state => (state.tier as string) === 'hero' || state.name.startsWith('hero-'))).toEqual([]);
+        expect(MARKETING_STATES.filter(state => (state.tier as string) === 'hero' || state.name.startsWith('hero-'))).toEqual([]);
         const lanes = [
             ...expectedFiles(), ...expectedFiles('classic'), ...laneFiles('macos'), ...laneFiles('macos', undefined, undefined, 'classic'), ...laneFiles('floor'),
             ...MATRIX_THEMES.flatMap(theme => laneFiles('matrix', theme)),
         ];
-        expect(lanes.some(file => file.startsWith('hero-'))).toBe(false);
+        expect(lanes.some(file => file.startsWith('hero-') || file.includes('hero.gif'))).toBe(false);
+        // states.ts exports no hero frame, sequence, package or theme.
+        expect(read('src/test/ui/v2/states.ts')).not.toMatch(/export (const|type|interface) (HERO_|Hero|hero)/);
+        // The capture suite shoots no hero frame, marks no install row and renders no GIF.
+        const suite = read('src/test/ui/v2/capture/capture.ui.test.ts');
+        expect(suite).not.toMatch(/walkHero|shootHeroFrame|HERO_BUSY_ROWS|HERO_SEQUENCE|heroDir|render-hero\.mjs|describe\('hero|kind: 'install'/);
+        expect(suite).not.toMatch(/'marketing', 'hero\.gif'/);
+        expect(read('src/test/ui/v2/hero/hero.ui.test.ts')).toContain("describe('hero recording (UX-P7.14a)'");
     });
 
     it('fails a lane for a missing, an extra and a pending crop', () => {
@@ -549,8 +528,9 @@ describe('the recovery from a lost answer (UX-P7.13c)', () => {
         expect(suite).toContain('retry = await reachWithRecovery({ file: captureFile(state.name, capture), surface: state.surface }, { reach: () => reach.reach(), leave: reach.leave });');
         expect(suite).toContain('retry = await reachWithRecovery({ file, surface: from.surface }, {');
         expect(suite).toContain("reachWithRecovery({ file, surface: 'main', probe: true }, { reach: lostVersions(file, reason, seen), leave: () => releaseHeld(file) });");
-        // The marketing site sits in shootMarketingCell, never in the hero's, the listing's or a walk's code.
-        const marketing = suite.slice(suite.indexOf('async function shootMarketingCell('), suite.indexOf('const heroDir = '));
+        // The marketing site sits in shootMarketingCell, never in the listing's or a walk's code.
+        const start = suite.indexOf('async function shootMarketingCell(');
+        const marketing = suite.slice(start, suite.indexOf('\n}\n', start));
         expect(marketing).toContain('reachWithRecovery(');
         // It catches only NotReachable, and recovers only the timeout of a wait that names its live ask.
         expect(helper).toContain('if (!(error instanceof NotReachable) || !(error instanceof LiveWaitTimedOut) || cell.surface !== \'main\') {');
@@ -602,9 +582,9 @@ describe('the recovery from a lost answer (UX-P7.13c)', () => {
             const start = suite.indexOf(`async function ${name}(`);
             return suite.slice(start, suite.indexOf('\n}\n', start));
         };
-        // The Installed tab shows no update banner, and the hero is never recovered.
+        // The Installed tab shows no update banner, and the hero suite (UX-P7.14a) is never recovered.
         expect(body('gatewayInstalled')).not.toMatch(/liveWait\(|, '(versions|search|updates|details)'\)/);
-        expect(body('walkHero')).not.toMatch(/liveWait\(|, '(versions|search|updates|details)'\)/);
+        expect(read('src/test/ui/v2/hero/hero.ui.test.ts')).not.toMatch(/liveWait\(|reachWithRecovery\(/);
         // The one wait tagged with the update check is the one that runs out on the Updates tab: holdTab's, in gatewayUpdates.
         expect([...suite.matchAll(/'updates'/g)]).toHaveLength(1);
         expect(body('gatewayUpdates')).toContain("await liveWait('updates', 'an update row', () => holdTab('updates-tab', ");
