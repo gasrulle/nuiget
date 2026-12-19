@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { decide, gitIn, isDocsOnly } from '../../../scripts/ci-changes.mjs';
+import { decide, decideProductCode, gitIn, isDocsOnly, isProductCode } from '../../../scripts/ci-changes.mjs';
 
 /**
  * `scripts/ci-changes.mjs` (UX-P7.16; the architecture-advisor's ruling of 2026-12-18, DO 1, and the design-advisor's
@@ -86,6 +86,62 @@ describe('ci-changes: the docs-only decision (UX-P7.16)', () => {
     });
 });
 
+/**
+ * UX-P7.13c S1 (the architecture-advisor's implementation ruling P4 (a)): `product_code` is true for a path under `src/`
+ * outside `src/test/`, and for every case that cannot be diffed.
+ */
+describe('ci-changes: the product-code decision (UX-P7.13c)', () => {
+    const at = (files: string[], event = 'push', ref = 'refs/heads/labs/ux-p7-13c', extra: { baseSha?: string; before?: string } = {}) => {
+        const fake = fakeGit(files, 'feed');
+        const git = (args: string[]): string => (args[0] === 'rev-parse' ? 'cafe' : fake.git(args));
+        return { result: decideProductCode({ event, ref, baseSha: extra.baseSha ?? '', before: extra.before ?? '', git }), calls: fake.calls };
+    };
+
+    it('src/test/ alone, or no src/ file, is not product code; any other src/ file is', () => {
+        expect(isProductCode(['src/test/ui/v2/capture/capture.ui.test.ts', 'scripts/ci-changes.mjs', 'docs/plans/STATUS-ux.md'])).toBe(false);
+        expect(isProductCode(['README.md', '.github/workflows/ci.yml'])).toBe(false);
+        expect(isProductCode(['src/test/lint/a.test.ts', 'src/webview/main/main.css'])).toBe(true);
+        expect(isProductCode(['src/extension.ts'])).toBe(true);
+        expect(isProductCode(['src/testing/a.ts', 'src/core/x.test.ts'])).toBe(true);
+        expect(at(['src/test/lint/a.test.ts']).result).toMatchObject({ productCode: false });
+        expect(at(['src/host/a.ts']).result).toMatchObject({ productCode: true });
+    });
+
+    it('a branch push diffs from the merge base with origin/main, without renames', () => {
+        const { calls } = at(['src/test/a.ts']);
+        expect(calls).toEqual([['merge-base', 'origin/main', 'HEAD'], ['diff', '--name-only', '--no-renames', 'feed', 'HEAD']]);
+    });
+
+    it('a pull request diffs from the merge base with its base SHA; no base SHA is product code', () => {
+        const { result, calls } = at(['src/test/a.ts'], 'pull_request', 'refs/pull/7/merge', { baseSha: '0123abcd' });
+        expect(result.productCode).toBe(false);
+        expect(calls[0]).toEqual(['merge-base', '0123abcd', 'HEAD']);
+        expect(at(['src/test/a.ts'], 'pull_request', 'refs/pull/7/merge').result).toMatchObject({ productCode: true, reason: 'the pull request has no base SHA' });
+    });
+
+    it('a push to main diffs from its before commit; an all-zero or missing one is product code', () => {
+        const { result, calls } = at(['src/test/a.ts'], 'push', 'refs/heads/main', { before: 'beef' });
+        expect(result.productCode).toBe(false);
+        expect(calls).toEqual([['diff', '--name-only', '--no-renames', 'cafe', 'HEAD']]);
+        expect(at(['src/test/a.ts'], 'push', 'refs/heads/main', { before: '0'.repeat(40) }).result.productCode).toBe(true);
+        expect(at(['src/test/a.ts'], 'push', 'refs/heads/main').result.productCode).toBe(true);
+    });
+
+    it('a git error, an empty list, a dispatch or any other event is product code', () => {
+        const fails = (): string => {
+            throw new Error('fatal: bad object beef\nmore');
+        };
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', baseSha: '', before: 'beef', git: fails })).toEqual({ productCode: true, reason: 'git failed: fatal: bad object beef', files: [] });
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', before: '', git: fails }).productCode).toBe(true);
+        expect(at([]).result.productCode).toBe(true);
+        for (const event of ['workflow_dispatch', 'schedule', '']) {
+            const { result, calls } = at(['src/test/a.ts'], event);
+            expect(result.productCode, event).toBe(true);
+            expect(calls, event).toEqual([]);
+        }
+    });
+});
+
 describe('ci-changes on a real repository (UX-P7.16)', () => {
     let dir = '';
 
@@ -130,20 +186,29 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
         expect(decide({ event: 'push', ref: 'refs/heads/labs/x', baseSha: '', git })).toMatchObject({ docsOnly: true, files: ['docs/plans/STATUS-ux.md'] });
     });
 
-    it('as the changes job runs it: prints the files and the decision, and writes docs_only to GITHUB_OUTPUT', () => {
+    it('as the changes job runs it: prints the files and both decisions, and writes docs_only and product_code to GITHUB_OUTPUT', () => {
         repository(root => writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n'));
         const output = path.join(dir, 'github-output.txt');
         const run = (event: string, ref: string): string =>
             execFileSync(process.execPath, [path.join(process.cwd(), 'scripts/ci-changes.mjs')], {
                 cwd: dir,
                 encoding: 'utf8',
-                env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF: ref, PR_BASE_SHA: '', GITHUB_OUTPUT: output },
+                env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF: ref, PR_BASE_SHA: '', GITHUB_EVENT_BEFORE: '', GITHUB_OUTPUT: output },
             });
         const stdout = run('push', 'refs/heads/labs/x');
-        expect(stdout.replace(/\r\n/g, '\n')).toBe('changed files (1):\n  docs/plans/STATUS-ux.md\nreason: every changed file is under docs/plans/\ndocs_only=true\n');
-        expect(readFileSync(output, 'utf8')).toBe('docs_only=true\n');
+        expect(stdout.replace(/\r\n/g, '\n')).toBe('changed files (1):\n  docs/plans/STATUS-ux.md\nreason: every changed file is under docs/plans/\ndocs_only=true\n'
+            + 'product code reason: no changed file since the merge base with origin/main is under src/ outside src/test/\nproduct_code=false\n');
+        expect(readFileSync(output, 'utf8')).toBe('docs_only=true\nproduct_code=false\n');
+        // UX-P7.13c S1: a push to main with no before commit is product code, failing closed.
         expect(run('push', 'refs/heads/main')).toContain('docs_only=false');
-        expect(readFileSync(output, 'utf8')).toBe('docs_only=true\ndocs_only=false\n');
+        expect(readFileSync(output, 'utf8')).toBe('docs_only=true\nproduct_code=false\ndocs_only=false\nproduct_code=true\n');
+    });
+
+    it('a push to main whose before commit is unreachable is product code (UX-P7.13c)', () => {
+        const git = repository(root => writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n'));
+        const before = git(['rev-parse', 'HEAD~1']);
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', baseSha: '', before, git })).toMatchObject({ productCode: false, files: ['docs/plans/STATUS-ux.md'] });
+        expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', baseSha: '', before: 'f'.repeat(40), git }).productCode).toBe(true);
     });
 
     it('a repository without origin/main is not docs-only', () => {

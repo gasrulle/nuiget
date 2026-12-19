@@ -271,6 +271,15 @@ the pass yields notes for a new named state, not evidence.
    "a second identical failure on the same SHA" count per shard job, and `gh run rerun <id> --failed` reruns the red
    shard and the aggregate `UI`); otherwise fix forward in a new commit citing the same item, push,
    wait again; after two red runs mark the item `blocked` and stop. Never start the next item on a red branch.
+   A green run whose job summary lists a `[retry]` line (the capture suite recovered one lost nuget.org answer from a
+   fresh panel, UX-P7.13c) is pasted into the item's note with the cell's other log lines and attempt 1's screenshot
+   (`retries/<file>.attempt1.png` in `ui-screenshots`, by artifact id, with its sha256 when it can be downloaded); it
+   is never rerun, and nothing is adopted from that cell. A line labelled ` on a product-code commit` (the push or
+   merge-base diff changes a file under `src/` outside `src/test/`, S1 of `docs/plans/handoff/P7.13c-rulings.md`) makes
+   the run not green for the item: the next item does not start and its pull request does not merge until the note
+   holds that evidence and the architecture-advisor's ruling that the lost answer is not the commit's own defect; a
+   ruling that it may be is a fix in the same item, never a rerun. A second recovery in one run's `UI` shards together
+   is a stop-and-ask with the lines pasted.
 
 ## 6. Phase boundaries
 

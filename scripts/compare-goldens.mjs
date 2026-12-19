@@ -11,7 +11,8 @@
 // and the golden's masks as ignored, then counts mismatched pixels with pixelmatch (threshold 0.1, anti-aliasing
 // ignored). A fingerprint that differs from the golden's (another font, host or VS Code) is printed beside the count: such
 // a diff is not a regression signal. The comparison is informational: the exit code is 0 unless the usage is wrong or an
-// adopted file is refused. The default golden folder is `src/test/ui/v2/golden`.
+// adopted file is refused. A crop reached after a recovery from a lost nuget.org answer (its sidecar's `retry`, UX-P7.13c)
+// is compared but never adopted. The default golden folder is `src/test/ui/v2/golden`.
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -58,6 +59,18 @@ export function refusal(capture) {
         return `${capture.png.width} px wide, not ${name.width}: not a crop`;
     }
     return undefined;
+}
+
+/**
+ * Why a crop cannot be adopted, or undefined: every `refusal`, and a cell reached after a recovery from a lost nuget.org answer
+ * (its sidecar's `retry`, UX-P7.13c R3), which is still compared, since its `[diff]` must stay within tolerance (R10).
+ */
+export function adoptionRefusal(capture) {
+    const reason = refusal(capture);
+    if (reason !== undefined) {
+        return reason;
+    }
+    return capture.sidecar.retry === undefined ? undefined : `reached after a recovery from a lost answer ("${capture.sidecar.retry.sentence}"): never adopted`;
 }
 
 /** One value per pixel, non-zero inside any of the rectangles: pixelmatch's `ignoreMask`. */
@@ -163,7 +176,7 @@ function compareOne(dir, goldenDir, diffDir, file, name, lines, counts) {
 /** Copies every crop of `dir` and its sidecar into the golden folder and records them in its `index.json`. */
 export function adopt(dir, goldenDir, { run, status }) {
     const files = crops(dir);
-    const refused = files.map(file => [file, refusal(readCapture(dir, file))]).filter(([, reason]) => reason !== undefined);
+    const refused = files.map(file => [file, adoptionRefusal(readCapture(dir, file))]).filter(([, reason]) => reason !== undefined);
     if (refused.length > 0) {
         throw new Error(`refused: ${refused.map(([file, reason]) => `${file} (${reason})`).join('; ')}`);
     }

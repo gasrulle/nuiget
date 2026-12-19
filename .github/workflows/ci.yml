@@ -231,6 +231,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.changes.outputs.docs_only }}
+      product_code: ${{ steps.changes.outputs.product_code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -241,6 +242,7 @@ jobs:
         id: changes
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: node scripts/ci-changes.mjs
 
   # The extension host suites (`v2-*`, selected by .vscode-test.mjs; plan items P3.5 and P8.1).
@@ -471,6 +473,38 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ui-logs"
           node scripts/compare-goldens.mjs /tmp/nuiget-ui/screenshots --diff /tmp/nuiget-ui/screenshots/diff 2>&1 | tee "$RUNNER_TEMP/ui-logs/ui-diff.txt"
 
+      # UX-P7.13c: the capture suite's [retry] lines (a cell reached once more from a fresh panel after a lost nuget.org answer)
+      # and its probe's lines, apart. A [retry] line of a run that changes src/ outside src/test/, or of a run with no such
+      # decision (a dispatch, a Tier B lane), is labelled " on a product-code commit": a stop-and-ask, never a merge. So is a
+      # second recovery in one run. Informational: it exits 0, also when no log exists.
+      - name: Add the [retry] lines to the summary
+        if: always() && needs.changes.outputs.docs_only != 'true'
+        env:
+          PRODUCT_CODE: ${{ needs.changes.outputs.product_code }}
+          RETRY_LOGS: ${{ runner.temp }}/ui-logs/ui-output.*.txt ${{ runner.temp }}/ui-logs/ui-classic-output.txt
+        run: |
+          label=""
+          if [ "${PRODUCT_CODE:-}" != "false" ]; then label=" on a product-code commit"; fi
+          found=""
+          for log in $RETRY_LOGS; do
+            if [ -f "$log" ]; then found="$found $log"; fi
+          done
+          {
+            echo "### Recoveries from a lost answer (UX-P7.13c)"
+            if [ -z "$found" ]; then
+              echo "No UI log to read."
+            else
+              retries=$(grep -h -o '\[retry\] .*' $found | grep -v '^\[retry\] probe-' || true)
+              probes=$(grep -h -o '\[\(retry\|probe\)\] probe-.*' $found || true)
+              count=$(printf '%s\n' "$retries" | grep -c '; fresh panel;' || true)
+              if [ -z "$retries" ]; then echo "No [retry] line."; else printf '%s\n' "$retries" | sed "s|^|- |; s|\$|$label|"; fi
+              echo ""
+              echo "Recoveries: $count"
+              if [ "$count" -gt 1 ]; then echo ""; echo "A second recovery in one run: stop-and-ask (UX-P7.13c)."; fi
+              if [ -n "$probes" ]; then echo ""; echo "Probe lines:"; printf '%s\n' "$probes" | sed "s|^|- |"; fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check VSIX contents
         if: needs.changes.outputs.docs_only != 'true'
         run: npm run check:vsix
@@ -649,6 +683,38 @@ jobs:
             fs.writeFileSync(process.env.RUNNER_TEMP + "/shard.json", JSON.stringify(record, null, 2) + "\n");
             console.log(JSON.stringify(record));'
 
+      # UX-P7.13c: the capture suite's [retry] lines (a cell reached once more from a fresh panel after a lost nuget.org answer)
+      # and its probe's lines, apart. A [retry] line of a run that changes src/ outside src/test/, or of a run with no such
+      # decision (a dispatch, a Tier B lane), is labelled " on a product-code commit": a stop-and-ask, never a merge. So is a
+      # second recovery in one run. Informational: it exits 0, also when no log exists.
+      - name: Add the [retry] lines to the summary
+        if: always() && needs.changes.outputs.docs_only != 'true'
+        env:
+          PRODUCT_CODE: ${{ needs.changes.outputs.product_code }}
+          RETRY_LOGS: ${{ runner.temp }}/ui-output.txt ${{ runner.temp }}/ui-classic-output.txt
+        run: |
+          label=""
+          if [ "${PRODUCT_CODE:-}" != "false" ]; then label=" on a product-code commit"; fi
+          found=""
+          for log in $RETRY_LOGS; do
+            if [ -f "$log" ]; then found="$found $log"; fi
+          done
+          {
+            echo "### Recoveries from a lost answer (UX-P7.13c)"
+            if [ -z "$found" ]; then
+              echo "No UI log to read."
+            else
+              retries=$(grep -h -o '\[retry\] .*' $found | grep -v '^\[retry\] probe-' || true)
+              probes=$(grep -h -o '\[\(retry\|probe\)\] probe-.*' $found || true)
+              count=$(printf '%s\n' "$retries" | grep -c '; fresh panel;' || true)
+              if [ -z "$retries" ]; then echo "No [retry] line."; else printf '%s\n' "$retries" | sed "s|^|- |; s|\$|$label|"; fi
+              echo ""
+              echo "Recoveries: $count"
+              if [ "$count" -gt 1 ]; then echo ""; echo "A second recovery in one run: stop-and-ask (UX-P7.13c)."; fi
+              if [ -n "$probes" ]; then echo ""; echo "Probe lines:"; printf '%s\n' "$probes" | sed "s|^|- |"; fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check VSIX contents
         if: needs.changes.outputs.docs_only != 'true'
         run: npm run check:vsix
@@ -773,6 +839,37 @@ jobs:
       - name: Capture the Tier B shard
         run: xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'fluxbox >/dev/null 2>&1 & sleep 2; npm run test:ui:matrix' 2>&1 | tee "$RUNNER_TEMP/ui-output.txt"
 
+      # UX-P7.13c: the capture suite's [retry] lines (a cell reached once more from a fresh panel after a lost nuget.org answer)
+      # and its probe's lines, apart. A [retry] line of a run that changes src/ outside src/test/, or of a run with no such
+      # decision (a dispatch, a Tier B lane), is labelled " on a product-code commit": a stop-and-ask, never a merge. So is a
+      # second recovery in one run. Informational: it exits 0, also when no log exists.
+      - name: Add the [retry] lines to the summary
+        if: always()
+        env:
+          RETRY_LOGS: ${{ runner.temp }}/ui-output.txt
+        run: |
+          label=""
+          if [ "${PRODUCT_CODE:-}" != "false" ]; then label=" on a product-code commit"; fi
+          found=""
+          for log in $RETRY_LOGS; do
+            if [ -f "$log" ]; then found="$found $log"; fi
+          done
+          {
+            echo "### Recoveries from a lost answer (UX-P7.13c)"
+            if [ -z "$found" ]; then
+              echo "No UI log to read."
+            else
+              retries=$(grep -h -o '\[retry\] .*' $found | grep -v '^\[retry\] probe-' || true)
+              probes=$(grep -h -o '\[\(retry\|probe\)\] probe-.*' $found || true)
+              count=$(printf '%s\n' "$retries" | grep -c '; fresh panel;' || true)
+              if [ -z "$retries" ]; then echo "No [retry] line."; else printf '%s\n' "$retries" | sed "s|^|- |; s|\$|$label|"; fi
+              echo ""
+              echo "Recoveries: $count"
+              if [ "$count" -gt 1 ]; then echo ""; echo "A second recovery in one run: stop-and-ask (UX-P7.13c)."; fi
+              if [ -n "$probes" ]; then echo ""; echo "Probe lines:"; printf '%s\n' "$probes" | sed "s|^|- |"; fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload the shard's log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -874,6 +971,37 @@ jobs:
 
       - name: Capture the floor
         run: xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'fluxbox >/dev/null 2>&1 & sleep 2; npm run test:ui:floor' 2>&1 | tee "$RUNNER_TEMP/ui-output.txt"
+
+      # UX-P7.13c: the capture suite's [retry] lines (a cell reached once more from a fresh panel after a lost nuget.org answer)
+      # and its probe's lines, apart. A [retry] line of a run that changes src/ outside src/test/, or of a run with no such
+      # decision (a dispatch, a Tier B lane), is labelled " on a product-code commit": a stop-and-ask, never a merge. So is a
+      # second recovery in one run. Informational: it exits 0, also when no log exists.
+      - name: Add the [retry] lines to the summary
+        if: always()
+        env:
+          RETRY_LOGS: ${{ runner.temp }}/ui-output.txt
+        run: |
+          label=""
+          if [ "${PRODUCT_CODE:-}" != "false" ]; then label=" on a product-code commit"; fi
+          found=""
+          for log in $RETRY_LOGS; do
+            if [ -f "$log" ]; then found="$found $log"; fi
+          done
+          {
+            echo "### Recoveries from a lost answer (UX-P7.13c)"
+            if [ -z "$found" ]; then
+              echo "No UI log to read."
+            else
+              retries=$(grep -h -o '\[retry\] .*' $found | grep -v '^\[retry\] probe-' || true)
+              probes=$(grep -h -o '\[\(retry\|probe\)\] probe-.*' $found || true)
+              count=$(printf '%s\n' "$retries" | grep -c '; fresh panel;' || true)
+              if [ -z "$retries" ]; then echo "No [retry] line."; else printf '%s\n' "$retries" | sed "s|^|- |; s|\$|$label|"; fi
+              echo ""
+              echo "Recoveries: $count"
+              if [ "$count" -gt 1 ]; then echo ""; echo "A second recovery in one run: stop-and-ask (UX-P7.13c)."; fi
+              if [ -n "$probes" ]; then echo ""; echo "Probe lines:"; printf '%s\n' "$probes" | sed "s|^|- |"; fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the floor's log
         if: always()
@@ -1010,6 +1138,37 @@ jobs:
       - name: Capture Tier A on macOS
         run: npm run ${{ matrix.script }} 2>&1 | tee "$RUNNER_TEMP/ui-output.txt"
 
+      # UX-P7.13c: the capture suite's [retry] lines (a cell reached once more from a fresh panel after a lost nuget.org answer)
+      # and its probe's lines, apart. A [retry] line of a run that changes src/ outside src/test/, or of a run with no such
+      # decision (a dispatch, a Tier B lane), is labelled " on a product-code commit": a stop-and-ask, never a merge. So is a
+      # second recovery in one run. Informational: it exits 0, also when no log exists.
+      - name: Add the [retry] lines to the summary
+        if: always()
+        env:
+          RETRY_LOGS: ${{ runner.temp }}/ui-output.txt
+        run: |
+          label=""
+          if [ "${PRODUCT_CODE:-}" != "false" ]; then label=" on a product-code commit"; fi
+          found=""
+          for log in $RETRY_LOGS; do
+            if [ -f "$log" ]; then found="$found $log"; fi
+          done
+          {
+            echo "### Recoveries from a lost answer (UX-P7.13c)"
+            if [ -z "$found" ]; then
+              echo "No UI log to read."
+            else
+              retries=$(grep -h -o '\[retry\] .*' $found | grep -v '^\[retry\] probe-' || true)
+              probes=$(grep -h -o '\[\(retry\|probe\)\] probe-.*' $found || true)
+              count=$(printf '%s\n' "$retries" | grep -c '; fresh panel;' || true)
+              if [ -z "$retries" ]; then echo "No [retry] line."; else printf '%s\n' "$retries" | sed "s|^|- |; s|\$|$label|"; fi
+              echo ""
+              echo "Recoveries: $count"
+              if [ "$count" -gt 1 ]; then echo ""; echo "A second recovery in one run: stop-and-ask (UX-P7.13c)."; fi
+              if [ -n "$probes" ]; then echo ""; echo "Probe lines:"; printf '%s\n' "$probes" | sed "s|^|- |"; fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload the macOS log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1116,6 +1275,8 @@ jobs:
       - name: Measure the commit with HEAD's harness
         env:
           NEGATIVE_SHA: ${{ inputs.negative_sha }}
+          # UX-P7.13c: no cell of the negative control is recovered, and the recovery's probe is not registered.
+          NUIGET_UI_RECOVERY: 'off'
         run: |
           set +e
           xvfb-run -a -s "-screen 0 1920x1080x24" node scripts/ui-harness.mjs --build-sha "$NEGATIVE_SHA" --tier A 2>&1 | tee "$RUNNER_TEMP/negative-output.txt"

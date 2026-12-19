@@ -74,6 +74,18 @@ const SIDECAR_PROVENANCE: { shard?: UiShard; attempt?: number } = {
 const RUNS_HEAD = SHARD === undefined || SHARD === headShard(LOOK);
 /** This process runs the look's tail: every describe after the cells, in today's order. */
 const RUNS_TAIL = SHARD === undefined || SHARD === tailShard(LOOK);
+/**
+ * `NUIGET_UI_RECOVERY` (UX-P7.13c, architecture-advisor implementation ruling P5): unset or empty lets a lost live answer be recovered
+ * once; `off` (the `negative-control` job alone) prints every candidate as `not attempted` and registers no probe. Any other value
+ * fails at load, never a silent default.
+ */
+const RECOVERY_OFF: boolean = (() => {
+    const value = process.env.NUIGET_UI_RECOVERY;
+    if (value !== undefined && value !== '' && value !== 'off') {
+        throw new Error(`NUIGET_UI_RECOVERY is ${JSON.stringify(value)}, not "off" or unset`);
+    }
+    return value === 'off';
+})();
 
 /** Throws `not reachable` with what the readiness predicate waited for. */
 class NotReachable extends Error {}
@@ -102,9 +114,203 @@ async function chooseFixtureProject(file: string): Promise<void> {
 }
 
 const script = <T>(source: string, ...args: unknown[]): Promise<T> => driverOf().executeScript<T>(source, ...args);
-const until = async (predicate: string, what: string, timeoutMs = 120_000): Promise<void> => {
-    await poll(async () => ((await script<boolean>(`return (${predicate});`)) ? true : undefined), what, timeoutMs);
+
+/**
+ * The product's own sentences for a lost nuget.org answer (UX-P7.13c, the rulings' R6), each under the ask whose wait depends on
+ * it: the versions banner of the details header (`failure('The versions', 'listed', …)` over the host's reason, `handlers.ts:328`),
+ * the Browse banner, the Updates banner and the details' empty state. A recovery needs one of them word for word.
+ */
+const LOST_ANSWERS = {
+    versions: 'The versions could not be listed: No package source could be reached for this package.',
+    search: 'Some package sources could not be searched.',
+    updates: 'Some package sources could not be checked.',
+    details: 'No details: a package source could not be reached.',
+} as const;
+/** The live nuget.org ask a wait depends on (UX-P7.13c): only a wait that names one can lead to a recovery. */
+type LiveAsk = keyof typeof LOST_ANSWERS;
+
+/** A wait on a live ask that ran out of its budget (UX-P7.13c): the one `NotReachable` that `reachWithRecovery` may recover from. */
+class LiveWaitTimedOut extends NotReachable {
+    constructor(readonly ask: LiveAsk, readonly wait: string, message: string) {
+        super(message);
+    }
+}
+
+/** Runs a wait on a live ask: its own timeout becomes `LiveWaitTimedOut` with the same message; every other error passes unchanged. */
+async function liveWait<T>(ask: LiveAsk, what: string, wait: () => Promise<T>): Promise<T> {
+    try {
+        return await wait();
+    } catch (error) {
+        if (error instanceof Error && error.message.startsWith('Timed out after ')) {
+            throw new LiveWaitTimedOut(ask, what, error.message);
+        }
+        throw error;
+    }
+}
+
+/** Polls a page predicate; `ask` names the live ask the wait depends on, if any (UX-P7.13c). */
+const until = async (predicate: string, what: string, timeoutMs = 120_000, ask?: LiveAsk): Promise<void> => {
+    const wait = (): Promise<true> => poll(async () => ((await script<boolean>(`return (${predicate});`)) ? true : undefined), what, timeoutMs);
+    await (ask === undefined ? wait() : liveWait(ask, what, wait));
 };
+
+/**
+ * Where each ask's sentence of `LOST_ANSWERS` is read (UX-P7.13c, the architecture-advisor's implementation ruling P1 (a)): only inside
+ * this container, printed as the line's `<testid>`. A sentence elsewhere is no evidence for that ask.
+ */
+const LOSS_CONTAINERS: Record<LiveAsk, { testid: string; text: string }> = {
+    versions: { testid: 'details-header', text: '.nuiget-banner-text' },
+    search: { testid: 'browse-unavailable-banner', text: '.nuiget-banner-text' },
+    updates: { testid: 'updates-unavailable-banner', text: '.nuiget-banner-text' },
+    details: { testid: 'package-details-panel', text: '.nuiget-empty-text' },
+};
+
+/**
+ * What the main webview shows of a lost answer (UX-P7.13c): every banner's and empty state's sentence with the nearest test id, each
+ * ask's sentences read inside its own container (`LOSS_CONTAINERS`, the script's argument), the source-health indicator's label (the
+ * source in `failed()`, case (ii) of the architecture-advisor's follow-up 1), the HTTP failure the source selector names for an
+ * unreachable source, and the capture hold, if one is armed.
+ */
+const READ_LOSS = `
+const clean = el => (el.textContent || '').replace(/\\s+/g, ' ').trim();
+const texts = [...document.querySelectorAll('.nuiget-banner-text, .nuiget-empty-text')].map(el => {
+    const owner = el.closest('[data-testid]');
+    return { text: clean(el), testid: owner === null ? 'none' : owner.dataset.testid };
+});
+const asks = Object.fromEntries(Object.entries(arguments[0]).map(([ask, where]) => [ask, [...document.querySelectorAll('[data-testid="' + where.testid + '"] ' + where.text)].map(clean)]));
+const indicator = document.querySelector('[data-testid="source-health-indicator"]');
+const unreachable = [...document.querySelectorAll('[data-testid="source-selector"] option')].filter(option => /\\(unreachable\\)$/.test((option.textContent || '').trim())).map(option => option.title || (option.textContent || '').trim());
+const hold = window.__nuigetHold;
+return {
+    texts,
+    asks,
+    health: indicator === null ? null : (indicator.getAttribute('aria-label') || 'indicator'),
+    http: unreachable.length === 0 ? null : unreachable.join('; '),
+    hold: hold === undefined ? null : { type: hold.type, rewrite: hold.rewrite, failure: hold.failure },
+};`;
+interface LossReading {
+    texts: Array<{ text: string; testid: string }>;
+    asks: Record<LiveAsk, string[]>;
+    health: string | null;
+    http: string | null;
+    hold: { type: string; rewrite: string | null; failure: string | null } | null;
+}
+
+/** A recovered reach (UX-P7.13c): written into the cell's sidecar and ARIA snapshot, which every adoption then refuses (R3). */
+interface Recovery {
+    sentence: string;
+    wait: string;
+    testid: string;
+    attempt1Ms: number;
+    attempt2Ms: number;
+}
+
+/** A cell `reachWithRecovery` reaches: its file, its surface, and the R11 probe's mark (the probe spends no recovery of the job). */
+interface RecoveryCell {
+    file: string;
+    surface: 'main' | 'sidebar';
+    probe?: true;
+}
+
+/** A reach `reachWithRecovery` may run twice: `attempt` is 1, then 2 after a fresh panel; `leave` is the cell's own. */
+interface Recoverable {
+    reach: (attempt: 1 | 2) => Promise<void>;
+    leave?: () => Promise<void>;
+}
+
+/** A sentence of `LOST_ANSWERS` the main webview still shows, if any (R10: a recovered cell shows none at shot time). */
+async function lossTextLeft(): Promise<{ text: string; testid: string } | undefined> {
+    const listed: readonly string[] = Object.values(LOST_ANSWERS);
+    return (await script<LossReading>(READ_LOSS, LOSS_CONTAINERS)).texts.find(entry => listed.includes(entry.text));
+}
+
+/** The folder of attempt 1's window screenshots, beside the crops: evidence only, never a golden (R9). */
+const retriesDir = (): string => path.join(path.dirname(VSBrowser.instance.getScreenshotsDir()), 'retries');
+const PROBE_PREFIX = 'probe-';
+
+/** The cell that already took this job's one recovery, from `retries/` (shared by the passes of one job), the probe's left out. */
+function recoveryTaken(): string | undefined {
+    const dir = retriesDir();
+    if (!fs.existsSync(dir)) {
+        return undefined;
+    }
+    const taken = fs.readdirSync(dir).filter(name => name.endsWith('.attempt1.png') && !name.startsWith(PROBE_PREFIX)).sort();
+    return taken.length === 0 ? undefined : taken[0].replace(/\.attempt1\.png$/, '');
+}
+
+/**
+ * Runs a cell's reach, and once more from a fresh main panel when a live nuget.org answer was lost (UX-P7.13c; the rulings' R1, R2,
+ * R4 to R11 and S1 to S3 in docs/plans/handoff/P7.13c-rulings.md). It recovers only a main-panel reach whose wait on a live ask timed
+ * out (`LiveWaitTimedOut`) while the main webview shows that ask's sentence of `LOST_ANSWERS` word for word, with no rewritten or
+ * failed hold armed, no source in `failed()` (`source-health-indicator`) and no recovery taken in this job; then it saves attempt 1's
+ * window as `retries/<file>.attempt1.png`, runs the cell's `leave`, opens a fresh main panel and runs the whole reach again with the
+ * same budgets. Never the product's Retry, Refresh, a re-selected row, a longer budget or a wait for health. Prints the one retry
+ * line; every other failure, and attempt 2's, is thrown as it came.
+ */
+async function reachWithRecovery(cell: RecoveryCell, reach: Recoverable): Promise<Recovery | undefined> {
+    const started = Date.now();
+    try {
+        await reach.reach(1);
+        return undefined;
+    } catch (error) {
+        if (!(error instanceof NotReachable) || !(error instanceof LiveWaitTimedOut) || cell.surface !== 'main') {
+            throw error;
+        }
+        const attempt1Ms = Date.now() - started;
+        await enterMainWebview();
+        const seen = await script<LossReading>(READ_LOSS, LOSS_CONTAINERS);
+        const sentence = LOST_ANSWERS[error.ask];
+        const container = LOSS_CONTAINERS[error.ask].testid;
+        if (!seen.asks[error.ask].includes(sentence)) {
+            throw error;
+        }
+        const head = `[retry] ${cell.file}: ${error.wait} timed out at ${attempt1Ms}; seen "${sentence}" in ${container}; health ${seen.health ?? 'none'}${seen.http === null ? '' : `; http "${seen.http}"`}`;
+        const refusal = RECOVERY_OFF ? 'recovery off in this job'
+            : seen.health !== null ? `source in failed() (${seen.health})`
+                : cell.probe !== true && seen.hold !== null && (seen.hold.rewrite !== null || seen.hold.failure !== null) ? `a ${seen.hold.rewrite === null ? 'failed' : 'rewritten'} hold of ${seen.hold.type} is armed`
+                    : cell.probe !== true && recoveryTaken() !== undefined ? `this job's one recovery went to ${recoveryTaken()}`
+                        : undefined;
+        if (refusal !== undefined) {
+            console.warn(`[retry] ${cell.file}: not attempted, ${refusal}`);
+            throw error;
+        }
+        await leaveWebview();
+        fs.mkdirSync(retriesDir(), { recursive: true });
+        fs.writeFileSync(path.join(retriesDir(), `${cell.file.replace(/\.png$/, '')}.attempt1.png`), await driverOf().takeScreenshot(), 'base64');
+        try {
+            if (reach.leave) {
+                await enterMainWebview();
+                await reach.leave();
+            }
+            await enterMainWebview();
+            const held = await script<string | null>('return window.__nuigetHold === undefined ? null : window.__nuigetHold.type;');
+            if (held !== null) {
+                notReachable(`a hold of ${held} is still armed after the cell's leave`);
+            }
+            await freshMainPanel();
+        } catch (setup) {
+            const reason = setup instanceof Error ? setup.message : String(setup);
+            console.warn(`${head}; fresh panel; attempt 2 not reachable (${reason})`);
+            throw setup;
+        }
+        const second = Date.now();
+        try {
+            await reach.reach(2);
+            await enterMainWebview();
+            const left = await lossTextLeft();
+            if (left !== undefined) {
+                notReachable(`loss text left after the recovery: "${left.text}" in ${left.testid}`);
+            }
+        } catch (again) {
+            const reason = again instanceof Error ? again.message : String(again);
+            console.warn(`${head}; fresh panel; attempt 2 not reachable (${reason})`);
+            throw again;
+        }
+        const attempt2Ms = Date.now() - second;
+        console.warn(`${head}; fresh panel; attempt 2 reached in ${attempt2Ms}`);
+        return { sentence, wait: error.wait, testid: container, attempt1Ms, attempt2Ms };
+    }
+}
 
 /**
  * One `[live] vulnerability <id> <label>` line per row of the Installed list that shows a vulnerability badge, so a later diff
@@ -234,7 +440,7 @@ const NO_COUNT_STATES = ['main-installed-empty', 'main-installed-error', 'main-u
  */
 const HOLD_SOURCE = `
 const real = window.postMessage;
-const hold = { real, type: arguments[0], held: [], failure: null, failed: 0, rewrite: null, rewritten: 0, pass: arguments[1] === 'answer', passed: [], found: [] };
+const hold = { real, type: arguments[0], held: [], failure: null, failed: 0, failedIds: [], rewrite: null, rewritten: 0, pass: arguments[1] === 'answer', passed: [], found: [] };
 if (hold.pass && hold.type !== 'installed/get' && hold.type !== 'search/query') throw new Error('[hold] the answer-only form is bound to installed/get and search/query, not ' + hold.type);
 window.__nuigetHold = hold;
 // Each rewrite is an answer the host itself gives for its type, bound to that type (UX-P3.1b, UX-P3.2 architecture rulings):
@@ -292,6 +498,7 @@ hold.literal = (mode, result) => hold.literals[mode].of(result);
 hold.apply = data => {
     if (hold.failure !== null) {
         hold.failed += 1;
+        if (data.kind === 'response') hold.failedIds.push(data.id);
         if (data.kind === 'response') real.call(window, { kind: data.kind, id: data.id, type: data.type, ok: false, error: { code: 'failed', message: hold.failure } }, '*');
         return;
     }
@@ -307,7 +514,8 @@ window.postMessage = function (data, ...rest) {
     return undefined;
 };`;
 
-type HeldType = 'installed/get' | 'updates/get' | 'search/query' | 'search/autocomplete' | 'sources/list' | 'package/metadata' | 'package/readme' | 'transitive/metadata' | 'package/sourceMapping';
+// `package/versions` is held by the R11 probe of UX-P7.13c alone, and never beside another type.
+type HeldType = 'installed/get' | 'updates/get' | 'search/query' | 'search/autocomplete' | 'sources/list' | 'package/metadata' | 'package/readme' | 'transitive/metadata' | 'package/sourceMapping' | 'package/versions';
 /** The rewrite modes, each bound to the one type whose answer it replaces. */
 type RewriteMode = 'unavailable' | 'uptodate' | 'browse-unavailable' | 'quicksearch-grouped' | 'sources-empty' | 'offline' | 'deprecated' | 'installed-deprecated' | 'sidebar-deprecated' | 'mapped';
 
@@ -472,7 +680,8 @@ async function gatewayInstalled(): Promise<void> {
 /** Gateway's Updates tab with an update row (the `main-updates` reach). */
 async function gatewayUpdates(): Promise<void> {
     await chooseFixtureProject('Gateway.csproj');
-    await holdTab('updates-tab', 'document.querySelectorAll(\'[data-testid="updates-list"] .nuiget-row-option\').length > 0', 'gatewayUpdates', 'an update row');
+    // The wait that runs out when the update check is lost (the Updates tab then shows its banner and no row) carries the ask.
+    await liveWait('updates', 'an update row', () => holdTab('updates-tab', 'document.querySelectorAll(\'[data-testid="updates-list"] .nuiget-row-option\').length > 0', 'gatewayUpdates', 'an update row'));
     await findByTestId('updates-list', 120_000);
     await until('document.querySelectorAll(\'[data-testid="updates-list"] .nuiget-row-option\').length > 0', 'an update row', 120_000);
 }
@@ -507,7 +716,7 @@ async function currentDetails(rowTestId: string): Promise<void> {
     const id = rowTestId.replace(/^package-row-/, '');
     await poll(async () => (((await (await findByTestId('package-details-panel', 30_000)).getAttribute('textContent')) ?? '').toLowerCase().includes(id) ? true : undefined), `${id} in the details panel`, 30_000);
     await findByTestId('version-selector', 30_000);
-    await waitForText('package-details-panel', 'Dependencies', 60_000);
+    await liveWait('details', 'the details\' Dependencies', () => waitForText('package-details-panel', 'Dependencies', 60_000));
 }
 
 /** The rows under the Transitive group row, its last level-1 group (UX-P2.1e). */
@@ -1313,7 +1522,7 @@ const REACH: Record<string, Reach> = {
             await typeInSearch('Newtonsoft.Json', 'main-browse-results');
             await (await findByTestId('search-input')).sendKeys(Key.ENTER);
             await findByTestId('browse-list', 120_000);
-            await until(`document.querySelector('[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json"]') !== null && ${BROWSE_ANSWERED}`, 'the Newtonsoft.Json Browse row, answered');
+            await until(`document.querySelector('[data-testid="browse-list"] [data-testid="package-row-newtonsoft.json"]') !== null && ${BROWSE_ANSWERED}`, 'the Newtonsoft.Json Browse row, answered', 120_000, 'search');
         },
     },
     'main-browse-hover': {
@@ -1339,7 +1548,7 @@ const REACH: Record<string, Reach> = {
             await chooseFixtureProject('Gateway.csproj');
             await typeInSearch('zz-no-such-package-nuiget', 'main-browse-empty');
             await (await findByTestId('search-input')).sendKeys(Key.ENTER);
-            await until('document.querySelector(\'[data-testid="browse-empty"]\')?.textContent === \'No results for "zz-no-such-package-nuiget".\'', 'the Browse empty state', 120_000);
+            await until('document.querySelector(\'[data-testid="browse-empty"]\')?.textContent === \'No results for "zz-no-such-package-nuiget".\'', 'the Browse empty state', 120_000, 'search');
         },
     },
     'main-browse-loading': {
@@ -1370,7 +1579,7 @@ const REACH: Record<string, Reach> = {
         reach: async () => {
             await chooseFixtureProject('Gateway.csproj');
             await searchWithEnter('Serilog');
-            await until(`document.querySelector('[data-testid="browse-list"] [data-testid="package-row-serilog"]') !== null && ${BROWSE_ANSWERED}`, 'the Serilog Browse rows, answered', 120_000);
+            await until(`document.querySelector('[data-testid="browse-list"] [data-testid="package-row-serilog"]') !== null && ${BROWSE_ANSWERED}`, 'the Serilog Browse rows, answered', 120_000, 'search');
             await holdRequest('search/query');
             const box = await findByTestId('search-input', 30_000);
             await typeOver(box, 'Newtonsoft.Json', 'main-browse-loading-kept');
@@ -1501,7 +1710,7 @@ const REACH: Record<string, Reach> = {
             await selectRow('package-row-serilog');
             await until('window.__nuigetHold.held.length > 0', 'the held metadata', 60_000);
             await until('document.querySelector(\'[data-testid="details-progress"]\') !== null && document.querySelectorAll(\'[data-testid="package-details-panel"] .nuiget-skeleton-row\').length > 0', 'the bar over the skeleton facts');
-            await until(VERSIONS_LISTED, 'the version list in the details header', 60_000);
+            await until(VERSIONS_LISTED, 'the version list in the details header', 60_000, 'versions');
         },
         leave: () => releaseHeld('main-details-loading'),
     },
@@ -1586,7 +1795,7 @@ const REACH: Record<string, Reach> = {
                 return (term?.nextElementSibling?.textContent ?? '').trim() === 'nuget.org (pattern Serilog*)'
                     && document.querySelector('[data-testid="details-progress"]') === null;
             })()`, 'the Source mapping fact');
-            await until(VERSIONS_LISTED, 'the version select listing its versions', 60_000);
+            await until(VERSIONS_LISTED, 'the version select listing its versions', 60_000, 'versions');
         },
         leave: endHold,
     },
@@ -1616,7 +1825,7 @@ const REACH: Record<string, Reach> = {
             await clickVisible('details-tab-readme');
             await until('window.__nuigetHold.held.length > 0', 'the held README', 60_000);
             await until('document.querySelector(\'[data-testid="readme-progress"]\') !== null', 'the bar over the README skeleton');
-            await until(VERSIONS_LISTED, 'the version list in the details header', 60_000);
+            await until(VERSIONS_LISTED, 'the version list in the details header', 60_000, 'versions');
         },
         leave: () => releaseHeld('main-readme-loading'),
     },
@@ -1637,7 +1846,7 @@ const REACH: Record<string, Reach> = {
             await gatewayInstalled();
             // Artboard A's scene: the first direct row current (UX-P3.3b); SPEC reads the select's width, so its versions are listed.
             await currentDetails('package-row-microsoft.extensions.dependencyinjection.abstractions');
-            await until('(() => { const select = document.querySelector(\'[data-testid="version-selector"]\'); return select !== null && !select.disabled && (select.selectedOptions[0]?.textContent ?? "").endsWith("(installed)"); })()', 'the version selector listing the installed version', 60_000);
+            await until('(() => { const select = document.querySelector(\'[data-testid="version-selector"]\'); return select !== null && !select.disabled && (select.selectedOptions[0]?.textContent ?? "").endsWith("(installed)") && document.querySelector(\'[data-testid="details-header"] [role="alert"]\') === null; })()', 'the version selector listing the installed version, no alert in the details header', 60_000, 'versions');
             await clickVisible('details-tab-readme');
             await until('document.querySelector(\'[data-testid="readme-content"], [data-testid="readme-empty"]\') !== null', 'the README or its empty state', 60_000);
             // The artboard's scene keeps the focus on the current row: back from the README tab with Shift+Tab, bounded; a
@@ -2303,7 +2512,7 @@ async function firstUpdateCurrent(): Promise<void> {
         throw new Error('no row in the Updates list');
     }
     await currentDetails(first);
-    await until(VERSIONS_LISTED, 'the version select listed, no alert in the details header', 60_000);
+    await until(VERSIONS_LISTED, 'the version select listed, no alert in the details header', 60_000, 'versions');
 }
 
 /** UX-P6.2: one marketing cell, reached, stilled and shot into `marketing/`, with its sidecar; `leave` runs whatever threw before it. */
@@ -2322,11 +2531,18 @@ async function shootMarketingCell(marketing: MarketingState, theme: Theme): Prom
     let failure: unknown;
     try {
         let facts: MarketingFacts;
+        let retry: Recovery | undefined;
         try {
-            await reach.reach();
-            if (marketing.then === 'first-update-current') {
-                await firstUpdateCurrent();
-            }
+            // UX-P7.13c: the marketing reach, with its first update made current, recovers once from a lost nuget.org answer.
+            retry = await reachWithRecovery({ file, surface: from.surface }, {
+                reach: async () => {
+                    await reach.reach();
+                    if (marketing.then === 'first-update-current') {
+                        await firstUpdateCurrent();
+                    }
+                },
+                leave: reach.leave,
+            });
             if (from.surface === 'main') {
                 await enterMainWebview();
                 // As measure() does: the transitions end, then the state's settled truths (a statement script, `settleOrReport`'s form).
@@ -2343,6 +2559,13 @@ async function shootMarketingCell(marketing: MarketingState, theme: Theme): Prom
             await script('if (document.activeElement && document.activeElement !== document.body) { document.activeElement.blur(); }');
             await until(MARKETING_STILL(from.surface), 'no focus, no focus ring, nothing hovered, the current row and its details kept', 30_000);
             facts = await script<MarketingFacts>(READ_MARKETING_FACTS);
+            if (retry !== undefined) {
+                // R10: a recovered cell shows no listed sentence at shot time.
+                const left = await lossTextLeft();
+                if (left !== undefined) {
+                    notReachable(`loss text left after the recovery at shot time: "${left.text}" in ${left.testid}`);
+                }
+            }
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             console.warn(`[marketing] ${file}: not reachable (${reason})`);
@@ -2373,6 +2596,8 @@ async function shootMarketingCell(marketing: MarketingState, theme: Theme): Prom
             vscode: VSBrowser.instance.version, chromium: host.chromium, platform: process.platform, dpr,
             width: marketing.width, height: Math.round(rect.height),
             defaultIcons: facts.defaultIcons, rows: facts.rows, namesCut: facts.namesCut, headerRows: facts.headerRows,
+            // UX-P7.13c (R3): `check-readme-images.mjs --adopt` refuses a recovered marketing cell.
+            ...(retry === undefined ? {} : { retry: { sentence: retry.sentence, wait: retry.wait, attempt1Ms: retry.attempt1Ms } }),
         };
         fs.writeFileSync(path.join(outDir, file.replace(/\.png$/, '.json')), JSON.stringify(sidecar, null, 2) + '\n');
         console.warn(`[marketing] ${file}: focus ${facts.focus}, hover none, current ${facts.current}`);
@@ -2907,7 +3132,7 @@ const audited = new Set<string>();
  * snapshot of its accessible tree, written to `aria/<state>.json` beside the crops and compared with the committed one.
  * Prints the `[axe]` and `[aria]` lines; returns the axe failures, which fail the capture once the rule is `hard`.
  */
-async function auditAccessibility(state: NamedState): Promise<string[]> {
+async function auditAccessibility(state: NamedState, retry?: Recovery): Promise<string[]> {
     await (state.surface === 'main' ? enterMainWebview() : enterSidebarWebview());
     const driver = driverOf();
     if (!(await script<boolean>('return typeof window.axe !== "undefined";'))) {
@@ -2945,7 +3170,8 @@ async function auditAccessibility(state: NamedState): Promise<string[]> {
         if (tree.nodes === undefined) {
             console.warn(`[aria] ${state.name}: not read (${tree.error ?? 'no answer'})`);
         } else {
-            const snapshot = ariaSnapshot(state.name, tree.nodes, state.masks);
+            // UX-P7.13c (R3): the snapshot of a recovered cell says so; a committed snapshot never carries `retry` (named-states.test.ts).
+            const snapshot: AriaSnapshot & { retry?: { sentence: string; wait: string } } = { ...ariaSnapshot(state.name, tree.nodes, state.masks), ...(retry === undefined ? {} : { retry: { sentence: retry.sentence, wait: retry.wait } }) };
             const dir = path.join(path.dirname(VSBrowser.instance.getScreenshotsDir()), 'aria');
             fs.mkdirSync(dir, { recursive: true });
             fs.writeFileSync(path.join(dir, `${state.name}.json`), JSON.stringify(snapshot, null, 2) + '\n');
@@ -2983,9 +3209,9 @@ async function auditAccessibility(state: NamedState): Promise<string[]> {
 }
 
 /** The audit with its own errors caught: an error is a failure, which fails the capture only once the rule is `hard`. */
-async function auditSafely(state: NamedState): Promise<string[]> {
+async function auditSafely(state: NamedState, retry?: Recovery): Promise<string[]> {
     try {
-        return await auditAccessibility(state);
+        return await auditAccessibility(state, retry);
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         console.warn(`[axe] ${state.name}: the audit failed: ${reason}`);
@@ -3577,7 +3803,7 @@ function printMaskCuts(file: string, facts: CaptureFacts): void {
  * Writes the crop's sidecar `<state>.<theme>.<width>.json` beside it (UX-P0.15, `golden.ts`): the masks as rectangles in
  * the crop, the state's tolerance and the fingerprint `scripts/compare-goldens.mjs` reads.
  */
-function writeSidecar(state: NamedState, capture: Capture, facts: CaptureFacts): void {
+function writeSidecar(state: NamedState, capture: Capture, facts: CaptureFacts, retry?: Recovery): void {
     const file = captureFile(state.name, capture);
     const sidecar: Sidecar = {
         state: state.name, theme: capture.theme, look: capture.look, width: capture.width, tolerance: state.diffTolerance,
@@ -3596,6 +3822,8 @@ function writeSidecar(state: NamedState, capture: Capture, facts: CaptureFacts):
         },
         run: process.env.GITHUB_RUN_ID ?? 'local',
         ...SIDECAR_PROVENANCE,
+        // UX-P7.13c (R3): a recovered cell says so; `compare-goldens.mjs --adopt` refuses it.
+        ...(retry === undefined ? {} : { retry: { sentence: retry.sentence, wait: retry.wait, attempt1Ms: retry.attempt1Ms } }),
     };
     fs.writeFileSync(path.join(path.dirname(VSBrowser.instance.getScreenshotsDir()), sidecarFile(file)), JSON.stringify(sidecar, null, 2) + '\n');
 }
@@ -3921,8 +4149,10 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
             // failing `leave` never replaces the first error.
             let failure: unknown;
             try {
+                // UX-P7.13c: one recovery from a fresh panel when a live nuget.org answer was lost (main panel only).
+                let retry: Recovery | undefined;
                 try {
-                    await reach.reach();
+                    retry = await reachWithRecovery({ file: captureFile(state.name, capture), surface: state.surface }, { reach: () => reach.reach(), leave: reach.leave });
                 } catch (error) {
                     const reason = error instanceof Error ? error.message : String(error);
                     console.warn(`[capture] ${captureFile(state.name, capture)}: not reachable (${reason})`);
@@ -3957,8 +4187,16 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
                     : DIALOG_FRINGE_STATES.includes(state.name) ? (await script<TextLine[]>(COLLECT_TEXT_LINES, 'confirm-dialog')).filter(line => line.label === 'confirm-dialog')
                         : state.surface === 'sidebar' ? await script<TextLine[]>(COLLECT_TEXT_LINES, 'nuiget-sidebar')
                             : undefined;
+                if (retry !== undefined) {
+                    // R10: a recovered cell shows no listed sentence at shot time.
+                    await enterMainWebview();
+                    const left = await lossTextLeft();
+                    if (left !== undefined) {
+                        throw new Error(`${state.name} is not reachable: loss text left after the recovery at shot time: "${left.text}" in ${left.testid}`);
+                    }
+                }
                 const shot = await shoot(state, capture);
-                writeSidecar(state, capture, facts);
+                writeSidecar(state, capture, facts, retry);
                 probeScrollbar(state, capture, layout, shot);
                 if (textLines !== undefined) {
                     // Once per pass, at its first sidebar cell: the side bar's own title in that cell's window screenshot
@@ -3984,7 +4222,7 @@ describe(`named states (${LANE} lane, ${LOOK} look)`, () => {
                     }
                 }
                 // Once per state in the `ui` lane, after the PNG and before the setup's layer closes.
-                const inaccessible = LANE === 'ui' && takesOnce(state) && !audited.has(state.name) ? await auditSafely(state) : [];
+                const inaccessible = LANE === 'ui' && takesOnce(state) && !audited.has(state.name) ? await auditSafely(state, retry) : [];
                 audited.add(state.name);
                 // The PNG is written first: a red hard rule leaves its evidence.
                 if (red.length > 0) {
@@ -4445,6 +4683,100 @@ return { testid: t.dataset.testid ?? '', expanded: t.getAttribute('aria-expanded
                     });
                 }
             }
+        });
+    }
+
+    if (LANE === 'ui' && LOOK === 'modern' && RUNS_TAIL && !RECOVERY_OFF) {
+        // UX-P7.13c (the rulings' R11 and S3; architecture-advisor implementation ruling P3): the one probe of the recovery, its third
+        // and last call site. Attempt 1 loses Serilog's `package/versions` answer through the capture hold, failed with the host's exact
+        // reason (`handlers.ts:328`), and its wait runs out on the versions banner; the recovery runs the probe's `leave`, a fresh panel
+        // and attempt 2, which holds nothing. Attempt 1's failed request ids are read from the hold before the `leave`; a passive
+        // `message` listener (after the bus's, consuming nothing) records attempt 2's answers. The line compares the two as sets: the
+        // webview made a new ask, which the host may have answered from its cache (no host re-fetch is claimed). The negative case fails
+        // the answer with another reason, which no recovery admits: it ends `not reachable` with no attempt 2. Both lines are hard. The
+        // probe's recovery spends none of the job's one (its file starts `probe-`); after the marketing pool, before the hero, and
+        // never in a job whose recovery is off.
+        describe('recovery from a lost answer (UX-P7.13c)', () => {
+            const PROBE_BUDGET_MS = 20_000;
+            const OBSERVE_VERSIONS = `if (window.__nuigetVersionsSeen === undefined) {
+    window.__nuigetVersionsSeen = [];
+    window.addEventListener('message', event => {
+        const data = event.data;
+        if (data && data.kind === 'response' && data.type === 'package/versions') window.__nuigetVersionsSeen.push({ id: data.id, ok: data.ok === true });
+    });
+}`;
+            const READ_ATTEMPT = `const hold = window.__nuigetHold;
+return { failed: hold === undefined ? [] : hold.failedIds.slice(), answered: (window.__nuigetVersionsSeen || []).filter(seen => seen.ok).map(seen => seen.id) };`;
+            interface Attempt { failed: string[]; answered: string[] }
+            /** Gateway's Serilog made current with its versions asked; attempt 1 fails every versions answer with `reason`. */
+            const lostVersions = (file: string, reason: string, seen: Map<number, Attempt>) => async (attempt: 1 | 2): Promise<void> => {
+                await gatewayInstalled();
+                await script<void>(OBSERVE_VERSIONS);
+                if (attempt === 1) {
+                    await holdRequest('package/versions');
+                    await failHeld(file, reason);
+                }
+                await selectRow('package-row-serilog');
+                try {
+                    await until(VERSIONS_LISTED, 'the version list in the details header', PROBE_BUDGET_MS, 'versions');
+                } finally {
+                    seen.set(attempt, await script<Attempt>(READ_ATTEMPT));
+                }
+            };
+
+            /** The probe's one call of the recovery (its call site), for both cases. */
+            const lose = (file: string, reason: string, seen: Map<number, Attempt>): Promise<Recovery | undefined> =>
+                reachWithRecovery({ file, surface: 'main', probe: true }, { reach: lostVersions(file, reason, seen), leave: () => releaseHeld(file) });
+
+            afterEach(async function () {
+                this.timeout(60_000);
+                // Nothing stays held for the hero: the hold of a failed attempt is ended, and the next describe opens its own panel.
+                await enterMainWebview();
+                await releaseHeld('probe-lost-versions');
+            });
+
+            it('probe-lost-versions: a lost versions answer recovers once from a fresh panel (UX-P7.13c R11)', async function () {
+                this.timeout(300_000);
+                const file = `${PROBE_PREFIX}lost-versions`;
+                const seen = new Map<number, Attempt>();
+                // The describe before this one may leave the driver in a webview frame; the Activity Bar is the top document's.
+                await leaveWebview();
+                await openSidebarView();
+                await freshMainPanel();
+                const retry = await lose(file, 'No package source could be reached for this package', seen);
+                const failed = seen.get(1)?.failed ?? [];
+                const answered = seen.get(2)?.answered ?? [];
+                const disjoint = answered.every(id => !failed.includes(id));
+                const pass = retry !== undefined && failed.length > 0 && answered.length > 0 && disjoint;
+                console.warn(`[probe] ${file}: recovery ${retry === undefined ? 'none' : `attempt 2 reached in ${retry.attempt2Ms}`}; attempt 1 failed ${failed.join(', ') || 'none'}; attempt 2 answered ${answered.join(', ') || 'none'}; a new webview ask ${pass ? 'yes' : 'no'} (hard)`);
+                if (!pass) {
+                    throw new Error(`[probe] ${file}: the recovery did not reach the versions through a new webview ask`);
+                }
+            });
+
+            it('probe-lost-versions-negative: another reason is never recovered (UX-P7.13c R11)', async function () {
+                this.timeout(300_000);
+                const file = `${PROBE_PREFIX}lost-versions-negative`;
+                const seen = new Map<number, Attempt>();
+                // The describe before this one may leave the driver in a webview frame; the Activity Bar is the top document's.
+                await leaveWebview();
+                await openSidebarView();
+                await freshMainPanel();
+                let outcome: string;
+                try {
+                    await lose(file, 'The package source could not be read.', seen);
+                    outcome = 'reached';
+                } catch (error) {
+                    outcome = error instanceof LiveWaitTimedOut ? `not reachable (${error.message})` : `failed otherwise (${error instanceof Error ? error.message : String(error)})`;
+                }
+                await enterMainWebview();
+                const banner = (await script<LossReading>(READ_LOSS, LOSS_CONTAINERS)).asks.versions[0];
+                const pass = outcome.startsWith('not reachable') && seen.get(2) === undefined;
+                console.warn(`[probe] ${file}: ${outcome}; seen ${banner === undefined ? 'no versions banner' : `"${banner}"`}; attempt 2 ${seen.get(2) === undefined ? 'not run' : 'ran'} (hard)`);
+                if (!pass) {
+                    throw new Error(`[probe] ${file}: a reason outside the list was recovered, or the wait did not run out`);
+                }
+            });
         });
     }
 
