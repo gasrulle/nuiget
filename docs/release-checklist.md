@@ -234,6 +234,26 @@ each step is the owner's word in the release thread.
 | Open VSX | 2026-12-18: uploaded by the owner through the open-vsx.org web UI, signed in, 486,063 B; not trusted publishing (`publishedWithTrustedPublishing` false) |
 | Manual checks | waived by the owner ("avstå och publicera"), with the dependency group of pull request 57 named to him |
 
+## Release record — 2.0.3 (2026-12-19)
+
+Run by the release thread (a planning thread) on the owner's release go of 2026-12-18 20:04Z and his word of 2026-12-19
+18:29Z in the release thread; the full record is P7.15's row in `docs/plans/STATUS-ux.md` (the 58th entry). Steps 4 to 7
+ran on the owner's machine through Remote Control; the commands there raised no permission prompt, and the consent for
+each step is his word.
+
+| Step | Result |
+|---|---|
+| Bump | Pull request 98, `bump-version` from `main`: 2.0.3, `## [2.0.3] - 2026-12-19` (the `### Added` entry of UX-P7.13b and one `### Changed` headline); CI run 50521920131 green |
+| 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pin 0e5f0fbe is reachable through `refs/pull/95/head` (ae1f831); `hero.gif` there hashes to the manifest's 819eaac5…c160; the bump run's `UI` job read `images 11/11, broken 0` in both themes |
+| 3 | Pull request 98 squash-merged as 99fa9962 (its tree equal to the tested head's) |
+| 4 | Tag `v2.0.3` at 99fa9962, after `main`'s run 50523464145 on it was green |
+| 5 | Dry run 50524979296 green, `Publish` and `Publish to Open VSX` skipped |
+| 6 | Run 50525337204 green: `Publish` "Published Gasrulle.nuiget v2.0.3." (Marketplace 2.0.3 validated, last updated 18:49:38Z) and `Publish to Open VSX` "Published Gasrulle.nuiget v2.0.3" (Open VSX 2.0.3, `verified: true`, `publishedWithTrustedPublishing: true`, 18:45:32Z): the Open VSX step's first proof |
+| 7 | GitHub release `nUIget 2.0.3`, not a pre-release, body `## [2.0.3]`, asset the VSIX of run 50525337204, 486,328 B, sha256 664cf853f4a2a0bca54128f9fc8900acdf2b45321a5af0c4ec7d51426d39a497, equal to the Marketplace's and Open VSX's copies |
+| 8 | The boundary move to `[2.0.3]` is P7.15a |
+| Open VSX trusted publisher | registered by the owner at open-vsx.org on 2026-12-18 (GitHub, `gasrulle`/`nuiget`, `publish.yml`, no environment); proven by this run's read-back |
+| Manual checks | waived by the owner ("Hoppa över de manuella kontrollerna."); no product source changed since 2.0.2 |
+
 ## Before the next release
 
 - **A development or pre-release VSIX never carries the version number the Marketplace will publish next.** Every
