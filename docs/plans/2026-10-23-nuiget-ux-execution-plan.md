@@ -155,8 +155,8 @@ without asking; the STATUS note lists each.
 2. **Orient:** `git status --short`, `git log --oneline -8`, the item's row in this plan, the item's handoff note (§2.5)
    (verify every claim with `ls`/`grep`; a note without a commit SHA and pasted gate output is invalid).
 3. **Baseline gates before editing:** `npx tsc --noEmit` → 0; `npm run check-types` → 0; `npx eslint src` → 0
-   errors, 0 warnings; `npx vitest run` → green. Red before you touched anything → stop and ask (a resumed
-   `in-progress` item runs these on its own changes; RUN-ux §3).
+   errors, 0 warnings; `npx vitest run` → green (or as RUN-ux §10.1.2 allows). Red before you touched anything → stop
+   and ask (a resumed `in-progress` item runs these on its own changes; RUN-ux §3).
 4. **Do the item** within the item's files.
 5. **Gates after editing**, in order: `npx tsc --noEmit` · `npm run check-types` · `npx eslint src` · targeted
    `npx vitest run --project backend <dir>` or `npx vitest run --project frontend <dir>` · (core/cli or code that runs `dotnet`)

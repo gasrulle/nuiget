@@ -43,6 +43,22 @@ Read docs/plans/RUN-ux.md and follow it exactly until a stop condition is reache
   (plan P7.5), which the owner squash-merges and publishes (2026-12-05: the merge is his click or the planning session's
   on his instruction, the publish the planning session's `publish.yml` run; ADR-000 D9 as amended by UX-P7.4c; a worker
   still opens the pull request and stops).
+- **Pull requests from forks** get no CI run and cannot merge as they are (UX-P7.16b). The planning thread places a
+  row for each one (`UX-fork-<n>`). An implementing thread, on a cloud instance, does the rest in this order:
+  1. Fetches `refs/pull/<n>/head` without pushing anything.
+  2. Pastes `git diff --name-only $(git merge-base origin/main FETCH_HEAD) FETCH_HEAD`.
+  3. Reads every changed line before any push. The commits run on our runners with this repository's token.
+  4. If the list names `.github/**`, `.claude/**`, `CLAUDE.md`, `.mcp.json`, `scripts/**`, `package.json`,
+     `package-lock.json`, `.vscode-test.mjs`, `esbuild.mjs` or `eslint.config.mjs`, the row is the owner's and the
+     thread stops without pushing. A frozen path (D6) needs a row that names it.
+  5. Otherwise it creates `labs/fork-<n>` at the fork's head, with no rebase and no change to the fork's commits.
+  6. Merges `origin/main` under §10.2.3, runs the per-item order of §4 (baseline gates and docs duties included),
+     pushes, and opens a pull request from `labs/fork-<n>`. That pull request's push run is the run of record.
+  7. The squash commit carries `Co-authored-by:` with each author of the fork's commits.
+  The fork pull request is closed by the owner, with a link; a session never closes it. A suspicious diff, a secret or
+  network access in a test, or a new dependency is a stop-and-ask. Never `pull_request_target`, never a fork condition
+  on a `pull_request` trigger, never a rebase or re-authoring of the fork's commits, never `--admin`
+  (`docs/plans/handoff/faster-flow-rulings.md` §3).
 - `main` keeps moving (Dependabot): the session merges BASE into BRANCH at its start (§2); conflicts are resolved as
   part of the current item and verified by the full gate list.
 - The owner has opted in to the session running exactly the SAVED WORKFLOWS by name, with the arguments of §4, without
@@ -369,3 +385,157 @@ alternatives, or the release PR to merge.
 - Progress is visible at any time in `docs/plans/STATUS-ux.md` on `labs/ux`. Publishing, force-push, pushes to
   `main`, merging and closing pull requests stay with the owner (2026-12-05: for the 2.0.0 release the publish, the tag
   and the GitHub release are the planning session's on his instruction, ADR-000 D9 as amended by UX-P7.4c; never a worker's).
+
+## 10. The faster flow (from the first row started after P7.15 is `done`)
+
+The owner approved steps 1 to 3 of the research thread "Speed up the development workflow" on 2026-12-19 ("fixa alla
+tre", 16:52Z; "eller fixa allt i rapporten menar jag", 16:53Z) and ruled out every change that costs protection ("gör
+inte det som kostar skydd", "spara det till senare", 16:53Z). Both advisors ruled on this section on 2026-12-19
+(verbatim in `docs/plans/handoff/faster-flow-rulings.md`). It applies to every row started after P7.15 is `done`;
+before that the earlier sections apply as written. Where it and an earlier section disagree, this section wins.
+
+It amends: §1 (what the start reads), §3 (§3.2 and §3.3: a row a §10.4 start line names, a row a §10.3 thread places
+itself, two implementing threads at once), §4 (the baseline gates, with plan §2.2 step 3), §5 (where the closing
+evidence and the planning thread's record are written, and when a merge waits for `main`'s run), and who places a
+row (§10.3). Every other gate, consultation, stop condition and evidence rule of §4, §4.1 to §4.4 and §7 stays as
+written.
+
+### 10.1 Start
+
+1. §1.4's reading of the tracker is done in part (the file is over 1.5 MB and is never read whole): the table; the
+   row with its Notes; every entry and note the row names; `grep -n 'UX-<ID>' docs/plans/STATUS-ux.md` with the
+   paragraph of each hit read (a later entry can amend a row that does not name it back); the current phase's
+   `## Phase gates` entry with its "Rows awaiting placement" (§3.2); and the newest entry. The plan's §1 to §4 as
+   before.
+2. The baseline gates (plan §2.2 step 3) are not run before the edit when all of these hold, each pasted into the
+   note: `git rev-parse HEAD` equals `git rev-parse origin/main` after `git fetch`; `main`'s push run for that SHA is
+   `completed` with conclusion `success` on its latest attempt (`gh run list --branch main --commit <sha> --json
+   databaseId,status,conclusion,attempt`); and `npm ci` has run first when `node_modules/.package-lock.json` differs
+   from `package-lock.json`. They are run as before when any of these fails and when the item resumes an
+   `in-progress` row (§3.1). When a gate is red after the edit, that gate runs once on the clean tree (`git stash push
+   --include-untracked`, the gate, `git stash pop`) before any fix, and its output is pasted. A gate red on the clean
+   tree is plan §2.2 step 3's "red before you touched anything": stop and ask; it is never charged to the item and
+   never fixed in it. What the skip gives up is only the early proof of the local environment.
+
+### 10.2 The closing commit, the record and the merge
+
+1. Until UX-P7.16c is `done`, the closing commit (the evidence, the judge log, the row's Commit column) and the
+   planning thread's record in a docs(plans) pull request of its own run as §5 and §6 say.
+2. Once UX-P7.16c is `done`, a commit that changes only `docs/plans/**` after a fully tested commit of the same
+   branch runs Lint, Test and Build & Package and skips the E2E and UI work, and its summaries name the run it rests
+   on. The planning thread then writes its record as a commit on the implementing branch (only `docs/plans/**`),
+   pushed only after the branch head's run has ended green (a push during that run cancels it, and the record commit
+   then runs everything); it waits for that push's run and squash-merges the one pull request; there is no second
+   pull request. The entry names the pull request; the squash SHA is read from `main` and written by the next entry
+   that touches the row. Before the merge it reads the job summary of the run the skip names for `[retry] … on a
+   product-code commit` lines (a skipped head prints none; §5.3 still applies to them). A record that finds a defect
+   sends it back as today (the implementing thread, a fix row or a stop). The planning thread never pushes a change
+   outside `docs/plans/**` onto an implementing branch, except a merge of `origin/main` under step 3 whose conflict
+   resolutions lie only in `docs/plans/**`.
+3. **Up to date before every merge** (once UX-P7.16b is `done`). Before any squash merge the planning thread pastes
+   `git merge-base --is-ancestor origin/main <head>` with exit 0. Otherwise it runs `git merge --no-edit
+   origin/main` on the branch locally (never a rebase, never GitHub's update-branch call: the guard refuses it),
+   resolves conflicts only in `docs/plans/**` (a tracker conflict keeps both sides; any other conflict sends the
+   branch back to its implementing thread), pushes the merge, waits for that merge's push run and verifies the item
+   on that run. After the merge it pastes `git rev-parse origin/main^{tree}` equal to `git rev-parse <head>^{tree}`.
+4. The planning thread hands back without waiting for `main`'s run only when step 3's tree equality is pasted
+   (`main`'s tree is then the one the branch's run tested); otherwise it waits for `main`'s run as before. When it
+   does not wait, `main`'s run is read by the next implementing thread at its start (§10.1.2) and by the next
+   planning thread before its next merge; a red or cancelled `main` run stops the chain.
+
+### 10.3 Small changes
+
+A small change goes from the owner's words to a pull request in one thread, with no placing pull request before it.
+
+1. **It qualifies** when all of these hold, checked before the first edit and again before each commit:
+   - at most 50 changed lines under `src/**` outside `src/test/ui/v2/golden/**` and `src/test/ui/v2/aria/**`, counted
+     with §4.4's command (`git diff --shortstat` with its exclusions);
+   - no file under `src/core/**`, `src/host/**`, `src/extension.ts`, `src/protocol/**`, `src/core/contracts.ts`, `docs/adr/**`, `scripts/**`, `.github/**`,
+     `.claude/**`, `CLAUDE.md`, `package.json`, `package-lock.json`, `esbuild.mjs`, `eslint.config.mjs`,
+     `vitest.config.mts`, `tsconfig*.json`, `.vscodeignore`, `src/test/lint/**`, `src/test/harness/**`, `docs/ux/**`,
+     `docs/design/**` (except a `DECISIONS.md` row the opening ruling orders), `README.md` text, or `docs/plans/**`
+     (except the row and its note); under `src/test/ui/v2/**` only goldens and `aria/` snapshots adopted from CI
+     (so no new named state, no `KEYS_EXPECTED`, `AXE_*` or `CONTRAST_*` entry and no change to a reach);
+   - no edit of an existing test's assertion;
+   - no token added, renamed or re-valued (design trigger 2), no exported `*Props` of a primitive changed (trigger
+     5), no override of a primitive's declaration, nothing added to `css-audit-baseline.json` (removing an entry is
+     allowed), no measurement status, tolerance, rule text or judge rubric changed; golden status unchanged (a moved
+     `approved` cell is re-adopted `--status approved` under a pasted GOLDEN ruling, a `baseline` cell stays
+     `baseline`);
+   - no sentinel, no release.
+   A row over any limit stops and goes to a planning thread. A row that changes a screen file (a README screen group,
+   `resources/readme/manifest.json`) runs `check-readme-images.mjs --await` in its work commit and re-adopts the
+   pool and, once UX-P7.14c is `done`, the hero from one run, as the gotcha row "A README image made stale" says:
+   since UX-P7.14b no push run writes the hero, so that run is one `hero=true` dispatch on the last push, whose
+   `ui-screenshots` and `hero` artifacts are both taken by id (rulings `docs/plans/handoff/P7.14-rulings.md` §1 DO
+   30). Such a dispatch counts as a dispatch under §10.4.1.
+2. **The start and the opening ruling.** The coordinator starts the thread with the owner's message attached and the
+   line "Read docs/plans/RUN-ux.md §10.3 and make this small change; the row runs on a branch from origin/main
+   through a pull request, as the project instructions say." A small-change thread is an implementing thread: it
+   starts only when no implementing thread runs (§10.4.4). It reads §10.1's files and checks the criteria; when one
+   fails it stops and reports, and a planning thread places the row as usual. A row marked ⚑-design (step 3) asks the
+   design-advisor for its opening ruling before the first edit of any product file; the brief carries the owner's
+   words, the drafted row (files, Gate), the named states the change is expected to move and the output of `node
+   scripts/check-rule-coverage.mjs --states <list>` (trigger 6 settled before the edit). The ruling confirms that the
+   row qualifies (no token, no `*Props`, no override of a primitive's declaration, a ramp step for any spacing) and
+   lists the cells it expects to move. A batch may send one brief with one question per row; the answer is pasted
+   verbatim into each row's note. Every other consultation §4 asks for is made before the edit it concerns.
+3. **The row.** The thread writes the row itself, after the table's last row, in the work commit: the owner's words
+   verbatim with the message link (a coordinator's paraphrase is not enough), the files, the Gate, the marks, and the
+   Notes line "Placed by the implementing thread under RUN-ux §10.3 on the owner's words of <date> (<message
+   link>)". A row is ⚑-design and runs G-UI (plan §2.8) when it changes a file under `src/webview/**` other than
+   `*.test.ts(x)` and `testSupport.ts`, or a file a README screen group covers (host rendering is excluded by step 1); this is a
+   rule of this section, not of plan §2.8. A row that changes only tests needs no mark.
+4. **Several at once.** Up to three small changes may share one branch and one pull request when they touch the same
+   surface or area: one row and one work commit each, and at most 400 changed lines for the whole batch (§4.4's
+   count). `precommit-review` runs with `--cached` before each row's commit; a review of the range afterwards does
+   not replace it. Each row that changes a file of a screen group runs `--await <group> UX-<its id>` in its own
+   commit, so the mark always names an open row of the batch; rows are set `done` only in the closing commit, after
+   `--adopt` has cleared the mark. One CI run on the last push is the batch's run (with the `hero=true` dispatch of
+   step 1 when a screen file changed); each row's note cites it with its own states' lines.
+   - **Judge:** at most six states per `design-judge` call, as many calls as the touched states need, never fewer
+     states judged than touched; the call's `item` may name the batch. One `docs/plans/judge-log/<ID>.json` per row
+     with its own states; a state two rows claim is judged once, appears in both logs, and each log's `note` names
+     the shared call. An `incomplete` state is re-run.
+   - **Attribution:** each row's note lists its cells with the reason. Every cell with a non-zero `[diff]` in the
+     batch's run is claimed by at least one row, and a cell claimed by two rows has a reason naming both. A moved
+     cell no row claims stops the batch; so does any hard red, axe, `[aria] … differs` or `[keys]` reading that more
+     than one row's diff can reach: the batch is split into pull requests of one row each, never merged red. A
+     reading is never attributed by a local capture or a local bisect.
+   - **Adoption:** after the batch's run is green, one design-advisor consultation for the batch (the GOLDEN
+     approvals, the `aria/` rulings, the judge dispositions, any §4.3 waiver), pasted before the adopting commit.
+     Then one adopting commit takes every moved golden, every `aria/` snapshot and the README pool (with the hero)
+     from that one run by artifact id, never from an intermediate push, a second run or a shard artifact, and never
+     one adopting commit per row. Only the moved cells are adopted: their crops and sidecars are copied into their
+     own folder before `--adopt`, so the run ids in `index.json` stay for the cells that did not move. The README
+     re-pin follows in the closing commit.
+   - A merged batch is one squash commit on `main`: reverting one row is a new pull request.
+5. **Triggers.** Design triggers 1, 4 and 6 are consultations; the row continues only when the ruling needs no change
+   outside step 1's criteria. Triggers 2, 3 and 5, a universal stop-and-ask trigger (plan §2.3), or a ruling that
+   needs such a change stop the thread with a §8 report, and a planning thread places the rest. The planning thread
+   verifies and merges as §10.2 says.
+
+### 10.4 Two rows at once (once UX-P7.16b is `done`)
+
+1. The planning thread may name two open rows as a parallel pair in its hand-back ("next: <row> and <row>,
+   parallel"), and the coordinator then starts two implementing threads. A pair qualifies only when all of these hold:
+   neither row is ⚑, a contract or sentinel item, a release or a phase boundary; neither waits for the other; their
+   file lists do not overlap, each one's own tracker row and note aside and the docs-duty files counted (`CHANGELOG.md`,
+   `ARCHITECTURE.md`, `.github/copilot-instructions.md`, `README.md`, `docs/plans/regression-matrix.md`,
+   `src/test/ui/v2/golden/index.json`, `css-audit-baseline.json`, `benchmarks/baseline.json`, the ceilings in
+   `esbuild.mjs`, `axe-rule-coverage.json`); at most one row of the pair runs G-UI or changes a file a README screen
+   group covers; each thread runs on its own cloud instance, never two worktrees or sessions on one machine (they
+   would share `/tmp/nuiget-ui`, `captures/`, the display and the ports); and no `workflow_dispatch` of any kind
+   (`tier=B`, `hero=true`, `negative_sha`) runs while both threads run: a row's `hero=true` dispatch waits until the
+   other thread has stopped.
+2. Each thread is started with its row in the start line ("… take row UX-<ID> …") and takes that row, not §3.2's
+   first open row; it writes only its own row line and its own note in the tracker.
+3. The planning thread verifies and merges one at a time, the G-UI row first when both are ready. Before it merges
+   the second it brings that branch up to date by §10.2.3's local merge; tracker conflicts keep both sides, any other
+   conflict is a stop and the second row is re-run alone. The merge commit's full run is the second row's run of
+   record: its `[measure]`, `[diff]` and `[axe]` lines are re-pasted from it, and a red there is fixed in that row's
+   own thread, never merged. When the G-UI row is merged second, its update run must show `[diff]` within tolerance
+   (0 px outside masks) for every judged cell, no `[aria] … differs` and no hard red; then its judge result and
+   adoption from the earlier run stand, and any moved cell is a stop and the row is re-run alone.
+4. Never more than two implementing threads, small-change threads included. A §10.3 thread never runs beside another
+   implementing thread, and its row is never one of a pair.
