@@ -5157,13 +5157,16 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
         // UX-P6.5 (design-advisor opening ruling of 2026-12-04): the README preview, nUIget's own Details tab in the Extensions view, cut
         // into screens of the README webview's height in Dark Modern and Light Modern under `listing/`. Hard: the extension and page are
         // nUIget's own README (identity), no image is broken, the pinned images draw 1:1, the rendered structure equals the file's
-        // (LST-4), and the value line, the three badges and the hero's top lie in the first screen (rubric L1); the hero's visible height
-        // is printed with no status. No golden, diff, axe or ARIA. After the central-modal probe, before "motion on", which stays last.
+        // (LST-4), and the value line, the two badge lines (the Marketplace's three, then Open VSX's three, UX-P7.13b) and the hero's top
+        // lie in the first screen (rubric L1); the hero's visible height is printed with no status. No golden, diff, axe or ARIA. After
+        // the central-modal probe, before "motion on", which stays last.
         describe('listing (UX-P6.5)', () => {
             const manifest = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { publisher: string; name: string };
             const extensionId = `${manifest.publisher}.${manifest.name}`.toLowerCase();
-            /** The page every README badge links to, in the lower case the README writes; an image linked here is a badge (UX-P6.fix-6). */
+            /** The page the first badge line links to, in the lower case the README writes; an image linked here is a badge (UX-P6.fix-6). */
             const MARKETPLACE_PAGE = `https://marketplace.visualstudio.com/items?itemName=${extensionId}`;
+            /** The page the second badge line links to, a literal: the Open VSX namespace's case is not the manifest's (UX-P7.13b). */
+            const OPEN_VSX_PAGE = 'https://open-vsx.org/extension/Gasrulle/nuiget';
             const SEARCH_BOX = '.extensions-viewlet .suggest-input-container textarea';
 
             /** The README file's own counts and image URLs, which the rendered page must equal (LST-4). */
@@ -5369,34 +5372,50 @@ return {
                     if (page.counts.headings !== expected.headings || page.counts.tables !== expected.tables || page.counts.codeBlocks !== expected.codeBlocks || page.counts.images !== expected.images.length || page.overflowX > 0) {
                         failures.push('the rendered structure differs from README.md (LST-4)');
                     }
-                    // The first screen (rubric L1): the value line, the three badges and the hero's top above the fold. A badge is an
-                    // image linked to the Marketplace page, whatever its host (UX-P6.fix-6, design-advisor opening ruling DO 2).
-                    const first = await script<{ viewport: number; value: [number, number]; badges: Array<[number, number]>; badgeSrcs: string[]; heroTop: number; heroVisible: number; heroHeight: number }>(`
+                    // The first screen (rubric L1): the value line, the two badge lines and the hero's top above the fold. A badge is an
+                    // image linked to the Marketplace page or the Open VSX page exactly, whatever its host (UX-P6.fix-6, design-advisor
+                    // opening ruling DO 2; UX-P7.13b, design-advisor opening ruling DO 3): three of each, the three tops of a line equal
+                    // and the Open VSX line below the Marketplace line.
+                    const first = await script<{ viewport: number; value: [number, number]; badges: Array<[number, number]>; badgeSrcs: string[]; badgeLinks: string[]; heroTop: number; heroVisible: number; heroHeight: number }>(`
 window.scrollTo(0, 0);
 const box = el => { const r = el.getBoundingClientRect(); return [Math.round(r.top * 10) / 10, Math.round(r.bottom * 10) / 10]; };
 const h1 = document.querySelector('h1');
 let value = h1 ? h1.nextElementSibling : null;
 while (value && value.tagName !== 'P') value = value.nextElementSibling;
-const page = arguments[0];
-const badges = [...document.images].filter(image => { const link = image.closest('a'); return link !== null && link.getAttribute('href') === page; });
+const pages = [arguments[0], arguments[1]];
+const badges = [...document.images].filter(image => { const link = image.closest('a'); return link !== null && pages.includes(link.getAttribute('href')); });
 const hero = [...document.images].find(image => (image.getAttribute('src') || '').endsWith('/hero.gif'));
 const hr = hero ? hero.getBoundingClientRect() : { top: -1, bottom: -1, height: 0 };
-return { viewport: window.innerHeight, value: value ? box(value) : [-1, -1], badges: badges.map(box), badgeSrcs: badges.map(image => image.getAttribute('src') || ''), heroTop: Math.round(hr.top * 10) / 10, heroVisible: Math.max(0, Math.round(Math.min(hr.bottom, window.innerHeight) - Math.max(hr.top, 0))), heroHeight: Math.round(hr.height) };`, MARKETPLACE_PAGE);
+return { viewport: window.innerHeight, value: value ? box(value) : [-1, -1], badges: badges.map(box), badgeSrcs: badges.map(image => image.getAttribute('src') || ''), badgeLinks: badges.map(image => image.closest('a').getAttribute('href')), heroTop: Math.round(hr.top * 10) / 10, heroVisible: Math.max(0, Math.round(Math.min(hr.bottom, window.innerHeight) - Math.max(hr.top, 0))), heroHeight: Math.round(hr.height) };`, MARKETPLACE_PAGE, OPEN_VSX_PAGE);
+                    const storeOf = (link: string): 'marketplace' | 'open-vsx' => link === OPEN_VSX_PAGE ? 'open-vsx' : 'marketplace';
+                    const stores = first.badgeLinks.map(storeOf);
+                    const boxesOf = (store: 'marketplace' | 'open-vsx'): Array<[number, number]> => first.badges.filter((_, index) => stores[index] === store);
+                    const marketplace = boxesOf('marketplace');
+                    const openVsx = boxesOf('open-vsx');
+                    const lineCount = new Set(first.badges.map(b => b[0])).size;
+                    const oneTop = (boxes: Array<[number, number]>): boolean => boxes.length > 0 && boxes.every(b => b[0] === boxes[0][0]);
+                    const twoLines = oneTop(marketplace) && oneTop(openVsx) && lineCount === 2
+                        && Math.min(...openVsx.map(b => b[0])) > Math.max(...marketplace.map(b => b[1]));
                     const badgeSpan = first.badges.length === 0 ? 'none' : `${Math.min(...first.badges.map(b => b[0]))}..${Math.max(...first.badges.map(b => b[1]))}`;
-                    console.warn(`[listing] first screen ${theme}: viewport ${first.viewport}, value line ${first.value[0]}..${first.value[1]}, badges ${badgeSpan} (${first.badges.length}), hero top ${first.heroTop}, hero visible ${first.heroVisible} of ${first.heroHeight}`);
-                    if (first.value[0] < 0 || first.value[1] > first.viewport || first.badges.length !== 3 || first.badges.some(b => b[1] > first.viewport) || first.heroTop < 0 || first.heroTop >= first.viewport) {
-                        failures.push('the first screen does not hold the value line, the three badges and the hero\'s top (rubric L1)');
+                    console.warn(`[listing] first screen ${theme}: viewport ${first.viewport}, value line ${first.value[0]}..${first.value[1]}, badges ${badgeSpan} (${first.badges.length}), lines ${lineCount}, hero top ${first.heroTop}, hero visible ${first.heroVisible} of ${first.heroHeight}`);
+                    if (first.value[0] < 0 || first.value[1] > first.viewport || marketplace.length !== 3 || openVsx.length !== 3 || !twoLines || first.badges.some(b => b[1] > first.viewport) || first.heroTop < 0 || first.heroTop >= first.viewport) {
+                        failures.push('the first screen does not hold the value line, the two badge lines (the Marketplace\'s three, then Open VSX\'s three) and the hero\'s top (rubric L1)');
                     }
                     // Every badge shows a value (rubric L1, L4; UX-P6.fix-6): its SVG is read from the test process, its text holds no
                     // placeholder word and its value holds a digit or a star. An HTTP 200 and a loaded image prove neither.
-                    const readings = await Promise.all(first.badgeSrcs.map(readBadge));
+                    // An Open VSX rating badge may read "unrated", its host's answer for an extension with no review (UX-P7.13b, DO 4).
+                    const readings = await Promise.all(first.badgeSrcs.map((src, index) => readBadge(src, first.badgeLinks[index])));
                     readings.forEach((reading, index) => {
-                        console.warn(`[listing] ${theme}: badge ${index + 1} "${reading.title}"${reading.placeholder === undefined ? '' : ` placeholder (${reading.placeholder})`}`);
+                        console.warn(`[listing] ${theme}: badge ${index + 1} ${stores[index]} "${reading.title}"${reading.unrated ? ' unrated' : ''}${reading.placeholder === undefined ? '' : ` placeholder (${reading.placeholder})`}`);
                     });
                     const placeholders = readings.filter(reading => reading.placeholder !== undefined).length;
-                    console.warn(`[listing] ${theme}: badges ${readings.length}, placeholder ${placeholders}`);
+                    const unrated = readings.filter(reading => reading.unrated).length;
+                    console.warn(`[listing] ${theme}: badges ${readings.length} (marketplace ${marketplace.length}, open-vsx ${openVsx.length}), placeholder ${placeholders}, unrated ${unrated}`);
                     if (placeholders > 0) {
                         failures.push(`${placeholders} badge(s) show a placeholder, not a value (rubric L1, L4)`);
+                    }
+                    if (unrated > 1) {
+                        failures.push(`${unrated} badges read "unrated"; only the Open VSX rating badge may (UX-P7.13b)`);
                     }
                     // The screens: the content frame's own document scrolled a viewport at a time, the README frame cropped from the window.
                     await parkPointerOutsideReadme();
@@ -5440,9 +5459,12 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
 
             /**
              * One README badge read as the Marketplace page would show it (UX-P6.fix-6, design-advisor opening ruling DO 4): its SVG
-             * fetched once, with no retry; `placeholder` names why it shows no value, `undefined` when it shows one.
+             * fetched once, with no retry; `placeholder` names why it shows no value, `undefined` when it shows one. `unrated` is true
+             * for the one admitted value without a digit or a star: the exact value `unrated` of an img.shields.io badge linked to
+             * `OPEN_VSX_PAGE` whose path starts with `/open-vsx/stars/` (UX-P7.13b, design-advisor opening ruling DO 4; no other host,
+             * DO NOT).
              */
-            async function readBadge(src: string): Promise<{ title: string; placeholder?: string }> {
+            async function readBadge(src: string, link: string): Promise<{ title: string; placeholder?: string; unrated: boolean }> {
                 const decode = (text: string): string => text
                     .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
                     .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
@@ -5454,7 +5476,7 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
                     response = await fetch(src, { redirect: 'follow', signal: AbortSignal.timeout(15_000) });
                     body = await response.text();
                 } catch (error) {
-                    return { title: '', placeholder: (error instanceof Error ? error.message : String(error)).split('\n')[0] };
+                    return { title: '', placeholder: (error instanceof Error ? error.message : String(error)).split('\n')[0], unrated: false };
                 }
                 const title = decode(/<title[^>]*>([^<]*)<\/title>/i.exec(body)?.[1] ?? '');
                 const texts = [...body.matchAll(/<text[^>]*>([^<]*)<\/text>/gi)].map(match => decode(match[1])).filter(text => text.length > 0);
@@ -5462,13 +5484,15 @@ return { scrollTop: Math.round(window.scrollY), headings: [...document.querySele
                 const value = colon >= 0 ? title.slice(colon + 2).trim() : (texts[texts.length - 1] ?? '');
                 const type = response.headers.get('content-type') ?? '';
                 const word = ['retired', 'not found', 'invalid', 'inaccessible', 'unknown'].find(candidate => `${title} ${texts.join(' ')}`.toLowerCase().includes(candidate));
+                const url = new URL(src);
+                const admitted = link === OPEN_VSX_PAGE && url.hostname === 'img.shields.io' && url.pathname.startsWith('/open-vsx/stars/') && value === 'unrated';
                 const placeholder = !response.ok ? `HTTP ${response.status}`
                     : !type.startsWith('image/svg+xml') ? `content type ${type || 'none'}`
                         : title.length === 0 || value.length === 0 ? 'no value'
                             : word !== undefined ? word
-                                : !/[0-9★☆]/.test(value) ? 'no value'
+                                : !/[0-9★☆]/.test(value) && !admitted ? 'no value'
                                     : undefined;
-                return { title, placeholder };
+                return { title, placeholder, unrated: placeholder === undefined && admitted };
             }
 
             /** Rests the pointer on the extension editor's header, off the README webview, so no link of the page shows its hover. */

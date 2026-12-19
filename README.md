@@ -4,6 +4,8 @@ Manage the NuGet packages of your .NET projects without leaving VS Code.
 
 [![Version](https://vsmarketplacebadges.dev/version/gasrulle.nuiget.svg)](https://marketplace.visualstudio.com/items?itemName=gasrulle.nuiget) [![Installs](https://vsmarketplacebadges.dev/installs/gasrulle.nuiget.svg)](https://marketplace.visualstudio.com/items?itemName=gasrulle.nuiget) [![Rating](https://vsmarketplacebadges.dev/rating-star/gasrulle.nuiget.svg)](https://marketplace.visualstudio.com/items?itemName=gasrulle.nuiget)
 
+[![Open VSX Version](https://img.shields.io/open-vsx/v/Gasrulle/nuiget?label=Open%20VSX)](https://open-vsx.org/extension/Gasrulle/nuiget) [![Open VSX Downloads](https://img.shields.io/open-vsx/dt/Gasrulle/nuiget)](https://open-vsx.org/extension/Gasrulle/nuiget) [![Open VSX Rating](https://img.shields.io/open-vsx/stars/Gasrulle/nuiget)](https://open-vsx.org/extension/Gasrulle/nuiget)
+
 ![The nUIget main panel: the installed packages of a project, a search for a package, its install, the Updates tab and the Update All confirmation](https://raw.githubusercontent.com/gasrulle/nuiget/9352f2c08e7cc7e06124b102d2eed247305a9b71/resources/readme/hero.gif)
 
 ## Search and Install
