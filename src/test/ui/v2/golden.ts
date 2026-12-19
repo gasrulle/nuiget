@@ -43,6 +43,10 @@ export interface Sidecar {
     masks: Array<{ selector: string; reason: string; rects: CropRect[]; occludedBy?: OccludedBy }>;
     fingerprint: Fingerprint;
     run: string;
+    /** The `ui` lane's shard that wrote the crop (UX-P7.16a), absent from a whole pass; never a fingerprint key. */
+    shard?: string;
+    /** The run attempt (`GITHUB_RUN_ATTEMPT`, UX-P7.16a), absent from a local run; never a fingerprint key. */
+    attempt?: number;
 }
 
 /** The layer a mask is cut by in the page (UX-P5.fix-33): its box in the crop, its largest corner radius, and whether the cut ran. */

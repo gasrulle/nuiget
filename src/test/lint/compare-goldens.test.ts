@@ -20,7 +20,7 @@ type Pixel = [number, number, number, number];
 type Rect = { x: number; y: number; w: number; h: number };
 
 /** A crop and its sidecar: a grey canvas with the given pixels changed. */
-function writeCrop(dir: string, file: string, options: { width?: number; dpr?: number; changed?: Array<[number, number]>; masks?: Rect[]; tolerance?: number; image?: string; sidecar?: boolean } = {}): void {
+function writeCrop(dir: string, file: string, options: { width?: number; dpr?: number; changed?: Array<[number, number]>; masks?: Rect[]; tolerance?: number; image?: string; sidecar?: boolean; provenance?: { shard?: string; attempt?: number } } = {}): void {
     const width = options.width ?? WIDTH;
     const pixels = Buffer.alloc(width * HEIGHT * 4);
     for (let i = 0; i < width * HEIGHT; i++) {
@@ -39,6 +39,7 @@ function writeCrop(dir: string, file: string, options: { width?: number; dpr?: n
         masks: options.masks === undefined ? [] : [{ selector: '[data-testid="live"]', reason: 'live', rects: options.masks }],
         fingerprint: { fontFamily: 'system-ui', font: '400 13px system-ui', referenceWidth: 360.5, dpr: options.dpr ?? 1, vscode: '1.140.0', chromium: '150', image: options.image ?? 'ubuntu24 20261012' },
         run: '1',
+        ...options.provenance,
     }));
 }
 
@@ -189,6 +190,25 @@ describe('scripts/compare-goldens.mjs (UX-P0.15)', () => {
         expect(textSha256(sidecar)).toBe(index[FILE].sidecarSha256);
         writeCrop(crops, 'main-updates.dark-modern.20.png', { width: 40 });
         expect(() => adopt(crops, goldens, { run: '43', status: 'approved' })).toThrow('main-updates.dark-modern.20.png (40 px wide, not 20: not a crop)');
+    });
+
+    it('records the shard and the attempt a crop\'s sidecar names, and neither for an unsharded crop (UX-P7.16a)', () => {
+        const other = 'main-updates.dark-modern.20.png';
+        writeCrop(crops, FILE, { provenance: { shard: 'A', attempt: 2 } });
+        writeCrop(crops, other);
+        expect(adopt(crops, goldens, { run: '42', status: 'baseline' }).sort()).toEqual([FILE, other].sort());
+        const index = JSON.parse(fs.readFileSync(path.join(goldens, 'index.json'), 'utf8')) as Record<string, Record<string, unknown>>;
+        expect(Object.keys(index[FILE])).toEqual(['status', 'run', 'shard', 'attempt', 'sha256', 'sidecarSha256']);
+        expect(index[FILE]).toMatchObject({ status: 'baseline', run: '42', shard: 'A', attempt: 2 });
+        expect(Object.keys(index[other])).toEqual(['status', 'run', 'sha256', 'sidecarSha256']);
+        // The provenance never enters the comparison: the same pixels compare equal whatever shard or attempt wrote them.
+        const again = fs.mkdtempSync(path.join(os.tmpdir(), 'nuiget-crops-'));
+        try {
+            writeCrop(again, FILE, { provenance: { shard: 'B', attempt: 1 } });
+            expect(formatDiff('x', compare(readCapture(again, FILE), readCapture(goldens, FILE)))).toBe('[diff] x: 0 px (0.000 %, tolerance 0 %, within)');
+        } finally {
+            fs.rmSync(again, { recursive: true, force: true });
+        }
     });
 
     it('keeps the committed goldens to CI crops of the captures states.ts names, each recorded in index.json by run and sha256', () => {

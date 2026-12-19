@@ -157,6 +157,11 @@ commit that carried its code. After CI is green on the item's push:
 
 1. `gh run download <run-id> -n ui-screenshots -D captures/<run-id>` and `gh run download <run-id> -n ui-log -D
    captures/<run-id>` (and the `ui-screenshots-<theme>-<part>`, `ui-screenshots-floor` and `ui-screenshots-macos-<look>` artifacts at a phase gate).
+   Since UX-P7.16a both come from the aggregate `UI`, which merges the shard jobs `UI shard (A)`, `(B)` and `(C)`: never
+   download a shard's own `ui-screenshots-<shard>` for evidence. The merged `ui-screenshots` holds `provenance.json`
+   (each shard's job id, attempt, artifact ids and zip sha256, runner image, versions and bundle hash): paste it, with
+   its sha256, beside the artifact names. The `ui-log` holds `ui-output.A.txt`, `ui-output.B.txt` and `ui-output.C.txt`
+   (A and B the Modern capture pass, C the v2 suites), `ui-classic-output.txt`, `ui-merge.txt` and `ui-diff.txt`.
 2. `shasum -a 256 captures/<run-id>/*.png` → keep the hashes; every PNG a decision cites is named with its run id and
    sha256. A local capture (macOS, DPR 2) is never evidence for pixels and never updates a golden.
 3. Paste into the HANDOFF NOTE under "Visual evidence": the `[measure]` lines of the item's states (hard and
@@ -171,7 +176,8 @@ Every rule in `src/test/ui/v2/measure.ts` is, per state group, `hard` or `pendin
 `pending` status flips it to `hard`, in the commit that makes it green, and updates its row in the tracker's "Pending
 measurement rules" table. Never flip a rule in another item, never set a `hard` rule back to `pending`, never change a
 tolerance (written once in the helper) to go green: each is design trigger 1. The run's `ui-output.txt` prints the
-pending list at its end; G-UI step 2 greps it for the item's ID (expected 0).
+pending list at its end; G-UI step 2 greps it for the item's ID (expected 0). Since UX-P7.16a each shard's log prints its
+own list and `ui-merge.txt` prints them with their union: grep the union.
 
 ### 4.3 The judge step (G-UI step 4)
 
@@ -179,12 +185,14 @@ Call the `Workflow` tool by name `design-judge` with `args`:
 
 ```json
 { "item": "<ID>", "runId": "<run-id>", "rubric": "docs/design/judge-rubric.md",
-  "measurements": "captures/<run-id>/ui-output.txt",
+  "measurements": "captures/<run-id>/ui-output.<shard>.txt",
   "states": [ { "name": "<state>", "png": "captures/<run-id>/<state>.<theme>.<width>.png",
                 "artboardPng": "docs/design/artboards/<state>.<theme>.<width>.png",
                 "spec": "docs/design/artboards/<state>.spec.json", "sha256": "<hex>" } ] }
 ```
 
+- `measurements` is the log of the shard that holds the states (UX-P7.16a: `uiShard` in `src/test/ui/v2/states.ts`; the
+  classic cells' lines are in `ui-classic-output.txt`); states of two shards take one call per shard.
 - One entry per state the item touched (theme and width of its Tier A capture); at most 6 states per call (4 agents per
   state, ≤ 25 agents per run); more states → several calls, results merged. The README listing item (P6.5) passes
   `"mode": "listing"` with `artboardPng` and `spec` null. The P0.19 negative-control run uses screen mode with the
@@ -253,7 +261,9 @@ the pass yields notes for a new named state, not evidence.
    a run is in progress releases the app's keep-awake hold and the owner's Mac idle-sleeps (2026-11-06, the P2.fix-8
    session lost a night this way). Green → §4.1 for UI items, then the next item.
    Red → `gh run view <id> --log-failed`; the known environmental failures of the gotcha table ("A red CI run is not
-   always a code failure") are handled as it says; otherwise fix forward in a new commit citing the same item, push,
+   always a code failure") are handled as it says (since UX-P7.16a a `UI` failure is read in its shard job, reruns and
+   "a second identical failure on the same SHA" count per shard job, and `gh run rerun <id> --failed` reruns the red
+   shard and the aggregate `UI`); otherwise fix forward in a new commit citing the same item, push,
    wait again; after two red runs mark the item `blocked` and stop. Never start the next item on a red branch.
 
 ## 6. Phase boundaries

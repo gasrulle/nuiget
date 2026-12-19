@@ -373,14 +373,163 @@ jobs:
           path: e2e-output.txt
           if-no-files-found: ignore
 
-  # The webviews through WebDriver, on a VSIX that ExTester packages: its vscode:prepublish builds the entries.
-  # check:vsix then checks what that build put into dist/.
+  # UX-P7.16a (the owner's word of 2026-12-18; rulings file docs/plans/handoff/P7.16-rulings.md §2 to §4): the per-push UI work runs
+  # as three shard jobs and the aggregating job UI, the required check. Each (surface, theme, width, look) block stays whole and in
+  # its pass's order (states.ts uiShard): A is the workbench exemplar, then the Dark Modern cells at the default width of their
+  # surface (main 1200, side bar 300); B every later Modern cell, then the whole tail (walks, timings, theme dump, row menu,
+  # DS-FOCUS-3 after a click, bulk toolbar, marketing, hero, central modal, listing, brand, forced colours, motion on, artboards);
+  # C the v2 suites, then the classic pass. A and B package their own VSIX (test:ui:shard), C through the v2 suites as before; the
+  # shards' installed bundles must be equal (each [capture] lane header prints its sha256). Every shard keeps VS Code's own window
+  # (the 1440x900 window on the 1920x1080 screen, no window manager): under one, the window is maximised and every golden width
+  # moves. A shard above 20 min is a stop-and-ask to re-split, never a raised limit.
+  # The required check UI (UX-P7.16a): it merges the shards' artifacts into the one ui-screenshots and ui-log that every
+  # adoption reads. It fails closed: unless the changes job succeeded and every shard job succeeded, whatever docs_only says.
+  # It takes each shard's newest attempt by artifact id (a rerun of one shard reruns it and this job), merges under the
+  # exactly-one owner rule (scripts/merge-ui-shards.mjs: a path two shards wrote is red, nothing is overwritten), writes
+  # provenance.json, then runs the pixel diff, the named-screenshot check and check:vsix over the merged set.
   ui:
     name: UI
+    needs: [ changes, ui-shard ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check the changes job
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SHARDS_RESULT: ${{ needs.ui-shard.result }}
+        run: |
+          echo "changes: $CHANGES_RESULT"
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::the changes job ended $CHANGES_RESULT; nothing can be skipped"
+            exit 1
+          fi
+          echo "shards: $SHARDS_RESULT"
+          if [ "$SHARDS_RESULT" != "success" ]; then
+            echo "::error::the UI shard jobs ended $SHARDS_RESULT"
+            exit 1
+          fi
+
+      - name: Note a docs-only change
+        if: needs.changes.outputs.docs_only == 'true'
+        run: |
+          echo "not run: the change touches only docs/plans/**" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.docs_only != 'true'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.changes.outputs.docs_only != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+        if: needs.changes.outputs.docs_only != 'true'
+
+      # states.js for the named-screenshot check, and the bundles check:vsix reads.
+      - name: Build the states and the bundles
+        if: needs.changes.outputs.docs_only != 'true'
+        run: npx tsc -p tsconfig.test.json && node esbuild.mjs --production
+
+      # Each shard's newest attempt: its job of the highest run_attempt and its two artifacts of the newest created_at (an
+      # artifact is never taken by name alone after a rerun). Both lists fit one page; a cut list fails the step.
+      - name: Pick the shards' artifacts
+        id: pick
+        if: needs.changes.outputs.docs_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100" > "$RUNNER_TEMP/artifacts.json"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?filter=all&per_page=100" > "$RUNNER_TEMP/jobs.json"
+          node scripts/merge-ui-shards.mjs pick --artifacts "$RUNNER_TEMP/artifacts.json" --jobs "$RUNNER_TEMP/jobs.json" --out "$RUNNER_TEMP/picks.json"
+
+      # By id, each into a folder of its artifact's name; a digest that differs from the server's fails the step.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.changes.outputs.docs_only != 'true'
+        with:
+          artifact-ids: ${{ steps.pick.outputs.ids }}
+          path: ${{ runner.temp }}/shards
+          digest-mismatch: error
+
+      - name: Merge the shards
+        if: needs.changes.outputs.docs_only != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/ui-logs"
+          node scripts/merge-ui-shards.mjs merge --picks "$RUNNER_TEMP/picks.json" --from "$RUNNER_TEMP/shards" --out /tmp/nuiget-ui/screenshots --logs "$RUNNER_TEMP/ui-logs" 2>&1 | tee "$RUNNER_TEMP/ui-logs/ui-merge.txt"
+
+      # The pixel diff of every crop against its golden in src/test/ui/v2/golden (UX-P0.15): one [diff] line per crop,
+      # the diff image of a crop that differs under diff/ in the screenshots artifact. Informational: the script exits 0.
+      - name: Compare the crops with their goldens
+        if: always() && needs.changes.outputs.docs_only != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/ui-logs"
+          node scripts/compare-goldens.mjs /tmp/nuiget-ui/screenshots --diff /tmp/nuiget-ui/screenshots/diff 2>&1 | tee "$RUNNER_TEMP/ui-logs/ui-diff.txt"
+
+      - name: Check VSIX contents
+        if: needs.changes.outputs.docs_only != 'true'
+        run: npm run check:vsix
+
+      # The shards' logs (ui-output.<shard>.txt; C's classic pass as ui-classic-output.txt), the merge's and the diff's.
+      - name: Upload UI log
+        if: always() && needs.changes.outputs.docs_only != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-log
+          path: ${{ runner.temp }}/ui-logs
+          if-no-files-found: ignore
+
+      # The merged set: the webview crops of the named states at the root (<state>.<theme>.<width>.png, UX-P0.8) with their
+      # sidecars (<state>.<theme>.<width>.json, UX-P0.15, each naming its shard and attempt), provenance.json (UX-P7.16a), the
+      # pixel diff's images under diff/, the window PNGs of the v2 suites and of the capture runs under <run timestamp>/, and
+      # ExTester's screenshots of failed tests. The README image pool is under marketing/ (<name>.<theme>.<width>.png with its
+      # sidecar, UX-P6.2), adopted from here by `node scripts/check-readme-images.mjs --adopt`. The one artifact every
+      # adoption reads. Uploaded on success too. No screenshot at all is a failure of this step.
+      - name: Upload UI screenshots
+        if: always() && needs.changes.outputs.docs_only != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-screenshots
+          path: /tmp/nuiget-ui/screenshots
+          if-no-files-found: error
+
+      # The one list of named states, src/test/ui/v2/states.ts: every capture of a ready state is a crop at the root, no file
+      # exists for a pending state, and every state of the 2.0 set still has its window PNG under a timestamp folder, so none
+      # is dropped.
+      - name: Check the named screenshots
+        if: needs.changes.outputs.docs_only != 'true'
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const { LEGACY_STATES, expectedFiles, screenshotProblems } = require("./out/test/ui/v2/states.js");
+            const root = "/tmp/nuiget-ui/screenshots";
+            const entries = fs.readdirSync(root, { withFileTypes: true });
+            const crops = entries.filter(entry => entry.isFile() && entry.name.endsWith(".png")).map(entry => entry.name);
+            const windows = entries.filter(entry => entry.isDirectory()).flatMap(entry => fs.readdirSync(path.join(root, entry.name)));
+            const problems = screenshotProblems(crops, windows);
+            for (const problem of problems) console.log("::error::" + problem);
+            console.log(expectedFiles().length + " captures expected, " + crops.length + " crops at the root, " + LEGACY_STATES.length + " states of the 2.0 set");
+            process.exit(problems.length === 0 && LEGACY_STATES.length >= 15 ? 0 : 1);'
+
+  # One shard (UX-P7.16a): the ui job's setup, cache keys and dense-workspace restore, then its part of the UI work.
+  ui-shard:
+    name: UI shard (${{ matrix.shard }})
     needs: [ changes ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ A, B, C ]
+    env:
+      NUIGET_UI_SHARD: ${{ matrix.shard }}
     steps:
       - name: Check the changes job
         env:
@@ -470,76 +619,75 @@ jobs:
           path: /tmp/nuiget-ui/VSCode-linux-x64
           key: extester-vscode-1.140.0-${{ runner.os }}
 
-      # The v2 suites on the e2e workspace, then the capture suite of the named states on the dense workspace
-      # (test:ui:capture: scripts/ui-harness.mjs --installed, on the VSIX the v2 suites installed). The scripts carry --storage /tmp/nuiget-ui (a short path keeps the VS Code IPC socket under
-      # the Unix limit) and --extensions_dir under it. The 1920x1080 screen lets VS Code open its default window at
-      # 1440 px (clamped to 1280 on xvfb's default screen), inside which the side bar's sash reaches a 1200 px panel
-      # with the side bar above its 170 px minimum; the suite never sets the window size (ChromeDriver cannot on
-      # Electron, H77). The log is written outside the checkout: vsce packages the working directory, and check:vsix
-      # below refuses any file it does not allow.
-      - name: Run UI tests
-        if: needs.changes.outputs.docs_only != 'true'
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:ui 2>&1 | tee "$RUNNER_TEMP/ui-output.txt"
+      # A and B: the capture suite's Modern pass, their part of it, through scripts/ui-harness.mjs on a VSIX it packages from
+      # the working tree. The scripts carry --storage /tmp/nuiget-ui (a short path keeps the VS Code IPC socket under the Unix
+      # limit) and --extensions_dir under it. The 1920x1080 screen lets VS Code open its default window at 1440 px (clamped to
+      # 1280 on xvfb's default screen), inside which the side bar's sash reaches a 1200 px panel with the side bar above its
+      # 170 px minimum; the suite never sets the window size (ChromeDriver cannot on Electron, H77). The log is written
+      # outside the checkout: vsce packages the working directory, and check:vsix below refuses any file it does not allow.
+      - name: Capture the Modern shard
+        if: matrix.shard != 'C' && needs.changes.outputs.docs_only != 'true'
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:ui:shard 2>&1 | tee "$RUNNER_TEMP/ui-output.txt"
 
-      # The classic look's pass of the theme-sensitive states (settings.classic.json, NUIGET_UI_LOOK=classic), through the
-      # harness on the same installed VSIX.
+      # C: the v2 suites on the e2e workspace (they install the VSIX ExTester packages), then the classic look's pass of the
+      # theme-sensitive states (settings.classic.json, NUIGET_UI_LOOK=classic) through the harness on that installed VSIX.
+      - name: Run the v2 suites
+        if: matrix.shard == 'C' && needs.changes.outputs.docs_only != 'true'
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:ui:v2 2>&1 | tee "$RUNNER_TEMP/ui-output.txt"
+
       - name: Capture the classic look
-        if: needs.changes.outputs.docs_only != 'true'
+        if: matrix.shard == 'C' && needs.changes.outputs.docs_only != 'true'
         run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:ui:classic 2>&1 | tee "$RUNNER_TEMP/ui-classic-output.txt"
 
-      # The pixel diff of every crop against its golden in src/test/ui/v2/golden (UX-P0.15): one [diff] line per crop,
-      # the diff image of a crop that differs under diff/ in the screenshots artifact. Informational: the script exits 0.
-      - name: Compare the crops with their goldens
+      # What the aggregate checks the shard's artifacts against: the shard, the run attempt and the runner image.
+      - name: Record the shard
         if: always() && needs.changes.outputs.docs_only != 'true'
-        run: node scripts/compare-goldens.mjs /tmp/nuiget-ui/screenshots --diff /tmp/nuiget-ui/screenshots/diff 2>&1 | tee "$RUNNER_TEMP/ui-diff.txt"
+        run: |
+          node -e '
+            const fs = require("fs");
+            const record = { shard: process.env.NUIGET_UI_SHARD, attempt: Number(process.env.GITHUB_RUN_ATTEMPT), image: `${process.env.ImageOS ?? ""} ${process.env.ImageVersion ?? ""}`.trim(), runner: process.env.RUNNER_NAME ?? null };
+            fs.writeFileSync(process.env.RUNNER_TEMP + "/shard.json", JSON.stringify(record, null, 2) + "\n");
+            console.log(JSON.stringify(record));'
 
       - name: Check VSIX contents
         if: needs.changes.outputs.docs_only != 'true'
         run: npm run check:vsix
 
-      - name: Upload UI log
+      - name: Upload the shard's log
         if: always() && needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-log
+          name: ui-log-${{ matrix.shard }}
           path: |
             ${{ runner.temp }}/ui-output.txt
             ${{ runner.temp }}/ui-classic-output.txt
-            ${{ runner.temp }}/ui-diff.txt
+            ${{ runner.temp }}/shard.json
           if-no-files-found: ignore
 
-      # The webview crops of the named states at the root (<state>.<theme>.<width>.png, UX-P0.8) with their sidecars
-      # (<state>.<theme>.<width>.json, UX-P0.15), the pixel diff's images under diff/, the window PNGs of the v2 suites
-      # and of the capture runs under <run timestamp>/, and ExTester's screenshots of failed tests. The README image pool
-      # is under marketing/ (<name>.<theme>.<width>.png with its sidecar, UX-P6.2), adopted from here by
-      # `node scripts/check-readme-images.mjs --adopt`.
-      # Uploaded on success too. No screenshot at all is a failure of this step.
-      - name: Upload UI screenshots
+      # The shard's crops and sidecars at the root, its window PNGs under <run timestamp>/, and the whole-run files it owns.
+      # Never adopted from: goldens, ARIA snapshots, the README pool and the docs/design/ copies come from UI's ui-screenshots.
+      - name: Upload the shard's screenshots
         if: always() && needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-screenshots
+          name: ui-screenshots-${{ matrix.shard }}
           path: /tmp/nuiget-ui/screenshots
           if-no-files-found: error
 
-      # The one list of named states, src/test/ui/v2/states.ts (compiled by test:ui): every capture of a ready state is
-      # a crop at the root, no file exists for a pending state, and every state of the 2.0 set still has its window PNG
-      # under a timestamp folder, so none is dropped.
-      - name: Check the named screenshots
+      # The shard's own crops (states.ts laneProblems with the shard): none missing, none extra, none of a pending state, and a
+      # shard with a DS-TYPE-10 dialog cell holds a side bar cell for its [fringe] host reading.
+      - name: Check the shard's captures
         if: needs.changes.outputs.docs_only != 'true'
         run: |
           node -e '
             const fs = require("fs");
-            const path = require("path");
-            const { LEGACY_STATES, expectedFiles, screenshotProblems } = require("./out/test/ui/v2/states.js");
-            const root = "/tmp/nuiget-ui/screenshots";
-            const entries = fs.readdirSync(root, { withFileTypes: true });
-            const crops = entries.filter(entry => entry.isFile() && entry.name.endsWith(".png")).map(entry => entry.name);
-            const windows = entries.filter(entry => entry.isDirectory()).flatMap(entry => fs.readdirSync(path.join(root, entry.name)));
-            const problems = screenshotProblems(crops, windows);
+            const { laneFiles, laneProblems, STATES } = require("./out/test/ui/v2/states.js");
+            const shard = process.env.NUIGET_UI_SHARD;
+            const crops = fs.readdirSync("/tmp/nuiget-ui/screenshots", { withFileTypes: true }).filter(entry => entry.isFile() && entry.name.endsWith(".png")).map(entry => entry.name);
+            const problems = laneProblems(crops, "ui", undefined, STATES, undefined, undefined, shard);
             for (const problem of problems) console.log("::error::" + problem);
-            console.log(expectedFiles().length + " captures expected, " + crops.length + " crops at the root, " + LEGACY_STATES.length + " states of the 2.0 set");
-            process.exit(problems.length === 0 && LEGACY_STATES.length >= 15 ? 0 : 1);'
+            console.log(laneFiles("ui", undefined, undefined, undefined, shard).length + " captures expected, " + crops.length + " crops at the root");
+            process.exit(problems.length === 0 ? 0 : 1);'
 
   # Tier B (UX-P0.9, dispatch with tier=B): every ready named state at the three widths of its surface, two jobs per
   # theme, Modern UI. Under a window manager inside xvfb-run, ExTester's window.newWindowDimensions: maximized default takes the
