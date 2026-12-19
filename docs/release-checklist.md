@@ -151,8 +151,8 @@ A failed run is the owner's to resolve: it is never read as environmental and ne
 Read the Open VSX version back from the owner's machine (the cloud container does not reach open-vsx.org):
 `https://open-vsx.org/api/Gasrulle/nuiget/<version>` shows the version, `verified: true` and
 `publishedWithTrustedPublishing: true`, and the file it links for download has the sha256 of the run's summary. The
-first proof of the step is the first real run that includes it (the release after 2.0.2): until a read-back shows
-`publishedWithTrustedPublishing: true` the step is not proven.
+step is proven: 2.0.3's real run 50525337204 published to Open VSX with no token, and its read-back of 2026-12-19
+shows `publishedWithTrustedPublishing: true` (row P7.15, UX-P7.15a). Every release still reads it back.
 
 The next release needs a higher version (2.0.1 or later), through a `bump-version` pull request branched
 from `main`.
