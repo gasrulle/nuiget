@@ -1195,6 +1195,26 @@ const REACH: Record<string, Reach> = {
         },
         leave: () => clearBusy('main-installed-busy', MAIN_BUSY_ROWS),
     },
+    // UX-P7.fix-15 (design-advisor opening ruling of 2026-12-20, DO 3; architecture-advisor opening ruling, DO 3 and 4): the SDK's
+    // implicit reference pinned by the list's own scroll, its rows settled on the same probe, then read inside the list's box. The
+    // predicate reads the row whatever its markup, so the negative control's older build reaches it too.
+    'main-installed-sdk-row': {
+        reach: async () => {
+            await gatewayInstalled();
+            await scrollListTo('installed-list', 'package-row-netstandard.library');
+            await settleAndPrint('main-installed-sdk-row', SDK_ROW_SETTLED(), PIN_FACTS('installed-list', 'package-row-netstandard.library'));
+            await until([
+                'document.querySelector(\'[data-testid="package-row-netstandard.library"]\') !== null',
+                'document.querySelector(\'[data-testid="package-row-netstandard.library"] .nuiget-row-status\')?.textContent.trim() === "Added by the SDK"',
+                'document.querySelector(\'[data-testid="package-row-netstandard.library"] .nuiget-verified\') !== null',
+                'document.querySelector(\'[data-testid="installed-list"] [aria-current="true"]\') === null',
+                'document.querySelector(\'[data-testid="installed-list"]\').scrollTop > 0',
+                '(() => { const list = document.querySelector(\'[data-testid="installed-list"]\'); const box = list.getBoundingClientRect(); const row = document.querySelector(\'[data-testid="package-row-netstandard.library"]\').getBoundingClientRect(); return row.top >= box.top - 0.5 && row.bottom <= box.top + list.clientHeight + 0.5; })()',
+            ].join(' && '), 'the NETStandard.Library row with its status "Added by the SDK" and its Verified mark, inside the scrolled list\'s box, no row current');
+        },
+        settled: () => SDK_ROW_SETTLED(),
+        settledFacts: () => PIN_FACTS('installed-list', 'package-row-netstandard.library'),
+    },
     'main-installed-toolbar-hover': {
         reach: async () => {
             await gatewayInstalled();
@@ -2861,6 +2881,8 @@ return unsettled === '';`;
 
 /** `STATE_MARKERS['main-installed-all']` of `measure.ts`: the markers DS-STATE-1 reads in this state. */
 const INSTALLED_ALL_SETTLED = (): string => allProjectsSettled('installed-list', ['installed-provisional-unsupported.csproj', 'installed-unsupported-unsupported.csproj', 'installed-empty-empty.csproj']);
+/** `main-installed-sdk-row` (UX-P7.fix-15, architecture-advisor opening ruling DO 3): Gateway's list pinned at NETStandard.Library, at its top or exact end. */
+const SDK_ROW_SETTLED = (): string => allProjectsSettled('installed-list', [], 'package-row-netstandard.library', 'top-or-end');
 /**
  * `STATE_MARKERS['main-consolidate']` of `measure.ts` (UX-P5.3b): the list at its top with the Newtonsoft.Json row, the tab's
  * count, the banner of the project not compared, the empty details pane, no bar and nothing unsettled, on one probe.

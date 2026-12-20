@@ -1,0 +1,34 @@
+{
+  "item": "P7.fix-15",
+  "runs": [
+    {
+      "runId": "50622049375",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "02cc488 (the work commit)",
+      "look": "modern",
+      "mode": "screen",
+      "workflow": "wf_7f1da3d0-474",
+      "note": "main-installed-sdk-row.dark-modern.220, the new cell of UX-P7.fix-15 (no golden of its own yet), judged in screen mode against main-installed-single.dark-modern.220's committed golden with main-installed-single.spec.json: the same surface, theme, width and project, the list at its top there and scrolled to NETStandard.Library here (DO 10 of the design-advisor's opening ruling of 2026-12-20). Crop of push run 50622049375 on 02cc488 (aggregate ui-screenshots, artifact 17365410858), measurements from its ui-output.B.txt, whose DS-ROW-5 line for the cell reads 'separated parts 11, squeezed 0, out of order 0 (hard)'. The three lens judges returned no finding.",
+      "captures": {
+        "main-installed-sdk-row": {
+          "png": "captures/50622049375/ui-screenshots/main-installed-sdk-row.dark-modern.220.png",
+          "sha256": "eaec33a5c093d8b8b42fcf119514bbac1d6e0b6fdb019c6c3d7ce5e82abe3ffc",
+          "artboard": "src/test/ui/v2/golden/main-installed-single.dark-modern.220.png (the committed golden of the same panel width, list at its top)",
+          "artboardSha256": "85920427d936a55290be40b7d709a98d4e2740dc1236139be745acd98ab85209"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 0,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": []
+    }
+  ]
+}

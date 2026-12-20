@@ -194,6 +194,10 @@ export const STATES: readonly NamedState[] = [
     // too narrow to hold it beside the authors, whole or not drawn (DS-STATE-6).
     { ...ready('main-installed-busy', 'main', [primary('main'), { theme: 'dark-modern', look: 'modern', width: 800 }, { theme: 'dark-modern', look: 'modern', width: 220 }],
         'Gateway selected, the list at its top, no row current; one running Uninstall reported for the FluentValidation row and one queued behind it for the Humanizer.Core row (progress events posted in the frame, no request sent): both rows are busy, a still 16 px spinner stands in each action slot, FluentValidation\'s status reads "Uninstalling" and Humanizer.Core\'s "Queued"; both reports are ended with cancelled ones after the capture (DS-STATE-6, UX-P4.fix-13, UX-P5.fix-5).', [LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
+    // UX-P7.fix-15 (design-advisor opening ruling of 2026-12-20, DO 2; architecture-advisor opening ruling of 2026-12-20, DO 2): a
+    // verified authors part between the separator's floor and the floor with the Verified mark, inside the crop (DS-ROW-5, DS-ICON-4).
+    { ...ready('main-installed-sdk-row', 'main', [{ theme: 'dark-modern', look: 'modern', width: 220 }],
+        'Gateway selected, the list moved by its own scroll to the NETStandard.Library row (the tenth in id order; the SDK\'s implicit reference: status "Added by the SDK", authors leading with the Verified mark), no row current, at a 220 px panel: the authors part, between the separator\'s floor and the floor with the mark, leaves whole while the status stays (DS-ROW-5, DS-ICON-4, UX-P7.fix-15).', [LIVE_ICONS]) },
     { ...ready('main-installed-toolbar-hover', 'main', [primary('main')],
         'Gateway selected, the Select all button under the pointer (DS-COLOR-7).', [LIVE_ICONS]), diffTolerance: 0 },
     { ...ready('main-installed-refresh-hover', 'main', [primary('main')],

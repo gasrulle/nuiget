@@ -361,6 +361,14 @@
     "sha256": "1c698f239b2d50bf311a457a0a5f3f84a715f2097396af34d32b31d00e7cc186",
     "sidecarSha256": "0449f8f6181b4197a8ad9fe21d828fb6c039b0f899aa5c3c1bcea8fb2a02faca"
   },
+  "main-installed-sdk-row.dark-modern.220.png": {
+    "status": "baseline",
+    "run": "50622049375",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "eaec33a5c093d8b8b42fcf119514bbac1d6e0b6fdb019c6c3d7ce5e82abe3ffc",
+    "sidecarSha256": "f16292ef4e29efeffba6a13e0d67f544817256b9483aeb69e03457ddd3d30832"
+  },
   "main-installed-single.dark-high-contrast.1200.png": {
     "status": "approved",
     "run": "46217087367",
