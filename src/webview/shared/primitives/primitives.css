@@ -477,22 +477,63 @@
 }
 
 /*
- * A busy row's status word keeps its width and is drawn whole or not at all: a busy comfortable row's facts line wraps and keeps one
- * line's height, so once the version and the word no longer fit side by side the word leaves onto a second line the line clips, after
- * the meta and the authors have given way and before the version ellipsizes; the word stays in the row's description (DS-ROW-5,
- * DS-STATE-6, UX-P7.fix-12). Other statuses keep the shared ellipsis above.
+ * A comfortable row's separated parts share one clipped line after the version (DS-ROW-5, DS-STATE-6, UX-P7.fix-13). Each ellipsizes
+ * down to its floor, the separator's two line gaps plus `--nuiget-row-version-floor` in its own font, so it is drawn whole, cut with its
+ * dot, both gaps and one ellipsis, or not at all. Placed from the end, the status first, then the authors, then the meta, and wrapping
+ * onto a second line the span clips, the parts leave whole by rank: the meta first, then the authors, then the status, and the version
+ * ellipsizes only once they have all left. The order puts them back as the document reads them. The zero-width sentinel lets the first
+ * placed part wrap and gives the span its baseline; `clip`, not `hidden`, keeps the span no scroll container (UX-P5.fix-47).
  */
-.nuiget-row--busy {
-    --nuiget-row-facts-wrap: wrap;
-    --nuiget-row-facts-block-size: calc(var(--nuiget-font-size-sm) * var(--nuiget-line-height));
+.nuiget-row-parts {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: max-content;
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    font-size: var(--nuiget-font-size-sm);
+    block-size: calc(var(--nuiget-font-size-sm) * var(--nuiget-line-height));
+    overflow: clip;
 }
 
-.nuiget-row--comfortable .nuiget-row-facts {
-    flex-wrap: var(--nuiget-row-facts-wrap, nowrap);
-    align-content: flex-start;
-    block-size: var(--nuiget-row-facts-block-size, auto);
+.nuiget-row-parts::before {
+    content: "\200b" / "";
+    order: -1;
 }
 
+/* The span cancels the line's gap after a version; its parts carry the spacing in their separators. */
+.nuiget-row-version + .nuiget-row-parts {
+    margin-inline-start: calc(var(--nuiget-space-3) * -1);
+}
+
+/*
+ * The floor reads the part's lead: an authors part that leads with the Verified mark (DS-ICON-4) adds the mark, so it is cut no shorter
+ * than its dot, the mark and one ellipsis, never its dot against an ellipsis that took the mark's place (DS-ROW-5, UX-P7.fix-13).
+ */
+.nuiget-row-parts > .nuiget-row-sep {
+    margin-inline-start: 0;
+    min-inline-size: calc(var(--nuiget-space-3) * 2 + var(--nuiget-row-part-lead, calc(var(--nuiget-space-3) * 0)) + var(--nuiget-row-version-floor));
+}
+
+.nuiget-row-parts > :has(> .nuiget-verified) {
+    --nuiget-row-part-lead: var(--nuiget-icon-size-sm);
+}
+
+.nuiget-row-parts > .nuiget-row-status {
+    order: 0;
+}
+
+.nuiget-row-parts > .nuiget-row-authors {
+    order: 1;
+}
+
+.nuiget-row-parts > .nuiget-row-meta {
+    order: 2;
+}
+
+/* A busy row's status word keeps its width, so it is drawn whole or not at all (DS-STATE-6, UX-P7.fix-12). */
 .nuiget-row--busy .nuiget-row-status {
     flex: none;
 }

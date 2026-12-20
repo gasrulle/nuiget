@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, busyStatusClause, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES, droppedBadgesClause, severityDroppedClause, DROPPED_BADGES_STATUS, SEVERITY_FIRST_PANE, narrowNoBadgeClause } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, separatedPartsClause, SEPARATED_PARTS_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, busyStatusClause, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES, droppedBadgesClause, severityDroppedClause, DROPPED_BADGES_STATUS, SEVERITY_FIRST_PANE, narrowNoBadgeClause } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -1676,15 +1676,68 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(busyStatusClause(['whole', 'cut', 'none'])).toEqual({ text: 'status whole 1, gone 0, cut 2', pass: false });
     });
 
-    it('sets a busy row\'s word wrapped past its line apart from DS-ROW-5\'s line children and prints how many (DS-ROW-5, UX-P7.fix-12)', () => {
+    it('sets a separated part wrapped past its parts span apart from DS-ROW-5\'s line children and prints how many (DS-ROW-5, UX-P7.fix-12, UX-P7.fix-13)', () => {
         const row = (children: Array<{ name: string; sliced: boolean; plain: boolean; past?: boolean }>) => ({ list: 'installed-list', compact: false, name: 'FluentValidation', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, lineChildren: children }) as RowFacts;
         const version = { name: 'nuiget-row-version', sliced: false, plain: false };
         // A word past the line is neither inside nor sliced, and is counted.
         expect(rowLineClause([row([version, { name: 'nuiget-row-status', sliced: false, plain: false, past: true }])])).toEqual({ text: 'line children inside ×1, sliced 0, past the line 1', pass: true });
-        // A child the collector did not set apart (only partly past, or on a row that is not busy) is still judged.
+        // A child the collector did not set apart (only partly past, or a direct child of a line) is still judged.
         expect(rowLineClause([row([version, { name: 'nuiget-row-status', sliced: true, plain: false }])])).toEqual({ text: 'line children inside ×1, sliced 1 (FluentValidation nuiget-row-status)', pass: false });
         // No count printed when nothing was set apart: the clause reads as before.
         expect(rowLineClause([row([version])]).text).toBe('line children inside ×1, sliced 0');
+    });
+
+    it('DS-ROW-5\'s separated-parts clause: a drawn part is whole or cut with its full separator and one ellipsis, and the parts leave by rank (UX-P7.fix-13)', () => {
+        type Part = NonNullable<RowFacts['separatedParts']>[number];
+        const part = (name: 'meta' | 'authors' | 'status', overrides: Partial<Part> = {}): Part => ({ part: name, rank: name === 'status' ? 2 : name === 'authors' ? 1 : 0, drawn: true, width: 80, need: 27.2, cut: false, sliver: false, ...overrides });
+        const row = (name: string, parts: Part[]) => ({ list: 'installed-list', compact: false, name, nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, separatedParts: parts }) as RowFacts;
+        // A whole part narrower than its need (a one-letter author) shows its full separator: not squeezed.
+        expect(separatedPartsClause([row('Tiny', [part('authors', { width: 18, cut: false })])])).toEqual({ text: 'separated parts 1, squeezed 0, out of order 0', pass: true });
+        // Cut at its need, within 0.5, passes; cut below it is squeezed (D1: FluentValidation's dot against its ellipsis).
+        expect(separatedPartsClause([row('Dapper', [part('authors', { width: 26.8, cut: true })])]).pass).toBe(true);
+        expect(separatedPartsClause([row('FluentValidation', [part('authors', { width: 14.6, cut: true }), part('status', { width: 80.5 })])]))
+            .toEqual({ text: 'separated parts 2, squeezed 1, out of order 0 (FluentValidation authors 14.6 < 27.2)', pass: false });
+        // A part wrapped away is not counted; the parts that leave by rank (meta first) pass.
+        expect(separatedPartsClause([row('Serilog', [part('meta', { drawn: false }), part('authors'), part('status')])])).toEqual({ text: 'separated parts 2, squeezed 0, out of order 0', pass: true });
+        // A drawn part past its clip box on the block axis is a sliver.
+        expect(separatedPartsClause([row('Polly', [part('status', { sliver: true })])])).toEqual({ text: 'separated parts 1, squeezed 1, out of order 0 (Polly status 80 < 27.2 sliver)', pass: false });
+        // The authors drawn while the busy word is gone: the word left before the authors gave way.
+        expect(separatedPartsClause([row('Humanizer.Core', [part('authors', { width: 40, cut: true }), part('status', { drawn: false })])]))
+            .toEqual({ text: 'separated parts 1, squeezed 0, out of order 1 (Humanizer.Core authors drawn, status not)', pass: false });
+        // A drawn part without a Range or canvas reading is not measurable and never passes.
+        expect(separatedPartsClause([row('Moq', [part('authors', { cut: undefined })])])).toEqual({ text: 'separated parts 1, squeezed 0, out of order 0, not measurable 1', pass: false });
+        // No separated part: nothing drawn, nothing to judge.
+        expect(separatedPartsClause([row('Bare', [])])).toEqual({ text: 'separated parts 0, squeezed 0, out of order 0', pass: true });
+        // In DS-ROW-5's main line, where a row carries the field; hard, so a squeeze fails the line.
+        const suffix = SEPARATED_PARTS_STATUS === 'hard' ? '' : ' (pending ' + SEPARATED_PARTS_STATUS.pending + ')';
+        expect(lineOf('main-installed-single', layout({ rows: [row('FluentValidation', [part('authors', { width: 14.6, cut: true })])] }), 'DS-ROW-5@main-installed-single'))
+            .toMatchObject({ value: expect.stringContaining('; separated parts 1, squeezed 1, out of order 0 (FluentValidation authors 14.6 < 27.2)' + suffix), pass: SEPARATED_PARTS_STATUS !== 'hard' });
+        expect(lineOf('main-installed-single', layout({ rows: [{ ...row('Serilog', []), separatedParts: undefined }] }), 'DS-ROW-5@main-installed-single')?.value).not.toContain('separated parts');
+    });
+
+    it('DS-ROW-5\'s separated-parts clause: an authors part that leads with the Verified mark is squeezed under its dot, the mark and one ellipsis (DS-ICON-4, UX-P7.fix-13)', () => {
+        type Part = NonNullable<RowFacts['separatedParts']>[number];
+        const authors = (width: number, need: number): Part => ({ part: 'authors', rank: 1, drawn: true, width, need, cut: true, sliver: false });
+        const row = (name: string, parts: Part[]) => ({ list: 'installed-list', compact: false, name, nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, separatedParts: parts }) as RowFacts;
+        // Npgsql in the hero's Update All frame: 31 wide, its need the margins, the dot, the 12 px mark and the ellipsis.
+        expect(separatedPartsClause([row('Npgsql', [authors(31, 38.6)])])).toEqual({ text: 'separated parts 1, squeezed 1, out of order 0 (Npgsql authors 31 < 38.6)', pass: false });
+        // Polly's "· ✓…" at the new floor passes.
+        expect(separatedPartsClause([row('Polly', [authors(41.7, 38.6)])])).toEqual({ text: 'separated parts 1, squeezed 0, out of order 0', pass: true });
+        // An unverified part keeps its old need: the same 31 passes against the dot and the ellipsis alone.
+        expect(separatedPartsClause([row('Humanizer.Core', [authors(31, 27.2)])])).toEqual({ text: 'separated parts 1, squeezed 0, out of order 0', pass: true });
+    });
+
+    it('reads authors wrapped past the parts span as given way: a version ellipsized after them is not cut, and PF-3a counts them cut only when they left while they fit (DS-ROW-5, PF-3a, UX-P7.fix-13)', () => {
+        const row = (authors: { width: number; need: number; room: number; drawn?: boolean }, overrides: Record<string, unknown> = {}) => ({ list: 'installed-list', compact: false, name: 'Microsoft.Extensions.AI.Abstractions', nameCut: false, nameEllipsis: true, authors, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, ...overrides }) as RowFacts;
+        // The authors keep their width past the span: their floor stops them shrinking to 0.
+        const away = row({ width: 40, need: 120, room: 0, drawn: false }, { versionCut: true, versionEllipsis: true });
+        expect(lineOf('main-installed-single', layout({ rows: [away] }), 'DS-ROW-5@main-installed-single')).toMatchObject({ value: expect.stringContaining('version whole ×0, ellipsized 1'), pass: true });
+        // Drawn authors and a cut version stay a cut.
+        expect(lineOf('main-installed-single', layout({ rows: [row({ width: 40, need: 120, room: 40, drawn: true }, { versionCut: true, versionEllipsis: true })] }), 'DS-ROW-5@main-installed-single'))
+            .toMatchObject({ value: expect.stringContaining('version whole ×0, 1 cut'), pass: false });
+        // PF-3a: gone with no room for them is given way; gone while they fit whole is the defect.
+        expect(lineOf('main-installed-single', layout({ width: 1200, rows: [row({ width: 120, need: 120, room: 30, drawn: false })] }), 'PF-3a@main-installed-single')).toMatchObject({ pass: true, value: '1 authors, none cut' });
+        expect(lineOf('main-installed-single', layout({ width: 1200, rows: [row({ width: 120, need: 120, room: 140, drawn: false })] }), 'PF-3a@main-installed-single')).toMatchObject({ pass: false, value: 'cut: Microsoft.Extensions.AI.Abstractions (120 of 140) (of 1)' });
     });
 
     it('holds each busy cell to its own words, in document order: Uninstalling and Queued in the main panel, one or two Uninstalling in the side bar (DS-STATE-6, UX-P5.fix-5)', () => {

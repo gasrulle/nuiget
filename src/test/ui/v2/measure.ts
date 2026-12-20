@@ -102,6 +102,13 @@ export const TOOLBAR_FIT_STATUS: RuleStatus = 'hard';
 export const ROW_LINE_STATUS: RuleStatus = 'hard';
 
 /**
+ * DS-ROW-5's separated-parts clause for comfortable rows (a separated part is drawn whole, cut with its dot, the line gap on both sides
+ * and one ellipsis, or not at all, and the parts leave by rank: meta, authors, status; UX-P7.fix-13, design-advisor opening ruling of
+ * 2026-12-20, DO 4). Hard from the start.
+ */
+export const SEPARATED_PARTS_STATUS: RuleStatus = 'hard';
+
+/**
  * DS-ROW-5's compact-version clause in the side bar (a shown compact version is whole, zero-wide, or cut with at least its
  * first character and its ellipsis drawn; UX-P5.fix-17, design-advisor opening ruling of 2026-11-27). Hard since that item's
  * closing commit (GOLDEN ruling of 2026-11-27, proving run 46075759480: `slivers 0` in every side bar line of both looks).
@@ -354,14 +361,38 @@ export function toolbarFitClause(fits: readonly ToolbarFit[]): { text: string; p
 /** Every shown child of a comfortable row's lines (badges aside) lies inside its line, and one that overflows ellipsizes. */
 export function rowLineClause(rows: readonly RowFacts[]): { text: string; pass: boolean } {
     const all = rows.flatMap(row => (row.lineChildren ?? []).map(child => ({ ...child, row: row.name })));
-    // UX-P7.fix-12 (architecture-advisor, DO 2): a busy row's word wrapped wholly past its line is not drawn, neither inside nor
-    // sliced; the collector marks only such a child, and the clause prints how many it set apart.
+    // UX-P7.fix-12 (architecture-advisor, DO 2), widened by UX-P7.fix-13 (DO 3): a separated part wrapped wholly past its parts span's
+    // one clipped line is not drawn, neither inside nor sliced; the collector marks only such a child, and the clause prints how many.
     const past = all.filter(child => child.past === true);
     const children = all.filter(child => child.past !== true);
     const bad = children.filter(child => child.sliced || child.plain);
     return {
         text: `line children inside ×${children.length - bad.length}, sliced ${bad.length}${bad.length > 0 ? ` (${bad.slice(0, 3).map(child => `${child.row.slice(0, 24)} ${child.name}`).join('; ')})` : ''}${past.length > 0 ? `, past the line ${past.length}` : ''}`,
         pass: bad.length === 0,
+    };
+}
+
+/**
+ * DS-ROW-5's separated-parts clause (UX-P7.fix-13, design-advisor opening ruling DO 4): over the drawn separated parts of comfortable
+ * rows, `squeezed` counts a part cut while narrower than its separator plus a Verified mark it holds plus one ellipsis by more than 0.5
+ * (the design-advisor's ruling on the mark, DO 3), or passing its clip box on the block axis; a whole part narrower than its need shows
+ * its full separator and is not squeezed. `out of order` counts a drawn part while
+ * a part of its own row ranked above it (status over authors over meta) is present and not drawn. A drawn part without a Range or canvas
+ * reading is not measurable and never passes. Printed `separated parts <n>, squeezed <m>, out of order <k>`, passing at m = 0 and k = 0.
+ */
+export function separatedPartsClause(rows: readonly RowFacts[]): { text: string; pass: boolean } {
+    const all = rows.flatMap(row => (row.separatedParts ?? []).map(part => ({ ...part, row: row.name, others: row.separatedParts ?? [] })));
+    const drawn = all.filter(part => part.drawn);
+    const unread = drawn.filter(part => part.cut === undefined || part.need === undefined);
+    const squeezed = drawn.filter(part => part.sliver || (part.cut === true && part.need !== undefined && part.width + 0.5 < part.need));
+    const outOfOrder = drawn.filter(part => part.others.some(other => other.rank > part.rank && !other.drawn));
+    const examples = [
+        ...squeezed.map(part => `${part.row.slice(0, 24)} ${part.part} ${part.width} < ${part.need ?? '?'}${part.sliver ? ' sliver' : ''}`),
+        ...outOfOrder.map(part => `${part.row.slice(0, 24)} ${part.part} drawn, ${part.others.filter(other => other.rank > part.rank && !other.drawn).map(other => other.part).join(', ')} not`),
+    ].slice(0, 3);
+    return {
+        text: `separated parts ${drawn.length}, squeezed ${squeezed.length}, out of order ${outOfOrder.length}${unread.length > 0 ? `, not measurable ${unread.length}` : ''}${examples.length > 0 ? ` (${examples.join('; ')})` : ''}`,
+        pass: squeezed.length === 0 && outOfOrder.length === 0 && unread.length === 0,
     };
 }
 
@@ -1378,7 +1409,7 @@ export interface RowFacts {
     meta?: string | null;
     /** Undefined when the row shows no authors. */
     /** Undefined when the row shows no authors: the span's width, the width its text needs, and the room its line leaves it (the line's content width less its other children and the gaps). */
-    authors: { width: number; need: number; room: number } | undefined;
+    authors: { width: number; need: number; room: number; drawn?: boolean } | undefined;
     versionShown: boolean;
     /** The version ellipsized itself (it collapses before the name, DS-ROW-5). */
     versionCut: boolean;
@@ -1399,9 +1430,17 @@ export interface RowFacts {
     versionNeed?: number;
     /**
      * UX-P3.fix-14: the shown children of the row's lines other than badges, each sliced past its line or overflowing without an ellipsis.
-     * UX-P7.fix-12: `past` marks a busy row's child wrapped wholly past its line's one clipped line (not drawn), which the clause counts apart.
+     * UX-P7.fix-13: a comfortable row's `.nuiget-row-parts` is read as its children, each judged against the span's box; `past` marks such a
+     * child wrapped wholly past the span's one clipped line (not drawn), which the clause counts apart. A direct child of a line is never past.
      */
     lineChildren?: Array<{ name: string; sliced: boolean; plain: boolean; past?: boolean }>;
+    /**
+     * UX-P7.fix-13: a comfortable row's separated parts (`.nuiget-row-sep` in its facts line, read out only aside): its class, rank (meta 0,
+     * authors 1, status 2), whether it is drawn in its clip box (`.nuiget-row-parts`, else the line), its box width, the width its separator
+     * and one ellipsis need in its computed font, whether its text is cut (a Range rect past its content box) and whether it passes its clip
+     * box on the block axis. `cut` and `need` are absent without a Range rect or a 2D canvas.
+     */
+    separatedParts?: Array<{ part: string; rank: number; drawn: boolean; width: number; need?: number; cut?: boolean; sliver: boolean }>;
     badgesShown: number;
     /** Comfortable rows: badges that overrun the content of their line (DS-ROW-5: a badge is never clipped). */
     badgesClipped: number;
@@ -2352,14 +2391,22 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
     const version = option.querySelector('.nuiget-row-version');
     const actions = [...row.querySelectorAll('.nuiget-row-actions > *')].filter(visible);
     const list = row.closest('.nuiget-listbox');
-    const line = authors ? authors.parentElement : null;
+    // UX-P7.fix-13 (architecture-advisor DO 4): one formula for both markups. The separated parts of a comfortable row sit in
+    // the span .nuiget-row-parts, whose parent is the line; otherwise the authors' parent is the line, as before.
+    const parts = authors && authors.parentElement && authors.parentElement.classList.contains('nuiget-row-parts') ? authors.parentElement : null;
+    const line = parts ? parts.parentElement : authors ? authors.parentElement : null;
     const authorsFacts = visible(authors) && line ? (() => {
         const lineStyle = getComputedStyle(line);
-        const others = [...line.children].filter(el => el !== authors && visible(el));
+        // The line's other children each pay their width, start margin and one gap, the span its start margin (it cancels the
+        // gap after the version), and the span's drawn members other than the authors their width and start margin.
+        const clip = parts || line;
+        const drawn = rectOf(authors).top < rectOf(clip).bottom - 0.5;
+        const others = [...line.children].filter(el => el !== authors && el !== parts && visible(el));
+        const members = parts ? [...parts.children].filter(el => el !== authors && visible(el) && rectOf(el).top < rectOf(parts).bottom - 0.5) : [];
         const gap = px(lineStyle.columnGap);
-        const room = rectOf(line).width - px(lineStyle.paddingLeft) - px(lineStyle.paddingRight) - px(lineStyle.borderLeftWidth) - px(lineStyle.borderRightWidth) - others.reduce((sum, el) => sum + rectOf(el).width + px(getComputedStyle(el).marginLeft), 0) - gap * others.length - px(getComputedStyle(authors).marginLeft);
+        const room = rectOf(line).width - px(lineStyle.paddingLeft) - px(lineStyle.paddingRight) - px(lineStyle.borderLeftWidth) - px(lineStyle.borderRightWidth) - others.reduce((sum, el) => sum + rectOf(el).width + px(getComputedStyle(el).marginLeft), 0) - gap * others.length - (parts ? px(getComputedStyle(parts).marginLeft) : 0) - members.reduce((sum, el) => sum + rectOf(el).width + px(getComputedStyle(el).marginLeft), 0) - px(getComputedStyle(authors).marginLeft);
         // UX-P3.fix-14 (follow-up 2): a separated part cancels the gap before it by a negative start margin and carries the spacing in its own box.
-        return { width: round(rectOf(authors).width), need: round(authors.scrollWidth), room: round(room) };
+        return { width: round(rectOf(authors).width), need: round(authors.scrollWidth), room: round(room), drawn };
     })() : undefined;
     return {
         list: list && list.dataset.testid ? list.dataset.testid : '',
@@ -2423,14 +2470,56 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
         lineChildren: [...option.querySelectorAll('.nuiget-row-line')].filter(visible).flatMap(line => {
             const lineStyle = getComputedStyle(line);
             const right = rectOf(line).right - px(lineStyle.paddingRight) - px(lineStyle.borderRightWidth);
-            const bottom = rectOf(line).bottom;
-            return [...line.children].filter(el => visible(el) && !el.matches('.nuiget-row-badges, .nuiget-badge')).map(el => ({
-                name: typeof el.className === 'string' && el.className.trim() !== '' ? el.className.trim().split(' ')[0] : el.tagName.toLowerCase(),
-                sliced: rectOf(el).right > right + 0.5,
-                plain: el.scrollWidth - rectOf(el).width > 0.5 && getComputedStyle(el).textOverflow !== 'ellipsis',
-                // UX-P7.fix-12: only a busy row's child, only wholly past its line's bottom (the busy word's gone form).
-                ...(row.classList.contains('nuiget-row--busy') && rectOf(el).top >= bottom - 0.5 ? { past: true } : {}),
-            }));
+            const nameOf = el => (typeof el.className === 'string' && el.className.trim() !== '' ? el.className.trim().split(' ')[0] : el.tagName.toLowerCase());
+            const plainOf = el => el.scrollWidth - rectOf(el).width > 0.5 && getComputedStyle(el).textOverflow !== 'ellipsis';
+            return [...line.children].filter(el => visible(el) && !el.matches('.nuiget-row-badges, .nuiget-badge')).flatMap(el => {
+                if (!el.classList.contains('nuiget-row-parts')) {
+                    return [{ name: nameOf(el), sliced: rectOf(el).right > right + 0.5, plain: plainOf(el) }];
+                }
+                // UX-P7.fix-13 (architecture-advisor DO 3): the span's own children, judged against its box; one wrapped wholly past
+                // its one clipped line is not drawn and is set apart, on any comfortable row.
+                const span = rectOf(el);
+                return [...el.children].filter(visible).map(child => ({
+                    name: nameOf(child),
+                    sliced: rectOf(child).right > span.right + 0.5 || rectOf(child).left < span.left - 0.5,
+                    plain: plainOf(child),
+                    ...(rectOf(child).top >= span.bottom - 0.5 ? { past: true } : {}),
+                }));
+            });
+        }),
+        // UX-P7.fix-13 (design-advisor opening ruling DO 4): each separated part of a comfortable row's facts line, read in either markup.
+        ...(row.classList.contains('nuiget-row--compact') ? {} : {
+            separatedParts: [...option.querySelectorAll('.nuiget-row-facts .nuiget-row-sep')].filter(el => !el.classList.contains('nuiget-visually-hidden')).map(el => {
+                const clip = el.closest('.nuiget-row-parts, .nuiget-row-line') || el.parentElement;
+                const r = rectOf(el);
+                const c = rectOf(clip);
+                const drawn = r.width > 0.5 && r.top < c.bottom - 0.5;
+                const part = el.classList.contains('nuiget-row-status') ? 'status' : el.classList.contains('nuiget-row-authors') ? 'authors' : el.classList.contains('nuiget-row-meta') ? 'meta' : String(el.className).trim().split(' ')[0];
+                const rank = part === 'status' ? 2 : part === 'authors' ? 1 : 0;
+                const style = getComputedStyle(el);
+                const before = getComputedStyle(el, '::before');
+                const need = (() => {
+                    if (versionCanvas === undefined) {
+                        const canvas = document.createElement('canvas');
+                        versionCanvas = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+                    }
+                    if (!versionCanvas) return undefined;
+                    versionCanvas.font = style.fontStyle + ' ' + style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+                    // A Verified mark the part leads with counts whole, whether or not the ellipsis hid it (design-advisor ruling on the mark, DO 3).
+                    const mark = [...el.children].find(child => child.classList.contains('nuiget-verified'));
+                    const markStyleWidth = mark ? getComputedStyle(mark).width : '';
+                    const markWidth = mark ? (markStyleWidth.endsWith('px') ? px(markStyleWidth) : rectOf(mark).width) : 0;
+                    return round(px(before.marginInlineStart) + px(before.marginInlineEnd) + versionCanvas.measureText('\u00b7').width + markWidth + versionCanvas.measureText('\u2026').width);
+                })();
+                const cut = (() => {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    if (typeof range.getBoundingClientRect !== 'function') return undefined;
+                    const contentRight = r.right - px(style.paddingRight) - px(style.borderRightWidth);
+                    return Math.round((range.getBoundingClientRect().right - contentRight) * 1000) / 1000 > 0;
+                })();
+                return { part, rank, drawn, width: round(r.width), need, cut, sliver: drawn && (r.bottom > c.bottom + 0.5 || r.top < c.top - 0.5) };
+            }),
         }),
         badgesShown: [...option.querySelectorAll('.nuiget-badge')].filter(badge => visible(badge) && unclipped(badge, option)).length,
         // UX-P5.fix-47: a comfortable row's badges its slot wrapped away, a severity among them while another badge is drawn, and
@@ -2966,7 +3055,8 @@ const stateCells = {
                             const status = row.querySelector('.nuiget-row-status');
                             if (!status) return 'none';
                             if (status.classList.contains('nuiget-visually-hidden')) return 'hidden';
-                            const line = status.closest('.nuiget-row-line') || status.parentElement;
+                            // UX-P7.fix-13: the clip box is the parts span of a comfortable row, else the line (both markups).
+                            const line = status.closest('.nuiget-row-parts, .nuiget-row-line') || status.parentElement;
                             const s = rectOf(status);
                             const l = rectOf(line);
                             if (s.top >= l.bottom - 0.5 || s.width <= 0.5) return 'gone';
@@ -3958,8 +4048,11 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
                 return { value: `${NOT_MEASURABLE} (no authors)`, pass: false };
             }
             // 0.5 is the rounding between a rect and the integer scrollWidth, and between two rects. Clipped with room left is the defect (P9.fix-3); a span that fills its room is the Extensions ellipsis.
-            const clipped = rows.filter(row => row.authors.need - row.authors.width > 0.5);
-            const cut = clipped.filter(row => row.authors.room - row.authors.width > 0.5);
+            // UX-P7.fix-13 (architecture-advisor DO 5): authors not drawn (wrapped past the parts span) are cut only when they left
+            // while they fit whole; otherwise they gave way.
+            const gone = rows.filter(row => row.authors.drawn === false);
+            const clipped = rows.filter(row => row.authors.drawn !== false && row.authors.need - row.authors.width > 0.5);
+            const cut = [...clipped.filter(row => row.authors.room - row.authors.width > 0.5), ...gone.filter(row => row.authors.room >= row.authors.need - 0.5)];
             const ellipsized = clipped.filter(row => !cut.includes(row));
             const tail = ellipsized.length === 0 ? '' : `; ${ellipsized.length} wider than its line, ellipsized (${ellipsized.map(row => `${row.name} ${row.authors.need} > ${row.authors.room}`).join(', ')})`;
             return { value: cut.length === 0 ? `${rows.length} authors, none cut${tail}` : `cut: ${cut.map(row => `${row.name} (${row.authors.width} of ${row.authors.room})`).join(', ')} (of ${rows.length})${tail}`, pass: cut.length === 0 };
@@ -4101,7 +4194,8 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             // The facts line yields the authors, never the version (judge main-installed-single#D7, UX-P2.8a).
             const comfortableVersions = rows.filter(row => !row.compact && row.versionShown);
             // UX-P3.fix-14: a comfortable version may ellipsize only once its row's authors have given way (absent or 0 wide).
-            const yielded = (row: RowFacts) => (row.authors === undefined || row.authors.width === 0) && row.versionEllipsis === true;
+            // UX-P7.fix-13 (architecture-advisor DO 5): authors wrapped past the parts span keep their width and have given way too.
+            const yielded = (row: RowFacts) => (row.authors === undefined || row.authors.width === 0 || row.authors.drawn === false) && row.versionEllipsis === true;
             const ellipsized = comfortableVersions.filter(row => row.versionCut && yielded(row)).length;
             const versionCut = comfortableVersions.filter(row => row.versionCut && !yielded(row)).length;
             // Printed where a row has line children (every capture; a fact without them, as an old fixture, prints none).
@@ -4123,17 +4217,21 @@ function evaluateOverflow(definition: RuleDefinition, scope: Scope, state: strin
             const witness = DOWNLOADS_WITNESS_STATES.includes(state);
             const downloads = scope === 'sidebar' || !(witness || rows.some(row => typeof row.meta === 'string' && row.meta !== '')) ? undefined : downloadsClause(rows, witness);
             const downloadsText = downloads === undefined ? '' : `; ${downloads.text}${DOWNLOADS_FORMAT_STATUS === 'hard' ? '' : ` (pending ${DOWNLOADS_FORMAT_STATUS.pending})`}`;
+            // UX-P7.fix-13: a comfortable row's separated parts whole, cut with their full separator, or gone, leaving by rank.
+            const separated = scope === 'sidebar' || !rows.some(row => row.separatedParts !== undefined) ? undefined : separatedPartsClause(rows);
+            const separatedText = separated === undefined ? '' : `; ${separated.text}${SEPARATED_PARTS_STATUS === 'hard' ? '' : ` (pending ${SEPARATED_PARTS_STATUS.pending})`}`;
             const droppedBadges = scope === 'sidebar' ? undefined : droppedBadgesClause(rows);
             const droppedText = droppedBadges === undefined ? '' : `; ${droppedBadges.text}${DROPPED_BADGES_STATUS === 'hard' ? '' : ` (pending ${DROPPED_BADGES_STATUS.pending})`}`;
             return {
-                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}${namesText}${downloadsText}${droppedText}`,
+                value: `${rows.length} rows, ${cut} names cut${early.length > 0 ? `; cut before the version: ${early.join(', ')}` : ''}${plain > 0 ? `; no ellipsis ${plain}` : ''}${scope === 'sidebar' ? '' : `; badges clipped ${clipped}; version whole ×${comfortableVersions.length - versionCut - ellipsized}${ellipsized > 0 ? `, ellipsized ${ellipsized}` : ''}${versionCut > 0 ? `, ${versionCut} cut` : ''}`}${lineText}${versionsText}${compactBadgesText}${nameToBadgeText}${namesText}${downloadsText}${droppedText}${separatedText}`,
                 pass: early.length === 0 && plain === 0 && clipped === 0 && versionCut === 0 && (line === undefined || ROW_LINE_STATUS !== 'hard' || line.pass)
                     && (versions === undefined || COMPACT_VERSION_STATUS !== 'hard' || versions.pass)
                     && (compactBadges === undefined || COMPACT_BADGES_STATUS !== 'hard' || compactBadges.pass)
                     && (nameToBadge === undefined || NAME_TO_BADGE_STATUS !== 'hard' || nameToBadge.pass)
                     && (names === undefined || NAME_OVERFLOW_STATUS !== 'hard' || names.pass)
                     && (downloads === undefined || DOWNLOADS_FORMAT_STATUS !== 'hard' || downloads.pass)
-                    && (droppedBadges === undefined || DROPPED_BADGES_STATUS !== 'hard' || droppedBadges.pass),
+                    && (droppedBadges === undefined || DROPPED_BADGES_STATUS !== 'hard' || droppedBadges.pass)
+                    && (separated === undefined || SEPARATED_PARTS_STATUS !== 'hard' || separated.pass),
             };
         }
         default:

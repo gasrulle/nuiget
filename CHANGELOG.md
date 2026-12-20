@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The Status of a Package Being Changed Is No Longer Cut Off in a Narrow List**
+- **A Package's Authors and Download Count Are No Longer Squeezed to a Dot in a Narrow List**
 
 ## [2.0.3] - 2026-12-19
 

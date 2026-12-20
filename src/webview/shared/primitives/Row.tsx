@@ -113,20 +113,28 @@ export const Row = /* @__PURE__ */ React.memo(function Row(props: RowProps): Rea
     const statusSep = separated(Boolean(status), version !== undefined || Boolean(meta) || hasAuthors);
     // A compact row shows the name, the version and the badges; the rest is still read out (D14, UX-P3.7a).
     const hidden = density === 'compact' ? ' nuiget-visually-hidden' : '';
-    const factsLine = (authorsSpan: React.ReactNode): React.ReactNode => (
-        <span className="nuiget-row-line nuiget-row-facts">
-            {version === undefined ? null : (
-                <span className="nuiget-row-version" id={ids.version} title={versionTitle}>
-                    {version}
-                    {/* The arrow stays text: the name reads "3.0.0 → 3.1.0". A text node of the version, never an element of its own: axe cannot measure a symbol-only element (theme.ui.test.ts). */}
-                    {nextVersion === undefined ? null : <>{' → '}<span className="nuiget-row-version-new">{nextVersion}</span></>}
-                </span>
-            )}
-            {meta ? <span className={`nuiget-row-meta${metaSep}${hidden}`} id={ids.meta}>{meta}</span> : null}
-            {authorsSpan}
-            {status ? <span className={`nuiget-row-status${statusSep}${hidden}`} id={ids.status}>{status}</span> : null}
-        </span>
-    );
+    const factsLine = (authorsSpan: React.ReactNode): React.ReactNode => {
+        const parts = (
+            <>
+                {meta ? <span className={`nuiget-row-meta${metaSep}${hidden}`} id={ids.meta}>{meta}</span> : null}
+                {authorsSpan}
+                {status ? <span className={`nuiget-row-status${statusSep}${hidden}`} id={ids.status}>{status}</span> : null}
+            </>
+        );
+        return (
+            <span className="nuiget-row-line nuiget-row-facts">
+                {version === undefined ? null : (
+                    <span className="nuiget-row-version" id={ids.version} title={versionTitle}>
+                        {version}
+                        {/* The arrow stays text: the name reads "3.0.0 → 3.1.0". A text node of the version, never an element of its own: axe cannot measure a symbol-only element (theme.ui.test.ts). */}
+                        {nextVersion === undefined ? null : <>{' → '}<span className="nuiget-row-version-new">{nextVersion}</span></>}
+                    </span>
+                )}
+                {/* A comfortable row's separated parts share one clipped line after the version and leave whole by rank (DS-ROW-5, UX-P7.fix-13). */}
+                {density === 'comfortable' && (meta || hasAuthors || status) ? <span className="nuiget-row-parts">{parts}</span> : parts}
+            </span>
+        );
+    };
     const authorsSpan = hasAuthors ? (
         <span className={`nuiget-row-authors${authorsSep}${hidden}`} id={ids.authors}>
             {/* A space, not a margin: the icon's title and the authors are two words when read out. */}

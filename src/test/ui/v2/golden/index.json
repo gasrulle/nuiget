@@ -187,9 +187,11 @@
   },
   "main-installed-all.dark-modern.400.png": {
     "status": "approved",
-    "run": "46285790790",
-    "sha256": "9e0339f25c3b96f28f60586f92327b21556484bacaa00910626bbcc70a146ecf",
-    "sidecarSha256": "9644982db63c51ba546047709ed7b0fa9869738efa1ffc46443cfb3b70a37af1"
+    "run": "50606418850",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "de6eb984a9aaeecc2a14bbd1ec861d6e81c785f00cbc242a3717ba2151106691",
+    "sidecarSha256": "21d82ba118ddca3ee106113f0480496da27fe6186d06618e3c13df125004d6fa"
   },
   "main-installed-all.dark-modern.800.png": {
     "status": "approved",
@@ -217,19 +219,19 @@
   },
   "main-installed-busy.dark-modern.220.png": {
     "status": "approved",
-    "run": "50558532054",
+    "run": "50606418850",
     "shard": "B",
     "attempt": 1,
-    "sha256": "cb6aa6b5875ad2652f4fa3d02c70a7616bc17be0be80ba960b3f90bfbc8a16c0",
-    "sidecarSha256": "c8c35e3bc0c87e0194e62dd21cb6331820d53734d8c0923e34c7ab08c1bf5ca6"
+    "sha256": "c89aacc25dff0971dd36a1f1282567e9f9c7b95bb10815e358ca2b00c871f645",
+    "sidecarSha256": "34a1639eee6f218b22f8f75047a7627594dfbe82128100d5bfc6eb2f605fcaf8"
   },
   "main-installed-busy.dark-modern.800.png": {
     "status": "approved",
-    "run": "50558532054",
+    "run": "50606418850",
     "shard": "B",
     "attempt": 1,
-    "sha256": "698c30b525d856bf7b4a539772ae84b4f4e9f115a2f32f0e7c1c3d53d2714238",
-    "sidecarSha256": "19ed0b9ffcf94f858ecaf36fb3bca4d97b7cfa08f2a58b9307bc2bad93571850"
+    "sha256": "733af56883f346b356df801f568545e0ed1b56b675f76b45b525b432ce884e00",
+    "sidecarSha256": "66493ad21913741f06deae03f12273b73dfa68883b353597e530a560ffbe32da"
   },
   "main-installed-cpm.dark-modern.1200.png": {
     "status": "approved",
@@ -263,9 +265,11 @@
   },
   "main-installed-details.dark-modern.400.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "ae5cad0f7c9eaed81ade43ab2f48abb4ef84c2322a4b11c598210a5f6d0af4bc",
-    "sidecarSha256": "b235781b12f41337685d94d731f02b3b32ecb1877d0220252b519f2aa20c0435"
+    "run": "50606418850",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "2eaedf52b260198439012f7135e2a8a4d8804b24f699159b30755be5bb52a367",
+    "sidecarSha256": "db346f4bdccf8c97e3d9de16ea3c85faf868121413d64178abd24effd7594080"
   },
   "main-installed-details.light-modern.1200.png": {
     "status": "approved",

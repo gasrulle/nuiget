@@ -514,7 +514,7 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         Object.defineProperty(version, 'clientWidth', { configurable: true, value: 50 });
         const row = () => collect().rows[0];
         // 220 of line less the version's 50.6, plus the 8 px the separated authors carry in their own box.
-        expect(row().authors).toEqual({ width: 178, need: 260, room: 177.4 });
+        expect(row().authors).toEqual({ width: 178, need: 260, room: 177.4, drawn: true });
         // A box of fractional width one integer short of its scrollWidth is not cut, as a version or as a line child.
         expect(row().versionCut).toBe(false);
         expect(row().lineChildren).toContainEqual({ name: 'nuiget-row-version', sliced: false, plain: false });
@@ -1103,36 +1103,47 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         }
     });
 
-    it('reads a busy row\'s status word against its facts line: whole, gone past the line, cut on either axis, or read out only; only a busy row\'s child past its line is set apart (DS-STATE-6, DS-ROW-5, UX-P7.fix-12)', () => {
+    it('reads a busy row\'s status word against its parts span: whole, gone past the span, cut on either axis, or read out only; a separated part wholly past its parts span is set apart on any comfortable row, a child of a line without the span never (DS-STATE-6, DS-ROW-5, UX-P7.fix-12, UX-P7.fix-13)', () => {
         const bounds = Range.prototype.getBoundingClientRect;
+        // UX-P7.fix-13: the separated parts sit in the span .nuiget-row-parts after the version, its one clipped line.
         const busyRow = (id: string, top: number, status: string, statusRect: string, extra = '') =>
             `<div id="${id}" class="nuiget-row nuiget-row--comfortable nuiget-row--busy" data-testid="package-row-${id}" data-rect="0,${top},408,${top + 40}">`
             + `<div class="nuiget-row-option" role="option" aria-busy="true" data-rect="0,${top},408,${top + 40}"><span class="nuiget-row-name" data-rect="100,${top},200,${top + 16}" data-text="100,${top},200,${top + 16}">${id}</span>`
             + `<span class="nuiget-row-line nuiget-row-facts" data-rect="100,${top + 20},300,${top + 36}"><span class="nuiget-row-version" data-rect="100,${top + 20},160,${top + 36}">1.0.0</span>`
-            + `<span class="nuiget-row-status${extra}" data-rect="${statusRect}">${status}</span></span></div>`
+            + `<span class="nuiget-row-parts" data-rect="160,${top + 20},300,${top + 36}"><span class="nuiget-row-status${extra}" data-rect="${statusRect}">${status}</span></span></span></div>`
             + `<div class="nuiget-row-actions" aria-hidden="true" data-rect="378,${top + 8},402,${top + 32}"><span class="nuiget-spinner" data-rect="378,${top + 8},402,${top + 32}"><svg data-codicon="loading" data-rect="382,${top + 12},398,${top + 28}"></svg></span></div></div>`;
         const list = document.querySelector('.nuiget-list') as HTMLElement;
         list.insertAdjacentHTML('afterbegin', [
-            // Whole: inside its line and its text no wider than its box.
+            // Whole: inside its span and its text no wider than its box.
             busyRow('whole', 100, 'Uninstalling', '170,120,280,136'),
-            // Gone: wrapped onto the facts line's second line, which the line clips.
-            busyRow('gone', 150, 'Queued', '100,186,150,202'),
+            // Gone: wrapped onto the span's second line, which the span clips.
+            busyRow('gone', 150, 'Queued', '160,186,210,202'),
             // Cut on the inline axis: its text runs past its box ("Up…").
             busyRow('cut', 200, 'Updating', '170,220,200,236'),
-            // A sliver of a second line: only partly past the line's bottom.
-            busyRow('sliver', 250, 'Restoring', '100,280,160,296'),
+            // A sliver of a second line: only partly past the span's bottom.
+            busyRow('sliver', 250, 'Restoring', '160,280,220,296'),
             // A compact row's word is read out only.
             busyRow('hidden', 300, 'Installing', '0,0,1,1', ' nuiget-visually-hidden'),
-            // An idle row whose child lies past its line is never set apart.
-            '<div id="idle-past" class="nuiget-row nuiget-row--comfortable" data-testid="package-row-idle" data-rect="0,350,408,390"><div class="nuiget-row-option" role="option" data-rect="0,350,408,390">'
-            + '<span class="nuiget-row-name" data-rect="100,350,200,366" data-text="100,350,200,366">idle</span>'
-            + '<span class="nuiget-row-line nuiget-row-facts" data-rect="100,370,300,386"><span class="nuiget-row-version" data-rect="100,386,160,402">2.0.0</span></span></div></div>',
+            // An idle row whose authors wrapped wholly past its parts span: set apart as well.
+            '<div id="idle-parts" class="nuiget-row nuiget-row--comfortable" data-testid="package-row-idle-parts" data-rect="0,350,408,390"><div class="nuiget-row-option" role="option" data-rect="0,350,408,390">'
+            + '<span class="nuiget-row-name" data-rect="100,350,200,366" data-text="100,350,200,366">idle-parts</span>'
+            + '<span class="nuiget-row-line nuiget-row-facts" data-rect="100,370,300,386"><span class="nuiget-row-version" data-rect="100,370,160,386">2.0.0</span>'
+            + '<span class="nuiget-row-parts" data-rect="160,370,300,386"><span class="nuiget-row-authors nuiget-row-sep" data-rect="160,386,260,402">Sam Saffron</span></span></span></div></div>',
+            // A child of a line without the span lies past its line: judged as any line child, busy or idle, never set apart.
+            '<div id="old-busy" class="nuiget-row nuiget-row--comfortable nuiget-row--busy" data-testid="package-row-old-busy" data-rect="0,400,408,440"><div class="nuiget-row-option" role="option" aria-busy="true" data-rect="0,400,408,440">'
+            + '<span class="nuiget-row-name" data-rect="100,400,200,416" data-text="100,400,200,416">old-busy</span>'
+            + '<span class="nuiget-row-line nuiget-row-facts" data-rect="100,420,300,436"><span class="nuiget-row-version" data-rect="100,420,160,436">3.0.0</span>'
+            + '<span class="nuiget-row-status" data-rect="100,436,150,452">Queued</span></span></div></div>',
+            '<div id="idle-past" class="nuiget-row nuiget-row--comfortable" data-testid="package-row-idle" data-rect="0,450,408,490"><div class="nuiget-row-option" role="option" data-rect="0,450,408,490">'
+            + '<span class="nuiget-row-name" data-rect="100,450,200,466" data-text="100,450,200,466">idle</span>'
+            + '<span class="nuiget-row-line nuiget-row-facts" data-rect="100,470,300,486"><span class="nuiget-row-version" data-rect="100,486,160,502">2.0.0</span></span></div></div>',
         ].join(''));
-        const rights: Record<string, number> = { Uninstalling: 270, Queued: 150, Updating: 230, Restoring: 150, Installing: 1 };
+        const rights: Record<string, number> = { Uninstalling: 270, Queued: 150, Updating: 230, Restoring: 210, Installing: 1 };
         try {
             // Without a Range rect (jsdom has none) only the readings that need none are made.
             expect(collect().endOfP0.stateCells.busyRows?.map(row => [row.testId, row.statusFit])).toEqual([
                 ['package-row-whole', undefined], ['package-row-gone', 'gone'], ['package-row-cut', undefined], ['package-row-sliver', undefined], ['package-row-hidden', 'hidden'],
+                ['package-row-old-busy', 'gone'],
             ]);
             Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
                 return rect(`0,0,${rights[this.node?.textContent ?? ''] ?? 0},10`) as DOMRect;
@@ -1140,15 +1151,124 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
             const layout = collect();
             expect(layout.endOfP0.stateCells.busyRows?.map(row => [row.testId, row.statusFit])).toEqual([
                 ['package-row-whole', 'whole'], ['package-row-gone', 'gone'], ['package-row-cut', 'cut'], ['package-row-sliver', 'cut'], ['package-row-hidden', 'hidden'],
+                ['package-row-old-busy', 'gone'],
             ]);
             const children = (name: string) => layout.rows.find(row => row.name === name)?.lineChildren;
-            // The busy word wholly past its line is set apart; the sliver is still judged; the idle row's child past its line is not set apart.
+            // The span's word wholly past it is set apart; the sliver is still judged; an idle row's part past its span is set apart too.
             expect(children('gone')).toContainEqual({ name: 'nuiget-row-status', sliced: false, plain: false, past: true });
             expect(children('sliver')).toContainEqual({ name: 'nuiget-row-status', sliced: false, plain: false });
+            expect(children('idle-parts')).toEqual([{ name: 'nuiget-row-version', sliced: false, plain: false }, { name: 'nuiget-row-authors', sliced: false, plain: false, past: true }]);
+            // Without the span no child is set apart, the busy row's word included (no busy skip since UX-P7.fix-13).
+            expect(children('old-busy')).toEqual([{ name: 'nuiget-row-version', sliced: false, plain: false }, { name: 'nuiget-row-status', sliced: false, plain: false }]);
             expect(children('idle')).toEqual([{ name: 'nuiget-row-version', sliced: false, plain: false }]);
         } finally {
             Range.prototype.getBoundingClientRect = bounds;
-            for (const id of ['whole', 'gone', 'cut', 'sliver', 'hidden', 'idle-past']) {
+            for (const id of ['whole', 'gone', 'cut', 'sliver', 'hidden', 'idle-parts', 'old-busy', 'idle-past']) {
+                document.getElementById(id)?.remove();
+            }
+        }
+    });
+
+    it('reads each separated part of a comfortable row in either markup: drawn or not against its parts span or line, its floor from the separator\'s margins and the dot and ellipsis, cut and sliver; the authors\' drawn and room inside the span; none on a compact row or for an unseparated first part (DS-ROW-5, PF-3a, UX-P7.fix-13)', () => {
+        const bounds = Range.prototype.getBoundingClientRect;
+        // jsdom computes no pseudo-element: the separator's ::before answers the margins Chromium resolves (var(--nuiget-space-3)).
+        const computed = window.getComputedStyle;
+        const pseudo = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, which?: string | null) =>
+            (which === '::before' ? { marginInlineStart: '6px', marginInlineEnd: '6px' } as CSSStyleDeclaration : computed.call(window, el)));
+        const measured: string[] = [];
+        const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ font: '', measureText: (text: string) => { measured.push(text); return { width: 5 }; } } as unknown as CanvasRenderingContext2D);
+        const row = (id: string, top: number, facts: string, compact = false) =>
+            `<div id="${id}" class="nuiget-row nuiget-row--${compact ? 'compact' : 'comfortable'}" data-testid="package-row-${id}" data-rect="0,${top},408,${top + 40}"><div class="nuiget-row-option" role="option" data-rect="0,${top},408,${top + 40}">`
+            + `<span class="nuiget-row-name" data-rect="100,${top},200,${top + 16}" data-text="100,${top},200,${top + 16}">${id}</span>`
+            + `<span class="nuiget-row-line nuiget-row-facts" data-rect="100,${top + 20},300,${top + 36}"><span class="nuiget-row-version" data-rect="100,${top + 20},160,${top + 36}">1.0.0</span>${facts}</span></div></div>`;
+        const list = document.querySelector('.nuiget-list') as HTMLElement;
+        list.insertAdjacentHTML('afterbegin', [
+            // The span: the meta whole, the authors cut, the status gone past the span.
+            row('spanned', 100, '<span class="nuiget-row-parts" data-rect="160,120,300,136">'
+                + '<span class="nuiget-row-status nuiget-row-sep" data-rect="160,136,220,152">Queued</span>'
+                + '<span class="nuiget-row-authors nuiget-row-sep" data-rect="160,120,210,136">Sam Saffron</span>'
+                + '<span class="nuiget-row-meta nuiget-row-sep" data-rect="210,120,300,136">1.2M downloads</span></span>'),
+            // Without the span: a part only partly past its line is a sliver; a read-out-only word is left out.
+            row('lined', 150, '<span class="nuiget-row-authors nuiget-row-sep" data-rect="160,170,220,192">Nick Craver</span>'
+                + '<span class="nuiget-row-status nuiget-row-sep nuiget-visually-hidden" data-rect="0,0,1,1">Updating</span>'),
+            row('compact', 200, '<span class="nuiget-row-authors nuiget-row-sep" data-rect="160,220,220,236">Marc Gravell</span>', true),
+            // The authors wrapped past the span with their floor's width kept: not drawn.
+            row('wrapped', 250, '<span class="nuiget-row-parts" data-rect="160,270,300,286">'
+                + '<span class="nuiget-row-authors nuiget-row-sep" data-rect="160,286,230,302">Jon Skeet</span>'
+                + '<span class="nuiget-row-meta nuiget-row-sep" data-rect="160,270,250,286">9M downloads</span></span>'),
+            // No version before it: the first part carries no separator and is no separated part.
+            '<div id="unseparated" class="nuiget-row nuiget-row--comfortable" data-testid="package-row-unseparated" data-rect="0,300,408,340"><div class="nuiget-row-option" role="option" data-rect="0,300,408,340">'
+            + '<span class="nuiget-row-name" data-rect="100,300,200,316" data-text="100,300,200,316">unseparated</span>'
+            + '<span class="nuiget-row-line nuiget-row-facts" data-rect="100,320,300,336"><span class="nuiget-row-parts" data-rect="100,320,300,336">'
+            + '<span class="nuiget-row-authors" data-rect="100,320,160,336">Ann Lee</span></span></span></div></div>',
+        ].join(''));
+        // The span cancels the gap after the version with the separator's negative start margin; the authors' room pays it back.
+        (document.querySelector('#spanned .nuiget-row-parts') as HTMLElement).style.marginLeft = '-6px';
+        Object.defineProperty(document.querySelector('#spanned .nuiget-row-authors'), 'scrollWidth', { configurable: true, value: 80 });
+        Object.defineProperty(document.querySelector('#wrapped .nuiget-row-authors'), 'scrollWidth', { configurable: true, value: 120 });
+        const rights: Record<string, number> = { Queued: 210, 'Sam Saffron': 230, '1.2M downloads': 290, 'Nick Craver': 215 };
+        try {
+            Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
+                return rect(`0,0,${rights[this.node?.textContent ?? ''] ?? 0},10`) as DOMRect;
+            };
+            const rows = collect().rows;
+            const parts = (name: string) => rows.find(r => r.name === name)?.separatedParts;
+            const need = 6 + 6 + 5 + 5;
+            expect(parts('spanned')).toEqual([
+                { part: 'status', rank: 2, drawn: false, width: 60, need, cut: false, sliver: false },
+                { part: 'authors', rank: 1, drawn: true, width: 50, need, cut: true, sliver: false },
+                { part: 'meta', rank: 0, drawn: true, width: 90, need, cut: false, sliver: false },
+            ]);
+            expect(parts('lined')).toEqual([{ part: 'authors', rank: 1, drawn: true, width: 60, need, cut: false, sliver: true }]);
+            expect(rows.find(r => r.name === 'compact')).not.toHaveProperty('separatedParts');
+            expect(parts('unseparated')).toEqual([]);
+            // The authors inside the span: 200 of line less the version's 60, plus the span's 6 back, less the drawn meta's 90
+            // (the status past the span pays nothing); wrapped past the span they are not drawn.
+            expect(rows.find(r => r.name === 'spanned')?.authors).toEqual({ width: 50, need: 80, room: 56, drawn: true });
+            expect(rows.find(r => r.name === 'wrapped')?.authors).toEqual({ width: 70, need: 120, room: 50, drawn: false });
+            expect(parts('wrapped')).toEqual([
+                { part: 'authors', rank: 1, drawn: false, width: 70, need, cut: false, sliver: false },
+                { part: 'meta', rank: 0, drawn: true, width: 90, need, cut: false, sliver: false },
+            ]);
+            expect(measured).toEqual(expect.arrayContaining(['\u00b7', '\u2026']));
+        } finally {
+            Range.prototype.getBoundingClientRect = bounds;
+            canvas.mockRestore();
+            pseudo.mockRestore();
+            for (const id of ['spanned', 'lined', 'compact', 'wrapped', 'unseparated']) {
+                document.getElementById(id)?.remove();
+            }
+        }
+    });
+
+    it('adds a Verified mark the part holds to its need, from its computed width or else its box, and nothing for a part without one (DS-ROW-5, DS-ICON-4, UX-P7.fix-13)', () => {
+        const computed = window.getComputedStyle;
+        const pseudo = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, which?: string | null) =>
+            (which === '::before' ? { marginInlineStart: '6px', marginInlineEnd: '6px' } as CSSStyleDeclaration : computed.call(window, el)));
+        const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ font: '', measureText: () => ({ width: 5 }) } as unknown as CanvasRenderingContext2D);
+        const row = (id: string, top: number, authors: string) =>
+            `<div id="${id}" class="nuiget-row nuiget-row--comfortable" data-testid="package-row-${id}" data-rect="0,${top},408,${top + 40}"><div class="nuiget-row-option" role="option" data-rect="0,${top},408,${top + 40}">`
+            + `<span class="nuiget-row-name" data-rect="100,${top},200,${top + 16}" data-text="100,${top},200,${top + 16}">${id}</span>`
+            + `<span class="nuiget-row-line nuiget-row-facts" data-rect="100,${top + 20},300,${top + 36}"><span class="nuiget-row-version" data-rect="100,${top + 20},160,${top + 36}">1.0.0</span>`
+            + `<span class="nuiget-row-parts" data-rect="160,${top + 20},300,${top + 36}"><span class="nuiget-row-authors nuiget-row-sep" data-rect="160,${top + 20},191,${top + 36}">${authors}</span></span></span></div></div>`;
+        const list = document.querySelector('.nuiget-list') as HTMLElement;
+        list.insertAdjacentHTML('afterbegin', [
+            // The mark's computed width, read whether or not the ellipsis hid it.
+            row('styled', 100, '<svg class="nuiget-verified" style="width: 12px" data-rect="172,124,184,136"></svg> Shay Rojansky'),
+            // No resolved width: the mark's box.
+            row('boxed', 150, '<svg class="nuiget-verified" data-rect="172,174,186,186"></svg> Michael Wolfenden'),
+            row('plain', 200, 'Mehdi Khalili'),
+        ].join(''));
+        try {
+            const rows = collect().rows;
+            const need = (name: string) => rows.find(r => r.name === name)?.separatedParts?.[0]?.need;
+            expect(need('styled')).toBe(6 + 6 + 5 + 12 + 5);
+            expect(need('boxed')).toBe(6 + 6 + 5 + 14 + 5);
+            expect(need('plain')).toBe(6 + 6 + 5 + 5);
+        } finally {
+            canvas.mockRestore();
+            pseudo.mockRestore();
+            for (const id of ['styled', 'boxed', 'plain']) {
                 document.getElementById(id)?.remove();
             }
         }

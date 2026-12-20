@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "50560983760",
-      "commit": "3f866d615f53aef71228c67587016226a7e32346",
+      "run": "50608027995",
+      "commit": "5587d78a5a828a8f8d0045e9271deb772b2e2516",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -77,7 +77,7 @@
         "src/webview/shared/primitives/LiveStatus.tsx": "84bf6e21f76a4816a185c9cd579fecb288c9767336b5fafd556092ad3bf89eea",
         "src/webview/shared/primitives/ProgressBar.tsx": "744c12a06fee19aaae803b34ff1242806e2cc6a7f9f1fc153c53286b7bec7dd0",
         "src/webview/shared/primitives/PropertyList.tsx": "8e598ec799d2657c6adba686f594bf44a78beea164694aeb21df3733d766a954",
-        "src/webview/shared/primitives/Row.tsx": "7b3f560132e61b9bee97ba0d9437581bb951c485cee28a996550eb23a5049e2e",
+        "src/webview/shared/primitives/Row.tsx": "9ad19289a03ca113684e5c904d12bb352282bc2de61e5602778ecd1b5f17df7e",
         "src/webview/shared/primitives/Sash.tsx": "d04f3be23d4096f2707e5e018c73142bada846bff699d1d6d23dfb6cc906a729",
         "src/webview/shared/primitives/SectionHeader.tsx": "b142bdc0a8b85436b5b5068ab33ca5922c4b3548926d44e340bc4cda3184ccdc",
         "src/webview/shared/primitives/Select.tsx": "90d80f7d1012cdb96720700bf04a3525ba4acdae6dafd917996c37cc402f8e63",
@@ -91,7 +91,7 @@
         "src/webview/shared/primitives/icons.tsx": "1a4f8ed9d4ce55e4e80eb885ce19bc387ab37020869593c0632418e9bbb1f868",
         "src/webview/shared/primitives/index.ts": "09186a81b0739319b9adc071b8e03be73c90b5e1f334a50a6cd4a1c2be9290db",
         "src/webview/shared/primitives/layers.ts": "e0c637200c500aca45a1d753672d628876379ed692ce70a7d00cb553d82fa501",
-        "src/webview/shared/primitives/primitives.css": "c5bd5d89718441c273b70d24724dace57d1a7186e99df2e743c1d1ac39419323",
+        "src/webview/shared/primitives/primitives.css": "6f8dd214b2464968fa6855e1bffadcaf958dcce5c52ec830551a8664b0ae1ef9",
         "src/webview/shared/primitives/rowMenu.ts": "be73fd24baac9dcdfe6a753180bb22caafae05dba96afab7bd0b893ac8098fee",
         "src/webview/shared/search/SearchBox.tsx": "f0b9c74bfc988e262f5e83435250950d15515e05c991bd57fbefb3d1b0feedad",
         "src/webview/shared/search/parseSearchQuery.ts": "4196685b22855f28279d4060f543fef3a482a54cc5f7835cbc86a59936dc5537",
@@ -121,8 +121,8 @@
       }
     },
     "sidebar": {
-      "run": "50560983760",
-      "commit": "3f866d615f53aef71228c67587016226a7e32346",
+      "run": "50608027995",
+      "commit": "5587d78a5a828a8f8d0045e9271deb772b2e2516",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
@@ -156,7 +156,7 @@
         "src/webview/shared/primitives/LiveStatus.tsx": "84bf6e21f76a4816a185c9cd579fecb288c9767336b5fafd556092ad3bf89eea",
         "src/webview/shared/primitives/ProgressBar.tsx": "744c12a06fee19aaae803b34ff1242806e2cc6a7f9f1fc153c53286b7bec7dd0",
         "src/webview/shared/primitives/PropertyList.tsx": "8e598ec799d2657c6adba686f594bf44a78beea164694aeb21df3733d766a954",
-        "src/webview/shared/primitives/Row.tsx": "7b3f560132e61b9bee97ba0d9437581bb951c485cee28a996550eb23a5049e2e",
+        "src/webview/shared/primitives/Row.tsx": "9ad19289a03ca113684e5c904d12bb352282bc2de61e5602778ecd1b5f17df7e",
         "src/webview/shared/primitives/Sash.tsx": "d04f3be23d4096f2707e5e018c73142bada846bff699d1d6d23dfb6cc906a729",
         "src/webview/shared/primitives/SectionHeader.tsx": "b142bdc0a8b85436b5b5068ab33ca5922c4b3548926d44e340bc4cda3184ccdc",
         "src/webview/shared/primitives/Select.tsx": "90d80f7d1012cdb96720700bf04a3525ba4acdae6dafd917996c37cc402f8e63",
@@ -170,7 +170,7 @@
         "src/webview/shared/primitives/icons.tsx": "1a4f8ed9d4ce55e4e80eb885ce19bc387ab37020869593c0632418e9bbb1f868",
         "src/webview/shared/primitives/index.ts": "09186a81b0739319b9adc071b8e03be73c90b5e1f334a50a6cd4a1c2be9290db",
         "src/webview/shared/primitives/layers.ts": "e0c637200c500aca45a1d753672d628876379ed692ce70a7d00cb553d82fa501",
-        "src/webview/shared/primitives/primitives.css": "c5bd5d89718441c273b70d24724dace57d1a7186e99df2e743c1d1ac39419323",
+        "src/webview/shared/primitives/primitives.css": "6f8dd214b2464968fa6855e1bffadcaf958dcce5c52ec830551a8664b0ae1ef9",
         "src/webview/shared/primitives/rowMenu.ts": "be73fd24baac9dcdfe6a753180bb22caafae05dba96afab7bd0b893ac8098fee",
         "src/webview/shared/search/SearchBox.tsx": "f0b9c74bfc988e262f5e83435250950d15515e05c991bd57fbefb3d1b0feedad",
         "src/webview/shared/search/parseSearchQuery.ts": "4196685b22855f28279d4060f543fef3a482a54cc5f7835cbc86a59936dc5537",
@@ -221,8 +221,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 113107,
-      "sha256": "de5e0ea8c949ecd8ea8682ede4c05517c962161dc6ca974993ccfd0bf2f264c8",
+      "bytes": 113290,
+      "sha256": "60c80ca8d468c07c191e477b6732bd5fe66e1c4691c8c51713ee864a1d504b64",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -234,8 +234,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 110984,
-      "sha256": "9bfbe158fdeb0a46bcdbdad844e0713ba17050c5272f2cffc68ef8d6518f1ccb",
+      "bytes": 111212,
+      "sha256": "e0d93ad2deab64b9b7a474b9d5cc5f1126e5a9b4eff7137d672783c9f32a7ea7",
       "defaultIcons": 1,
       "namesCut": 10,
       "headerRows": 2
@@ -247,8 +247,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 77522,
-      "sha256": "c2e115c549b70108f073f0c231d463754eb7f05a48c7324603ffa61adeab4a00",
+      "bytes": 77518,
+      "sha256": "f80f252148a22f618a63f826a4fded0efa015fe80d7a24cfbcfb8e0e4c182d9c",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -260,8 +260,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 74255,
-      "sha256": "f0d1a0b03164796f2ac4e3861b870367cc4c0c20c3b8a48af0d4a7d6dbf001a1",
+      "bytes": 74252,
+      "sha256": "c4da1f122e8081d6d157ac6beb083c91c90f1cffdb68aaf4790bf59f66b10952",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -286,8 +286,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 103620,
-      "sha256": "23441a341a60930045dc145a86677f2593097a95ffb566fd9093ef8500c42d71",
+      "bytes": 103625,
+      "sha256": "16c57edb5f3a5bcf4000a45cd34e25f7b81b1d20fa36170cc9b85d416876cac2",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -299,8 +299,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 120849,
-      "sha256": "eb11df0b6044f3e2ebd79f2df0b01ec6f2ed5747884e27fe69ed28a4749c9944",
+      "bytes": 120807,
+      "sha256": "f3cd39a419bd54580699c12304b37cf97dd973a17b464fa5965b591ca2d99e7f",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -312,8 +312,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 116952,
-      "sha256": "cd413e0f1693f512cbc5fc86081f0ac401f915673bfb7042b389dfb6aae25660",
+      "bytes": 116903,
+      "sha256": "3271f1fab72ae817eb2d2e2c71020366240c0cca325c9351440fb08a83162ea5",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -325,8 +325,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 93817,
-      "sha256": "62a96c3f647ad741f8c05f0214c42a714f43a05e72b43f212b909395b9fd2604",
+      "bytes": 93826,
+      "sha256": "57e1148fc437023694661d2c10706d24516687d97b3bbc0738516842fafb749d",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -338,8 +338,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90608,
-      "sha256": "6a606a379779b3408376300ef3ce68f031c8fbec7ce7dfe74f6db65cf9c95a86",
+      "bytes": 90612,
+      "sha256": "3835d8e996f8b91be6b5ed1d52f5de666bc74d9b25fc2400331b67c9b2beebc8",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -377,8 +377,8 @@
       "main",
       "sidebar"
     ],
-    "run": "50560983760",
-    "commit": "3f866d615f53aef71228c67587016226a7e32346",
+    "run": "50608027995",
+    "commit": "5587d78a5a828a8f8d0045e9271deb772b2e2516",
     "theme": "dark-modern",
     "budget": {
       "width": 1280,
@@ -411,9 +411,9 @@
       {
         "name": "vulnerable-details",
         "kind": "wait",
-        "frames": 4,
-        "playedMs": 240,
-        "realMs": 288,
+        "frames": 2,
+        "playedMs": 120,
+        "realMs": 170,
         "speed": 1
       },
       {
@@ -439,7 +439,7 @@
         "kind": "wait",
         "frames": 2,
         "playedMs": 110,
-        "realMs": 159,
+        "realMs": 160,
         "speed": 1
       },
       {
@@ -451,10 +451,10 @@
       {
         "name": "browse-results",
         "kind": "wait",
-        "frames": 27,
-        "playedMs": 1500,
-        "realMs": 1865,
-        "speed": 1.25
+        "frames": 9,
+        "playedMs": 690,
+        "realMs": 716,
+        "speed": 1
       },
       {
         "name": "read-results",
@@ -478,8 +478,8 @@
         "name": "hero-details",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 120,
-        "realMs": 158,
+        "playedMs": 130,
+        "realMs": 181,
         "speed": 1
       },
       {
@@ -504,8 +504,8 @@
         "name": "install-started",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 130,
-        "realMs": 191,
+        "playedMs": 140,
+        "realMs": 201,
         "speed": 1
       },
       {
@@ -518,8 +518,8 @@
         "name": "install",
         "kind": "wait",
         "frames": 5,
-        "playedMs": 430,
-        "realMs": 2594,
+        "playedMs": 470,
+        "realMs": 2639,
         "speed": 1
       },
       {
@@ -544,8 +544,8 @@
         "name": "installed-list",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 100,
-        "realMs": 150,
+        "playedMs": 110,
+        "realMs": 181,
         "speed": 1
       },
       {
@@ -563,9 +563,9 @@
       {
         "name": "hero-installed-details",
         "kind": "wait",
-        "frames": 2,
-        "playedMs": 120,
-        "realMs": 174,
+        "frames": 3,
+        "playedMs": 240,
+        "realMs": 299,
         "speed": 1
       },
       {
@@ -590,8 +590,8 @@
         "name": "updates-list",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 120,
-        "realMs": 162,
+        "playedMs": 100,
+        "realMs": 160,
         "speed": 1
       },
       {
@@ -610,8 +610,8 @@
         "name": "update-all-dialog",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 100,
-        "realMs": 137,
+        "playedMs": 110,
+        "realMs": 148,
         "speed": 1
       },
       {
@@ -636,8 +636,8 @@
         "name": "update-started",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 110,
-        "realMs": 169,
+        "playedMs": 120,
+        "realMs": 214,
         "speed": 1
       },
       {
@@ -649,10 +649,10 @@
       {
         "name": "update-all",
         "kind": "wait",
-        "frames": 66,
+        "frames": 71,
         "playedMs": 3000,
-        "realMs": 6769,
-        "speed": 1.75
+        "realMs": 8289,
+        "speed": 2.22
       },
       {
         "name": "read-updated",
@@ -676,8 +676,8 @@
         "name": "installed-again",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 110,
-        "realMs": 156,
+        "playedMs": 120,
+        "realMs": 174,
         "speed": 1
       },
       {
@@ -693,11 +693,11 @@
         "playedMs": 1800
       }
     ],
-    "shots": 295,
-    "framesSha256": "a80cae0004b21550bc7ff4376fa4e11558cf2f31368721e319aa23358f3c9bf2",
-    "frames": 270,
-    "durationMs": 21650,
-    "bytes": 1209879,
-    "sha256": "6d38e86cd0ad08f74e52e6ae94cea1a971251ae4303ffe0b2d26dd7f64096e90"
+    "shots": 281,
+    "framesSha256": "581a75b78ebf99eaba665a73ed35388458cfefbfd762161bf2553ed7bf276b75",
+    "frames": 255,
+    "durationMs": 20920,
+    "bytes": 1180303,
+    "sha256": "77e33b042fbc6a539247a674704d220a1cc2b911272542624d1d6adf164e9fdb"
   }
 }

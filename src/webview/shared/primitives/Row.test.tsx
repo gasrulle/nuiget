@@ -332,6 +332,24 @@ describe('Row layout (P9.2, D46)', () => {
         expect(option).toHaveAccessibleDescription('Verified: the package id prefix is reserved by its owner Serilog Contributors');
     });
 
+    it('a comfortable authors part that leads with the Verified mark sets the floor\'s lead to the mark; a compact row\'s authors and an unverified part do not (DS-ROW-5, DS-ICON-4, UX-P7.fix-13)', () => {
+        // jsdom resolves no var(): the declared lead is read.
+        const verified = renderRow({ density: 'comfortable', version: '2.1.35', authors: 'Shay Rojansky', verified: true, status: 'Updating', busy: true });
+        const authors = verified.container.querySelector('.nuiget-row-parts > .nuiget-row-authors') as HTMLElement;
+        expect(authors.matches('.nuiget-row-parts > :has(> .nuiget-verified)')).toBe(true);
+        expect(getComputedStyle(authors).getPropertyValue('--nuiget-row-part-lead').trim()).toBe('var(--nuiget-icon-size-sm)');
+        const status = verified.container.querySelector('.nuiget-row-parts > .nuiget-row-status') as HTMLElement;
+        expect(getComputedStyle(status).getPropertyValue('--nuiget-row-part-lead').trim()).toBe('');
+        verified.unmount();
+        const plain = renderRow({ density: 'comfortable', version: '2.1.35', authors: 'Mehdi Khalili' });
+        expect(getComputedStyle(plain.container.querySelector('.nuiget-row-authors') as HTMLElement).getPropertyValue('--nuiget-row-part-lead').trim()).toBe('');
+        plain.unmount();
+        const compact = renderRow({ density: 'compact', authors: 'Shay Rojansky', verified: true });
+        const compactAuthors = compact.container.querySelector('.nuiget-row-authors') as HTMLElement;
+        expect(compactAuthors.matches('.nuiget-row-parts > :has(> .nuiget-verified)')).toBe(false);
+        expect(getComputedStyle(compactAuthors).getPropertyValue('--nuiget-row-part-lead').trim()).toBe('');
+    });
+
     it('a row with no badge gives its name the whole line: the empty badge box takes no gap (judge P2.8b)', () => {
         const stylesheet = readFileSync('src/webview/shared/primitives/primitives.css', 'utf8');
         expect(/(?:^|\n)\.nuiget-row-badges:empty \{([^}]*)\}/.exec(stylesheet)?.[1]).toContain('display: none;');
@@ -409,43 +427,68 @@ describe('Row layout (P9.2, D46)', () => {
         }
     });
 
-    it('a busy comfortable row keeps its status word whole and wraps it past its one-line facts line; other rows keep the shared ellipsis (DS-ROW-5, DS-STATE-6, UX-P7.fix-12)', () => {
-        // jsdom resolves no var(): the declared values are read, and the carriers on the row's wrapper.
-        const facts = (container: HTMLElement) => container.querySelector('.nuiget-row-facts') as HTMLElement;
-        const busy = renderRow({ density: 'comfortable', version: '2.1.35', authors: 'Sam Saffron', status: 'Updating', busy: true });
-        const busyRow = busy.container.querySelector('.nuiget-row') as HTMLElement;
-        const busyStatus = busy.container.querySelector('.nuiget-row-status') as HTMLElement;
-        expect(getComputedStyle(busyRow).getPropertyValue('--nuiget-row-facts-wrap').trim()).toBe('wrap');
-        expect(getComputedStyle(busyRow).getPropertyValue('--nuiget-row-facts-block-size').replace(/\s+/g, '')).toBe('calc(var(--nuiget-font-size-sm)*var(--nuiget-line-height))');
-        expect(getComputedStyle(facts(busy.container)).flexWrap).toBe('var(--nuiget-row-facts-wrap, nowrap)');
-        expect(getComputedStyle(facts(busy.container)).blockSize).toBe('var(--nuiget-row-facts-block-size, auto)');
-        expect(getComputedStyle(facts(busy.container)).alignContent).toBe('flex-start');
-        expect(getComputedStyle(busyStatus).flexGrow).toBe('0');
-        expect(getComputedStyle(busyStatus).flexShrink).toBe('0');
-        expect(getComputedStyle(busyStatus).flexBasis).toBe('auto');
-        // The clip is the line's own: overflow hidden on every row line.
-        expect(getComputedStyle(facts(busy.container)).overflow).toBe('hidden');
+    it('a comfortable row\'s separated parts share one clipped span after the version, ranked to leave meta, authors, status, each with its floor; a busy word keeps its width; a compact row has no span (DS-ROW-5, DS-STATE-6, UX-P7.fix-13)', () => {
+        // jsdom resolves no var() or calc(): the declared values are read.
+        const busy = renderRow({ density: 'comfortable', version: '2.1.35', meta: '2.5M downloads', authors: 'Sam Saffron', status: 'Updating', busy: true });
+        const facts = busy.container.querySelector('.nuiget-row-facts') as HTMLElement;
+        const parts = facts.querySelector('.nuiget-row-parts') as HTMLElement;
+        // The span follows the version, holds the three parts in the document's order and carries a class only.
+        expect(parts.parentElement).toBe(facts);
+        expect(parts.previousElementSibling).toHaveClass('nuiget-row-version');
+        expect([...parts.children].map(child => child.className.split(' ')[0])).toEqual(['nuiget-row-meta', 'nuiget-row-authors', 'nuiget-row-status']);
+        expect([...parts.attributes].map(attribute => attribute.name)).toEqual(['class']);
+        const span = getComputedStyle(parts);
+        expect(span.display).toBe('flex');
+        expect(span.flexGrow).toBe('1');
+        expect(span.flexBasis).toBe('0px');
+        expect(span.minWidth).toBe('0px');
+        expect(span.maxWidth).toBe('max-content');
+        expect(span.flexDirection).toBe('row-reverse');
+        expect(span.flexWrap).toBe('wrap');
+        expect(span.justifyContent).toBe('flex-end');
+        expect(span.alignItems).toBe('baseline');
+        expect(span.fontSize).toBe('var(--nuiget-font-size-sm)');
+        expect(span.blockSize).toBe('calc(var(--nuiget-font-size-sm) * var(--nuiget-line-height))');
+        expect(span.overflow).toBe('clip');
+        expect(span.marginInlineStart).toBe('calc(var(--nuiget-space-3) * -1)');
+        const [meta, authors, status] = [...parts.children].map(child => getComputedStyle(child));
+        expect([status.order, authors.order, meta.order]).toEqual(['0', '1', '2']);
+        for (const part of [meta, authors, status]) {
+            expect(part.marginInlineStart).toBe('0px');
+            expect(part.minInlineSize).toBe('calc(var(--nuiget-space-3) * 2 + var(--nuiget-row-part-lead, calc(var(--nuiget-space-3) * 0)) + var(--nuiget-row-version-floor))');
+        }
+        // The facts line no longer wraps: the span is the clip.
+        expect(getComputedStyle(facts).flexWrap).not.toBe('wrap');
+        // A busy word keeps its width.
+        expect(status.flexGrow).toBe('0');
+        expect(status.flexShrink).toBe('0');
+        expect(status.flexBasis).toBe('auto');
         busy.unmount();
-        // A row that is not busy: no carrier, so its facts line stays one unwrapped line, and its status shares the leftover and ellipsizes.
+        // A row that is not busy: its status shares the leftover and ellipsizes down to its floor.
         const idle = renderRow({ density: 'comfortable', version: '2.1.35', authors: 'Sam Saffron', status: 'Read-only' });
-        const idleRow = idle.container.querySelector('.nuiget-row') as HTMLElement;
-        const idleStatus = idle.container.querySelector('.nuiget-row-status') as HTMLElement;
-        expect(getComputedStyle(idleRow).getPropertyValue('--nuiget-row-facts-wrap').trim()).toBe('');
-        expect(getComputedStyle(idleStatus).flexGrow).toBe('1');
-        expect(getComputedStyle(idleStatus).flexShrink).toBe('1');
-        expect(getComputedStyle(idleStatus).flexBasis).toBe('0px');
-        expect(getComputedStyle(idleStatus).maxWidth).toBe('max-content');
-        expect(getComputedStyle(idleStatus).textOverflow).toBe('ellipsis');
+        const idleStatus = getComputedStyle(idle.container.querySelector('.nuiget-row-parts > .nuiget-row-status') as HTMLElement);
+        expect(idleStatus.flexGrow).toBe('1');
+        expect(idleStatus.flexShrink).toBe('1');
+        expect(idleStatus.flexBasis).toBe('0px');
+        expect(idleStatus.maxWidth).toBe('max-content');
+        expect(idleStatus.textOverflow).toBe('ellipsis');
         idle.unmount();
-        // A busy compact row: its facts line keeps its slot declarations and reads neither carrier; its word is read out only.
-        const compact = renderRow({ density: 'compact', status: 'Uninstalling', busy: true });
-        const slot = facts(compact.container);
+        // A row with no separated part renders no empty span.
+        const bare = renderRow({ density: 'comfortable', version: '2.1.35' });
+        expect(bare.container.querySelector('.nuiget-row-parts')).toBeNull();
+        bare.unmount();
+        // A busy compact row: no span, its parts direct children of the facts line, its word read out only.
+        const compact = renderRow({ density: 'compact', authors: 'Sam Saffron', status: 'Uninstalling', busy: true });
+        expect(compact.container.querySelector('.nuiget-row-parts')).toBeNull();
+        const slot = compact.container.querySelector('.nuiget-row-facts') as HTMLElement;
+        expect(compact.container.querySelector('.nuiget-row-status')?.parentElement).toBe(slot);
+        expect(compact.container.querySelector('.nuiget-row-authors')?.parentElement).toBe(slot);
         expect(getComputedStyle(slot).flexGrow).toBe('1');
         expect(getComputedStyle(slot).flexBasis).toBe('0px');
         expect(getComputedStyle(slot).maxWidth).toBe('max-content');
-        expect(getComputedStyle(slot).flexWrap).not.toBe('var(--nuiget-row-facts-wrap, nowrap)');
-        expect(getComputedStyle(slot).blockSize).not.toBe('var(--nuiget-row-facts-block-size, auto)');
         expect(compact.container.querySelector('.nuiget-row-status')).toHaveClass('nuiget-visually-hidden');
+        // The separator's base margin stays, so a compact row's hidden spans keep today's geometry (architecture-advisor N2).
+        expect(getComputedStyle(compact.container.querySelector('.nuiget-row-status') as HTMLElement).marginInlineStart).toBe('calc(var(--nuiget-space-3) * -1)');
     });
 
     it('a comfortable row\'s facts line is no slot: the compact step does not reach it (DS-ROW-5, UX-P5.fix-17)', () => {

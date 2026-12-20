@@ -1,0 +1,270 @@
+{
+  "item": "P7.fix-13",
+  "runs": [
+    {
+      "runId": "50571046866",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "3395efa (push 1)",
+      "look": "modern",
+      "mode": "screen",
+      "workflow": "wf_57f49952-67b",
+      "note": "main-installed-all.dark-modern.400 and main-installed-details.dark-modern.400, cells UX-P7.fix-13 moved (the authors left whole; a status cut with its full separator and one ellipsis, or gone whole), judged in screen mode against their committed goldens before this item's adoption, as P3.fix-12 to P3.fix-14 judged the 400 cells, with each state's own spec; crops of push run 50571046866 on 3395efa (aggregate ui-screenshots), measurements from its ui-output.B.txt. Adopted --status approved from the same run under the design-advisor's GOLDEN ruling of 2026-12-20.",
+      "captures": {
+        "main-installed-all": {
+          "png": "captures/50571046866/ui-screenshots/main-installed-all.dark-modern.400.png",
+          "sha256": "eb7f0bd8d90dd262b81e1bfd5599b7ca3ea50380ac2e888304f95d9941ce0a34",
+          "artboard": "src/test/ui/v2/golden/main-installed-all.dark-modern.400.png (the committed golden before this item's adoption)",
+          "artboardSha256": "9e0339f25c3b96f28f60586f92327b21556484bacaa00910626bbcc70a146ecf"
+        },
+        "main-installed-details": {
+          "png": "captures/50571046866/ui-screenshots/main-installed-details.dark-modern.400.png",
+          "sha256": "2eaedf52b260198439012f7135e2a8a4d8804b24f699159b30755be5bb52a367",
+          "artboard": "src/test/ui/v2/golden/main-installed-details.dark-modern.400.png (the committed golden before this item's adoption)",
+          "artboardSha256": "ae5cad0f7c9eaed81ade43ab2f48abb4ef84c2322a4b11c598210a5f6d0af4bc"
+        }
+      },
+      "panel": {
+        "states": 2,
+        "candidates": 0,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": []
+    },
+    {
+      "runId": "50571046866",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "3395efa (push 1)",
+      "look": "modern",
+      "mode": "screen",
+      "workflow": "wf_f3057e0a-709",
+      "note": "main-installed-busy.dark-modern.800, judged in screen mode against main-installed-all.dark-modern.1200 with main-installed-all.spec.json (the reference P5.fix-5 and P7.fix-12 used for the busy cell; DO 13 of the design-advisor's P7.fix-12 opening ruling, kept by its UX-P7.fix-13 opening ruling), crop of push run 50571046866 on 3395efa (aggregate ui-screenshots), measurements from its ui-output.B.txt. The workflow refuses duplicate state names, so each width is its own call. The two refuted candidates (Humanizer.Core's authors drawn as their Verified mark and one ellipsis) are the form the GOLDEN ruling of 2026-12-20 keeps accepted (DO 13 of the P7.fix-12 opening ruling; DS-ROW-5 'cut with its dot, the line gap on both sides of it and one ellipsis'); DS-ROW-5 for this cell reads 'separated parts 15, squeezed 0, out of order 0 (hard)'.",
+      "captures": {
+        "main-installed-busy": {
+          "png": "captures/50571046866/ui-screenshots/main-installed-busy.dark-modern.800.png",
+          "sha256": "6c59413258c0fa7eae2c1235fd3abd31b2fc1228fb78f309fecf0ee4b61046ad",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 2,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 2,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "native-1",
+          "lens": "native",
+          "state": "main-installed-busy",
+          "finding": "In the queued Humanizer.Core row, the authors part is cut down to its separator dot, the Verified mark and a bare ellipsis, with no author character left. DS-ROW-5 says a separated part is drawn whole, cut above its floor (at least one character plus the ellipsis), or not drawn at all. Built-in Extensions rows never show a publisher cut to only '…'. Compare the Dapper row above it, whose authors read 'Sam Saff…', and the artboard's comfortable rows, whose authors are whole or cut after visible text.",
+          "severity": "major",
+          "box": [
+            138,
+            383,
+            42,
+            16
+          ],
+          "rule": "DS-ROW-5",
+          "verdict": "refuted",
+          "reason": "The crop shows the Humanizer.Core authors part as '· [verified mark] …' before '· Queued'. The hard DS-ROW-5 line for this 800 cell reads 'separated parts 15, squeezed 0, out of order 0 (hard)', so no drawn part is cut below its floor. DS-ROW-5 also allows a part 'cut with its dot, the line gap on both sides of it and one ellipsis', and the verified mark is the part's own first drawn content, so the rule admits this cut.",
+          "method": "crop",
+          "refuterSeverity": "major",
+          "disposition": "refuted"
+        },
+        {
+          "id": "states-1",
+          "lens": "states",
+          "state": "main-installed-busy",
+          "finding": "In the Queued row (Humanizer.Core) the authors part between the version and the status word is drawn as just the verified mark and an ellipsis ('2.14.1 · ✓ … · Queued'), with no author character. DS-ROW-5 says a separated part is drawn whole, or cut down to no less than its floor (its separator gaps plus a first character and an ellipsis), or not drawn at all. Here the part sits below that and reads as an empty stub beside the status word. Compare the Uninstalling row (FluentValidation), whose authors part has left whole.",
+          "severity": "major",
+          "box": [
+            138,
+            383,
+            44,
+            14
+          ],
+          "rule": "DS-ROW-5",
+          "verdict": "refuted",
+          "reason": "The crop shows '2.14.1 · [verified mark] … · Queued', the same authors part native-1 names. The hard DS-ROW-5 measurement for the 800 cell reads 'squeezed 0' across 15 separated parts. The rule's floor is a width (two line gaps plus the version floor), and the rule allows a part cut to its dot, its gaps and one ellipsis, so the measurement contradicts the claim that the part sits below its floor.",
+          "method": "crop",
+          "refuterSeverity": "major",
+          "disposition": "refuted"
+        }
+      ]
+    },
+    {
+      "runId": "50571046866",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "3395efa (push 1)",
+      "look": "modern",
+      "mode": "screen",
+      "workflow": "wf_00805abf-2ef",
+      "note": "main-installed-busy.dark-modern.220, judged in screen mode against main-installed-all.dark-modern.1200 with main-installed-all.spec.json, as the 800 cell; crop of push run 50571046866 on 3395efa, measurements from its ui-output.B.txt. No candidate: the three lens judges returned empty finding lists after reading the crop.",
+      "captures": {
+        "main-installed-busy": {
+          "png": "captures/50571046866/ui-screenshots/main-installed-busy.dark-modern.220.png",
+          "sha256": "c89aacc25dff0971dd36a1f1282567e9f9c7b95bb10815e358ca2b00c871f645",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 0,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": []
+    },
+    {
+      "runId": "50606418850",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "5587d78 (the fix commit of the Verified mark)",
+      "look": "modern",
+      "mode": "screen",
+      "workflow": "wf_6075f5ec-e7b",
+      "captures": {
+        "main-installed-all": {
+          "png": "captures/50606418850/ui-screenshots/main-installed-all.dark-modern.400.png",
+          "sha256": "de6eb984a9aaeecc2a14bbd1ec861d6e81c785f00cbc242a3717ba2151106691",
+          "artboard": "src/test/ui/v2/golden/main-installed-all.dark-modern.400.png (the committed golden before this item's adoption)",
+          "artboardSha256": "9e0339f25c3b96f28f60586f92327b21556484bacaa00910626bbcc70a146ecf"
+        },
+        "main-installed-details": {
+          "png": "captures/50606418850/ui-screenshots/main-installed-details.dark-modern.400.png",
+          "sha256": "2eaedf52b260198439012f7135e2a8a4d8804b24f699159b30755be5bb52a367",
+          "artboard": "src/test/ui/v2/golden/main-installed-details.dark-modern.400.png (the committed golden before this item's adoption)",
+          "artboardSha256": "ae5cad0f7c9eaed81ade43ab2f48abb4ef84c2322a4b11c598210a5f6d0af4bc"
+        }
+      },
+      "panel": {
+        "states": 2,
+        "candidates": 1,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 1,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "main-installed-details",
+          "finding": "In the NETStandard.Library row's facts line the meta part 'Added by the SDK' is drawn ('2.0.3 · Add…') while the authors part (Microsoft with the Verified mark, drawn at 1200 and kept as '✓ M…' on every neighbouring row at this width) has left, so the parts leave in the wrong order: DS-ROW-5 has the meta leave first and draws a part only while every part ranked above it, the authors included, is drawn.",
+          "severity": "major",
+          "box": [
+            46,
+            382,
+            78,
+            14
+          ],
+          "rule": "DS-ROW-5",
+          "verdict": "refuted",
+          "reason": "The crop shows the NETStandard.Library row's facts line as '2.0.3 · Add…' with no authors part drawn, but nothing in the crop shows that this SDK-implicit row has an authors part that left. The hard measurement contradicts the finding: 'DS-ROW-5@main-installed-details: … separated parts 12, squeezed 0, out of order 0 (hard)', so no part left out of order.",
+          "method": "crop",
+          "refuterSeverity": "minor",
+          "disposition": "refuted"
+        }
+      ],
+      "note": "The 400 cells re-judged on the fixed head (DO 10 of the design-advisor's ruling on the mark), as the first run: screen mode against their committed goldens before this item's adoption, crops of push run 50606418850 on 5587d78 (aggregate ui-screenshots), measurements from its ui-output.B.txt. Both crops read 0 px against push run 50571046866's under the comparator. The refuted candidate names 'Added by the SDK' the meta: it is the row's status (the GOLDEN ruling: 'status \"Added by the SDK\" cut \"· Add…\"'), which ranks above the authors, so the authors leaving first is the order DS-ROW-5 asks; the cell's DS-ROW-5 line reads 'separated parts 12, squeezed 0, out of order 0 (hard)'. Adopted --status approved from run 50606418850: the GOLDEN ruling's approval carries over (DO 6)."
+    },
+    {
+      "runId": "50606418850",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "5587d78 (the fix commit of the Verified mark)",
+      "look": "modern",
+      "mode": "screen",
+      "workflow": "wf_0a657598-52e",
+      "captures": {
+        "main-installed-busy": {
+          "png": "captures/50606418850/ui-screenshots/main-installed-busy.dark-modern.800.png",
+          "sha256": "733af56883f346b356df801f568545e0ed1b56b675f76b45b525b432ce884e00",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 0,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": [],
+      "note": "main-installed-busy.dark-modern.800 re-judged on the fixed head (DO 10), against main-installed-all.dark-modern.1200 with main-installed-all.spec.json as the first run; crop of push run 50606418850 on 5587d78, measurements from its ui-output.B.txt (line 707: 'separated parts 15, squeezed 0, out of order 0 (hard)'). No candidate: the three lens judges returned empty finding lists."
+    },
+    {
+      "runId": "50606418850",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "5587d78 (the fix commit of the Verified mark)",
+      "look": "modern",
+      "mode": "screen",
+      "workflow": "wf_0326077e-008",
+      "captures": {
+        "main-installed-busy": {
+          "png": "captures/50606418850/ui-screenshots/main-installed-busy.dark-modern.220.png",
+          "sha256": "c89aacc25dff0971dd36a1f1282567e9f9c7b95bb10815e358ca2b00c871f645",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 1,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 1,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "main-installed-busy",
+          "finding": "In the wrapped main header at 220 px, the visible space between consecutive control lines is uneven: about 14 px between the Restore After Operations and Include Pre-Release check boxes (y 54 to 69), 11 px from Include Pre-Release to the project select (y 86 to 98), and 8 px between the select, the All Sources line and the search box (y 123 to 132 and 157 to 166). The check box lines sit on a 32 px pitch and the control lines on a 34 px pitch, so the upper half of the header looks looser than the lower half. The 1200 px artboard draws all of these on one line, so it offers no wrapped reference.",
+          "severity": "minor",
+          "box": [
+            16,
+            37,
+            188,
+            155
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "The crop shows the wrapped header's lines evenly stacked; the judge's 14/11/8 px figures are glyph-to-glyph distances that differ only because an 18 px check box line is shorter than a 26 px select or search line, and the hard measurement for this 220 cell reads 'DS-GRID-2a@main-installed-busy: gaps 4, 8 (hard)' with 'DS-GRID-1: 0 off-ramp' and 'DS-INSET-2 main-header 16/16 8/8', so the content-box gaps are on the ramp and equal by role.",
+          "method": "crop",
+          "refuterSeverity": "minor",
+          "disposition": "refuted"
+        }
+      ],
+      "note": "main-installed-busy.dark-modern.220 re-judged on the fixed head (DO 10), as the 800 cell; crop of push run 50606418850 on 5587d78 (byte-equal to push 1's), measurements from its ui-output.B.txt (line 775: 'separated parts 9, squeezed 0, out of order 0 (hard)'). The one candidate, the wrapped header's line pitch, is refuted by DS-GRID-2a's hard 'gaps 4, 8' and DS-INSET-2; it is outside this item's change (the header is untouched)."
+    }
+  ]
+}
