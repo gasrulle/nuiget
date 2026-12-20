@@ -1218,7 +1218,9 @@ These parts are the current truth for the build, test and release pipeline.
   menu placement and setting with the test that asserts it (`covered`), the test to write (`gap`) or the manual check a
   credentialed feed needs (`manual-credentials`). `npm run check:matrix` (`scripts/check-regression-matrix.mjs`) fails
   for a missing status, an unknown kind, a duplicate id, a cited file that does not exist or a cited title the file does
-  not declare; `src/test/lint/regression-matrix.test.ts` holds its negative controls.
+  not declare; `src/test/lint/regression-matrix.test.ts` holds its negative controls. The credential rows are covered by
+  a real-SDK test against a local feed that demands Basic auth (`src/extension.credentials.test.ts`, UX-P7.19), and
+  `manual-credentials` now names only an Azure Artifacts feed with a real sign-in.
 - **Packaging.** `npm run package:vsix` runs `npm ci` → `check-types` → tests → lint and production build →
   `vsce package`. `npm run check:vsix` fails when the VSIX would contain anything other than `dist/*.js`,
   `dist/*.css`, `resources/`, `package.json`, `README.md`, `CHANGELOG.md` and `LICENSE`, or would lack a required

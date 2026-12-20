@@ -63,6 +63,7 @@ export default defineConfig({
                         'src/protocol/**/*.test.ts',
                         'src/host/**/*.test.ts',
                         'src/extension.test.ts',
+                        'src/extension.credentials.test.ts',
                         'src/test/lint/**/*.test.ts',
                     ],
                 },
