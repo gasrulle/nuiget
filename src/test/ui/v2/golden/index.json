@@ -215,6 +215,22 @@
     "sha256": "67ce4aabfe9a42e6ecffbd63d08b1d1a7ef74dcc38c87fa12cc9e94e1efe0f6f",
     "sidecarSha256": "fa4ea65c2b0842c5feca4ac095d90fb78009cda2848eb78b1f2761cd9922e6d4"
   },
+  "main-installed-busy.dark-modern.220.png": {
+    "status": "approved",
+    "run": "50558532054",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "cb6aa6b5875ad2652f4fa3d02c70a7616bc17be0be80ba960b3f90bfbc8a16c0",
+    "sidecarSha256": "c8c35e3bc0c87e0194e62dd21cb6331820d53734d8c0923e34c7ab08c1bf5ca6"
+  },
+  "main-installed-busy.dark-modern.800.png": {
+    "status": "approved",
+    "run": "50558532054",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "698c30b525d856bf7b4a539772ae84b4f4e9f115a2f32f0e7c1c3d53d2714238",
+    "sidecarSha256": "19ed0b9ffcf94f858ecaf36fb3bca4d97b7cfa08f2a58b9307bc2bad93571850"
+  },
   "main-installed-cpm.dark-modern.1200.png": {
     "status": "approved",
     "run": "46217087367",

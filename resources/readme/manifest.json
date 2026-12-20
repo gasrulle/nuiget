@@ -5,8 +5,8 @@
   },
   "screens": {
     "main": {
-      "run": "50498752455",
-      "commit": "c01cfcda4a17ec73b8677bd18ea5e2c3d5d673c6",
+      "run": "50560983760",
+      "commit": "3f866d615f53aef71228c67587016226a7e32346",
       "globs": [
         "src/webview/main/**",
         "src/webview/shared/**"
@@ -91,7 +91,7 @@
         "src/webview/shared/primitives/icons.tsx": "1a4f8ed9d4ce55e4e80eb885ce19bc387ab37020869593c0632418e9bbb1f868",
         "src/webview/shared/primitives/index.ts": "09186a81b0739319b9adc071b8e03be73c90b5e1f334a50a6cd4a1c2be9290db",
         "src/webview/shared/primitives/layers.ts": "e0c637200c500aca45a1d753672d628876379ed692ce70a7d00cb553d82fa501",
-        "src/webview/shared/primitives/primitives.css": "33e67fe58017765302bf2322ef90477c05a7add604ab816dd6fd1fb5ba609d9e",
+        "src/webview/shared/primitives/primitives.css": "c5bd5d89718441c273b70d24724dace57d1a7186e99df2e743c1d1ac39419323",
         "src/webview/shared/primitives/rowMenu.ts": "be73fd24baac9dcdfe6a753180bb22caafae05dba96afab7bd0b893ac8098fee",
         "src/webview/shared/search/SearchBox.tsx": "f0b9c74bfc988e262f5e83435250950d15515e05c991bd57fbefb3d1b0feedad",
         "src/webview/shared/search/parseSearchQuery.ts": "4196685b22855f28279d4060f543fef3a482a54cc5f7835cbc86a59936dc5537",
@@ -121,8 +121,8 @@
       }
     },
     "sidebar": {
-      "run": "50498752455",
-      "commit": "c01cfcda4a17ec73b8677bd18ea5e2c3d5d673c6",
+      "run": "50560983760",
+      "commit": "3f866d615f53aef71228c67587016226a7e32346",
       "globs": [
         "src/webview/sidebar/**",
         "src/webview/shared/**"
@@ -170,7 +170,7 @@
         "src/webview/shared/primitives/icons.tsx": "1a4f8ed9d4ce55e4e80eb885ce19bc387ab37020869593c0632418e9bbb1f868",
         "src/webview/shared/primitives/index.ts": "09186a81b0739319b9adc071b8e03be73c90b5e1f334a50a6cd4a1c2be9290db",
         "src/webview/shared/primitives/layers.ts": "e0c637200c500aca45a1d753672d628876379ed692ce70a7d00cb553d82fa501",
-        "src/webview/shared/primitives/primitives.css": "33e67fe58017765302bf2322ef90477c05a7add604ab816dd6fd1fb5ba609d9e",
+        "src/webview/shared/primitives/primitives.css": "c5bd5d89718441c273b70d24724dace57d1a7186e99df2e743c1d1ac39419323",
         "src/webview/shared/primitives/rowMenu.ts": "be73fd24baac9dcdfe6a753180bb22caafae05dba96afab7bd0b893ac8098fee",
         "src/webview/shared/search/SearchBox.tsx": "f0b9c74bfc988e262f5e83435250950d15515e05c991bd57fbefb3d1b0feedad",
         "src/webview/shared/search/parseSearchQuery.ts": "4196685b22855f28279d4060f543fef3a482a54cc5f7835cbc86a59936dc5537",
@@ -247,8 +247,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 77518,
-      "sha256": "f80f252148a22f618a63f826a4fded0efa015fe80d7a24cfbcfb8e0e4c182d9c",
+      "bytes": 77522,
+      "sha256": "c2e115c549b70108f073f0c231d463754eb7f05a48c7324603ffa61adeab4a00",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -260,8 +260,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 74272,
-      "sha256": "d6abb2604cc3afc959657ee752837686b96e78f0175454d65b7b88174404b024",
+      "bytes": 74255,
+      "sha256": "f0d1a0b03164796f2ac4e3861b870367cc4c0c20c3b8a48af0d4a7d6dbf001a1",
       "defaultIcons": 0,
       "namesCut": 0,
       "headerRows": 2
@@ -286,8 +286,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 103625,
-      "sha256": "16c57edb5f3a5bcf4000a45cd34e25f7b81b1d20fa36170cc9b85d416876cac2",
+      "bytes": 103620,
+      "sha256": "23441a341a60930045dc145a86677f2593097a95ffb566fd9093ef8500c42d71",
       "defaultIcons": 0,
       "namesCut": 8,
       "headerRows": 2
@@ -299,8 +299,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 120846,
-      "sha256": "33ca77c075ce68a258155009c1a23413fe3a8e3848dde8be86eee943f70a4090",
+      "bytes": 120849,
+      "sha256": "eb11df0b6044f3e2ebd79f2df0b01ec6f2ed5747884e27fe69ed28a4749c9944",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -325,8 +325,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 93826,
-      "sha256": "57e1148fc437023694661d2c10706d24516687d97b3bbc0738516842fafb749d",
+      "bytes": 93817,
+      "sha256": "62a96c3f647ad741f8c05f0214c42a714f43a05e72b43f212b909395b9fd2604",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -338,8 +338,8 @@
       "screen": "main",
       "width": 842,
       "height": 803,
-      "bytes": 90612,
-      "sha256": "3835d8e996f8b91be6b5ed1d52f5de666bc74d9b25fc2400331b67c9b2beebc8",
+      "bytes": 90608,
+      "sha256": "6a606a379779b3408376300ef3ce68f031c8fbec7ce7dfe74f6db65cf9c95a86",
       "defaultIcons": 0,
       "namesCut": 6,
       "headerRows": 2
@@ -377,8 +377,8 @@
       "main",
       "sidebar"
     ],
-    "run": "50498752455",
-    "commit": "c01cfcda4a17ec73b8677bd18ea5e2c3d5d673c6",
+    "run": "50560983760",
+    "commit": "3f866d615f53aef71228c67587016226a7e32346",
     "theme": "dark-modern",
     "budget": {
       "width": 1280,
@@ -411,9 +411,9 @@
       {
         "name": "vulnerable-details",
         "kind": "wait",
-        "frames": 2,
-        "playedMs": 140,
-        "realMs": 215,
+        "frames": 4,
+        "playedMs": 240,
+        "realMs": 288,
         "speed": 1
       },
       {
@@ -438,8 +438,8 @@
         "name": "search-focus",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 100,
-        "realMs": 156,
+        "playedMs": 110,
+        "realMs": 159,
         "speed": 1
       },
       {
@@ -451,10 +451,10 @@
       {
         "name": "browse-results",
         "kind": "wait",
-        "frames": 10,
-        "playedMs": 830,
-        "realMs": 848,
-        "speed": 1
+        "frames": 27,
+        "playedMs": 1500,
+        "realMs": 1865,
+        "speed": 1.25
       },
       {
         "name": "read-results",
@@ -478,8 +478,8 @@
         "name": "hero-details",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 130,
-        "realMs": 209,
+        "playedMs": 120,
+        "realMs": 158,
         "speed": 1
       },
       {
@@ -504,8 +504,8 @@
         "name": "install-started",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 150,
-        "realMs": 237,
+        "playedMs": 130,
+        "realMs": 191,
         "speed": 1
       },
       {
@@ -517,9 +517,9 @@
       {
         "name": "install",
         "kind": "wait",
-        "frames": 11,
-        "playedMs": 1170,
-        "realMs": 3314,
+        "frames": 5,
+        "playedMs": 430,
+        "realMs": 2594,
         "speed": 1
       },
       {
@@ -544,8 +544,8 @@
         "name": "installed-list",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 120,
-        "realMs": 179,
+        "playedMs": 100,
+        "realMs": 150,
         "speed": 1
       },
       {
@@ -565,7 +565,7 @@
         "kind": "wait",
         "frames": 2,
         "playedMs": 120,
-        "realMs": 190,
+        "realMs": 174,
         "speed": 1
       },
       {
@@ -591,7 +591,7 @@
         "kind": "wait",
         "frames": 2,
         "playedMs": 120,
-        "realMs": 184,
+        "realMs": 162,
         "speed": 1
       },
       {
@@ -611,7 +611,7 @@
         "kind": "wait",
         "frames": 2,
         "playedMs": 100,
-        "realMs": 149,
+        "realMs": 137,
         "speed": 1
       },
       {
@@ -636,8 +636,8 @@
         "name": "update-started",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 140,
-        "realMs": 229,
+        "playedMs": 110,
+        "realMs": 169,
         "speed": 1
       },
       {
@@ -649,10 +649,10 @@
       {
         "name": "update-all",
         "kind": "wait",
-        "frames": 74,
+        "frames": 66,
         "playedMs": 3000,
-        "realMs": 9786,
-        "speed": 2.7
+        "realMs": 6769,
+        "speed": 1.75
       },
       {
         "name": "read-updated",
@@ -676,8 +676,8 @@
         "name": "installed-again",
         "kind": "wait",
         "frames": 2,
-        "playedMs": 120,
-        "realMs": 179,
+        "playedMs": 110,
+        "realMs": 156,
         "speed": 1
       },
       {
@@ -693,11 +693,11 @@
         "playedMs": 1800
       }
     ],
-    "shots": 290,
-    "framesSha256": "f90d810c1f0b57d4f338c2cb019e271c7588efbfdd4a19f7d842811a109e8a0c",
-    "frames": 267,
-    "durationMs": 21700,
-    "bytes": 1208388,
-    "sha256": "819eaac5607b56499b1e1183ceadd816d8e053a2d4f16da26df8c1dcef08c160"
+    "shots": 295,
+    "framesSha256": "a80cae0004b21550bc7ff4376fa4e11558cf2f31368721e319aa23358f3c9bf2",
+    "frames": 270,
+    "durationMs": 21650,
+    "bytes": 1209879,
+    "sha256": "6d38e86cd0ad08f74e52e6ae94cea1a971251ae4303ffe0b2d26dd7f64096e90"
   }
 }

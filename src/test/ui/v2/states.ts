@@ -190,7 +190,9 @@ export const STATES: readonly NamedState[] = [
         'Gateway selected, the list scrolled to the Serilog row (the thirteenth in id order), the pointer on it; the row matches :hover.', [LIVE_ICONS]), diffTolerance: 0 },
     { ...ready('main-installed-hover-current', 'main', [primary('main')],
         'Gateway selected, the list scrolled to its end, Newtonsoft.Json made current (the details show "Dependencies"), then the pointer on its row; the current row under :hover keeps the selection colour (DS-COLOR-2) (a details state: the pane shows Newtonsoft.Json).', [LIVE_DETAILS, LIVE_ICONS]), diffTolerance: 0 },
-    { ...ready('main-installed-busy', 'main', [primary('main')],
+    // UX-P7.fix-12 (design-advisor opening ruling of 2026-12-19, DO 2; architecture-advisor, DO 4): the busy word at a list pane
+    // too narrow to hold it beside the authors, whole or not drawn (DS-STATE-6).
+    { ...ready('main-installed-busy', 'main', [primary('main'), { theme: 'dark-modern', look: 'modern', width: 800 }, { theme: 'dark-modern', look: 'modern', width: 220 }],
         'Gateway selected, the list at its top, no row current; one running Uninstall reported for the FluentValidation row and one queued behind it for the Humanizer.Core row (progress events posted in the frame, no request sent): both rows are busy, a still 16 px spinner stands in each action slot, FluentValidation\'s status reads "Uninstalling" and Humanizer.Core\'s "Queued"; both reports are ended with cancelled ones after the capture (DS-STATE-6, UX-P4.fix-13, UX-P5.fix-5).', [LIVE_ICONS]), diffTolerance: DIFF_TOLERANCE_START },
     { ...ready('main-installed-toolbar-hover', 'main', [primary('main')],
         'Gateway selected, the Select all button under the pointer (DS-COLOR-7).', [LIVE_ICONS]), diffTolerance: 0 },

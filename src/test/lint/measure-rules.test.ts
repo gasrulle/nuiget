@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
-import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES, droppedBadgesClause, severityDroppedClause, DROPPED_BADGES_STATUS, SEVERITY_FIRST_PANE, narrowNoBadgeClause } from '../ui/v2/measure';
+import { appliesTo, cellList, isSnappedLine, snappedLine, type ChromeReference, COLLECT_LAYOUT, ROW_LEFTS_REFERENCE, rowLeftsOf, elementGroups, formatLine, type Heights, type Layout, MEASURE_WIDGETS, measureLines, outerScrollVerdict, parseColour, pixelRuleLines, RAMP, rule, type RuleDefinition, RULES, type SashHit, type Scope, type SpecElement, type SpecLook, stateGroup, DIALOG_STATES, DIALOG_TEXT_STATES, thumbVerdict, TOLERANCES, WORKBENCH_WIDGETS, collapsedGlyphClause, COLLAPSED_GLYPH_STATUS, tabBadgesClause, TAB_BADGES_STATUS, DETAILS_BROWSE_STATES, NO_TOOLBAR_STATES, FLAT_LIST_STATES, NO_TEXT_BUTTON_STATES, toolbarFitClause, TOOLBAR_FIT_STATUS, rowLineClause, ROW_LINE_STATUS, compactVersionClause, COMPACT_VERSION_STATUS, compactBadgesClause, COMPACT_BADGES_STATUS, NAME_TO_BADGE_STATUS, nameToBadgeClause, NAME_OVERFLOW_STATUS, nameOverflowClause, nameIsCut, compactNarrowBadgesClause, type RowFacts, splitClause, SPLIT_STATUS, sashNotShown, detailsNotShown, MAIN_PLACEHOLDER_STATUS, ALIGN_2_STATUS, BADGE_GAP_STATUS, factsPitchClause, badgeGapClause, type FactBlock, SIDEBAR_SASH_STATUS, SASH_SECOND_Y_STATUS, sidebarSashNotShown, secondYText, EMPTY_BLOCK_STATUS, busyRowsVerdict, BUSY_EXPECTED, busyWordsVerdict, busyStatusClause, BANNER_MARK_STATES, tabLabelsClause, TAB_LABELS_STATUS, DIALOG_BODY_STATES, DIALOG_BODY_STATUS, BANNER_LIST_STATUS, downloadsClause, DOWNLOADS_FORMAT_STATUS, DOWNLOADS_WITNESS_STATES, droppedBadgesClause, severityDroppedClause, DROPPED_BADGES_STATUS, SEVERITY_FIRST_PANE, narrowNoBadgeClause } from '../ui/v2/measure';
 import { STATES } from '../ui/v2/states';
 
 /**
@@ -1653,6 +1653,38 @@ describe('the measurement rules (UX-P0.10, UX-P0.11)', () => {
         expect(off({ actions: 1 })).toMatchObject({ pass: false, value: expect.stringContaining('; off: 1 action beside the spinner') });
         expect(off({ status: 'In progress' })).toMatchObject({ pass: false, value: expect.stringContaining('; off: status "In progress"') });
         expect(busyRowsVerdict([], colours, 1)).toEqual({ value: 'not measurable (no busy row)', pass: false });
+    });
+
+    it('holds a busy row\'s status word whole or not drawn, never cut on either axis; a compact row\'s is read out only (DS-STATE-6, UX-P7.fix-12)', () => {
+        const colours = layout().endOfP0.iconColours;
+        const busy: NonNullable<Layout['endOfP0']['stateCells']['busyRows']>[number] = { testId: 'package-row-fluentvalidation', ariaBusy: true, glyph: { w: 16, h: 16 }, colour: colours.icon, slotEnd: 6, glyphEnd: 9, centreDy: 0, actions: 0, status: 'Uninstalling' };
+        const queued = { ...busy, testId: 'package-row-humanizer.core', status: 'Queued' };
+        const main = BUSY_EXPECTED['main-installed-busy'];
+        // Whole passes, and each row names its reading.
+        expect(busyRowsVerdict([{ ...busy, statusFit: 'whole' }, { ...queued, statusFit: 'whole' }], colours, 1, main)).toMatchObject({ pass: true, value: expect.stringMatching(/status "Uninstalling" whole \| .*status "Queued" whole; words Uninstalling, Queued \(target Uninstalling, Queued\); status whole 2, gone 0, cut 0$/) });
+        // Gone (wrapped past the facts line's one clipped line) passes: the word is not drawn, and stays in the description.
+        expect(busyRowsVerdict([{ ...busy, statusFit: 'gone' }, { ...queued, statusFit: 'whole' }], colours, 1, main)).toMatchObject({ pass: true, value: expect.stringContaining('; status whole 1, gone 1, cut 0') });
+        // A compact row's word is read out only.
+        expect(busyRowsVerdict([{ ...busy, statusFit: 'hidden' }], colours, 1, BUSY_EXPECTED['sidebar-installed-busy'])).toMatchObject({ pass: true, value: expect.stringContaining('; status whole 0, gone 0, cut 0, hidden 1') });
+        // Cut on the inline axis ("Up…") or a sliver of a second line fails, and so does a busy row with no status element.
+        expect(busyRowsVerdict([{ ...busy, statusFit: 'cut' }, { ...queued, statusFit: 'whole' }], colours, 1, main)).toMatchObject({ pass: false, value: expect.stringContaining('status "Uninstalling" cut; off: status cut') });
+        expect(busyRowsVerdict([{ ...busy, statusFit: 'cut' }], colours, 1).value).toContain('; status whole 0, gone 0, cut 1');
+        expect(busyRowsVerdict([{ ...busy, statusFit: 'none' }], colours, 1)).toMatchObject({ pass: false, value: expect.stringContaining('; off: status not found') });
+        // The clause alone: none read prints nothing; cut and none both count as cut.
+        expect(busyStatusClause([undefined, undefined])).toEqual({ text: '', pass: true });
+        expect(busyStatusClause(['whole', 'gone', 'hidden'])).toEqual({ text: 'status whole 1, gone 1, cut 0, hidden 1', pass: true });
+        expect(busyStatusClause(['whole', 'cut', 'none'])).toEqual({ text: 'status whole 1, gone 0, cut 2', pass: false });
+    });
+
+    it('sets a busy row\'s word wrapped past its line apart from DS-ROW-5\'s line children and prints how many (DS-ROW-5, UX-P7.fix-12)', () => {
+        const row = (children: Array<{ name: string; sliced: boolean; plain: boolean; past?: boolean }>) => ({ list: 'installed-list', compact: false, name: 'FluentValidation', nameCut: false, nameEllipsis: true, authors: undefined, versionShown: true, versionCut: false, badgesShown: 0, badgesClipped: 0, actionsEnd: undefined, lineChildren: children }) as RowFacts;
+        const version = { name: 'nuiget-row-version', sliced: false, plain: false };
+        // A word past the line is neither inside nor sliced, and is counted.
+        expect(rowLineClause([row([version, { name: 'nuiget-row-status', sliced: false, plain: false, past: true }])])).toEqual({ text: 'line children inside ×1, sliced 0, past the line 1', pass: true });
+        // A child the collector did not set apart (only partly past, or on a row that is not busy) is still judged.
+        expect(rowLineClause([row([version, { name: 'nuiget-row-status', sliced: true, plain: false }])])).toEqual({ text: 'line children inside ×1, sliced 1 (FluentValidation nuiget-row-status)', pass: false });
+        // No count printed when nothing was set apart: the clause reads as before.
+        expect(rowLineClause([row([version])]).text).toBe('line children inside ×1, sliced 0');
     });
 
     it('holds each busy cell to its own words, in document order: Uninstalling and Queued in the main panel, one or two Uninstalling in the side bar (DS-STATE-6, UX-P5.fix-5)', () => {

@@ -1103,6 +1103,57 @@ describe('the in-page collector on stubbed geometry (UX-P0.10, UX-P0.11)', () =>
         }
     });
 
+    it('reads a busy row\'s status word against its facts line: whole, gone past the line, cut on either axis, or read out only; only a busy row\'s child past its line is set apart (DS-STATE-6, DS-ROW-5, UX-P7.fix-12)', () => {
+        const bounds = Range.prototype.getBoundingClientRect;
+        const busyRow = (id: string, top: number, status: string, statusRect: string, extra = '') =>
+            `<div id="${id}" class="nuiget-row nuiget-row--comfortable nuiget-row--busy" data-testid="package-row-${id}" data-rect="0,${top},408,${top + 40}">`
+            + `<div class="nuiget-row-option" role="option" aria-busy="true" data-rect="0,${top},408,${top + 40}"><span class="nuiget-row-name" data-rect="100,${top},200,${top + 16}" data-text="100,${top},200,${top + 16}">${id}</span>`
+            + `<span class="nuiget-row-line nuiget-row-facts" data-rect="100,${top + 20},300,${top + 36}"><span class="nuiget-row-version" data-rect="100,${top + 20},160,${top + 36}">1.0.0</span>`
+            + `<span class="nuiget-row-status${extra}" data-rect="${statusRect}">${status}</span></span></div>`
+            + `<div class="nuiget-row-actions" aria-hidden="true" data-rect="378,${top + 8},402,${top + 32}"><span class="nuiget-spinner" data-rect="378,${top + 8},402,${top + 32}"><svg data-codicon="loading" data-rect="382,${top + 12},398,${top + 28}"></svg></span></div></div>`;
+        const list = document.querySelector('.nuiget-list') as HTMLElement;
+        list.insertAdjacentHTML('afterbegin', [
+            // Whole: inside its line and its text no wider than its box.
+            busyRow('whole', 100, 'Uninstalling', '170,120,280,136'),
+            // Gone: wrapped onto the facts line's second line, which the line clips.
+            busyRow('gone', 150, 'Queued', '100,186,150,202'),
+            // Cut on the inline axis: its text runs past its box ("Up…").
+            busyRow('cut', 200, 'Updating', '170,220,200,236'),
+            // A sliver of a second line: only partly past the line's bottom.
+            busyRow('sliver', 250, 'Restoring', '100,280,160,296'),
+            // A compact row's word is read out only.
+            busyRow('hidden', 300, 'Installing', '0,0,1,1', ' nuiget-visually-hidden'),
+            // An idle row whose child lies past its line is never set apart.
+            '<div id="idle-past" class="nuiget-row nuiget-row--comfortable" data-testid="package-row-idle" data-rect="0,350,408,390"><div class="nuiget-row-option" role="option" data-rect="0,350,408,390">'
+            + '<span class="nuiget-row-name" data-rect="100,350,200,366" data-text="100,350,200,366">idle</span>'
+            + '<span class="nuiget-row-line nuiget-row-facts" data-rect="100,370,300,386"><span class="nuiget-row-version" data-rect="100,386,160,402">2.0.0</span></span></div></div>',
+        ].join(''));
+        const rights: Record<string, number> = { Uninstalling: 270, Queued: 150, Updating: 230, Restoring: 150, Installing: 1 };
+        try {
+            // Without a Range rect (jsdom has none) only the readings that need none are made.
+            expect(collect().endOfP0.stateCells.busyRows?.map(row => [row.testId, row.statusFit])).toEqual([
+                ['package-row-whole', undefined], ['package-row-gone', 'gone'], ['package-row-cut', undefined], ['package-row-sliver', undefined], ['package-row-hidden', 'hidden'],
+            ]);
+            Range.prototype.getBoundingClientRect = function (this: Range & { node?: Node }) {
+                return rect(`0,0,${rights[this.node?.textContent ?? ''] ?? 0},10`) as DOMRect;
+            };
+            const layout = collect();
+            expect(layout.endOfP0.stateCells.busyRows?.map(row => [row.testId, row.statusFit])).toEqual([
+                ['package-row-whole', 'whole'], ['package-row-gone', 'gone'], ['package-row-cut', 'cut'], ['package-row-sliver', 'cut'], ['package-row-hidden', 'hidden'],
+            ]);
+            const children = (name: string) => layout.rows.find(row => row.name === name)?.lineChildren;
+            // The busy word wholly past its line is set apart; the sliver is still judged; the idle row's child past its line is not set apart.
+            expect(children('gone')).toContainEqual({ name: 'nuiget-row-status', sliced: false, plain: false, past: true });
+            expect(children('sliver')).toContainEqual({ name: 'nuiget-row-status', sliced: false, plain: false });
+            expect(children('idle')).toEqual([{ name: 'nuiget-row-version', sliced: false, plain: false }]);
+        } finally {
+            Range.prototype.getBoundingClientRect = bounds;
+            for (const id of ['whole', 'gone', 'cut', 'sliver', 'hidden', 'idle-past']) {
+                document.getElementById(id)?.remove();
+            }
+        }
+    });
+
     it('reads each pane-header spinner glyph\'s computed colour, and none from a row\'s spinner (DS-ICON-2, UX-P4.fix-15)', () => {
         document.head.insertAdjacentHTML('beforeend', '<style id="header-spinners">.nuiget-spinner svg { color: rgb(140, 140, 140); }</style>');
         const list = document.querySelector('.nuiget-list') as HTMLElement;

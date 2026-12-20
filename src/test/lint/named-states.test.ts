@@ -195,11 +195,11 @@ describe('the named states (UX-P0.8)', () => {
         // UX-P5.fix-5: main-updates-vulnerable and sidebar-installed-busy, one classic file each. UX-P5.4: sidebar-installed-deprecated at 300 and 250.
         // UX-P5.8: main-installed-all and main-updates-all at 800. UX-P5.fix-30: main-installed-all at 400.
         // UX-P5.9a: main-browse-provisional and sidebar-browse-provisional, one classic file each.
-        // UX-P5.9b: main-browse-loading-kept and sidebar-browse-loading-kept, one classic file each. UX-P5.10b: main-details-mapped, one classic file. UX-P5.fix-43: main-browse-hover-install, one classic file.
-        expect(files).toHaveLength(132);
+        // UX-P5.9b: main-browse-loading-kept and sidebar-browse-loading-kept, one classic file each. UX-P5.10b: main-details-mapped, one classic file. UX-P5.fix-43: main-browse-hover-install, one classic file. UX-P7.fix-12: main-installed-busy at 800 and 220, one classic file each.
+        expect(files).toHaveLength(134);
         // The zoomed cell is in no lane but its matrix shard (UX-P4.10).
         expect([...expectedFiles(), ...files, ...laneFiles('macos')].filter(file => file.startsWith('main-installed-zoom2-'))).toEqual([]);
-        expect(new Set(files).size).toBe(132);
+        expect(new Set(files).size).toBe(134);
         expect(files.every(file => file.includes('-classic.'))).toBe(true);
         expect(floorCaptures().every(({ capture }) => capture.look === 'classic')).toBe(true);
         expect(laneFiles('macos')).toEqual(expectedFiles());

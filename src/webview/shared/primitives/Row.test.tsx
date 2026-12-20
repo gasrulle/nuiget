@@ -409,6 +409,45 @@ describe('Row layout (P9.2, D46)', () => {
         }
     });
 
+    it('a busy comfortable row keeps its status word whole and wraps it past its one-line facts line; other rows keep the shared ellipsis (DS-ROW-5, DS-STATE-6, UX-P7.fix-12)', () => {
+        // jsdom resolves no var(): the declared values are read, and the carriers on the row's wrapper.
+        const facts = (container: HTMLElement) => container.querySelector('.nuiget-row-facts') as HTMLElement;
+        const busy = renderRow({ density: 'comfortable', version: '2.1.35', authors: 'Sam Saffron', status: 'Updating', busy: true });
+        const busyRow = busy.container.querySelector('.nuiget-row') as HTMLElement;
+        const busyStatus = busy.container.querySelector('.nuiget-row-status') as HTMLElement;
+        expect(getComputedStyle(busyRow).getPropertyValue('--nuiget-row-facts-wrap').trim()).toBe('wrap');
+        expect(getComputedStyle(busyRow).getPropertyValue('--nuiget-row-facts-block-size').replace(/\s+/g, '')).toBe('calc(var(--nuiget-font-size-sm)*var(--nuiget-line-height))');
+        expect(getComputedStyle(facts(busy.container)).flexWrap).toBe('var(--nuiget-row-facts-wrap, nowrap)');
+        expect(getComputedStyle(facts(busy.container)).blockSize).toBe('var(--nuiget-row-facts-block-size, auto)');
+        expect(getComputedStyle(facts(busy.container)).alignContent).toBe('flex-start');
+        expect(getComputedStyle(busyStatus).flexGrow).toBe('0');
+        expect(getComputedStyle(busyStatus).flexShrink).toBe('0');
+        expect(getComputedStyle(busyStatus).flexBasis).toBe('auto');
+        // The clip is the line's own: overflow hidden on every row line.
+        expect(getComputedStyle(facts(busy.container)).overflow).toBe('hidden');
+        busy.unmount();
+        // A row that is not busy: no carrier, so its facts line stays one unwrapped line, and its status shares the leftover and ellipsizes.
+        const idle = renderRow({ density: 'comfortable', version: '2.1.35', authors: 'Sam Saffron', status: 'Read-only' });
+        const idleRow = idle.container.querySelector('.nuiget-row') as HTMLElement;
+        const idleStatus = idle.container.querySelector('.nuiget-row-status') as HTMLElement;
+        expect(getComputedStyle(idleRow).getPropertyValue('--nuiget-row-facts-wrap').trim()).toBe('');
+        expect(getComputedStyle(idleStatus).flexGrow).toBe('1');
+        expect(getComputedStyle(idleStatus).flexShrink).toBe('1');
+        expect(getComputedStyle(idleStatus).flexBasis).toBe('0px');
+        expect(getComputedStyle(idleStatus).maxWidth).toBe('max-content');
+        expect(getComputedStyle(idleStatus).textOverflow).toBe('ellipsis');
+        idle.unmount();
+        // A busy compact row: its facts line keeps its slot declarations and reads neither carrier; its word is read out only.
+        const compact = renderRow({ density: 'compact', status: 'Uninstalling', busy: true });
+        const slot = facts(compact.container);
+        expect(getComputedStyle(slot).flexGrow).toBe('1');
+        expect(getComputedStyle(slot).flexBasis).toBe('0px');
+        expect(getComputedStyle(slot).maxWidth).toBe('max-content');
+        expect(getComputedStyle(slot).flexWrap).not.toBe('var(--nuiget-row-facts-wrap, nowrap)');
+        expect(getComputedStyle(slot).blockSize).not.toBe('var(--nuiget-row-facts-block-size, auto)');
+        expect(compact.container.querySelector('.nuiget-row-status')).toHaveClass('nuiget-visually-hidden');
+    });
+
     it('a comfortable row\'s facts line is no slot: the compact step does not reach it (DS-ROW-5, UX-P5.fix-17)', () => {
         renderRow({ density: 'comfortable', version: '13.0.3', authors: 'James Newton-King' });
         const shown = screen.getByRole('option').querySelector('.nuiget-row-version') as HTMLElement;

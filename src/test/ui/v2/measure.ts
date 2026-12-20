@@ -353,10 +353,14 @@ export function toolbarFitClause(fits: readonly ToolbarFit[]): { text: string; p
 
 /** Every shown child of a comfortable row's lines (badges aside) lies inside its line, and one that overflows ellipsizes. */
 export function rowLineClause(rows: readonly RowFacts[]): { text: string; pass: boolean } {
-    const children = rows.flatMap(row => (row.lineChildren ?? []).map(child => ({ ...child, row: row.name })));
+    const all = rows.flatMap(row => (row.lineChildren ?? []).map(child => ({ ...child, row: row.name })));
+    // UX-P7.fix-12 (architecture-advisor, DO 2): a busy row's word wrapped wholly past its line is not drawn, neither inside nor
+    // sliced; the collector marks only such a child, and the clause prints how many it set apart.
+    const past = all.filter(child => child.past === true);
+    const children = all.filter(child => child.past !== true);
     const bad = children.filter(child => child.sliced || child.plain);
     return {
-        text: `line children inside ×${children.length - bad.length}, sliced ${bad.length}${bad.length > 0 ? ` (${bad.slice(0, 3).map(child => `${child.row.slice(0, 24)} ${child.name}`).join('; ')})` : ''}`,
+        text: `line children inside ×${children.length - bad.length}, sliced ${bad.length}${bad.length > 0 ? ` (${bad.slice(0, 3).map(child => `${child.row.slice(0, 24)} ${child.name}`).join('; ')})` : ''}${past.length > 0 ? `, past the line ${past.length}` : ''}`,
         pass: bad.length === 0,
     };
 }
@@ -1393,8 +1397,11 @@ export interface RowFacts {
     versionWidth?: number;
     /** UX-P5.fix-17: the width of a cut compact version's first character plus the ellipsis in its computed font; undefined otherwise or without a canvas. */
     versionNeed?: number;
-    /** UX-P3.fix-14: the shown children of the row's lines other than badges, each sliced past its line or overflowing without an ellipsis. */
-    lineChildren?: Array<{ name: string; sliced: boolean; plain: boolean }>;
+    /**
+     * UX-P3.fix-14: the shown children of the row's lines other than badges, each sliced past its line or overflowing without an ellipsis.
+     * UX-P7.fix-12: `past` marks a busy row's child wrapped wholly past its line's one clipped line (not drawn), which the clause counts apart.
+     */
+    lineChildren?: Array<{ name: string; sliced: boolean; plain: boolean; past?: boolean }>;
     badgesShown: number;
     /** Comfortable rows: badges that overrun the content of their line (DS-ROW-5: a badge is never clipped). */
     badgesClipped: number;
@@ -1835,9 +1842,10 @@ export interface StateCells {
      * Each shown busy row (`.nuiget-row--busy`, UX-P4.fix-13, DS-STATE-6): its option's `aria-busy`, the spinner glyph's box and
      * computed colour, the action slot's end and the glyph's end from the band's right edge (the option's box), the glyph's
      * centre against the band's (UX-P5.fix-5), the buttons left in the slot and the status text; the slot's band and list state, read as `iconButtons`
-     * reads them, for the colour role of the action the spinner replaced (UX-P4.fix-15).
+     * reads them, for the colour role of the action the spinner replaced (UX-P4.fix-15); the status word against its facts line
+     * (UX-P7.fix-12, `BusyStatusFit`).
      */
-    busyRows?: Array<{ testId: string; ariaBusy: boolean; glyph?: { w: number; h: number }; colour?: string; slotEnd?: number; glyphEnd?: number; centreDy?: number; actions: number; status: string; band?: 'current' | 'selected'; listFocused?: boolean; multi?: boolean }>;
+    busyRows?: Array<{ testId: string; ariaBusy: boolean; glyph?: { w: number; h: number }; colour?: string; slotEnd?: number; glyphEnd?: number; centreDy?: number; actions: number; status: string; statusFit?: BusyStatusFit; band?: 'current' | 'selected'; listFocused?: boolean; multi?: boolean }>;
     clauseError?: string;
 }
 
@@ -2415,10 +2423,13 @@ const rows = shown('.nuiget-row:not([data-row-kind="group"]):not([data-row-kind=
         lineChildren: [...option.querySelectorAll('.nuiget-row-line')].filter(visible).flatMap(line => {
             const lineStyle = getComputedStyle(line);
             const right = rectOf(line).right - px(lineStyle.paddingRight) - px(lineStyle.borderRightWidth);
+            const bottom = rectOf(line).bottom;
             return [...line.children].filter(el => visible(el) && !el.matches('.nuiget-row-badges, .nuiget-badge')).map(el => ({
                 name: typeof el.className === 'string' && el.className.trim() !== '' ? el.className.trim().split(' ')[0] : el.tagName.toLowerCase(),
                 sliced: rectOf(el).right > right + 0.5,
                 plain: el.scrollWidth - rectOf(el).width > 0.5 && getComputedStyle(el).textOverflow !== 'ellipsis',
+                // UX-P7.fix-12: only a busy row's child, only wholly past its line's bottom (the busy word's gone form).
+                ...(row.classList.contains('nuiget-row--busy') && rectOf(el).top >= bottom - 0.5 ? { past: true } : {}),
             }));
         }),
         badgesShown: [...option.querySelectorAll('.nuiget-badge')].filter(badge => visible(badge) && unclipped(badge, option)).length,
@@ -2948,6 +2959,27 @@ const stateCells = {
                         centreDy: glyphRect ? round((glyphRect.top + glyphRect.height / 2) - (rowRect.top + rowRect.height / 2)) : undefined,
                         actions: slot ? slot.querySelectorAll('button').length : 0,
                         status: (row.querySelector('.nuiget-row-status')?.textContent || '').trim(),
+                        // UX-P7.fix-12 (design-advisor opening ruling DO 3): read out only (a compact row), not drawn (wrapped past
+                        // the facts line's one clipped line), whole (inside the line within 0.5 and its text no wider than its
+                        // content box, read fractionally), else cut; no status element is none.
+                        statusFit: (() => {
+                            const status = row.querySelector('.nuiget-row-status');
+                            if (!status) return 'none';
+                            if (status.classList.contains('nuiget-visually-hidden')) return 'hidden';
+                            const line = status.closest('.nuiget-row-line') || status.parentElement;
+                            const s = rectOf(status);
+                            const l = rectOf(line);
+                            if (s.top >= l.bottom - 0.5 || s.width <= 0.5) return 'gone';
+                            const inside = s.left >= l.left - 0.5 && s.right <= l.right + 0.5 && s.top >= l.top - 0.5 && s.bottom <= l.bottom + 0.5;
+                            const range = document.createRange();
+                            range.selectNodeContents(status);
+                            // Without a Range rect (jsdom has none) the reading is absent, as nameOverflow's is.
+                            if (typeof range.getBoundingClientRect !== 'function') return undefined;
+                            const style = getComputedStyle(status);
+                            const contentRight = s.right - px(style.paddingRight) - px(style.borderRightWidth);
+                            const over = Math.round((range.getBoundingClientRect().right - contentRight) * 1000) / 1000;
+                            return inside && over <= 0 ? 'whole' : 'cut';
+                        })(),
                         band: slot && slot.closest('.nuiget-row-actions--current') ? 'current' : slot && slot.closest('.nuiget-row-actions--selected') ? 'selected' : undefined,
                         listFocused: Boolean(slot && slot.closest('.nuiget-listbox:focus-within')),
                         multi: Boolean(slot && slot.closest('.nuiget-listbox[aria-multiselectable="true"]')),
@@ -5132,6 +5164,27 @@ export function mainLeafClause(leaves: NonNullable<StateCells['mainLeaves']>, to
     };
 }
 
+/**
+ * How a busy row's status word is drawn (DS-STATE-6, UX-P7.fix-12): `whole`, `gone` (wrapped past its facts line's one clipped line),
+ * `hidden` (a compact row's, read out only), `cut` (anything else, a vertical sliver included) or `none` (no status element).
+ */
+export type BusyStatusFit = 'whole' | 'gone' | 'hidden' | 'cut' | 'none';
+
+/**
+ * DS-STATE-6's status clause (UX-P7.fix-12, design-advisor opening ruling DO 3): a busy comfortable row's word is drawn whole or not
+ * at all, never cut on either axis; `none` counts as cut. Empty when no row carries a reading.
+ */
+export function busyStatusClause(fits: ReadonlyArray<BusyStatusFit | undefined>): { text: string; pass: boolean } {
+    const read = fits.filter((fit): fit is BusyStatusFit => fit !== undefined);
+    if (read.length === 0) {
+        return { text: '', pass: true };
+    }
+    const count = (kind: BusyStatusFit) => read.filter(fit => fit === kind).length;
+    const cut = count('cut') + count('none');
+    const hidden = count('hidden');
+    return { text: `status whole ${count('whole')}, gone ${count('gone')}, cut ${cut}${hidden > 0 ? `, hidden ${hidden}` : ''}`, pass: cut === 0 };
+}
+
 /** The words a busy row's status may read (DS-STATE-6, UX-P4.7; Finishing while a successful edit waits for its list, X31, UX-P4.8c). */
 const BUSY_WORDS = ['Installing', 'Updating', 'Uninstalling', 'Restoring', 'Queued', 'Finishing'];
 
@@ -5219,12 +5272,19 @@ export function busyRowsVerdict(rows: NonNullable<StateCells['busyRows']>, colou
         if (!BUSY_WORDS.includes(row.status)) {
             off.push(`status "${row.status}"`);
         }
+        if (row.statusFit === 'cut' || row.statusFit === 'none') {
+            off.push(`status ${row.statusFit === 'cut' ? 'cut' : 'not found'}`);
+        }
         const glyph = row.glyph === undefined ? 'no spinner' : `spinner ${row.glyph.w}×${row.glyph.h}`;
-        const text = `${row.testId}${row.ariaBusy ? ' aria-busy' : ''}; ${glyph} in the action slot (end ${row.slotEnd ?? 'none'}, centre Δy ${row.centreDy ?? 'none'}; glyph end ${row.glyphEnd ?? 'none'}), colour ${row.colour === role.colour ? role.role : (row.colour ?? 'none')}; actions ${row.actions}; status "${row.status}"`;
+        const text = `${row.testId}${row.ariaBusy ? ' aria-busy' : ''}; ${glyph} in the action slot (end ${row.slotEnd ?? 'none'}, centre Δy ${row.centreDy ?? 'none'}; glyph end ${row.glyphEnd ?? 'none'}), colour ${row.colour === role.colour ? role.role : (row.colour ?? 'none')}; actions ${row.actions}; status "${row.status}"${row.statusFit === undefined ? '' : ` ${row.statusFit}`}`;
         return { text: off.length === 0 ? text : `${text}; off: ${off.join(', ')}`, pass: off.length === 0 };
     });
     const words = busyWordsVerdict(rows.map(row => row.status), expected);
-    return { value: `busy rows ${rows.length}: ${parts.map(part => part.text).join(' | ')}${words.text === '' ? '' : `; ${words.text}`}`, pass: parts.every(part => part.pass) && words.pass };
+    const fit = busyStatusClause(rows.map(row => row.statusFit));
+    return {
+        value: `busy rows ${rows.length}: ${parts.map(part => part.text).join(' | ')}${words.text === '' ? '' : `; ${words.text}`}${fit.text === '' ? '' : `; ${fit.text}`}`,
+        pass: parts.every(part => part.pass) && words.pass && fit.pass,
+    };
 }
 
 function evaluateStateCell(definition: RuleDefinition, state: string, facts: EndOfP0): { value: string; pass: boolean } {

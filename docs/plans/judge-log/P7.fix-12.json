@@ -1,0 +1,143 @@
+{
+  "item": "P7.fix-12",
+  "runs": [
+    {
+      "runId": "50556874545",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "1a56685 (push 1)",
+      "look": "modern",
+      "workflow": "wf_50b31fb8-9d3",
+      "mode": "screen",
+      "note": "main-installed-busy.dark-modern.220, a new cell of UX-P7.fix-12, judged in screen mode against main-installed-all.dark-modern.1200 with main-installed-all.spec.json (the reference P5.fix-5 used for the busy cell; the opening ruling's DO 13), crops of push run 50556874545 on 1a56685 (aggregate ui-screenshots), measurements from its ui-output.B.txt. The workflow refuses duplicate state names, so each width is its own call. The goldens were adopted from push run 50558532054 on 3f866d6, whose 220 crop is byte-identical and whose 800 crop differs in 3 header pixels by one grey level (GOLDEN ruling).",
+      "captures": {
+        "main-installed-busy": {
+          "png": "captures/50556874545/ui-screenshots/main-installed-busy.dark-modern.220.png",
+          "sha256": "cb6aa6b5875ad2652f4fa3d02c70a7616bc17be0be80ba960b3f90bfbc8a16c0",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 1,
+        "standing": 0,
+        "blocking": 0,
+        "refuted": 1,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [],
+      "refuted": [
+        {
+          "id": "geometry-1",
+          "lens": "geometry",
+          "state": "main-installed-busy",
+          "finding": "In the wrapped main header at 220 px, the action-group line's All Sources select starts at x 20, 4 px inside the 16 px start edge shared by the title and the search box directly below (x 16). Its right-aligned wrap leaves a near-miss start edge rather than either meeting the inset or sitting clearly away from it. The other control lines end correctly at x 204 (16 px end inset), and the rhythm is 8 px between lines.",
+          "severity": "minor",
+          "box": [
+            16,
+            132,
+            188,
+            60
+          ],
+          "rule": "judge-only",
+          "verdict": "refuted",
+          "reason": "The crop shows the All Sources select starting at x 20 and the search box at x 16, but this is the ragged start of an end-aligned wrapped line, the same pattern as the Restore After Operations check box line, which starts at x 22. No rule or spec entry requires a wrapped line's start to meet the inset: DS-INSET-1 reads 'row 16, search 16, section 16, tab 16, title 16, toolbar 16', DS-INSET-2 main-header reads 16/16 8/8, DS-INSET-3 reads header end 16 and DS-OVERFLOW-3 main-header reads 9/9 reachable (all hard). Rubric §6 therefore excludes it as taste with no rule.",
+          "method": "crop",
+          "refuterSeverity": "minor",
+          "disposition": "refuted"
+        }
+      ]
+    },
+    {
+      "runId": "50556874545",
+      "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
+      "tree": "1a56685 (push 1)",
+      "look": "modern",
+      "workflow": "wf_eaf1f6a0-ef5",
+      "mode": "screen",
+      "note": "main-installed-busy.dark-modern.800, a new cell of UX-P7.fix-12, judged in screen mode against main-installed-all.dark-modern.1200 with main-installed-all.spec.json (the reference P5.fix-5 used for the busy cell; the opening ruling's DO 13), crops of push run 50556874545 on 1a56685 (aggregate ui-screenshots), measurements from its ui-output.B.txt. The workflow refuses duplicate state names, so each width is its own call. The goldens were adopted from push run 50558532054 on 3f866d6, whose 220 crop is byte-identical and whose 800 crop differs in 3 header pixels by one grey level (GOLDEN ruling).",
+      "captures": {
+        "main-installed-busy": {
+          "png": "captures/50556874545/ui-screenshots/main-installed-busy.dark-modern.800.png",
+          "sha256": "cddd77f0a7802405370345faaf72173defe29d739713d70bb8d21896819d09d7",
+          "artboard": "docs/design/artboards/main-installed-all.dark-modern.1200.png",
+          "artboardSha256": "eae54412484fea69dc6d46f7d98a0aa811b3ddeb27c5d54219fe1b1b3e04cdc3"
+        }
+      },
+      "panel": {
+        "states": 1,
+        "candidates": 2,
+        "standing": 1,
+        "blocking": 0,
+        "refuted": 0,
+        "singleJudge": 0,
+        "incomplete": 0
+      },
+      "singleJudge": [],
+      "findings": [
+        {
+          "id": "main-installed-busy#D1",
+          "state": "main-installed-busy",
+          "finding": "[native] On the two busy rows (FluentValidation, Humanizer.Core) the authors are cut down to a bare ellipsis between two separators ('11.9.2 ·… · Uninstalling', '2.14.1 · ✓ … · Queued'). The ellipsis shows no part of the name. In FluentValidation's row it also sits about 2 px after its separator, where Dapper's row above leaves about 8 px between its separator and the author. A built-in Extensions row drops or shortens a part so that some of it stays readable, and does not leave a lone '…' as filler. | [states] In the facts lines of the two busy rows, the authors are cut down to a bare ellipsis and the two rows cut differently. FluentValidation reads \"11.9.2 ·... · Uninstalling\": its Verified mark is gone and the ellipsis sits against the separator with no space. Humanizer.Core reads \"2.14.1 · [Verified mark] ... · Queued\": it keeps the mark next to an author name of nothing. Compare the artboard's facts lines (\"13.0.3 · [Verified mark] James Newton-King · Read-only\") and this state's own idle Dapper row (\"2.1.35 · [Verified mark] Sam Saff...\"), where the separators stay spaced and the Verified mark is kept with a visible part of the name.",
+          "severity": "major",
+          "box": [
+            98,
+            312,
+            140,
+            88
+          ],
+          "rule": "DS-ROW-5, judge-only",
+          "lenses": [
+            "native",
+            "states"
+          ],
+          "members": [
+            {
+              "id": "native-1",
+              "lens": "native",
+              "state": "main-installed-busy",
+              "finding": "On the two busy rows (FluentValidation, Humanizer.Core) the authors are cut down to a bare ellipsis between two separators ('11.9.2 ·… · Uninstalling', '2.14.1 · ✓ … · Queued'). The ellipsis shows no part of the name. In FluentValidation's row it also sits about 2 px after its separator, where Dapper's row above leaves about 8 px between its separator and the author. A built-in Extensions row drops or shortens a part so that some of it stays readable, and does not leave a lone '…' as filler.",
+              "severity": "minor",
+              "box": [
+                138,
+                312,
+                40,
+                86
+              ],
+              "rule": "DS-ROW-5",
+              "verdict": "confirmed",
+              "reason": "The 4x enlargement of the crop shows FluentValidation reading '11.9.2 ·… · Uninstalling', with the ellipsis about 2 px after the separator, and Humanizer.Core reading '2.14.1 · [mark] … · Queued', while Dapper above keeps about 8 px and 'Sam Saff…'. No part of either busy row's author is readable. The hard measurements (DS-ROW-5 'line children inside ×45, sliced 0' and DS-STATE-6 'status whole 2') cover clipping and the status word, not the spacing after the separator or a bare ellipsis, so neither contradicts the finding.",
+              "method": "crop",
+              "refuterSeverity": "major"
+            },
+            {
+              "id": "states-1",
+              "lens": "states",
+              "state": "main-installed-busy",
+              "finding": "In the facts lines of the two busy rows, the authors are cut down to a bare ellipsis and the two rows cut differently. FluentValidation reads \"11.9.2 ·... · Uninstalling\": its Verified mark is gone and the ellipsis sits against the separator with no space. Humanizer.Core reads \"2.14.1 · [Verified mark] ... · Queued\": it keeps the mark next to an author name of nothing. Compare the artboard's facts lines (\"13.0.3 · [Verified mark] James Newton-King · Read-only\") and this state's own idle Dapper row (\"2.1.35 · [Verified mark] Sam Saff...\"), where the separators stay spaced and the Verified mark is kept with a visible part of the name.",
+              "severity": "major",
+              "box": [
+                98,
+                312,
+                140,
+                88
+              ],
+              "rule": "judge-only",
+              "verdict": "confirmed",
+              "reason": "Same defect as native-1. The crop shows FluentValidation's authors as a lone '…' pressed against the separator with no Verified mark, and Humanizer.Core's as a mark followed by a lone '…'. The idle Dapper row and the artboard's facts line ('13.0.3 · [mark] James Newton-…') keep even separator spacing and a readable part of the name. DS-ROW-5 lets authors ellipsize, but it does not explain the uneven separator gap (about 2 px against 8 px), and no hard measurement reads that gap.",
+              "method": "crop",
+              "refuterSeverity": "major"
+            }
+          ],
+          "disposition": "fixed",
+          "owner": "planning row before any further change to `.nuiget-row-sep`: a DS-ROW-5 separator clause, then the primitives.css fix (P7.fix-12 GOLDEN ruling, D1)",
+          "evidence": "captures/50558532054/ui-screenshots/main-installed-busy.dark-modern.800.png (sha256 698c30b5…4238) box 98,312,140,88. FluentValidation's dot about 2 px before its '…', where Dapper's dot has about 8 px before its author. The separator's `::before` sits inside the part that `text-overflow` clips, so the ellipsis replaces its end margin (Row.tsx:110-113, primitives.css:501-521). The mechanism dates from UX-P3.fix-14, not from this item. The fix makes it more frequent on busy rows because the word no longer gives way. Humanizer.Core's mark beside '…' is accepted under the opening ruling's DO 13.",
+          "ruling": "design-advisor GOLDEN ruling of 2026-12-20 (docs/plans/handoff/P7.fix-12.md, Advisor decisions, \"design-advisor, 2026-12-20, UX-P7.fix-12 GOLDEN ruling and judge finding D1 (trigger 4)\"): fixed, owner a planning row"
+        }
+      ],
+      "refuted": []
+    }
+  ]
+}
