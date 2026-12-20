@@ -97,9 +97,11 @@
   },
   "main-details-deprecated.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46273211283",
-    "sha256": "c6ce6e298a00c08df9b1699ffd648fc537f4acf8c6468818325c4dc0323724a6",
-    "sidecarSha256": "e75248ef914f491369aade5a884b2a8be9622386d9354a3981a4f1017ae06fa9"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "d001164d7b3dd5efe169a4ce0192cd38134cb9a118d4be1dc1564fce77a48bda",
+    "sidecarSha256": "16c4a9e55b336862381b6a85cd62920817f2f82e910497f7694264d589763780"
   },
   "main-details-empty.dark-modern.1200.png": {
     "status": "approved",
@@ -109,27 +111,35 @@
   },
   "main-details-error.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "9ca7ff7a09fc9e883893e6f351135ea331b4ccd6571015f8f9d540686aa07ffb",
-    "sidecarSha256": "94e7cc6fe481f00e1cef22e0f91ec9d48b238252ed00d6dae3982064ec772926"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "3cce11aa62a4d067d84bd5f9fe639fd36305cd04690d606926d69c1ddf3e8349",
+    "sidecarSha256": "c35e9fdc4ef54216a70c4c20ed85d5c5fb76ad6395faff12a915d4b42827836d"
   },
   "main-details-loading.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "56daf3e08ff2eafee443a9c1633833acf5300058e68428442a819b9d1bc86bb3",
-    "sidecarSha256": "2f3b069fb2f8d5edfb581575359b8c05468edeb4d2401ce182bbe4d534258120"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "802d32fa4cb3f7dc2df5b699f5f654d9802d8f0a737eb507ba89e738f5814ab9",
+    "sidecarSha256": "4b39187cd625c17dbc6df2716e525ab7a498f21d6e7e3021f94ab623ca8b9596"
   },
   "main-details-mapped.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46622220460",
-    "sha256": "7f77a8ab321383fd3d06340c3ce8e2a8cf81444a47df3eb952100c12d1730d64",
-    "sidecarSha256": "a6017fa348496704bcdd4172bbb570f43354ea99190c73e415b57362537e424a"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "0022c1c4c94e322edea403a585a73d8c84e9de67ca07c329524bfba56d444683",
+    "sidecarSha256": "f9646ef244aa84f1ad25b300e3dd118e070b97ab276f2a610dfebfc9f116e1f9"
   },
   "main-details-offline.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "56e89c87bb3b4a5940905dc80b9d8f5923178b5a4a394a729603fcb8868b23c3",
-    "sidecarSha256": "89b497d6f7c66aafdf615d1600d08b041bf2a9aa36d7a47639769b8b4cf7d800"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "534640a86e04297f058293e4e1b2d6d2a558f0d08f2cd3b0c5e48e4abd1e3396",
+    "sidecarSha256": "c17f4468a780381a1110f1a4f335b0fa3856532411660654e57ca03774f7ade8"
   },
   "main-details-readme.dark-modern-classic.932.png": {
     "status": "approved",
@@ -169,21 +179,27 @@
   },
   "main-installed-all.dark-high-contrast.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "b4c53b5c3f049df860379917f260c98c9192ef3127e0eb572104b727a9cef9a1",
-    "sidecarSha256": "ae5700ead76f8ca88dd7b95c866ee71bb46fe0ccd56f51c891a9adda1b9f46e0"
+    "run": "50630248197",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "4cbfcc3e16a8c87df02cb30262770e48781c81b535751311cf9db8d34975249e",
+    "sidecarSha256": "84222a4748f0277ed7cdf63dbcb7acfcc59067cf370a3ee13cb9bf88db266a0e"
   },
   "main-installed-all.dark-modern-classic.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "3e513d841bb28c358a2db3f4f27e61bd182379a38516f6ab549d9558a514df89",
-    "sidecarSha256": "6b6977f9eba3196d4e950e9b7cd535ce332e73f8048fa9cfda2325342a89ccc9"
+    "run": "50630248197",
+    "shard": "C",
+    "attempt": 1,
+    "sha256": "535e69f5220542a8c3026d0d70d24ba3d88ce5c8ba20d738e00f3981115e9960",
+    "sidecarSha256": "3c2cbebef7aaf330ef65213009dc656626bb3678dc9573d7191e6a52164c264a"
   },
   "main-installed-all.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "67ca8b06908728396a057c9f502a694027e5e4214c94439c0c2a8effaf0a7fa7",
-    "sidecarSha256": "b11fb8956fcf4622454fdb488fead4fd3a6ef85a80759fbed0f2c230cbdd85b7"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "7e72a91681e6384a7073922a46e98009058bba707d4cd01283d39c19ea8c8751",
+    "sidecarSha256": "34b556e88c2964d0a4d36f61a7800bbd92ef5d8c8791adc7be84bf04ca507368"
   },
   "main-installed-all.dark-modern.400.png": {
     "status": "approved",
@@ -195,21 +211,27 @@
   },
   "main-installed-all.dark-modern.800.png": {
     "status": "approved",
-    "run": "46299394300",
-    "sha256": "5fc39f070bd4f517ecf82eb1dfe5865bb98b36483b903cf8727b5c10dac7708e",
-    "sidecarSha256": "e4fe7814a5295302ea6a92f79943c9dc205fff10a0668d025290c8c9b949a1fb"
+    "run": "50630248197",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "5c231392bbbb7027a52a0e7c80410b81e13a9adb3d035969a63c81704887f50a",
+    "sidecarSha256": "ee7d8104a53ee26398e4dcf026e4224913aef8249bc8d713f1d90cd6cf28dd33"
   },
   "main-installed-all.light-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "1bceac068a5fcbb66369278b4515fc2760449a9f661778891ba56b569def81ca",
-    "sidecarSha256": "adb1347b993a2cd4ab0b245f1eb4a38dd8492d5327373bad894c57c3fecbf7d2"
+    "run": "50630248197",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "96c6f915d2e6707ca8544127e2e68f28d9480adaf8ebdd8c8be88c269f051572",
+    "sidecarSha256": "26496d2c35afcdc44e6890c83e03f2293df196f1db236264daef4886a3d73bf1"
   },
   "main-installed-bulk-dialog.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "b2edca2945577bfb83edcbb3376d6b9d7495d588a199fd5200c71fa5b5804fc2",
-    "sidecarSha256": "ff794d3771acb28478ad85085ba2448519168ba68bf5493e70118d10b4ac5a98"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "56f2a7d96e5e99eb9683d1824e98c2c31730ca02c42763de7707a90c5046b434",
+    "sidecarSha256": "c6d7283448dd3caba8cbc95ff26a30fc6c9f0e821b62e3f2d211011cac78ce50"
   },
   "main-installed-busy.dark-modern.1200.png": {
     "status": "approved",
@@ -241,27 +263,35 @@
   },
   "main-installed-deprecated.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "f06c76bc74cf39d74b22258db518352e905e4a3d6d313c73dc5c42a43c5cce35",
-    "sidecarSha256": "db2d9818d86c9739642952da54b0488d519d72742a8e4619a152b11f3582710e"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "5f5f53aad42b3ab50b687092342ba0e8bc281434af99ee0bae2f27f616d9a7a5",
+    "sidecarSha256": "1f98c711259242fbc9163c85ec11d0c02b3b3aa95db694c622f0e2c754a09705"
   },
   "main-installed-details.dark-high-contrast.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "e9c702555b5bfbaef09b5590c9b44cef98b1023336a0bd798835e9d1622f4904",
-    "sidecarSha256": "a7e58fa50dfe6126321d73b0ebc62aa814a6ad2ccb8178d087ac271fee09bfa1"
+    "run": "50630248197",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "2eca1b8bf13fe06ccd075aec1b2c16cdba26827e3517d7ab86f973a29a28ef5f",
+    "sidecarSha256": "ec2b6e6ef9a072d712e9a6fca8ba5ecc83244cd3c48555fe25bd2460b729f081"
   },
   "main-installed-details.dark-modern-classic.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "6d720c5dec8c09284f79b34a23a4b843d66c86e9118c65cfcaca7da9189bb10f",
-    "sidecarSha256": "c6b2ef0607afd696ebffc5d89f1760d11de5adadc8b83c99ab8f3d4c60c537e5"
+    "run": "50630248197",
+    "shard": "C",
+    "attempt": 1,
+    "sha256": "5142b2fa194398ec9bcb81dfc97908e8d320e730debedaf77cb35c1f0096045a",
+    "sidecarSha256": "382a93d5cb8ca79991f23ffa6e9025a5bd4c40cfc3cb4dedbfd0735e0a1d2571"
   },
   "main-installed-details.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "a4fff86a4b9c5844cb30f7c6b2f9bdb9f076740b4296b3f7d29d7f187f0dd06e",
-    "sidecarSha256": "53e64369486fb6a5cc46bd8c981f21dd7acf30f2ddb0042a747fff1493ebe08c"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "39fc5bb29b997e5ba11a62d5d0bb6f3b9858e95e23d9edca685eabbed97a8288",
+    "sidecarSha256": "bb15c73527e80193728b59c2df4725ee231d8aee6c9911bd6c2c9b71d16dc620"
   },
   "main-installed-details.dark-modern.400.png": {
     "status": "approved",
@@ -273,9 +303,11 @@
   },
   "main-installed-details.light-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "912f2a3831e5e21933f122d2bc58cb27b20b84896605d6f57594272464aa2c85",
-    "sidecarSha256": "2a99886caa45eef3b881f355fe5eccf669d57845189182e7893de245426de77b"
+    "run": "50630248197",
+    "shard": "B",
+    "attempt": 1,
+    "sha256": "3340e7a7fd9ca091a20875b85f969fa30731ff4393b581993c0290fc57513b76",
+    "sidecarSha256": "913398b1001753000d29b7bc4299c56783075b6d69cca92c4f41058609f17c53"
   },
   "main-installed-empty.dark-modern.1200.png": {
     "status": "approved",
@@ -327,15 +359,19 @@
   },
   "main-installed-hover-current.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "da2e1a53b64c09d76ec49210b2c1c4e826030e1e28b5edc644d71be33c423e2b",
-    "sidecarSha256": "b102097f8a0cced5153b60b46e32b75c304e13e8f832a1830e1f55a014fee3f5"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "de6d17e3ce9fea1e4fa1cf95578b7af43533386bbbc27d02da84ff2b1feecc58",
+    "sidecarSha256": "8a640553145dd13831b7aeae9743e6a8d198591158e505681f772a6f518fe30f"
   },
   "main-installed-hover.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "0af167b8a813f72f742654e501aed9177e39834700445846d6cfa384e1680afc",
-    "sidecarSha256": "1a8e8d0cbe597e6c03c55492b6abc1cbefd0bb6c49f1dc5a572cdc55c4610094"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "a06a77d132704c2f06a72f2ad93a017149ba3fbdfd0992e1f4475e74cde65b90",
+    "sidecarSha256": "97e2ca91c2fd9d19599be9f526df191fbaf4a9b943f6d55731ac485045b44e6d"
   },
   "main-installed-loading.dark-modern.1200.png": {
     "status": "approved",
@@ -363,11 +399,11 @@
   },
   "main-installed-sdk-row.dark-modern.220.png": {
     "status": "baseline",
-    "run": "50622049375",
+    "run": "50630248197",
     "shard": "B",
     "attempt": 1,
     "sha256": "eaec33a5c093d8b8b42fcf119514bbac1d6e0b6fdb019c6c3d7ce5e82abe3ffc",
-    "sidecarSha256": "f16292ef4e29efeffba6a13e0d67f544817256b9483aeb69e03457ddd3d30832"
+    "sidecarSha256": "e3c53b43be551a034b707d24bfe6009245b6800a8171e4f86b9c8269ac4a4a51"
   },
   "main-installed-single.dark-high-contrast.1200.png": {
     "status": "approved",
@@ -437,15 +473,19 @@
   },
   "main-installed-unfocused.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46149229906",
-    "sha256": "0de482f3479e8f57e0f7b973615537b0a7dc9c2c4084a01b352ce2285395f799",
-    "sidecarSha256": "b621d79f5ed55bf6bed4b8d3a1f23fe7d1dca56c7f0d588213e9ec833ed226ac"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "e7b1ca7ee79c3fbbf419e33e8f285fb7485fd9753635faddd3e238c6b5bb533e",
+    "sidecarSha256": "1854856255fa9a02a14a8805b80a51dcb173c4ee610df18567e03201f67cd1d5"
   },
   "main-installed-uninstall-dialog.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "9fb298645c57219a83913fd38f7174ea8c041b0d9ba080e7ee6b194b34a41444",
-    "sidecarSha256": "5b20d5227e3e9fbd5161c1dce87f3f5e413e4556f3cf059b83ced6321fff5177"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "40bfdd0b065869e00ee82a3a45181e163ffda5b6f8813a13b4b33417f91f33af",
+    "sidecarSha256": "77647964e05f5c3e38b8d7b149de7dc4f755f0376f6f3c7a1492ebca9a7d2f53"
   },
   "main-installed-unresolved.dark-modern.1200.png": {
     "status": "approved",
@@ -503,15 +543,19 @@
   },
   "main-readme-error.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "3b9d0710fcd566aad66b6808f6c3aa506bb838a013cc8156dc2157ff733aa187",
-    "sidecarSha256": "a3760b082ad9420176e896c369ec78d648c6791fd9f4e6c14abdec045006d98c"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "dfcba9fd2c771b0f176f64c51ee71744e59fd73718497b283631f63a5572afa4",
+    "sidecarSha256": "878f63748d8d607f11e66433c4fb6c161876be902166610f05eac8abbe4b12ea"
   },
   "main-readme-loading.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "c8efc2b90435278a7bc12fc0c39a4db7dbd822deae43da8c5e6f0da20a2a0fd2",
-    "sidecarSha256": "436b546d709be6f7af7f2cec8f5b37d994bb9b9758ef4c041c68096161124cd7"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "becad01f3e2b2c4bdf6f615c742c5a5e42ef852b73b3a28e856e30e10c199964",
+    "sidecarSha256": "e24279082533cccb319e86800c3cf55010f6f455fafc805b24a8c8bbdb7bddd4"
   },
   "main-sources-add-invalid.dark-modern.1200.png": {
     "status": "approved",
@@ -557,15 +601,19 @@
   },
   "main-transitive-details.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "d1fb2d4ec20051768972ddb5c5378fb0fe881ed20d105b2cbe224e8558c2919c",
-    "sidecarSha256": "8ec77ed6754f6caaed2a36eb9cc94ef99c638398d75f508c0d41c4320b90abf6"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "ec4183e321da320aabee077e53f7daacb99325848ffe2a4c4665284fe9a8f7da",
+    "sidecarSha256": "c95c7d84cb7708bab920aac3ca828284dbc65d406193cb2e4c8b44c94f79dca9"
   },
   "main-transitive-expanded.dark-modern.1200.png": {
     "status": "approved",
-    "run": "46217087367",
-    "sha256": "67408b222c4cf52db2274620ed15eef334db512c79ec227271d2272c55bbea47",
-    "sidecarSha256": "3890fcd40de327dd05b9d5fa9ed669b0ceab417dc4f9b6b9193733e9b02566f0"
+    "run": "50630248197",
+    "shard": "A",
+    "attempt": 1,
+    "sha256": "ba15c20ac5399f296bc7f0e69761820a44cbce401b182f78a5c95036e28b1541",
+    "sidecarSha256": "92f70bcf921ba2d454ccab7f3a1ed699a3316fa1886c51f6337dea11f7e82a9e"
   },
   "main-updates-all.dark-modern.1200.png": {
     "status": "approved",

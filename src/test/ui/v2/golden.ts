@@ -72,6 +72,12 @@ export const sidecarFile = (crop: string): string => crop.replace(/\.png$/, '.js
  * `arguments[2]` the crop's width. Returns the root's font facts and each mask's rectangles clipped to the crop. A mask with
  * `occludedBy` loses the box of that one opaque layer (rounded inwards), keeping a radius-square at each of its corners; when the
  * selector does not match exactly one element, or the layer is not opaque, the rectangles stay whole (UX-P5.fix-33).
+ *
+ * Before that cut each rectangle is also clipped, per axis, to the client box (rounded outwards) of every ancestor below `body`
+ * whose computed `overflow-x` or `overflow-y` clips, so a row scrolled out of its list masks no chrome (UX-P7.fix-16). An ancestor
+ * with `display: contents` or `inline` clips nothing; an absolutely positioned element skips the static ancestors below its
+ * containing block, and nothing above a fixed one clips it. Only positioned ancestors count as containing blocks: a transform or
+ * containment that makes one lower is not modelled, and every case left out leaves a mask wider, never narrower.
  */
 export const CAPTURE_FACTS = `
 const [rootTestId, masks, width] = arguments;
@@ -99,6 +105,38 @@ const inner = el => {
     const left = Math.max(0, Math.ceil(r.left)), top = Math.max(0, Math.ceil(r.top));
     const right = Math.min(width, Math.floor(r.right)), bottom = Math.min(height, Math.floor(r.bottom));
     return { x: left, y: top, w: right - left, h: bottom - top };
+};
+const CLIPPING = ['hidden', 'clip', 'auto', 'scroll', 'overlay'];
+const POSITIONED = ['relative', 'absolute', 'fixed', 'sticky'];
+// The box every ancestor that clips the element leaves it, rounded outwards; unbounded where nothing clips.
+const clipOf = el => {
+    let left = -Infinity, top = -Infinity, right = Infinity, bottom = Infinity;
+    const own = getComputedStyle(el).position;
+    let escaping = own === 'absolute';
+    for (let node = own === 'fixed' ? null : el.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        const boxed = style.display !== 'contents';
+        const positioned = boxed && POSITIONED.includes(style.position);
+        if (escaping && !positioned) continue;
+        if (boxed && style.display !== 'inline') {
+            const clipX = CLIPPING.includes(style.overflowX), clipY = CLIPPING.includes(style.overflowY);
+            if (clipX || clipY) {
+                const r = node.getBoundingClientRect();
+                const x = r.left + node.clientLeft, y = r.top + node.clientTop;
+                if (clipX) {
+                    left = Math.max(left, x);
+                    right = Math.min(right, x + node.clientWidth);
+                }
+                if (clipY) {
+                    top = Math.max(top, y);
+                    bottom = Math.min(bottom, y + node.clientHeight);
+                }
+            }
+        }
+        if (positioned && style.position === 'fixed') break;
+        if (positioned) escaping = style.position === 'absolute';
+    }
+    return { left: Math.floor(left), top: Math.floor(top), right: Math.ceil(right), bottom: Math.ceil(bottom) };
 };
 const cutOut = (rects, b, radius) => {
     const out = [];
@@ -130,9 +168,11 @@ return {
     referenceWidth: context ? round(context.measureText(${JSON.stringify(REFERENCE_TEXT)}).width) : 0,
     dpr: window.devicePixelRatio,
     masks: masks.map(mask => {
-        const rects = [...document.querySelectorAll(mask.selector)].map(el => el.getBoundingClientRect()).map(r => {
-            const left = Math.max(0, Math.floor(r.left)), top = Math.max(0, Math.floor(r.top));
-            const right = Math.min(width, Math.ceil(r.right)), bottom = Math.min(height, Math.ceil(r.bottom));
+        const rects = [...document.querySelectorAll(mask.selector)].map(el => {
+            const r = el.getBoundingClientRect();
+            const clip = clipOf(el);
+            const left = Math.max(0, Math.floor(r.left), clip.left), top = Math.max(0, Math.floor(r.top), clip.top);
+            const right = Math.min(width, Math.ceil(r.right), clip.right), bottom = Math.min(height, Math.ceil(r.bottom), clip.bottom);
             return { x: left, y: top, w: right - left, h: bottom - top };
         }).filter(r => r.w > 0 && r.h > 0);
         if (!mask.occludedBy) return { selector: mask.selector, rects };
