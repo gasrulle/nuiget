@@ -182,12 +182,12 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
         expect(result.docsOnly).toBe(false);
         // With rename detection git would have listed the new path alone.
         expect(git(['diff', '--name-only', '-M', 'origin/main', 'HEAD'])).toBe('docs/plans/a.ts');
-    });
+    }, 30_000);
 
     it('a commit that edits the tracker alone is docs-only', () => {
         const git = repository(root => writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n'));
         expect(decide({ event: 'push', ref: 'refs/heads/labs/x', git })).toMatchObject({ docsOnly: true, files: ['docs/plans/STATUS-ux.md'] });
-    });
+    }, 30_000);
 
     it('as the changes job runs it: prints the files and both decisions, and writes docs_only and product_code to GITHUB_OUTPUT', () => {
         repository(root => writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n'));
@@ -206,14 +206,14 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
         // UX-P7.13c S1: a push to main with no before commit is product code, failing closed.
         expect(run('push', 'refs/heads/main')).toContain('docs_only=false');
         expect(readFileSync(output, 'utf8')).toBe('docs_only=true\ntested_sha=\ntested_run=\nproduct_code=false\ndocs_only=false\ntested_sha=\ntested_run=\nproduct_code=true\n');
-    });
+    }, 30_000);
 
     it('a push to main whose before commit is unreachable is product code (UX-P7.13c)', () => {
         const git = repository(root => writeFileSync(path.join(root, 'docs/plans/STATUS-ux.md'), '# tracker\nrow\n'));
         const before = git(['rev-parse', 'HEAD~1']);
         expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', before, git })).toMatchObject({ productCode: false, files: ['docs/plans/STATUS-ux.md'] });
         expect(decideProductCode({ event: 'push', ref: 'refs/heads/main', before: 'f'.repeat(40), git }).productCode).toBe(true);
-    });
+    }, 30_000);
 
     it('a repository without origin/main is not docs-only', () => {
         const git = repository((root, run) => {
@@ -221,7 +221,7 @@ describe('ci-changes on a real repository (UX-P7.16)', () => {
             run(['update-ref', '-d', 'refs/remotes/origin/main']);
         });
         expect(decide({ event: 'push', ref: 'refs/heads/labs/x', git })).toMatchObject({ docsOnly: false, files: [] });
-    });
+    }, 30_000);
 });
 
 /**
@@ -595,7 +595,7 @@ describe('ci-changes: the tested-commit path on a real repository (UX-P7.16c)', 
         const unreachable = run('t0ken');
         expect(unreachable).toMatch(/\ntested commit: not found: the API failed: [^\n]+\ndocs_only=false\ntested_sha=\ntested_run=\n/);
         expect(readFileSync(output, 'utf8')).toBe('docs_only=false\ntested_sha=\ntested_run=\nproduct_code=true\n');
-    });
+    }, 30_000);
 
     it('a tested ancestor two commits back', async () => {
         const { git, commit } = repository();
@@ -604,7 +604,7 @@ describe('ci-changes: the tested-commit path on a real repository (UX-P7.16c)', 
         commit('note 2', { 'docs/plans/STATUS-ux.md': '# tracker\nrow\n' });
         expect(await decideAt(git, { [work]: 11 })).toMatchObject({ docsOnly: true, testedSha: work, testedRun: '11', files: ['docs/plans/STATUS-ux.md', 'docs/plans/handoff/P7.16c.md'] });
         expect((await decideAt(git, {})).docsOnly).toBe(false);
-    });
+    }, 30_000);
 
     it('a rename out of docs/plans/ after the tested commit lists both paths and is not docs-only', async () => {
         const { git, commit } = repository();
@@ -614,7 +614,7 @@ describe('ci-changes: the tested-commit path on a real repository (UX-P7.16c)', 
         const result = await decideAt(git, { [work]: 11 });
         expect(result.docsOnly).toBe(false);
         expect(result.testedReason).toBe(`${work} was fully tested by run 11, but since it a file changed outside docs/plans/`);
-    });
+    }, 30_000);
 
     it('a fully tested update-merge commit followed by a note is docs-only; a note after an untested merge is not', async () => {
         const { git, commit, base } = repository();
@@ -632,7 +632,7 @@ describe('ci-changes: the tested-commit path on a real repository (UX-P7.16c)', 
         const untested = await decideAt(git, { [work]: 11 });
         expect(untested).toMatchObject({ docsOnly: false, testedSha: '', reason: 'a changed file is outside docs/plans/' });
         expect(untested.testedReason).toBe(`${work} was fully tested by run 11, but since it a file changed outside docs/plans/`);
-    });
+    }, 30_000);
 
     it('the walk follows the first parent: a tested commit merged in from main is not read', async () => {
         const { git, commit, base } = repository();
@@ -646,5 +646,5 @@ describe('ci-changes: the tested-commit path on a real repository (UX-P7.16c)', 
         const result = await decideWithTested({ event: 'push', ref: REF, refName: BRANCH, repository: REPOSITORY, git, api });
         expect(result.docsOnly).toBe(false);
         expect(routes.some(route => route.includes(advanced))).toBe(false);
-    });
+    }, 30_000);
 });

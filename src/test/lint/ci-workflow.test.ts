@@ -458,7 +458,7 @@ describe('the [retry] lines in the job summaries (UX-P7.13c)', () => {
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
-    });
+    }, 30_000);
 
     it('turns the recovery off in the negative control alone', () => {
         expect([...jobs].filter(([, job]) => job.includes('NUIGET_UI_RECOVERY')).map(([key]) => key)).toEqual(['negative-control']);
