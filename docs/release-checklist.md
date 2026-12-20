@@ -290,6 +290,24 @@ each step is his word.
 | Open VSX trusted publisher | registered by the owner at open-vsx.org on 2026-12-18 (GitHub, `gasrulle`/`nuiget`, `publish.yml`, no environment); proven by this run's read-back |
 | Manual checks | waived by the owner ("Hoppa över de manuella kontrollerna."); no product source changed since 2.0.2 |
 
+## Release record — 2.0.4 (2026-12-20)
+
+Run by the release thread (a planning thread) on the owner's release go of 2026-12-20 ("Släpp 2.0.4"); the full record is
+P7.18's row in `docs/plans/STATUS-ux.md` (the 70th entry). The first release through the flow in CI: every step ran
+from the cloud, none on the owner's machine.
+
+| Step | Result |
+|---|---|
+| Bump | Pull request 116, `bump-version` from `main`: 2.0.4, `## [2.0.4] - 2026-12-20` (the two `### Fixed` headlines of UX-P7.fix-12 and UX-P7.fix-13); CI run 50637339353 green |
+| 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pins are unchanged (the bump run's `UI` read `images 11/11, broken 0` in both themes) |
+| 3 | Pull request 116 squash-merged as 74fb02dd (its tree equal to the tested head's); `main`'s run 50638947838 on it green |
+| 4 | `release-tag.yml` run 50640774667 green: tag `v2.0.4` at 74fb02dd |
+| 5 | Dry run 50640853324 green, `Publish` and `Publish to Open VSX` skipped |
+| 6 | Run 50641066508 green: `Publish` "Published Gasrulle.nuiget v2.0.4." and `Publish to Open VSX` "Published Gasrulle.nuiget v2.0.4" (trusted publishing) |
+| 7 | `github-release.yml` run 50641265488 green: both stores read back serving sha256 47255d44b3536836d5fd118f50a495fc5a7873697d2179cb941df29f4a311d2e (Open VSX `verified` and `publishedWithTrustedPublishing`); GitHub release `nUIget 2.0.4` by `github-actions[bot]`, not a pre-release, body `## [2.0.4]`, asset the VSIX of run 50641066508, 486,804 B |
+| 8 | The boundary move to `[2.0.4]` is P7.18a |
+| Manual checks | waived by the owner ("Skip them and publish"); the only product change since 2.0.3 is the row layout of UX-P7.fix-12 and UX-P7.fix-13 |
+
 ## Before the next release
 
 - **A development or pre-release VSIX never carries the version number the Marketplace will publish next.** Every
