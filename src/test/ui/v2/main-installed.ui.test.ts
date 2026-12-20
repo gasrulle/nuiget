@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import { By, Key } from 'vscode-extension-tester';
+import { type PickRow, showAllClause } from './focusClause';
 import { enterMainWebview, measureLoadedRows, openMainPanel } from './mainWebview';
 import { driverOf, findByTestId, leaveWebview, poll, screenshot, tokenPx, waitForTestIdGone } from './sidebarWebview';
 
@@ -302,5 +303,149 @@ describe('2.0 main panel: Installed tab', () => {
         }
         expect(await driverOf().findElements(By.css('[data-testid="uninstall-button"]'))).to.have.length(0);
         await poll(async () => (fs.readFileSync(csprojPath, 'utf-8').includes('Serilog') ? undefined : true), 'Serilog out of TestProject.csproj', 30_000);
+    });
+
+    // UX-P7.19a (rulings docs/plans/handoff/P7.19-rulings.md §3 DO 1-5 and 15, §5 DO 5): the version pick's Show All, which widens the
+    // same pick to every version and keeps the typed filter (DECISIONS 2026-12-04, "Version pick escape"). Linux only (the menu is
+    // HTML there). The Installed row's Change Version... opens the pick; the filter matches none of the newest 50 versions and the
+    // first one beyond them; Enter is pressed only on the row read as exactly Show All and last; Escape closes the pick. No version
+    // is ever accepted: the project file is compared byte for byte, and a difference outranks every other failure.
+    describe('the version pick\'s Show All (UX-P7.19a)', () => {
+        const PICK = '.quick-input-widget';
+        const MENU = '.context-view .monaco-menu';
+        /**
+         * A version fragment from the live list of Newtonsoft.Json on nuget.org (prerelease off): it matches none of the newest 50
+         * listed versions and the first version beyond them, the one Show All makes active (never `13.`).
+         */
+        const SHOW_ALL_FILTER = '4.0.2';
+        const manifest = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as { contributes: { commands: Array<{ command: string; title: string }> } };
+        const CHANGE_TITLE = manifest.contributes.commands.find(entry => entry.command === 'nuiget.row.changeVersion')?.title ?? 'nuiget.row.changeVersion';
+        /** The pick's rendered rows in the top document: label, active, the last row's position, and whether it lies in the list's viewport. */
+        const READ_PICK = `const widget = document.querySelector('${PICK}');
+const open = widget !== null && widget.offsetParent !== null && getComputedStyle(widget).display !== 'none';
+const input = widget ? widget.querySelector('.quick-input-box input') : null;
+const title = widget ? (widget.querySelector('.quick-input-title')?.textContent ?? '').trim() : '';
+const viewport = widget ? widget.querySelector('.quick-input-list .monaco-list') : null;
+const box = viewport ? viewport.getBoundingClientRect() : null;
+const rows = widget ? [...widget.querySelectorAll('.quick-input-list .monaco-list-row')].map(row => {
+    const r = row.getBoundingClientRect();
+    return {
+        label: (row.querySelector('.label-name')?.textContent ?? row.getAttribute('aria-label') ?? '').trim(),
+        active: row.classList.contains('focused'),
+        posinset: Number(row.getAttribute('aria-posinset') ?? '0'),
+        setsize: Number(row.getAttribute('aria-setsize') ?? '0'),
+        inView: box !== null && r.height > 0 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5,
+    };
+}) : [];
+return { open, title, value: input ? input.value : '', rows };`;
+        interface PickReading { open: boolean; title: string; value: string; rows: Array<PickRow & { posinset: number; setsize: number }> }
+        const readPick = async (): Promise<PickReading> => driverOf().executeScript<PickReading>(READ_PICK);
+        /** The rows of a reading as the clause takes them: separators (no label) left out. */
+        const rowsOf = (reading: PickReading): PickRow[] => reading.rows.filter(row => row.label !== '').map(({ label, active, inView }) => ({ label, active, inView }));
+
+        afterEach(async function () {
+            this.timeout(60_000);
+            await driverOf().actions().clear();
+            await leaveWebview();
+            // The pick and the menu closed by Escape, never by a row.
+            await poll(async () => {
+                const [menu] = await driverOf().findElements(By.css(MENU));
+                if (menu !== undefined) {
+                    await menu.sendKeys(Key.ESCAPE);
+                    return undefined;
+                }
+                if ((await readPick()).open) {
+                    await (await driverOf().findElement(By.css(`${PICK} .quick-input-box input`))).sendKeys(Key.ESCAPE);
+                    return undefined;
+                }
+                return true;
+            }, 'the version pick and the row menu closed', 30_000).catch(error => console.warn(`[pick] show-all: restore ${error instanceof Error ? error.message : String(error)}`));
+        });
+
+        it('Show All in the version pick keeps the typed filter and makes the first version not listed before active (UX-P7.19a)', async function () {
+            this.timeout(300_000);
+            if (process.platform !== 'linux') {
+                console.warn(`[pick] show-all: not read on ${process.platform}`);
+                return;
+            }
+            const before = fs.readFileSync(csprojPath, 'utf-8');
+            const failures: string[] = [];
+            try {
+                await driverOf().actions().clear();
+                const option = await (await findByTestId('package-row-newtonsoft.json', 120_000)).findElement(By.css('.nuiget-row-option'));
+                await driverOf().actions().contextClick(option).perform();
+                await leaveWebview();
+                await poll(async () => ((await driverOf().findElements(By.css(MENU))).length > 0 ? true : undefined), 'the row menu', 15_000);
+                const labels = await driverOf().executeScript<string[]>(`return [...document.querySelectorAll('${MENU} .action-label')].map(label => (label.textContent ?? '').trim()).filter(Boolean);`);
+                const matching = labels.filter(label => label === CHANGE_TITLE).length;
+                if (matching !== 1) {
+                    await (await driverOf().findElement(By.css(MENU))).sendKeys(Key.ESCAPE);
+                    throw new Error(`[pick] show-all: not read (${matching} menu items titled "${CHANGE_TITLE}")`);
+                }
+                // The item is activated by keyboard, as the central suite's menus are: a pointer click on it after the file's earlier
+                // cases focused the item without running it (shard C of run 50657488802, reproduced in the cloud).
+                const FOCUSED = `const a = document.activeElement; const item = a && a.closest ? a.closest('${MENU} .action-item') : null; return item ? (item.querySelector('.action-label')?.textContent ?? '').trim() : null;`;
+                let focused = await driverOf().executeScript<string | null>(FOCUSED);
+                for (let step = 0; step <= labels.length && focused !== CHANGE_TITLE; step++) {
+                    await driverOf().switchTo().activeElement().sendKeys(Key.ARROW_DOWN);
+                    focused = await driverOf().executeScript<string | null>(FOCUSED);
+                }
+                if (focused !== CHANGE_TITLE) {
+                    await (await driverOf().findElement(By.css(MENU))).sendKeys(Key.ESCAPE);
+                    throw new Error(`[pick] show-all: not read (the focused menu item read "${focused ?? 'none'}", never "${CHANGE_TITLE}")`);
+                }
+                await driverOf().switchTo().activeElement().sendKeys(Key.ENTER);
+                const title = 'nUIget — Newtonsoft.Json Versions';
+                await poll(async () => {
+                    const reading = await readPick();
+                    return reading.open && reading.title === title && reading.rows.length > 0 ? true : undefined;
+                }, `the version pick titled "${title}"`, 60_000);
+                const input = await driverOf().findElement(By.css(`${PICK} .quick-input-box input`));
+                await input.sendKeys(SHOW_ALL_FILTER);
+                const beforeAccept = await poll(async () => {
+                    const reading = await readPick();
+                    return reading.value === SHOW_ALL_FILTER ? reading : undefined;
+                }, `the pick filtered on "${SHOW_ALL_FILTER}"`, 10_000);
+                console.warn(`[pick] show-all: before the accept ${JSON.stringify(beforeAccept.rows)}`);
+                // Show All by keyboard: ArrowUp from the first row wraps to the last; Enter only on the row read as exactly Show All and last.
+                const isShowAll = (reading: PickReading): boolean => reading.rows.some(row => row.active && row.label === 'Show All' && row.posinset > 0 && row.posinset === row.setsize);
+                let reading = beforeAccept;
+                for (let step = 0; step < 3 && !isShowAll(reading); step++) {
+                    await input.sendKeys(Key.ARROW_UP);
+                    reading = await readPick();
+                }
+                if (!isShowAll(reading)) {
+                    const active = reading.rows.find(row => row.active)?.label ?? 'none';
+                    await input.sendKeys(Key.ESCAPE);
+                    throw new Error(`[pick] show-all: not read (active "${active}")`);
+                }
+                await input.sendKeys(Key.ENTER);
+                const afterAccept = await poll(async () => {
+                    const next = await readPick();
+                    return !next.open || !next.rows.some(row => row.label === 'Show All') ? next : undefined;
+                }, 'the pick widened', 10_000).catch(() => readPick());
+                console.warn(`[pick] show-all: after the accept ${JSON.stringify(afterAccept.rows)}`);
+                const clause = showAllClause({ typed: SHOW_ALL_FILTER, value: afterAccept.value, open: afterAccept.open, before: rowsOf(beforeAccept), after: rowsOf(afterAccept) });
+                console.warn(clause.line);
+                failures.push(...clause.failures.map(failure => `[pick] show-all: ${failure}`));
+                await input.sendKeys(Key.ESCAPE);
+                await poll(async () => ((await readPick()).open ? undefined : true), 'the version pick closed by Escape', 10_000).catch(() => failures.push('[pick] show-all: the pick is still open after Escape'));
+                await enterMainWebview();
+                const busy = await driverOf().executeScript<number>('return document.querySelectorAll(\'[data-testid="installed-list"] [aria-busy="true"]\').length;');
+                if (busy > 0) {
+                    failures.push(`[pick] show-all: ${busy} busy rows after Escape`);
+                }
+            } catch (error) {
+                failures.push(error instanceof Error ? error.message.split('\n')[0] : String(error));
+            }
+            const after = fs.readFileSync(csprojPath, 'utf-8');
+            if (after !== before) {
+                const changed = after.split(/\r?\n/).filter(line => !before.split(/\r?\n/).includes(line));
+                throw new Error(`[pick] show-all: a version was accepted (${changed.length} lines changed in TestProject.csproj: ${changed.map(line => line.trim()).join(' | ')})`);
+            }
+            if (failures.length > 0) {
+                throw new Error(failures.join('\n'));
+            }
+        });
     });
 });

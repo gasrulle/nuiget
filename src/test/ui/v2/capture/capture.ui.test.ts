@@ -16,6 +16,8 @@ import { type Capture, captureFile, floorCaptures, isReady, type Lane, LISTING_T
 import { declaredTokens, DUMP_THEME, formatThemeDump, formatTokenDump, type ThemeDump, themeDumpFile, tokenDumpFile } from '../themeDump';
 import { CAPTURE_FACTS, type CropRect, type OccludedBy, type Sidecar, sidecarFile } from '../golden';
 import { contrastRatio, parseCssColor } from '../contrast';
+import { dismissMenus, dismissModals, fileGuard, frameHop, hopFieldOf, type Inner, INSTALL_RECORDER, MENU, MODAL, mark, outerFrameOf, type OuterFrame, printEvents, READ_INNER, readOuter, readTopOf, REMOVE_RECORDER } from '../centralProbe';
+import { centralFocusClause, describeInner } from '../focusClause';
 import { acceptedSelectors, ARIA_SNAPSHOT, CONTRAST_STATUS, FOCUS_CLICK_STATUS, type FocusClickReading, type FocusClickTarget, focusClickLine, PANE_RING_STATUS, PANE_RING_TESTID, paneRingLine, READ_FOCUS_CLICK, LAYER_SELECTOR, type Resolved, RESOLVE_CONTRAST, resolvedLines, type AriaNode, type AriaSnapshot, ariaLineFor, ariaSnapshot, AXE_EXTRA_RULES, AXE_NODES_PER_RULE, axeLines, DESCRIBE_FOCUS, type FocusFacts, FULL_AXE_STATUS, type FullAxe, type KeyOutcome, type KeyScreen, KEYS_STATUS, KEYS_TREE_TAIL, keysLines, MOTION_STATES, MOTION_STATUS, type MotionFacts, liveLines, MOTION_ON, type MotionOnFacts, motionOnLines, motionLines, motionRootLines, READ_LIVE, RUN_FULL_AXE, RUNNING_ANIMATIONS, treeTail } from '../a11y';
 
 /**
@@ -4659,214 +4661,18 @@ return { failed: hold === undefined ? [] : hold.failedIds.slice(), answered: (wi
         // row action's lines hard (Step 3); the actions menu's lines stay informational (both advisors' rulings of 2026-12-04).
         describe('focus after the central modal (UX-P6.fix-2)', () => {
             const CENTRAL_FILES = ['src/test/ui/fixtures/dense-workspace/app/Directory.Packages.props', 'src/test/ui/fixtures/dense-workspace/app/Catalog/Catalog.csproj'].map(file => path.resolve(file));
-            const MODAL = '.monaco-dialog-box';
-            const MENU = '.context-view .monaco-menu';
             const ROW = 'package-row-newtonsoft.json';
             const BUTTON_SELECTOR = '[data-testid="install-update-button"]';
             const OPTION_SELECTOR = `[data-testid="${ROW}"] .nuiget-row-option`;
             const PROBE = '[probe] focus after the central modal:';
 
-            /**
-             * The outer webview frame in the top document whose content frame holds the root `rootTestId`, as a WebElement the top
-             * document's reading compares with. UX-P7.fix-3 push A (architecture-advisor opening ruling of 2026-12-06, DO 2): the side
-             * bar's frame is found the same way as the main panel's.
-             */
-            const outerFrameOf = async (rootTestId: string, name: string) => {
-                const driver = driverOf();
-                await driver.switchTo().defaultContent();
-                for (const outer of await driver.findElements(By.css('iframe.webview'))) {
-                    await driver.switchTo().frame(outer);
-                    const inner = await driver.findElements(By.css('iframe#active-frame'));
-                    const found = inner.length > 0 && await driver.switchTo().frame(inner[0]).then(async () => (await driver.findElements(By.css(`[data-testid="${rootTestId}"]`))).length > 0);
-                    await driver.switchTo().defaultContent();
-                    if (found) {
-                        return outer;
-                    }
-                }
-                return notReachable(`${name} webview frame in the top document`);
-            };
             /** The main panel's outer webview frame in the top document. */
-            const mainOuterFrame = async () => outerFrameOf('nuiget-app', 'the main panel\'s');
+            const mainOuterFrame = async () => outerFrameOf('nuiget-app', 'the main panel\'s', notReachable);
             /** The side bar's outer webview frame in the top document (UX-P7.fix-3). */
-            const sidebarOuterFrame = async () => outerFrameOf('nuiget-sidebar', 'the side bar\'s');
-            type OuterFrame = Awaited<ReturnType<typeof outerFrameOf>>;
-
-            /** Dismisses every central modal from the top document by Escape on the dialog, never by a button. */
-            const dismissModals = async (what: string): Promise<void> => {
-                await leaveWebview();
-                await poll(async () => {
-                    const modals = await driverOf().findElements(By.css(MODAL));
-                    if (modals.length === 0) {
-                        return true;
-                    }
-                    await modals[0].sendKeys(Key.ESCAPE);
-                    return undefined;
-                }, `${what}: the central modal dismissed`, 15_000);
-            };
-
-            /** Closes every row menu from the top document by Escape on the menu, never by an item (as the `[menu]` reach does). */
-            const dismissMenus = async (what: string): Promise<void> => {
-                await leaveWebview();
-                await poll(async () => {
-                    const menus = await driverOf().findElements(By.css(MENU));
-                    if (menus.length === 0) {
-                        return true;
-                    }
-                    await menus[0].sendKeys(Key.ESCAPE);
-                    return undefined;
-                }, `${what}: the row menu closed`, 15_000);
-            };
-
-            /**
-             * UX-P6.fix-7 Step 1 (architecture-advisor and design-advisor rulings of 2026-12-04): a focus recorder in the main webview's
-             * content frame. It logs focusin and focusout (document, capture), the window's focus and blur, and the `kind` and `type` of
-             * each message, each with the page's clock, the target, the active element, `document.hasFocus()` and four facts of the
-             * pressed node (kept by reference from the `pressed` marker, with one observer on its `disabled` and `aria-disabled`); the
-             * test pushes markers into the same log. It reads only: it posts nothing, moves no focus and stops no event. Capped at 300
-             * entries; removed after each opener and again in the afterEach. The pressed node is the one its selector names at the `before press`
-             * marker, or at the first later marker where it resolves (the details button appears only once its row is chosen): a local run read
-             * `<body>` as the active element already at the `pressed` marker, so the active element there cannot name it.
-             */
-            const INSTALL_RECORDER = `if (window.__nuigetFocusProbe) window.__nuigetFocusProbe.remove();
-const describe = el => {
-    if (!el) return 'none';
-    if (el === document.body) return 'body';
-    if (el === document.documentElement) return 'html';
-    if (el === window) return 'window';
-    if (!el.getAttribute) return String(el);
-    const owner = el.closest('[data-testid]');
-    return (el.getAttribute('role') || el.tagName.toLowerCase()) + (owner ? ' {' + owner.getAttribute('data-testid') + '}' : '');
-};
-const state = { log: [], dropped: 0, pressed: null, selector: null, observer: null };
-const facts = () => {
-    const p = state.pressed;
-    if (!p) return 'pressed none';
-    const now = state.selector ? document.querySelector(state.selector) : null;
-    return 'pressed connected ' + p.isConnected + ', same ' + (now === p) + ', disabled ' + (p.disabled === true) + ', aria-disabled ' + (p.getAttribute('aria-disabled') || 'none');
-};
-const push = (what, target, related) => {
-    if (state.log.length >= 300) { state.dropped += 1; return; }
-    state.log.push(Math.round(performance.now()) + ' ' + what + (target === undefined ? '' : ' ' + describe(target)) + (related ? ' (related ' + describe(related) + ')' : '')
-        + ' → active ' + describe(document.activeElement) + ', hasFocus ' + document.hasFocus() + ', ' + facts());
-};
-const onFocusIn = event => push('focusin', event.target, event.relatedTarget);
-const onFocusOut = event => push('focusout', event.target, event.relatedTarget);
-const onFocus = event => push('window focus', event.target === window ? undefined : event.target);
-const onBlur = event => push('window blur', event.target === window ? undefined : event.target);
-const onMenu = event => push('contextmenu', event.target);
-const onMessage = event => {
-    const data = event.data;
-    if (data && typeof data === 'object' && (data.kind !== undefined || data.type !== undefined)) push('message ' + (data.kind === undefined ? '-' : data.kind) + ' ' + (data.type === undefined ? '-' : data.type));
-};
-document.addEventListener('focusin', onFocusIn, true);
-document.addEventListener('focusout', onFocusOut, true);
-window.addEventListener('focus', onFocus);
-window.addEventListener('blur', onBlur);
-window.addEventListener('message', onMessage);
-document.addEventListener('contextmenu', onMenu, true);
-window.__nuigetFocusProbe = {
-    mark: (label, selector) => {
-        if (selector !== undefined) state.selector = selector;
-        if (state.selector !== null && state.pressed === null) {
-            const node = document.querySelector(state.selector);
-            if (node) {
-                state.pressed = node;
-                state.observer = new MutationObserver(records => records.forEach(record => push('mutation ' + record.attributeName)));
-                state.observer.observe(node, { attributes: true, attributeFilter: ['disabled', 'aria-disabled'] });
-            }
-        }
-        push('marker ' + label);
-    },
-    read: () => ({ log: state.log.slice(), dropped: state.dropped }),
-    remove: () => {
-        document.removeEventListener('focusin', onFocusIn, true);
-        document.removeEventListener('focusout', onFocusOut, true);
-        window.removeEventListener('focus', onFocus);
-        window.removeEventListener('blur', onBlur);
-        window.removeEventListener('message', onMessage);
-        document.removeEventListener('contextmenu', onMenu, true);
-        if (state.observer) state.observer.disconnect();
-        delete window.__nuigetFocusProbe;
-    },
-};
-return true;`;
-            const REMOVE_RECORDER = 'if (window.__nuigetFocusProbe) window.__nuigetFocusProbe.remove(); return true;';
-
-            /** A marker in the recorder's log; `selector` on the `before press` marker names the node to be pressed. In the main webview's frame. */
-            const mark = async (label: string, selector?: string): Promise<void> => {
-                await script<void>('if (window.__nuigetFocusProbe) window.__nuigetFocusProbe.mark(arguments[0], arguments[1] === null ? undefined : arguments[1]);', label, selector ?? null);
-            };
-
-            /** The webview's active element with `hasFocus()` and the pressed node's facts, read from the main webview's content frame. */
-            const READ_INNER = `const a = document.activeElement;
-const owner = a && a !== document.body ? a.closest('[data-testid]') : null;
-return { hasFocus: document.hasFocus(), kind: !a || a === document.body ? 'body' : (a.getAttribute('role') || a.tagName.toLowerCase()), testid: owner ? owner.getAttribute('data-testid') : null };`;
-            type Inner = { hasFocus: boolean; kind: string; testid: string | null };
-            const describeInner = (inner: Inner): string => `${inner.kind}${inner.testid ? ` {${inner.testid}}` : ''}, hasFocus ${inner.hasFocus}`;
-
-            /** The outer webview document (the frame that holds `iframe#active-frame`): its active element and `hasFocus()`. Frame switches only. */
-            const readOuter = async (frame: OuterFrame): Promise<string> => {
-                const driver = driverOf();
-                await driver.switchTo().defaultContent();
-                await driver.switchTo().frame(frame);
-                const outer = await script<{ active: string; hasFocus: boolean }>(`const a = document.activeElement;
-return { hasFocus: document.hasFocus(), active: !a || a === document.body ? 'body' : a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') };`);
-                await driver.switchTo().defaultContent();
-                return `${outer.active}, hasFocus ${outer.hasFocus}`;
-            };
-
-            type Top = { hasFocus: boolean; main: boolean; element: string };
-            /** The top document: which element holds the focus, and whether it is the outer webview frame `frame` (`main`). */
-            const readTopOf = async (frame: OuterFrame): Promise<Top> => script<Top>(`const a = document.activeElement;
-const part = a && a.closest ? a.closest('.part') : null;
-const name = !a || a === document.body ? 'body' : a.tagName.toLowerCase() + (typeof a.className === 'string' && a.className.trim() !== '' ? '.' + a.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
-return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name + (part ? ' in ' + (part.id || part.className.split(/\\s+/).slice(0, 2).join('.')) : '') };`, frame);
-            type Hopped = { inner?: Inner; top?: Top; why?: string };
-            /**
-             * UX-P6.fix-7 (both advisors' rulings on red run 47400023784): VS Code does not always return the focus into a webview's
-             * document after its own modal or menu. When no focused moment came within 5 s, the probe gives the content frame the
-             * focus from the outer document `frame` (its content window's focus call: no key, no pointer, no element) and reads the
-             * document `enter` enters and the top document again. Such a reading proves the webview's half only. The suite's one content
-             * window focus call, shared by `read` and, since UX-P7.fix-3 push A (architecture-advisor opening ruling of
-             * 2026-12-06, DO 2), the side bar's menu-only control. Called in the webview the recorder runs in; ends there.
-             */
-            const frameHop = async (opener: string, frame: OuterFrame, enter: () => Promise<void>): Promise<Hopped> => {
-                await mark('focus hop');
-                const driver = driverOf();
-                await driver.switchTo().defaultContent();
-                await driver.switchTo().frame(frame);
-                const why = await script<string>('const f = document.getElementById("active-frame"); if (!f) return "no iframe#active-frame"; if (!f.contentWindow) return "no contentWindow"; f.contentWindow.focus(); return "";');
-                await driver.switchTo().defaultContent();
-                let hopped: Hopped;
-                if (why !== '') {
-                    hopped = { why };
-                } else {
-                    const topAfter = await readTopOf(frame);
-                    await enter();
-                    const inner = await poll(async () => {
-                        const read = await script<Inner>(READ_INNER);
-                        return read.hasFocus ? read : undefined;
-                    }, `${opener}: the webview focused after the frame hop`, 5_000).catch(async () => script<Inner>(READ_INNER));
-                    hopped = { inner, top: topAfter };
-                }
-                await enter();
-                return hopped;
-            };
-            /** The hop's field of a probe line, empty when no hop was made. */
-            const hopFieldOf = (hopped: Hopped | undefined): string => hopped === undefined ? '' : hopped.inner === undefined ? `; after the frame hop not read (${hopped.why})` : `; after the frame hop ${describeInner(hopped.inner)}`;
-
-            /** The recorder's log as one line, then the recorder removed. In the main webview's frame. */
-            const printEvents = async (opener: string): Promise<void> => {
-                const recorded = await script<{ log: string[]; dropped: number } | null>('return window.__nuigetFocusProbe ? window.__nuigetFocusProbe.read() : null;');
-                await script<boolean>(REMOVE_RECORDER);
-                console.warn(recorded === null
-                    ? `${PROBE} ${opener}: events not read (the recorder was gone)`
-                    : `${PROBE} ${opener}: events ${recorded.log.length}${recorded.dropped > 0 ? ` (dropped ${recorded.dropped})` : ''}: ${recorded.log.join('; ')}`);
-            };
+            const sidebarOuterFrame = async () => outerFrameOf('nuiget-sidebar', 'the side bar\'s', notReachable);
 
             /** The central files as the probe found them, compared on every path out of the case and again in the afterEach. */
-            let before: string[] = [];
-            const changedFiles = (): string[] => (before.length === 0 ? [] : CENTRAL_FILES.filter((file, index) => fs.readFileSync(file, 'utf8') !== before[index]));
+            const { guarded, changedFiles } = fileGuard(CENTRAL_FILES, changed => `${PROBE} the dense workspace was written: ${changed.join(', ')}`);
             const firstLine = (error: unknown): string => (error instanceof Error ? error.message.split('\n')[0] : String(error));
 
             afterEach(async function () {
@@ -4901,24 +4707,6 @@ return { hasFocus: document.hasFocus(), main: a === arguments[0], element: name 
                 const context = await script<string>(`return document.querySelector('[data-testid="updates-list"] [data-testid="${ROW}"]')?.getAttribute('data-vscode-context') ?? '';`);
                 if (!/"nuiget\.central":\s*true/.test(context)) {
                     notReachable(`the Newtonsoft.Json update of Catalog is not central (context ${context || 'none'}): its action would write`);
-                }
-            };
-
-            /** Runs a case with the files compared on every path out of it: a write to the static workspace outranks any other failure. */
-            const guarded = async (body: () => Promise<void>): Promise<void> => {
-                before = CENTRAL_FILES.map(file => fs.readFileSync(file, 'utf8'));
-                let failure: unknown;
-                try {
-                    await body();
-                } catch (error) {
-                    failure = error;
-                }
-                const changed = changedFiles();
-                if (changed.length > 0) {
-                    throw new Error(`${PROBE} the dense workspace was written: ${changed.join(', ')}`);
-                }
-                if (failure !== undefined) {
-                    throw failure;
                 }
             };
 
@@ -4976,7 +4764,7 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                     await dismissModals(opener);
                     await enterMainWebview(30_000);
                     await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000).catch(() => console.warn(`${PROBE} ${opener}: not read (${line}; ask still open)`));
-                    await printEvents(opener);
+                    await printEvents(PROBE, opener);
                 };
                 const notReadFailure = expected === undefined ? undefined : `${PROBE} ${opener}: not read, not ${expected.kind} {${expected.testid}}`;
                 if (unpressed !== undefined) {
@@ -5016,13 +4804,12 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                 // The ask ends with the modal's answer: the details button is back from "being checked" before the next opener.
                 await until(ASK_ENDED, `${opener}: the central ask ended`, 30_000);
                 await mark('ask ended');
-                await printEvents(opener);
+                await printEvents(PROBE, opener);
                 // The focused moment the clause reads: the workbench's own, else the frame hop's (with the top document read after it).
                 const moment = settled.within ? settled.inner : hopped?.inner;
                 const topThen = settled.within ? top : hopped?.top;
                 const form = settled.within ? 'once focused' : hopped?.inner !== undefined ? 'after the frame hop' : `after 5 s, the frame hop not read (${hopped?.why ?? 'not made'})`;
-                const held = topThen !== undefined && topThen.main && topThen.hasFocus && moment !== undefined && moment.hasFocus && moment.kind === expected?.kind && moment.testid === expected.testid;
-                return expected === undefined || held ? undefined : `${PROBE} ${opener}: ${form} ${describeInner(moment ?? settled.inner)}, top ${topThen === undefined ? 'not read' : topThen.main ? 'the main panel\'s webview frame' : topThen.element}, hasFocus ${topThen?.hasFocus ?? false}; not ${expected.kind} {${expected.testid}}, hasFocus true`;
+                return centralFocusClause({ prefix: PROBE, opener, form, moment, settled: settled.inner, top: topThen, expected, topLabel: 'the main panel\'s webview frame', fallback: false });
             };
 
             it('focus after the central modal (UX-P6.fix-2)', async function () {
@@ -5144,13 +4931,12 @@ return 'live "' + (live ? live.textContent.trim() : 'none') + '"; focus ' + (!a 
                         if (hard) {
                             const moment = settled.within ? settled.inner : hopped?.inner;
                             const form = settled.within ? 'once focused' : hopped?.inner !== undefined ? 'after the frame hop' : `after 5 s, the frame hop not read (${hopped?.why ?? 'not made'})`;
-                            const held = expected !== null && expected.testid !== null && topThen !== undefined && topThen.main && topThen.hasFocus && moment !== undefined && moment.hasFocus && moment.kind === expected.kind && moment.testid === expected.testid;
-                            failure = held ? undefined : `${PROBE} ${opener}: ${form} ${describeInner(moment ?? settled.inner)}, top ${topThen === undefined ? 'not read' : topThen.main ? 'the webview frame' : topThen.element}, hasFocus ${topThen?.hasFocus ?? false}; not ${expected?.kind ?? 'option'} {${expected?.testid ?? 'the row pressed'}}, hasFocus true`;
+                            failure = centralFocusClause({ prefix: PROBE, opener, form, moment, settled: settled.inner, top: topThen, expected, topLabel: 'the webview frame', fallback: true });
                         }
                     }
                 }
                 await enter();
-                await printEvents(opener);
+                await printEvents(PROBE, opener);
                 return failure;
             };
 

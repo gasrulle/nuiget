@@ -31,16 +31,17 @@ commit; the rows on the pull request were filled in UX-P7.5's closing commit, on
 
 ## Manual checks before publishing — the only ones
 
-Everything else is automated (`docs/plans/regression-matrix.md`) and run by CI on every push. These checks need a real
-credentialed source, the real quick pick, or the real workbench's focus, which CI cannot give. They stay the owner's to
-run or waive.
+Everything else is automated (`docs/plans/regression-matrix.md`) and run by CI on every push. These two checks need a
+real credentialed source, or the native dialog style and the native macOS menus, which CI cannot give. Before the
+publish, run `node scripts/release-manual-scope.mjs --to <the bump's merge commit>`: it compares that commit with the
+last release tag and prints one line per check. A check is needed only when its line says `needed`; the release record
+pastes both lines, and a line that reads `not touched since v<x>` stands in the record instead of a waiver. A needed
+check stays the owner's to run or waive.
 
 | Check | How |
 |---|---|
-| R532 (the matrix's `manual-credentials` row) | An Azure Artifacts feed through Microsoft's credential provider with a real sign-in. Open a project that uses the source: search, the version list, the details, the icon and an install whose restore authenticates through dotnet's own plugin call work with no authentication error in the nUIget output channel. The clear-text, encrypted and plugin paths of R166, R167 and R168 run on every push against a local feed (`src/extension.credentials.test.ts`). |
-| Show All in the actions menu's version pick (UX-P6.fix-4) | On an Installed row: the actions menu, Update to Version..., type part of a version, then Show All: the typed filter is kept and the active item is scrolled into view. jsdom and the `vscode` mock cannot show the real quick pick, and no UI test may pick (it writes); cancel the pick. |
-| The focus after the central version modal, on every opener | In a workspace with Central Package Management, by keyboard: the details button, an Updates row's action, the actions menu (Shift+F10), the side bar's menu, Ctrl+Enter on an Updates row, a Browse row's install and the search box's install; each time decline the modal with Escape and note where the focus is. The main panel should land on the control or row that asked; VS Code leaves the panel's document unfocused after its own modal on about 3 of 7 CI runs (UX-P7.3 (o)), and this check says whether a user sees that. The side bar's menu path gives the row back since UX-P7.fix-3. |
-| Optional: the twelve "kept: unsure if 1.x had it" `### Fixed` entries | `docs/plans/handoff/P6.6-changelog-map.md` lists them; strike any that 1.18.9 already had. Nothing to do if unsure. |
+| R532 (the matrix's `manual-credentials` row) | An Azure Artifacts feed through Microsoft's credential provider with a real sign-in. Open a project that uses the source: search, the version list, the details, the icon and an install whose restore authenticates through dotnet's own plugin call work with no authentication error in the nUIget output channel. The clear-text, encrypted and plugin paths of R166, R167 and R168 run on every push against a local feed (`src/extension.credentials.test.ts`). Needed only when the script prints `azure: needed`. |
+| The focus after the central version modal | Under the native dialog style (VS Code's default) and, on macOS, the native menus, which CI cannot read (its UI tests run with `window.dialogStyle: custom`): by keyboard, one opener that asks from a control (the details button), one through the main panel's actions menu (Shift+F10, Update to Latest Version) and one through the side bar's menu (Shift+F10 on a central Updates row, Update to Latest Version); decline each with Escape; note where the focus is. Needed only when `node scripts/release-manual-scope.mjs --to <the bump's merge commit>` prints `focus: needed` (the focus owners' files or the UI tests' VS Code pin changed since the last release); otherwise the release record pastes its `focus: not touched since …` line. |
 
 ## Release steps
 

@@ -5,7 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
-    buildDir, CAPTURE_DIR, CAPTURE_SUITES, captureSuites, DENSE_WORKSPACE, describeStep, execute, HERO_DIR, HERO_FIXTURE, HERO_SETTINGS, HERO_SUITES, heroMarker,
+    buildDir, CAPTURE_DIR, CAPTURE_SUITES, captureSuites, CENTRAL_DIR, CENTRAL_FIXTURE, CENTRAL_SUITES, centralMarker, centralProjects, centralWorkspace, DENSE_WORKSPACE, describeStep, execute, HERO_DIR, HERO_FIXTURE, HERO_SETTINGS, HERO_SUITES, heroMarker,
     heroProjects, heroRecording, heroWorkspace, parseArgs, pinnedCodeVersion, plan, stateGrep, UsageError,
 } from '../../../scripts/ui-harness.mjs';
 import { captureFile, isReady, STATES } from '../ui/v2/states';
@@ -324,6 +324,91 @@ describe('the UI harness (UX-P0.16)', () => {
             expect(value(script), flag).toBe(value(packageJson.scripts['test:ui']));
         }
         const out = execFileSync(process.execPath, [path.join(root, 'scripts/ui-harness.mjs'), ...args, '--dry-run'], { encoding: 'utf8', cwd: root, env: { ...process.env, GITHUB_RUN_ID: '' } });
+        const steps = plan(parse(args), { root, environment: {} });
+        expect(out.trim().split('\n').map(line => line.slice(0, line.indexOf(':')))).toEqual(steps.map(step => `[harness] ${step.title}`));
+    });
+
+    it('runs the central suite with --central: the scratch copy as the workspace, and nothing the capture suites or the hero take (UX-P7.19a)', () => {
+        const options = parse(['--central']);
+        expect(options).toMatchObject({
+            central: true, hero: false, run: true, look: 'modern', installed: false, tier: undefined, states: undefined, storage: STORAGE, extensionsDir: EXTENSIONS,
+            codeVersion: PIN, codeSettings: 'src/test/ui/settings.json', openResource: centralWorkspace(STORAGE),
+        });
+        expect(centralWorkspace(STORAGE)).toBe(path.join(STORAGE, 'central-workspace', 'Ledger'));
+        // The marker sits beside the copy, never inside it: the suite refuses a workspace without it (rulings §2 DO 7).
+        expect(path.dirname(centralMarker(STORAGE))).toBe(path.dirname(centralWorkspace(STORAGE)));
+        expect(path.basename(centralMarker(STORAGE))).toBe('.scratch');
+        for (const argv of [['--central', '--hero'], ['--central', '--tier', 'A'], ['--central', '--states', 'main-updates'], ['--central', '--look', 'classic'], ['--central', '--open_resource', 'x'], ['--central', '--build-sha', 'abc1234']]) {
+            expect(() => parse(argv), argv.join(' ')).toThrow(UsageError);
+        }
+        expect(() => parse(['--central'], { NUIGET_UI_LOOK: 'classic' })).toThrow(UsageError);
+    });
+
+    it('plans the central suite: copy the fixture, restore each project of the copy, run the central suite, render nothing (UX-P7.19a)', () => {
+        const projects = centralProjects(root);
+        expect(projects).toEqual(['Ledger.csproj']);
+        // The fixture is one project under Central Package Management (rulings §5 DO 6 amended).
+        expect(read(`${CENTRAL_FIXTURE}/Directory.Packages.props`)).toMatch(/<ManagePackageVersionsCentrally>true<\/ManagePackageVersionsCentrally>/);
+        const copy = centralWorkspace(STORAGE);
+        const steps = plan(parse(['--central', '--installed']), { root, environment: {} });
+        expect(titles(steps)).toEqual(["compile HEAD's suites", 'copy the central workspace', ...projects.map(project => `restore ${project}`), 'run the central suite']);
+        expect(steps.find(step => step.title === 'copy the central workspace')).toEqual({
+            title: 'copy the central workspace', copy: { from: path.join(root, CENTRAL_FIXTURE), to: copy, marker: centralMarker(STORAGE) },
+        });
+        // Every restore reads the copy, never the tracked fixture.
+        for (const step of steps.filter(each => each.title.startsWith('restore '))) {
+            expect(step.cwd).toBe(copy);
+            expect(step.args![1].startsWith(copy + path.sep)).toBe(true);
+        }
+        const run = steps.find(step => step.title === 'run the central suite')!;
+        expect(run.env).toEqual({ NUIGET_UI_LOOK: 'modern', NUIGET_UI_LANE: 'central', NUIGET_CENTRAL_WORKSPACE: copy });
+        expect(run.args).toEqual([
+            'extest', 'run-tests', CENTRAL_SUITES, '--code_version', PIN, '--code_settings', 'src/test/ui/settings.json', '--open_resource', copy,
+            '--storage', STORAGE, '--extensions_dir', EXTENSIONS,
+        ]);
+        // Without --installed it packages and installs first, as the hero does.
+        expect(titles(plan(parse(['--central']), { root, environment: {} })).slice(0, 7)).toEqual([
+            "compile HEAD's suites", 'package the working tree', 'the VSIX', 'get VS Code', 'get ChromeDriver', 'install the VSIX', 'copy the central workspace',
+        ]);
+    });
+
+    it('hands ExTester the compiled central suite and fails on an empty folder (UX-P7.19a)', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nuiget-harness-'));
+        try {
+            const suites = path.join(dir, CENTRAL_DIR);
+            fs.mkdirSync(suites, { recursive: true });
+            for (const file of ['central.ui.test.js', 'central.ui.test.js.map']) {
+                fs.writeFileSync(path.join(suites, file), '');
+            }
+            const seen: string[][] = [];
+            const spawn = (_command: string, args: string[]) => {
+                seen.push(args);
+                return { status: 0 };
+            };
+            const step = { title: 'run the central suite', command: 'npx', args: ['extest', 'run-tests', CENTRAL_SUITES], cwd: dir };
+            expect(execute([step], { spawn, log: () => undefined })).toBe(0);
+            expect(seen).toEqual([['extest', 'run-tests', `${CENTRAL_DIR}/central.ui.test.js`]]);
+            fs.rmSync(suites, { recursive: true });
+            const lines: string[] = [];
+            expect(execute([step], { spawn, log: line => lines.push(line) })).toBe(1);
+            expect(lines).toEqual([`[harness] no compiled central suite under ${path.join(dir, CENTRAL_DIR)}`]);
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it('is how test:ui:central runs the central suite, with the storage, extensions directory and VS Code of test:ui, chained after the v2 suites (UX-P7.19a)', () => {
+        const script = packageJson.scripts['test:ui:central'];
+        expect(script.startsWith('node scripts/ui-harness.mjs --central ')).toBe(true);
+        const args = script.slice('node scripts/ui-harness.mjs '.length).split(' ');
+        expect(parse(args)).toMatchObject({ central: true, installed: true, codeVersion: PIN, storage: STORAGE, extensionsDir: EXTENSIONS, codeSettings: 'src/test/ui/settings.json' });
+        for (const flag of ['--code_version', '--storage', '--extensions_dir']) {
+            const value = (text: string) => new RegExp(`${flag} (\\S+)`).exec(text)?.[1];
+            expect(value(script), flag).toBe(value(packageJson.scripts['test:ui']));
+        }
+        // Shard C's step "Run the v2 suites" runs it on every push that runs the UI lane (rulings §2 DO 7).
+        expect(packageJson.scripts['test:ui:v2'].endsWith(' && npm run test:ui:central')).toBe(true);
+        const out = execFileSync(process.execPath, [path.join(root, 'scripts/ui-harness.mjs'), ...args, '--dry-run'], { encoding: 'utf8', cwd: root });
         const steps = plan(parse(args), { root, environment: {} });
         expect(out.trim().split('\n').map(line => line.slice(0, line.indexOf(':')))).toEqual(steps.map(step => `[harness] ${step.title}`));
     });
