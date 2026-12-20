@@ -265,7 +265,9 @@ inside the repository (gitignored, excluded from the VSIX), cited by run id and 
 redacted; the dense workspace (P0.6) is static and never restored or mutated at runtime by a capture test; operation
 states use the e2e workspace's suites, which restore their project. The hero recording (UX-P7.14a) runs real
 operations on a scratch copy of the tracked hero fixture, made outside the checkout; the tracked fixture is never
-written. Local captures (macOS, DPR 2) never update a golden and are never pixel evidence. A browser-pane screenshot
+written. The central-modal suite (UX-P7.19a) presses the openers of a central change on a scratch copy of the
+tracked central fixture, made outside the checkout as the hero's is, and compares its files with the fixture after
+each opener; the tracked fixture is never written. Local captures (macOS, DPR 2) never update a golden and are never pixel evidence. A browser-pane screenshot
 never certifies anything (P0.28). SDK-dependent tests run behind `NUIGET_SDK_TESTS=1`.
 
 ### 2.7 The `hard`/`pending` flip rule
