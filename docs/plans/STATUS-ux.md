@@ -4863,7 +4863,7 @@ the gate: the gate is collected on the P0.fix-1 SHA.
   - **In force from now (RUN-ux §10.2.2):** the next row's record is a commit on its implementing branch, pushed after the
     branch head's run is green; its entry pastes that push's `changes` lines (the row's "After the merge"). This is the
     last record through a pull request of its own.
-  - **The owner's word for UX-P7.17b**, verbatim: "ja provkör" (the owner, 2026-12-19 21:26Z, in the project chat), given
+  - **The owner's word for UX-P7.17b**, verbatim: "ja provkör" (2026-12-19 21:26Z, in the project chat), given
     for its three proof dispatches that write nothing; written into the row's Notes. Its order, after P7.17a, stands.
   - **Merges by this thread:** pull request 106 (87ba6383) and this record's pull request.
   - No file under `docs/design/` changed, so the Design System artifact owes no refresh.

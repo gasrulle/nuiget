@@ -1,8 +1,9 @@
 # 1.18.9 reference screenshots
 
-Captured by the owner on 2026-10-16 from nUIget 1.18.9 (VS Code, dark theme, a two-project workspace). They are the
-visual baseline for plan phase P9 (1.x parity): the 2.0 webviews must present the same information architecture on
-the 2.0 primitives. Downscaled to 1600 px JPEG; the originals are with the owner.
+Twelve screenshots of nUIget 1.18.9 (VS Code, a two-project workspace, 2026-10-16) were the visual baseline for plan
+phase P9 (1.x parity): the 2.0 webviews present the same information architecture on the 2.0 primitives. That phase is
+done and the images are retired; `docs/ux/reference-2.0/` holds the current captures. The table keeps what each one
+showed, for the documents that cite them.
 
 | File | Shows |
 |---|---|
@@ -17,4 +18,4 @@ the 2.0 primitives. Downscaled to 1600 px JPEG; the originals are with the owner
 | `sources-dialog.jpg` | NuGet Sources dialog with toggle switches and "+ Add Source" |
 | `add-source.jpg` | Add New Source form with Back, Advanced section, Cancel/Add Source |
 | `narrow-sidebar.jpg` | Sidebar at narrow width: names stay first, versions truncated with an ellipsis |
-| `installed-filter-count.jpg` | `@installed text` filter: "Direct packages (2 of 10)" header |
+| `installed-filter-count.jpg` | `@installed` with a filter text: "Direct packages (2 of 10)" header |
