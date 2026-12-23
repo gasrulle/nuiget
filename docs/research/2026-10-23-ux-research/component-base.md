@@ -1,6 +1,6 @@
 # Component base for the UX overhaul: a costed decision
 
-Research dimension: component-base · 2026-10-22 · repository `main` at `e4d6e97`, read-only · author: research agent
+Research dimension: component-base · 2026-10-22 · repository `main` at `04ccbdc`, read-only · author: research agent
 
 ## 0. Answer first
 

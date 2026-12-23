@@ -68,7 +68,7 @@ Read docs/plans/RUN-ux.md and follow it exactly until a stop condition is reache
 - The owner has opted in to the session running exactly the SAVED WORKFLOWS by name, with the arguments of §4, without
   asking. They are the only multi-agent steps; never author another workflow (ultracode is off). The saved workflows are the
   owner's files: a session never edits one, and a correction a session or the planning session finds goes to the owner as a patch
-  under `patches/`, as a settings file does (fd222db0 of 2026-11-29, the planning session's correction of two version numbers in
+  under `patches/`, as a settings file does (c3648660 of 2026-11-29, the planning session's correction of two version numbers in
   `phase-review.js` and `precommit-review.js`, is reported in the tracker's P5.9 gate entry and stands).
 
 ## 1. Preconditions (check all; stop and report if any fails)

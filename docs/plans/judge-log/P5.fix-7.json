@@ -4,7 +4,7 @@
     {
       "runId": "45906846647",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "ca297006 (push 2; its golden rejected)",
+      "tree": "0b3c01d8 (push 2; its golden rejected)",
       "look": "modern",
       "workflow": "wf_a615ea3a-42a",
       "mode": "screen",
@@ -45,7 +45,7 @@
             "states"
           ],
           "disposition": "fixed",
-          "evidence": "push 3 a2cda206 (banner block padding 0, the .nuiget-details-notice wrapper 12 above the next block, DS-INSET-4 facts-banner extended); run 45910821055: facts banner 1: glyph at 20 … top 0 …, block padding 0/0 …; next block 12 below (target 12) (hard); re-run wf_a1acda3d-13e: 0 candidates",
+          "evidence": "push 3 d8d2c7ed (banner block padding 0, the .nuiget-details-notice wrapper 12 above the next block, DS-INSET-4 facts-banner extended); run 45910821055: facts banner 1: glyph at 20 … top 0 …, block padding 0/0 …; next block 12 below (target 12) (hard); re-run wf_a1acda3d-13e: 0 candidates",
           "ruling": "docs/plans/handoff/P5.fix-7.md, Advisor decisions, 2026-11-27 UX-P5.fix-7 design-advisor GOLDEN ruling 1"
         }
       ],
@@ -71,7 +71,7 @@
     {
       "runId": "45910821055",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "a2cda206 (push 3)",
+      "tree": "d8d2c7ed (push 3)",
       "look": "modern",
       "workflow": "wf_a1acda3d-13e",
       "mode": "screen",

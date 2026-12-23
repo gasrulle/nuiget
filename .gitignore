@@ -69,15 +69,13 @@ captures/
 yarn.lock
 pnpm-lock.yaml
 
-# Screenshots and temp files (but not resources/icons or docs/images)
+# Screenshots and temp files (but not resources/icons)
 *.png
 *.jpg
 *.jpeg
 *.gif
 *.bmp
 !resources/*.png
-!docs/images/*.gif
-!docs/images/*.png
 # UX plan: committed artboard renders, goldens, probe evidence and the Marketplace captures
 !docs/design/**/*.png
 !src/test/ui/v2/golden/**/*.png

@@ -4,10 +4,10 @@
   {
    "runId": "44116707127",
    "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-   "tree": "e29cfb89 (push (b), the declaration and the flip)",
+   "tree": "3829723d (push (b), the declaration and the flip)",
    "look": "modern",
    "workflow": "wf_a2077c6c-307",
-   "note": "The six DIALOG_STATES, judged against main-installed-all.dark-modern.1200 as the row reference (P4.2b's precedent; no dialog artboard). sidebar-uninstall-dialog has 0 candidates: judge P4.2b#D1 (DS-TYPE-4, a dialog's text line height) is fixed by e29cfb89, DS-TYPE-4 dialog-text hard on run 44116707127 (read `normal` on every part on the reading run 44111085167).",
+   "note": "The six DIALOG_STATES, judged against main-installed-all.dark-modern.1200 as the row reference (P4.2b's precedent; no dialog artboard). sidebar-uninstall-dialog has 0 candidates: judge P4.2b#D1 (DS-TYPE-4, a dialog's text line height) is fixed by 3829723d, DS-TYPE-4 dialog-text hard on run 44116707127 (read `normal` on every part on the reading run 44111085167).",
    "captures": {
     "main-installed-bulk-dialog": {
      "png": "captures/44116707127/main-installed-bulk-dialog.dark-modern.1200.png",
@@ -176,7 +176,7 @@
    "log": "docs/plans/judge-log/P4.2b.json",
    "disposition": "fixed",
    "evidence": "run 44116707127: 0 candidates in sidebar-uninstall-dialog; `DS-TYPE-4@sidebar-uninstall-dialog/dialog-text: title 25.2 (target 25.2); description 18.2, body 18.2, option 18.2 (target 18.2) (hard)`",
-   "commit": "e29cfb89"
+   "commit": "3829723d"
   }
  ]
 }

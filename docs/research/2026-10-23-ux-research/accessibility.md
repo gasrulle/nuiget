@@ -1,6 +1,6 @@
 # Accessibility audit of the nUIget 2.0 webviews (research sweep, 2026-10-22)
 
-Dimension: accessibility. Tree: `main` at `e4d6e97` (read-only). Ledger letters: **A** (defects, gaps) and **H**
+Dimension: accessibility. Tree: `main` at `04ccbdc` (read-only). Ledger letters: **A** (defects, gaps) and **H**
 (harness proposals). The manual screen-reader pass (plan P7.4) stays **out of scope**: the owner skipped it on
 2026-10-16 and deferred it to 2.0.1 (`docs/plans/STATUS.md:106`, plan `docs/plans/2026-10-11-nuiget-2.0-execution-plan.md:519`).
 This report proposes automated substitutes; it does not replace the pass. Every claim cites `path:line`, a fetched
@@ -22,7 +22,7 @@ Scratch artefacts (outside the repository, all under the session scratchpad):
 | # | Letter | Severity | Finding | Decision-relevant |
 |---|---|---|---|---|
 | 1 | A | medium | **Focus falls to `<body>` after confirming a bulk action.** `restoreFocus` (`layers.ts:53-59`) returns focus to the opener only; the opener ("Uninstall selected (n)", "Update all (n)") is disabled by the same update, so focus is lost. Verified on the real `InstalledTab` and `UpdatesTab` in jsdom. | no (primitive fix) |
-| 2 | A | medium | **Enter is destructive in two lists, against the workbench and §5.** Sidebar Installed: Enter uninstalls at once (`ProjectPackages.tsx:91`); 1.18.9 bound Enter to nothing there (`0457c75:src/webview/sidebar/SidebarApp.tsx:1509-1515`, Delete only). Main Updates: Enter updates (`UpdatesTab.tsx:185`, `AllProjectsUpdates.tsx:106`), while interaction model §5 says main-panel Enter "selects it and shows its details" (`docs/ux/interaction-model.md:94-95`). | **yes** (keyboard map) |
+| 2 | A | medium | **Enter is destructive in two lists, against the workbench and §5.** Sidebar Installed: Enter uninstalls at once (`ProjectPackages.tsx:91`); 1.18.9 bound Enter to nothing there (`7af3ea7:src/webview/sidebar/SidebarApp.tsx:1509-1515`, Delete only). Main Updates: Enter updates (`UpdatesTab.tsx:185`, `AllProjectsUpdates.tsx:106`), while interaction model §5 says main-panel Enter "selects it and shows its details" (`docs/ux/interaction-model.md:94-95`). | **yes** (keyboard map) |
 | 3 | A | medium | **The main panel has no actions menu, but its Installed hint says "Shift+F10 opens the actions menu."** (`InstalledProjectSection.tsx:40`). No main-panel list passes `onContextMenu` (grep), the host answers `ui/contextMenu` only in `SidebarHost.ts:27`, and the protocol marks it `// sidebar` (`src/protocol/messages.ts:173`). The Listbox also swallows a right-click on any row (`Listbox.tsx:218-224`, `preventDefault` before the optional callback). | **yes** (protocol/host or doc change) |
 | 4 | A | medium | **VS Code's own reduce-motion setting is ignored.** VS Code puts `vscode-reduce-motion` on every webview `body` when `workbench.reduceMotion` is `on` (or `auto` with the OS preference), already in 1.85.0; nUIget reacts only to `@media (prefers-reduced-motion: reduce)` (`tokens.css:226-231`), and the tokens lint pins that as the only selector (`src/test/lint/webview-tokens.test.ts:53,82-85`). | yes (lint pin changes) |
 | 5 | A | medium | **The bulk-selection check box is drawn in a border colour that never reaches 3:1.** `.nuiget-row-check` (`primitives.css:128-137`) uses `--nuiget-color-border` (widget.border ⟶ panel.border): 1.26–1.48:1 against the editor and 1.03–1.11:1 against the selection in all six non-HC default themes (computed). VS Code's own `checkbox.border` reaches 3.64–3.76:1 in the 2026 themes. | no |
@@ -258,7 +258,7 @@ button. Fix shapes: (a) fall back to the nearest focusable ancestor's first tabb
 | main Browse | details | install | — | §5 l. 112-122 |
 | transitive lists | details | — | — | — |
 
-1.18.9 bound nothing to Enter on the sidebar's Installed list (`0457c75:src/webview/sidebar/SidebarApp.tsx:1509-1515`,
+1.18.9 bound nothing to Enter on the sidebar's Installed list (`7af3ea7:src/webview/sidebar/SidebarApp.tsx:1509-1515`,
 `onDelete` only). The workbench exemplar opens the item on Enter (Explorer, Source Control, Extensions; list.select,
 `listCommands.ts:459-465`). An exploring keyboard or screen-reader user who presses Enter to "open" a sidebar package
 uninstalls it, with no confirmation (§5 l. 83) and no undo.

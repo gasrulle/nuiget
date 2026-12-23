@@ -4,7 +4,7 @@
     {
       "runId": "43705415149",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "df5ed63 (the proving push)",
+      "tree": "c511203 (the proving push)",
       "look": "modern",
       "workflow": "wf_d915a260-18b",
       "note": "No sidebar artboard: the two sidebar tree cells are judged against main-installed-all.dark-modern.1200.png and its spec, as UX-P3.8 and UX-P3.fix-5 did. The item moves no pixel by design (114 cells at 0 px in this run); the judge runs because the design-advisor kept it (opening ruling DO 10).",

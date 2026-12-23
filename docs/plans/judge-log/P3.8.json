@@ -4,7 +4,7 @@
     {
       "runId": "43353120809",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "e3f3574 (push 2: fe63e13, 0343ba5, d136c89, e3f3574)",
+      "tree": "d94fd14 (push 2: 6b21601, 6897a83, c0ea81c, d94fd14)",
       "look": "modern",
       "workflow": "wf_bd76cb75-079",
       "note": "No sidebar artboard: the three Browse cells with rows are judged against main-installed-all.dark-modern.1200.png and its spec (design-advisor follow-up 3, UX-P3.8; the P3.7c precedent), the Modern UI cells. sidebar-browse-loading, -empty, -error, sidebar-installed-loading and the classic hover are pending artboard: their gate is the measurements (DS-STATE-1, DS-INSET-1, DS-INSET-3, axe).",
@@ -82,7 +82,7 @@
             "geometry"
           ],
           "disposition": "fixed",
-          "owner": "UX-P3.fix-5, eb70248 (align-self: center on the compact row's badge slot; DS-ROW-7)",
+          "owner": "UX-P3.fix-5, 1ca7e0b (align-self: center on the compact row's badge slot; DS-ROW-7)",
           "evidence": "design-advisor follow-up 4 of 2026-11-13 (UX-P3.8, in src/webview/sidebar/STATUS.md): the shared compact row places the badge by its text baseline (primitives.css:490-494, 511-514, 623-649: `.nuiget-row--compact .nuiget-row-body` is `align-items: baseline`), so a 20 px label badge sits 2/0 in the 22 px band; the same offset is in the sidebar-all-projects golden since UX-P3.7c. Not this item's file (plan §2.1); the fix is the badge slot centred in the existing `.nuiget-row--compact .nuiget-row-badges` rule, with a new rule (badge centred within 1 px, never touching the band) landing pending on the owner row first."
         }
       ],
@@ -102,7 +102,7 @@
           "lenses": [
             "native"
           ],
-          "informational": "singleJudge, informational: the same defect as sidebar-browse-hover#D1; owner UX-P3.fix-5, eb70248 (align-self: center on the compact row's badge slot; DS-ROW-7), design-advisor follow-up 4 of 2026-11-13."
+          "informational": "singleJudge, informational: the same defect as sidebar-browse-hover#D1; owner UX-P3.fix-5, 1ca7e0b (align-self: center on the compact row's badge slot; DS-ROW-7), design-advisor follow-up 4 of 2026-11-13."
         }
       ],
       "refuted": []

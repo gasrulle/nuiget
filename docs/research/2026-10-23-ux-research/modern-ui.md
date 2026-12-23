@@ -1,7 +1,7 @@
 # VS Code "Modern UI": what it is, how it rolls out, what nUIget should target
 
 Verification of the design-rules and component-base claims (H1, H6, H24, V9, V36, DS-GRID-3, DS-HEIGHT-1,
-DS-TYPE-5, DS-DENSITY-2) against primary sources · 2026-10-23 · repository `main` at `e4d6e97`, read-only.
+DS-TYPE-5, DS-DENSITY-2) against primary sources · 2026-10-23 · repository `main` at `04ccbdc`, read-only.
 
 Short names: `VSC@main` = local byte-for-byte copies under `research/vscode-src/` of microsoft/vscode `main`
 (`package.json` 1.144.0); `wc-1.1NN.ts` = `src/vs/workbench/browser/workbench.contribution.ts` of `release/1.1NN`;
@@ -43,7 +43,7 @@ tag fetches are `gh api -H 'Accept: application/vnd.github.raw+json' repos/micro
    `"workbench.experimental.modernUI": false` and `"workbench.enableExperiments": false` into the user `settings.json`
    it generates (`codeUtil.ts`, commit `4fc75b9bc8`, 2026-09-11; absent at `v8.26.0`, present at `v8.27.0`) and launches
    with `--disable-experiments --disable-telemetry`. The probe's generated file on this Mac carries the key; the CI run
-   `39025149785` (head `c50d335`) locked ExTester 8.28.1. A user-level `false` beats the compiled default `true`. The
+   `39025149785` (head `a1222b0`) locked ExTester 8.28.1. A user-level `false` beats the compiled default `true`. The
    probe measurements confirm classic: pane header **22 px**, title **11 px / 700 / uppercase**, part title **35 px**,
    list-row radius **0**; the screenshots show EXPLORER / E2E-WORKSPACE / OUTLINE / TIMELINE in caps and flush square
    panels on both 1.142.0 (Mac) and 1.140.0 (ubuntu). The probe's 12 px quick-input radius is **not** a Modern UI tell:
@@ -216,7 +216,7 @@ it the VS Code the job downloads under `--code_version max` (`package.json:310`)
 
 ## 5. What the CI captures (run 39025149785, ubuntu, VS Code 1.140.0, DPR 1) rendered: classic, same cause
 
-- Head `c50d335f71f81b0ecb3e12a867867d0928117226` (`labs/2.0`, 2026-10-17); `git show c50d335:package-lock.json` locks
+- Head `a1222b0a8552c79281ff10ff299d05ae61215be1` (`labs/2.0`, 2026-10-17); `git show a1222b0:package-lock.json` locks
   `vscode-extension-tester` **8.28.1**, so the same `modernUI: false` was written on the runner. The job log
   (`gh run view 39025149785 --job 117375049808 --log`) reads "Downloading VS Code: 1.140.0 / stable" and "WARNING: You
   are using the outdated VS Code version '1.140.0'. The latest stable version is '1.142.0'."

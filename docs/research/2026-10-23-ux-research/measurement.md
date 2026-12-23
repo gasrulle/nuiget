@@ -1,6 +1,6 @@
 # nUIget UX overhaul — research dimension: measurement
 
-Date 2026-10-22. Repository `/Users/owner/github/nuiget`, `main` at `e4d6e97`, read-only. All scratch work (tools,
+Date 2026-10-22. Repository `/Users/owner/github/nuiget`, `main` at `04ccbdc`, read-only. All scratch work (tools,
 downloaded CI artefacts, crops) is under
 `/private/tmp/claude-501/-Users-owner-github-nuiget/d222be63-cd0e-406f-80db-8a5a6aa9b485/scratchpad/research/`.
 
@@ -95,8 +95,8 @@ covered in §10 and §6.
   (§3.3), which gives (348, 64.5) for the main panel at the default layout.
 
 ### 2.2 Stability (verified, n = 3)
-The `[P9.*]` log lines are identical in runs 39025149785 (`labs/2.0` at c50d335, ubuntu-24.04), 39042850237 (`main`
-at e4d6e97, ubuntu-24.04) and 39842190557 (`ci/quieter-dependabot` at 2943aa3, ubuntu-26.04). The webview code is the
+The `[P9.*]` log lines are identical in runs 39025149785 (`labs/2.0` at a1222b0, ubuntu-24.04), 39042850237 (`main`
+at 04ccbdc, ubuntu-24.04) and 39842190557 (`ci/quieter-dependabot` at 2943aa3, ubuntu-26.04). The webview code is the
 same in all three (`gh api …/compare` lists no `src/webview` file but a STATUS.md).
 
 | Log line | Value in all three runs |
@@ -315,7 +315,7 @@ measured; follows from the size of the affected area). Low signal for this purpo
 - Pass `-e` to both install and run: without it ExTester gives no `--extensions-dir`, so the VSIX goes to VS Code's
   default extensions folder (`~/.vscode/extensions`), shared with any other VS Code on a local Mac (inference from
   `codeUtil.js:556-565`; not run).
-- The control VSIX exists: run 39042850237 (`main` at e4d6e97) uploaded `vsix` (595,805 bytes, expires
+- The control VSIX exists: run 39042850237 (`main` at 04ccbdc) uploaded `vsix` (595,805 bytes, expires
   2027-01-15T14:56:03Z) (`gh api repos/gasrulle/nuiget/actions/runs/39042850237/artifacts`). Copy it somewhere durable
   before then, or rebuild it from the tag.
 - Asymmetry to design around: HEAD's tests read repository files at run time: `tokenPx()` parses HEAD's

@@ -4,7 +4,7 @@
     {
       "runId": "43766722039",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "d34c8f7 (proving push 3)",
+      "tree": "13b1a74 (proving push 3)",
       "look": "modern",
       "workflow": "wf_a998e45e-ca6",
       "note": "The four moved cells against their committed goldens and the state's spec. Earlier panels on runs 43758338968 (wf_1770c2d0-361) and 43761829359 (wf_0c907b76-d66) judged superseded proving pushes and are not the gate (follow-up 1 DO 4; GOLDEN ruling 1 rejected run 43761829359). D37 is not met: every finding carries a disposition and an owner (GOLDEN ruling 2 DO 3).",

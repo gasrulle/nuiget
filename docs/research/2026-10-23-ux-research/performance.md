@@ -1,6 +1,6 @@
 # Performance and perceived speed of the nUIget 2.0 webviews
 
-Research dimension: **performance** of the nUIget UX-overhaul sweep, 2026-10-22. Repository `main` at `e4d6e97`,
+Research dimension: **performance** of the nUIget UX-overhaul sweep, 2026-10-22. Repository `main` at `04ccbdc`,
 read-only. Every claim cites `path:line` at that commit, a command and its output, or a fetched URL. A claim marked
 **hypothesis** or **estimate** has no direct measurement behind it.
 
@@ -46,8 +46,8 @@ WebDriver poll: warm search reads 283/283/285/540 ms. And all end-to-end runs us
     `installFakeLayout()` given a tall viewport so that every row mounts, as it does in VS Code (§7). `Row` is
     wrapped by a counting `vi.mock` that changes nothing else. jsdom with development React: **counts are
     meaningful, milliseconds are only relative.**
-  - **CI timings.** `gh run view <id> --log` of runs 39038015310 (`7772aa2`, release), 39040554958 (`f07492a`),
-    39042850237 (`e4d6e97`) and 39843006107 (`622352d`, today), grepped for `[P5.6] cold search`, `[P7.2] warm search`
+  - **CI timings.** `gh run view <id> --log` of runs 39038015310 (`f11e4f2`, release), 39040554958 (`d056878`),
+    39042850237 (`04ccbdc`) and 39843006107 (`a187fdb`, today), grepped for `[P5.6] cold search`, `[P7.2] warm search`
     and the mocha test durations.
   - **VS Code source** for the workbench exemplar: `gh api repos/microsoft/vscode/contents/...` for
     `extensionsViews.ts` and `extensionsViewlet.ts` (current `main`, not 1.85).
@@ -334,11 +334,11 @@ This is an **estimate** built from component timings, never measured end to end.
 
 | Run | Commit | Cold: Enter to first row | Warm |
 |---|---|---|---|
-| 38818381022 (baseline) | `758241c` | 1086 ms | 541 ms |
-| 39038015310 | `7772aa2` | 797 ms | 283 ms |
-| 39040554958 | `f07492a` | 1309 ms | 540 ms |
-| 39042850237 | `e4d6e97` | 1056 ms | 285 ms |
-| 39843006107 | `622352d` | 581 ms | 283 ms |
+| 38818381022 (baseline) | `1854867` | 1086 ms | 541 ms |
+| 39038015310 | `f11e4f2` | 797 ms | 283 ms |
+| 39040554958 | `d056878` | 1309 ms | 540 ms |
+| 39042850237 | `04ccbdc` | 1056 ms | 285 ms |
+| 39843006107 | `a187fdb` | 581 ms | 283 ms |
 
 - Targets are 1700 ms cold and 900 ms warm (`perf-baseline.md:34-35,48`). The P7.2d trigger (two consecutive cold
   runs over target) has not fired. A local run measured 2323 ms cold at P5.6

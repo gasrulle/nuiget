@@ -4,7 +4,7 @@
   {
    "runId": "43851402714",
    "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-   "tree": "fb89ebd (the proving push: b3fa095 code and tests, fb89ebd docs)",
+   "tree": "6418b67 (the proving push: 4311c21 code and tests, 6418b67 docs)",
    "look": "modern",
    "workflow": "wf_c3d9c931-d6a",
    "note": "The four states the item touched, on the proving run's crops. Two states have no artboard and were judged against the stand-ins earlier items used: main-installed-bulk-dialog against main-installed-details (P3.5, P3.11), sidebar-all-projects-updates against main-installed-all (P3.7d, P3.10, P3.fix-10); a first launch with null artboards (wf_a4bb81ab-09a) was refused by the workflow's screen-mode check before any agent ran. No finding concerns the scroll shadow. D37 is not met: every standing and single-judge finding carries a disposition.",

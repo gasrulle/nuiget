@@ -3,8 +3,8 @@
   "runs": [
     {
       "runId": "41264720311",
-      "rubric": "4fc363ad5a7d0dd749f37df4c0271554c8e07f64",
-      "tree": "1bd45cb",
+      "rubric": "7d8fcf1fe8709821ec7ac5bfc628cb9f6db5eb83",
+      "tree": "6c984ab",
       "look": "modern",
       "workflow": "wf_a5c81aef-0c6",
       "note": "main-installed-details has no artboard of its own: it was judged against main-installed-single's 932 artboard and spec. The artboard is the one before UX-P2.8a-b's correction. Follow-up 4 corrected the main ruling on DS-COPY-1: the labels are Title Case and P3.11 owns them.",
@@ -442,8 +442,8 @@
     },
     {
       "runId": "41272646314",
-      "rubric": "4fc363ad5a7d0dd749f37df4c0271554c8e07f64",
-      "tree": "aac3a22",
+      "rubric": "7d8fcf1fe8709821ec7ac5bfc628cb9f6db5eb83",
+      "tree": "cc3e167",
       "look": "modern",
       "workflow": "wf_a3b10b78-11e",
       "note": "Judged against the corrected artboard (run 41271425370). The composed selection and details no longer stand: the spec's declaration closed P2.5, P2.6, P2.7 and run 41264720311's #D1 and #D2.",

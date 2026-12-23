@@ -3,8 +3,8 @@
  "runs": [
   {
    "runId": "46178558286",
-   "rubric": "4269bd5f1758b06a559eec7ac1b07b8ee82c747c",
-   "tree": "2bb50d72 (push 2)",
+   "rubric": "a628559bcde31e5375b376624a43125a3e579f2f",
+   "tree": "3ce32aa7 (push 2)",
    "look": "modern",
    "workflow": "wf_70b4f119-29f",
    "mode": "screen",
@@ -50,7 +50,7 @@
       "geometry"
      ],
      "disposition": "accepted-as-design",
-     "evidence": "DS-ALIGN-1 as committed at c9862ab1: the lists of one details section share a value column; the lead and the facts are two blocks, and the facts block is DetailsInfo's own list in every details state. The section clause reads value left spread 0 (2 lists, 4 values) on run 46178558286. Joining the lead and the facts is routed as a planning row (docs/plans/handoff/P5.fix-19.md).",
+     "evidence": "DS-ALIGN-1 as committed at a6b9ae88: the lists of one details section share a value column; the lead and the facts are two blocks, and the facts block is DetailsInfo's own list in every details state. The section clause reads value left spread 0 (2 lists, 4 values) on run 46178558286. Joining the lead and the facts is routed as a planning row (docs/plans/handoff/P5.fix-19.md).",
      "ruling": "docs/plans/handoff/P5.fix-19.md, Advisor decisions, design-advisor GOLDEN ruling of 2026-11-28 (DECISION, WHY 4, DO 3)"
     }
    ],

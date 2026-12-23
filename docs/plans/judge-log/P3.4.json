@@ -4,7 +4,7 @@
     {
       "runId": "42393623938",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "2f638f1 (the reading commit 4a28e26 and the token-count commit)",
+      "tree": "afb62ae (the reading commit 3ee9ddb and the token-count commit)",
       "look": "modern",
       "workflow": "wf_cdec802d-c04",
       "note": "main-details-readme at 932 against artboard A, whose declared scene it takes since UX-P3.3b. The README block is masked by LIVE_DETAILS in the pixel diff (0 px on all three cells), so the measurements are its gate of record: SPEC readme 1/1 within 1, DS-TYPE-2 readme headings 7 on the ramp, [axe] 0 violations, [contrast] readme 0 violations in six themes. Artboard hash is of the file committed when the panel ran.",
@@ -153,7 +153,7 @@
         {
           "id": "P3.3b main-details-readme#D3",
           "disposition": "fixed",
-          "evidence": "captures/42393623938/main-details-readme.dark-modern.932.png sha256 887962eb…: no bar at 350,272/378/546/632; main.css README headings carry no border-left (4a28e26); check-css-baseline --item P3.4 → 0 entries"
+          "evidence": "captures/42393623938/main-details-readme.dark-modern.932.png sha256 887962eb…: no bar at 350,272/378/546/632; main.css README headings carry no border-left (3ee9ddb); check-css-baseline --item P3.4 → 0 entries"
         },
         {
           "id": "P3.3a main-details-readme#D5",

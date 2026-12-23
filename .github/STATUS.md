@@ -1,10 +1,10 @@
-# STATUS — .github (agent resources and repo-level documents)   commit df602e4 (parent of the P10.1 commit)   2026-10-17T15:00:00Z
+# STATUS — .github (agent resources and repo-level documents)   commit 98d7ed2 (parent of the P10.1 commit)   2026-10-17T15:00:00Z
 
 git status --porcelain --untracked-files=all (before the commit): modified `CHANGELOG.md`, `docs/release-checklist.md`,
 `docs/plans/STATUS.md`, `.github/STATUS.md`
 
 Item: **P10.1** — release refresh (plan §5 P10), with the owner's addition of 2026-10-17 (the `manual-credentials` rows
-of the regression matrix as the only manual checks). This note replaces the P10.0a note (history at `65dc252`).
+of the regression matrix as the only manual checks). This note replaces the P10.0a note (history at `4888d83`).
 
 ## Verified by running
 
@@ -28,7 +28,7 @@ node -p version      → 2.0.0 (package.json, package-lock.json version and pack
   the edit of a section that is dated but not published.
 - `docs/release-checklist.md`: the session table refilled; "Manual checks before publishing — the only ones" with
   R166-R168 verbatim; §5 corrected: it said the prerelease-version fix was not in the CHANGELOG, but the owner restored
-  it (736afa7).
+  it (62e5cb5).
 
 ## Done (untested)
 

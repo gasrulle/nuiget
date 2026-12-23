@@ -1,4 +1,4 @@
-# STATUS — src/core/versioning   commit 4d66bfb (P6.4c closed; parent of the P6.5 commit)   2026-10-16T03:00:00Z
+# STATUS — src/core/versioning   commit cf505ab (P6.4c closed; parent of the P6.5 commit)   2026-10-16T03:00:00Z
 
 git status --porcelain --untracked-files=all (before the commit): modified `ARCHITECTURE.md`, `CHANGELOG.md`,
 `docs/plans/STATUS.md`, `src/core/versioning/{README,STATUS}.md`; new `src/core/versioning/{CONFORMANCE.md,conformance.test.ts}`
@@ -9,7 +9,7 @@ file's history); `NuGetVersion.ts`, `VersionRange.ts` and `versioning.test.ts` a
 ## Verified by running
 
 ```text
-baseline (on 4d66bfb; P6.4c green in CI run 38802111829): npm run check-types → exit 0 · npx eslint src → exit 0 ·
+baseline (on cf505ab; P6.4c green in CI run 38802111829): npm run check-types → exit 0 · npx eslint src → exit 0 ·
                                npx vitest run → Test Files 165 passed (165) · Tests 3328 passed | 6 skipped (3334)
 NuGet docs via Context7 /websites/learn_microsoft_en-us_nuget → "Normalized version numbers", "Pre-release versions"
                                (with the sorting example 1.0.1 … 1.0.1-aaa), "Where NuGetVersion diverges from Semantic

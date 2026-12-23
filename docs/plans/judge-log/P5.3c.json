@@ -4,7 +4,7 @@
     {
       "runId": "46010950668",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "d165df0a (push 1)",
+      "tree": "a95ddae4 (push 1)",
       "look": "modern",
       "workflow": "wf_5cc795d1-953",
       "mode": "screen",
@@ -51,7 +51,7 @@
             "states"
           ],
           "disposition": "fixed",
-          "evidence": "the run-on reason: `.nuiget-details-lead .nuiget-details-note { display: block }` (3297724c), run 46016493577; the shared value column is accepted as design until its routed row (DECISIONS row of 2026-11-27 \"Consolidate pane's lists and Verified mark (UX-P5.3c)\")",
+          "evidence": "the run-on reason: `.nuiget-details-lead .nuiget-details-note { display: block }` (7900e4da), run 46016493577; the shared value column is accepted as design until its routed row (DECISIONS row of 2026-11-27 \"Consolidate pane's lists and Verified mark (UX-P5.3c)\")",
           "ruling": "docs/plans/handoff/P5.3c.md, Advisor decisions, design-advisor judge ruling of 2026-11-27"
         },
         {
@@ -71,7 +71,7 @@
             "states"
           ],
           "disposition": "fixed",
-          "evidence": "the lead sets `--nuiget-details-block-gap` and `--nuiget-details-block-start` to 8 (3297724c); run 46016493577 `DS-GRID-2a@main-consolidate-details: gaps 4, 8 (hard)`, and the re-run judge found no caption-step finding",
+          "evidence": "the lead sets `--nuiget-details-block-gap` and `--nuiget-details-block-start` to 8 (7900e4da); run 46016493577 `DS-GRID-2a@main-consolidate-details: gaps 4, 8 (hard)`, and the re-run judge found no caption-step finding",
           "ruling": "docs/plans/handoff/P5.3c.md, Advisor decisions, design-advisor judge ruling of 2026-11-27"
         },
         {
@@ -117,7 +117,7 @@
     {
       "runId": "46016493577",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "3297724c (push 2, CSS)",
+      "tree": "7900e4da (push 2, CSS)",
       "look": "modern",
       "workflow": "wf_84418945-d63",
       "mode": "screen",

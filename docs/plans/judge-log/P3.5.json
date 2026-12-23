@@ -4,7 +4,7 @@
     {
       "runId": "42402701440",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "357a88d (the reading commit 6acc075)",
+      "tree": "c2a34da (the reading commit 6b58348)",
       "look": "modern",
       "workflow": "wf_8ded1254-391",
       "note": "No dialog artboard exists: the two main dialog states are judged against main-installed-details.dark-modern.1200.png and its spec as the page beneath (design-advisor ruling UX-P3.5 DO 9, the P3.2 form); a finding outside `.nuiget-dialog` that compares the page beneath is accepted-as-design under DO 9. sidebar-update-all-dialog is pending artboard (the sidebar artboard is P3.7a's): its gate is the hard measurements (DS-GRID-1/2a, DS-RADIUS-2 layers, DS-DIVIDER-2, DS-DIVIDER-5, DS-INSET-2, DS-TYPE-7/9).",

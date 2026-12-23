@@ -1,10 +1,10 @@
-# STATUS — src/webview/shared/primitives (UX-P7.fix-4)   commit a3f6f0c6 (the closing commit; the re-pin is staged on it)   2026-12-06T05:22:10+01:00
+# STATUS — src/webview/shared/primitives (UX-P7.fix-4)   commit c2868868 (the closing commit; the re-pin is staged on it)   2026-12-06T05:22:10+01:00
 
 Item: UX-P7.fix-4 "⚑-design An unselected tab's own bottom border under forced colours paints a line in the selected tab's indicator colour",
 tracker row `docs/plans/STATUS-ux.md`. Its one source change is `primitives.css` here (the capture suite, docs and the README pool are the
 UI files of plan §2.1), so the note lives here (plan §2.5); it replaces UX-P3.fix-13's closing record, which is in git history (16002046).
 
-git status --porcelain --untracked-files=all (before staging the closing commit, on bea8761b):
+git status --porcelain --untracked-files=all (before staging the closing commit, on bff11a9c):
 
 ```text
  M .github/copilot-instructions.md
@@ -36,7 +36,7 @@ git status --porcelain --untracked-files=all (before staging the change push):
 
 ## Verified by running
 
-Baseline on 98f1106b, before editing: `npx tsc --noEmit` → exit 0; `npm run check-types` → exit 0; `npx eslint src` → 0; `npx vitest run` →
+Baseline on e7e7d6ec, before editing: `npx tsc --noEmit` → exit 0; `npm run check-types` → exit 0; `npx eslint src` → 0; `npx vitest run` →
 `Test Files  194 passed (194)`, `Tests  3337 passed | 9 skipped (3346)`, `[axe-coverage] 81 files, 42 rules passed somewhere, 0 missing`.
 
 Change push:
@@ -55,20 +55,20 @@ Change push:
 - precommit-review (`{ "range": "--cached", "item": "UX-P7.fix-4" }`, run wf_242f1030-e0c) → `blocking` 0, `nonBlocking` 0, refuted 0, 3 reviewers answered
 - `node esbuild.mjs --production --analyze` → exit 0: extension 311,629, webview 630,565, sidebar 375,441 (unchanged: the change is CSS, `dist/*.css`)
 
-Closing commit (on bea8761b; the capture suite's flip, docs and the README pool, no product file):
+Closing commit (on bff11a9c; the capture suite's flip, docs and the README pool, no product file):
 
 - `npx tsc --noEmit` → exit 0; `npm run check-types` → exit 0; `npx eslint src` → 0 errors, 0 warnings
 - `npm test` → exit 0, `Test Files  194 passed (194)`, `Tests  3337 passed | 9 skipped (3346)`, `[axe-coverage] 81 files, 42 rules passed somewhere, 0 missing`
 - `npm run check:matrix` → `492 rows: 489 covered, 0 gap, 3 manual-credentials; 0 finding(s)`; `node scripts/check-changelog.mjs` → `0 finding(s)`;
   `npm run docs:check` → exit 0; `node scripts/check-design-tokens.mjs` → `184 tokens (0 allowed to differ), 184 spec.mjs entries, 89 rules; 0 finding(s)`
 - `node scripts/check-readme-images.mjs --adopt captures/47598790040/marketing` → `adopted 12 images and hero.gif (main run 47598790040 at
-  12cc6f2d6e5e3c2286196b980a5e8019a6487075; sidebar run 47598790040 at 12cc6f2d6e5e3c2286196b980a5e8019a6487075)` (7 PNGs moved by live
+  d1b017cce55376b45964c0073af216eca422cc43; sidebar run 47598790040 at d1b017cce55376b45964c0073af216eca422cc43)` (7 PNGs moved by live
   content, `hero.gif` byte-identical); bare check → `0 finding(s)`; `node scripts/check-readme.mjs` → `0 finding(s)`. The pool's sha256 (first
   12) in `captures/47598790040/marketing/`: browse dark `4f82a427db3b`, browse light `e6b4bb5266d8`, consolidate dark `f80f252148a2`,
   consolidate light `96915c4b017f`, installed dark `d017542cdbbd`, installed light `23441a341a60`, readme dark `c12da2fbf11e`, readme light
   `a0dbaedaa7b7`, updates dark `53a7e9cafd9c`, updates light `bce76f8c1f0a`, sidebar dark `fca028afc8a7`, sidebar light `e985848398e2`,
   `hero.gif` `373d02f5478e`
-- VERIFY: `git diff 98f1106b --stat -- src/webview/shared/tokens.css docs/design/tokens.json src/test/ui/v2/measure.ts src/test/ui/v2/golden
+- VERIFY: `git diff e7e7d6ec --stat -- src/webview/shared/tokens.css docs/design/tokens.json src/test/ui/v2/measure.ts src/test/ui/v2/golden
   src/test/ui/v2/aria docs/design/artboards` → empty; `grep -rc 'pending P7.fix-4' src --include='*.ts' --include='*.tsx' --include='*.css'`
   → 0 in every file (this note pastes the change run's lines verbatim, so its own text holds the string: the VERIFY is read on the code)
 - SKIPPED: `npm run bench`, `node esbuild.mjs --production --analyze`, `npm run package:vsix` for the closing commit: no product file (the change
@@ -76,7 +76,7 @@ Closing commit (on bea8761b; the capture suite's flip, docs and the README pool,
 
 ## Visual evidence (UI items)
 
-### Change push: run 47598790040 on 12cc6f2d (green on every job)
+### Change push: run 47598790040 on d1b017cc (green on every job)
 
 `ui-log` `ui-output.txt` sha256 c766508f1b4200b2efd5ecce7f1ddf245e8836bc9b50b418aac0915132e35026 (`56 passing (4m)`, `165 passing (25m)`);
 `ui-classic-output.txt` sha256 6fccc8ccd13c728593b283a836bdfda508d8d8aa02da80afc9a104405d9ff925 (`19 passing (3m)`). Verbatim (`grep -xF`):
@@ -95,7 +95,7 @@ previous push, `ui-output.txt` downloaded to `captures/47594819889/ui-log/`): th
 `[measure] DS-GRID-1@main-installed-single: 0 off-ramp; slots [project-selector] 22 (16 + 6), [source-selector] 22 (16 + 6), [search-input] 24 (1 × 24 + 0) (hard)`
 and `[measure] DS-COLOR-4@main-installed-single/tabs: selected [installed-tab]: panelTitle.activeForeground, line 1 panelTitle.activeBorder; 1 other: panelTitle.inactiveForeground, no line (hard)`.
 
-### Tier B dispatch: run 47598796335 on 12cc6f2d
+### Tier B dispatch: run 47598796335 on d1b017cc
 
 `ui-log-dark-high-contrast-2` `ui-output.txt` sha256 7ccb69ef0ed49c97e6858cac4e99a24ad1ecef290eb007b07bf7719c91d2812c, verbatim:
 
@@ -128,7 +128,7 @@ compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused` (both l
 
 ## Done (tested)
 
-- The closing commit (run 47605611030 on a3f6f0c6, green: `ui-output.txt` sha256 726b64e44e424806a3871686a452b84785a76e2ab0c250f3c065e3f1afd158a6,
+- The closing commit (run 47605611030 on c2868868, green: `ui-output.txt` sha256 726b64e44e424806a3871686a452b84785a76e2ab0c250f3c065e3f1afd158a6,
   `56 passing (3m)`, `165 passing (17m)`; `ui-classic-output.txt` sha256 06b3b7dbcbce658101cc16ba760275e3b51eb1fc876a5430a30189fdaf501f10,
   `19 passing (2m)`), verbatim (`grep -xF`):
 
@@ -138,7 +138,7 @@ compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused` (both l
 
   `[diff] summary: 147 compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused`; `[aria] … differs` 0; `hard measurement red`
   0. The dark-high-contrast cell's line is first read hard at the P7 gate's dispatch. The README re-pin follows in its own commit: the five
-  image URLs move from 0ad268b8 to a3f6f0c65ae1593490272a6209273d3dd18f450a, each file at a3f6f0c6 hashing to its manifest entry;
+  image URLs move from b5c6278d to c2868868f6cb3c8a5008470ab17efe29242e8c45, each file at c2868868 hashing to its manifest entry;
   `node scripts/check-readme.mjs` → `0 finding(s)`.
 - `primitives.css`: the `::before` box's `inset` reads its block-end edge from `--nuiget-tab-line-end` (0 outside forced colours); one rule
   inside `@media (forced-colors: active)` for `.nuiget-tab:not([aria-selected="true"])`: `--nuiget-tab-line-end` and `padding-block-end` the
@@ -250,7 +250,7 @@ compared, 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused` (both l
 > VERIFY:
 > - `grep -c 'forced-colors: active' src/webview/shared/primitives/primitives.css` → 1.
 > - `grep -c 'nuiget-tab-line-end' src/webview/shared/primitives/primitives.css` → 2.
-> - `git diff 98f1106b -- src/webview/shared/tokens.css docs/design/tokens.json src/test/ui/v2/measure.ts src/test/ui/v2/golden src/test/ui/v2/aria docs/design/artboards` → empty.
+> - `git diff e7e7d6ec -- src/webview/shared/tokens.css docs/design/tokens.json src/test/ui/v2/measure.ts src/test/ui/v2/golden src/test/ui/v2/aria docs/design/artboards` → empty.
 > - `npx vitest run --project backend src/test/lint` green; `node scripts/check-css-baseline.mjs --item UX-P7.fix-4` → `0 entries`.
 > - In the closing run's `ui-output.txt` and the dispatch's `ui-log-dark-high-contrast-2/ui-output.txt`: `grep -c 'main tab-line: none 0px .* drawn no | reserve 1px = selected line 1px yes | level yes .*(hard)'` → 1 each.
 > - `grep -c 'hard measurement red'` → 0; `grep -rc 'pending P7.fix-4' src` → 0 in every file.

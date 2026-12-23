@@ -1,4 +1,4 @@
-# STATUS — src/core/logging   commit bf2c68b (P7.2c closed; parent of the P7.3 commit 1)   2026-10-16T00:30:10Z
+# STATUS — src/core/logging   commit 0d04c98 (P7.2c closed; parent of the P7.3 commit 1)   2026-10-16T00:30:10Z
 
 git status --porcelain --untracked-files=all (before commit 1): modified `CHANGELOG.md`, `docs/plans/{STATUS,findings-ledger}.md`,
 `src/core/logging/{redact,redact.test}.ts`, `src/core/sources/NuGetConfigReader.test.ts`, the STATUS notes of `src/core/sources`
@@ -6,12 +6,12 @@ and `src/core/logging`
 
 Item: **P7.3, commit 1** — `redact` masks a secret that is the value of a quoted JSON key (N56), by the P7.3 ruling
 of 2026-10-16 (verbatim in `docs/plans/STATUS.md` and `src/core/sources/STATUS.md`). This note replaces the P1.5 note
-(in this file's history at `effc1e4`).
+(in this file's history at `95db953`).
 
 ## Verified by running
 
 ```text
-baseline at bf2c68b (CI run 38827088243 green on 13 of 13): tsc 0 · check-types 0 · eslint 0 · npm test 167 files,
+baseline at 0d04c98 (CI run 38827088243 green on 13 of 13): tsc 0 · check-types 0 · eslint 0 · npm test 167 files,
                               3413 passed (macOS, NUIGET_SDK_TESTS=1) · bench 0
 npx tsc --noEmit / npm run check-types / npx eslint src → exit 0 each
 npx vitest run --project backend src/core/sources src/core/logging src/core/cli --reporter=verbose → 11 files, 214

@@ -4,7 +4,7 @@
     {
       "runId": "47687295606",
       "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
-      "tree": "dee136d8 (push 2: the fallback clause hard)",
+      "tree": "c82ddd6d (push 2: the fallback clause hard)",
       "look": "modern",
       "workflow": "wf_35f0d824-847",
       "mode": "screen",
@@ -98,7 +98,7 @@
             "states"
           ],
           "disposition": "fixed",
-          "evidence": "re-run 47687295606 (dee136d8): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
+          "evidence": "re-run 47687295606 (c82ddd6d): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
           "ruling": "docs/plans/handoff/P7.4d.md, Advisor decisions, 2026-12-06 UX-P7.4d (design-advisor opening ruling DO 12, follow-up 1 DO 6); DECISIONS rows of 2026-12-06 \"4 (the icon, UX-P7.4a)\" and \"The row fallback (UX-P7.4d …)\""
         },
         {
@@ -118,7 +118,7 @@
             "states"
           ],
           "disposition": "fixed",
-          "evidence": "re-run 47687295606 (dee136d8): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
+          "evidence": "re-run 47687295606 (c82ddd6d): no longer standing; the slot of a package without its own icon holds the package codicon on the neutral tile, read hard by DS-ICON-3 `fallback` (e.g. `DS-ICON-3@main-browse-provisional/fallback: fallback 16 of 16 slots; … bg icon-tile 16; glyph 20x20 ×16 …; empty 0; both 0 (hard)`); the panel on this run stands no finding on the four states",
           "ruling": "docs/plans/handoff/P7.4d.md, Advisor decisions, 2026-12-06 UX-P7.4d (design-advisor opening ruling DO 12, follow-up 1 DO 6); DECISIONS rows of 2026-12-06 \"4 (the icon, UX-P7.4a)\" and \"The row fallback (UX-P7.4d …)\""
         }
       ]
@@ -126,7 +126,7 @@
     {
       "runId": "47692108053",
       "rubric": "9135b364764f2914fbfd78f68b8244a70315bcd0",
-      "tree": "243d009a (the README re-pin to the pool adopted at 49b7f192 from run 47687295606)",
+      "tree": "9138c5a7 (the README re-pin to the pool adopted at 01515be4 from run 47687295606)",
       "look": "modern",
       "workflow": "wf_35376e00-85e",
       "mode": "listing",

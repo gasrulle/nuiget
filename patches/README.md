@@ -9,7 +9,7 @@ denies a session any edit of those four files and any `git apply` of a patch tha
 
 Everything the UX plan's gates, workflows and browser loop need, applied once at plan approval. It adds nineteen allow
 rules to `.claude/settings.json` and creates `.claude/launch.json`. The deny rules and the `hooks` block are
-unchanged. It applies to `.claude/settings.json` as `main` has it at `e4d6e97` (blob `9a38660`).
+unchanged. It applies to `.claude/settings.json` as `main` has it at `04ccbdc` (blob `9a38660`).
 
 Apply it from Terminal, on `labs/ux` after the planning commit and before starting the first implementing session:
 
@@ -44,7 +44,7 @@ the guard denies `git stash`, `git reset --hard`, `git checkout .` or `-- <path>
 | `Bash(gh workflow run ci.yml:*)` | Dispatch the CI workflow (it has a `workflow_dispatch` trigger) for the Tier B capture matrix, the macOS capture job, the negative-control job and the phase gates; it starts a CI run on GitHub and changes no code |
 | `Bash(npm view:*)` | Read-only npm registry lookups (versions, peer ranges) for the dependency-policy item P0.4 |
 | `Bash(shasum -a 256:*)` | Hash the CI captures under `captures/<run-id>/`; the judge log and the advisor briefs cite captures by sha256 |
-| `Bash(git worktree add:*)` | Check out the pre-fix tree (`80940aa`) under `/tmp` for the two-tree negative control without touching the main checkout |
+| `Bash(git worktree add:*)` | Check out the pre-fix tree (`5467ec6`) under `/tmp` for the two-tree negative control without touching the main checkout |
 | `Bash(git worktree list:*)` | List those worktrees (read-only) |
 | `Bash(gh --version)` | The toolchain check at the start of every session |
 | `Bash(git apply --check:*)` | Check that a patch applies without changing anything (this one included) |

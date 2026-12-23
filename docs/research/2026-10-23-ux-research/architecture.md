@@ -1,14 +1,14 @@
 # Architecture constraints for the nUIget UX overhaul
 
 Research sweep of 2026-10-22, dimension **architecture**. Repository `/Users/owner/github/nuiget`, branch `main` at
-`e4d6e97`, read-only: no file under the repository was changed (`git status --porcelain --untracked-files=all` empty
+`04ccbdc`, read-only: no file under the repository was changed (`git status --porcelain --untracked-files=all` empty
 after every command, including the bundle measurement, which built into the scratchpad).
 
 Question answered: what the 2.0 protocol, the store slices, the primitives, the host and the build make cheap or
 expensive to change, and which overhaul proposals need a change of a frozen contract (`src/protocol/**`,
 `src/core/contracts.ts`, `docs/adr/**`, plan D6).
 
-Evidence legend: `path:line` = read in the repository at `e4d6e97`. `[1.85:file:line]` = VS Code `release/1.85` source
+Evidence legend: `path:line` = read in the repository at `04ccbdc`. `[1.85:file:line]` = VS Code `release/1.85` source
 fetched with `gh api` into `scratchpad/research/arch-src/` (or, for `r185/index.html`, the copy another agent fetched
 into `scratchpad/research/vscode-src/r185/`). `[doc:…]` = a page fetched in this session (URLs in §11). `[cmd]` = a
 command run in this session, output quoted. "Hypothesis" marks anything not verified.
@@ -442,7 +442,7 @@ every finding that names a contract change or changes what the plan should build
 
 Not reachable / not opened:
 - `docs/plans/parity-audit-2026-10-16.md` and `docs/plans/findings-ledger.md` were not read in full; parity rows were
-  taken from the feature-gaps report, which re-checked them on `e4d6e97`.
+  taken from the feature-gaps report, which re-checked them on `04ccbdc`.
 - The VS Code release notes for 1.72 (stable `webview/context`) were not fetched; the 1.85 source is the evidence used.
 - `src/core/queries/scopes.ts`, `src/core/feeds/registration.ts` beyond greps, `src/core/feeds/vulnerability.ts`
   (relied on feature-gaps' reading for G3).

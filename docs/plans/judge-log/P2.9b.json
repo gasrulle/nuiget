@@ -4,7 +4,7 @@
     {
       "runId": "41335175993",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "1ce8595",
+      "tree": "fe1becc",
       "look": "modern",
       "workflow": "wf_8955bb74-883",
       "note": "P2.9b moves no pixel: [diff] 54 at 0 px. main-installed-single 932 differs in bytes from the judged run 41319633060 (a3017914… against 02545da7…) inside its masked live regions alone: one panel. sidebar-sections 300 (628dce03…) is byte-identical to the judged run 41319633060: not re-run. Nothing new: both standing findings go to their existing owners.",

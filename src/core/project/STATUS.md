@@ -1,4 +1,4 @@
-# STATUS — src/core/project   commit a2fd5d2 (P7.5a closed; parent of the P7.5b commit)   2026-10-16T10:00:00Z
+# STATUS — src/core/project   commit bf6afbb (P7.5a closed; parent of the P7.5b commit)   2026-10-16T10:00:00Z
 
 git status --porcelain --untracked-files=all (before the commit): modified `.github/copilot-instructions.md`,
 `ARCHITECTURE.md`, `CHANGELOG.md`, `docs/adr/{004-project-model,004-sdk-probes,005-execution-context-and-outbound-policy,007-protocol}.md`,
@@ -10,12 +10,12 @@ git status --porcelain --untracked-files=all (before the commit): modified `.git
 `src/protocol`, `src/core/project`, `src/webview/shared`, `src/webview/main`, `src/webview/sidebar-next`
 
 Item: **P7.5b** — contract wording and the N74 outcome, by the P7.5 ruling (DO 11-14) and the P7.5b ruling of
-2026-10-16 (LIFT by the pre-registered rule, in the core and the UI; sentinel `P7.5b`). This note replaces the P7.2c note of this directory (in its history at `bf2c68b`).
+2026-10-16 (LIFT by the pre-registered rule, in the core and the UI; sentinel `P7.5b`). This note replaces the P7.2c note of this directory (in its history at `0d04c98`).
 
 ## Verified by running
 
 ```text
-baseline at a2fd5d2 (CI run 38864168236 green, 13 of 13): tsc 0 · check-types 0 · eslint 0 · npm test 3421 passed
+baseline at bf6afbb (CI run 38864168236 green, 13 of 13): tsc 0 · check-types 0 · eslint 0 · npm test 3421 passed
                               | 2 skipped (Windows-only)
 npx tsc --noEmit / npm run check-types → exit 0 each
 npx eslint src / npm run lint → exit 1 at the first run (`waitFor` left unused in UpdatesSection.test.tsx by the

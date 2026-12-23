@@ -4,7 +4,7 @@
     {
       "runId": "41182219667",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "25cbcc4",
+      "tree": "7bf820c",
       "look": "modern",
       "workflow": "wf_ebe9ee26-077",
       "note": "main-transitive-expanded has no artboard of its own: it was judged against main-installed-single's 932 artboard and spec, because the workflow requires strings in screen mode; any artboard-conformance finding on that state is unreliable until UX-P2.8a commits its artboard, and its rule-matched dispositions are read with that in mind (design-advisor, third follow-up).",

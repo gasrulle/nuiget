@@ -4,7 +4,7 @@
   {
    "runId": "43776489839",
    "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-   "tree": "f553432 (proving push)",
+   "tree": "6b60dc6 (proving push)",
    "look": "modern",
    "workflow": "wf_7afda995-1f8",
    "note": "The 220 and 400 cells against their committed goldens; 932 and 1200 against the artboards (the artboard sources still draw the long search hint: a planning line in the tracker). D37 is not met: every finding carries a disposition and an owner (GOLDEN CLASS ruling DO 3).",

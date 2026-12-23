@@ -11,7 +11,7 @@ column 1 of the round-1 direction canvas (`docs/design/DECISIONS.md`, round 1) a
 
 ## Tier A reference set (UX-P0.18)
 
-The 46 webview crops of the push run 40111706433 on `57a9bdd` (`ui-screenshots` artifact, fetched by artifact id;
+The 46 webview crops of the push run 40111706433 on `fec7428` (`ui-screenshots` artifact, fetched by artifact id;
 `[capture] lane ui vscode 1.140.0 chromium 150 linux dpr 1 look modern window 1440x900 png 1440x900`, and the classic pass of the
 same job), named `<state>.<theme>.<width>.png` as the capture suite writes them (theme part `<theme>-classic` for the classic
 look). The product tree of that SHA is the 2.0 tree before any screen item of the UX plan (only measurement hooks were added). They

@@ -19,5 +19,5 @@ description: 'Read-only reviewer for the nUIget plans (the 2.0 re-architecture a
 
 The body of `.github/agents/architecture-advisor.agent.md` still speaks of "the nUIget 2.0 execution plan", fixes
 "plan decisions D1 to D13" as inputs and lists `docs/plans/STATUS.md` among the files to read (line 38 at
-`e4d6e97`). The grep gate of the P0 protocol item covers `.claude/agents` only, so it does not catch these lines; the
+`04ccbdc`). The grep gate of the P0 protocol item covers `.claude/agents` only, so it does not catch these lines; the
 same item updates them to name both plans, the UX plan's decision table and `docs/plans/STATUS-ux.md`.

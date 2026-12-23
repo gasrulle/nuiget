@@ -1,4 +1,4 @@
-# STATUS — src/webview/main   commit 80940aa (P9 gate record; parent of the P9.fix-2 commit)   2026-10-17T10:00:00Z
+# STATUS — src/webview/main   commit 5467ec6 (P9 gate record; parent of the P9.fix-2 commit)   2026-10-17T10:00:00Z
 
 git status --porcelain --untracked-files=all (before the P9.fix-2 commit): modified `ARCHITECTURE.md`, `CHANGELOG.md`,
 `docs/plans/STATUS.md`, `docs/plans/findings-ledger.md`,
@@ -8,13 +8,13 @@ git status --porcelain --untracked-files=all (before the P9.fix-2 commit): modif
 `src/test/ui/v2/{main-installed.ui.test.ts,STATUS.md}`
 
 Items: **P9.fix-2 to P9.fix-6**, the owner's layout fixes after the P9 screenshot review (2026-10-17), by the ruling and
-its follow-up below, one commit each. This note is extended per fix; it replaces the P9.12 note (history at `eb68dbb`).
+its follow-up below, one commit each. This note is extended per fix; it replaces the P9.12 note (history at `8d33a5d`).
 
 ## Verified by running
 
 ```text
 P9.fix-2
-baseline (80940aa)   → tsc 0 · check-types 0 · eslint 0 · npm test 2016 passed, 9 skipped (cf9d794 gates; 80940aa is docs)
+baseline (5467ec6)   → tsc 0 · check-types 0 · eslint 0 · npm test 2016 passed, 9 skipped (c2faac4 gates; 5467ec6 is docs)
 npx tsc --noEmit     → exit 0
 npm run check-types  → exit 0
 npx eslint src       → exit 0
@@ -50,7 +50,7 @@ viewed (P9.fix-2, CI run 39022785828): main-transitive-expanded.png: TRANSITIVE 
 viewed (P9.fix-2): main-installed-single.png: DIRECT PACKAGES (2), then the collapsed TRANSITIVE PACKAGES header right under the Serilog card
 viewed (P9.fix-2): main-installed-all.png: TestProject and Utility sections, then the collapsed TRANSITIVE PACKAGES header right under the last card
 
-CI run 39023352495 (push of 8c1f643, P9.fix-3) → success on all 10 jobs; [P9.fix-3] Newtonsoft.Json authors
+CI run 39023352495 (push of e1f46d2, P9.fix-3) → success on all 10 jobs; [P9.fix-3] Newtonsoft.Json authors
 {"clientWidth":125,"scrollWidth":125}; check box centres 0.5 px above the card centre (Installed and Updates)
 viewed (P9.fix-3): main-installed-single.png: three-line cards (name / 13.0.2 / ✓ James Newton-King), check box and icon centred
 viewed (P9.fix-3): main-updates.png: three-line update cards (name / 13.0.2 → 13.0.4 marked / ✓ authors), check boxes centred
@@ -67,7 +67,7 @@ npm run test:ui -- --storage /tmp/nuiget-ui (local) → exit 0; 44 passing (1m);
                        {"button":925,"list":931}; update-all-button {"button":925,"list":931} (the fix-5 edits made
                        while this run built may be in its VSIX; neither measurement depends on them)
 grep -rn "nuiget-toolbar-end" src/webview → primitives.css, Toolbar.tsx JSDoc and the three primary buttons
-CI run 39023954472 (push of b83316d) → success on all 10 jobs; [P9.fix-4] both buttons 6 px inside the list's edge
+CI run 39023954472 (push of 8333c64) → success on all 10 jobs; [P9.fix-4] both buttons 6 px inside the list's edge
                        ({"button":320.1875,"list":326.1875})
 
 P9.fix-5
@@ -79,7 +79,7 @@ npm run docs:check   → exit 0
 node esbuild.mjs --production --analyze → 297018 / 322502, 548943 / 577766, 333252 / 351245 (+0, -21, +0 bytes)
 npm run test:ui -- --storage /tmp/nuiget-ui (local) → exit 0; 44 passing (1m); [P9.fix-5] details buttons:
                        {"uninstall":{"height":24,"left":1155.79},"update":{"height":24,"left":1155.79}}
-CI run 39024538752 (push of aacde06) → success on all 10 jobs; [P9.fix-5] {"uninstall":{"height":24,"left":566.95},
+CI run 39024538752 (push of dc9f712) → success on all 10 jobs; [P9.fix-5] {"uninstall":{"height":24,"left":566.95},
                        "update":{"height":24,"left":566.95}}
 
 P9.fix-6
@@ -166,7 +166,7 @@ viewed (P9.fix-5, local run): main-browse-details.png: Installed 13.0.2 / Uninst
 D15 wording, options A-F). Answer, verbatim:
 
 `````text
-DECISION: Run the five fixes in tracker order (P9.fix-2 → P9.fix-6), one commit, one CI run and one screenshot check each; nothing needs the owner. Per option group: (A) the owner's order, which is the tracker's order and therefore RUN.md §3's, and the five are independent as scoped below (fix-3 leaves the row's inline padding at `--nuiget-space-6`; fix-6 aligns the other five elements to it). (B) one token, `--nuiget-row-height-comfortable: 78px`, for every comfortable row; no second token. Interpretation recorded for the owner: the amendment names Installed and Updates rows; Browse rows stay three lines at 78 px because a row with a description (Browse, D14) keeps its authors beside the version and the description as its third line, as "the 78 px height Browse already uses" says; every other comfortable row (Installed, Updates, transitive, All Projects) puts the authors on the third line. (C) C-1: the All Projects single-scroller rule (`main.css:192-205`) generalised to the whole Installed tab under a class `nuiget-installed--sections`, both transitive sections moved inside `.nuiget-installed-lists`, no virtualizer rewrite; plus one guarded line in `Listbox.moveTo` that scrolls the active option into view (finding N88, below). (D) D-2 as a primitive modifier: `.nuiget-toolbar-end { margin-inline-start: auto; }` in `primitives.css`, set on the primary button of the three toolbars; the toolbar's end padding becomes `--nuiget-space-3` (6 px) so the 8 px gate has slack. (E) no allow-list (the owner's gate is "= 0"): two new tokens in `tokens.css`, `--nuiget-space-hairline: 1px` and `--nuiget-inset: var(--nuiget-space-6)`, and a new `pxSpacing` defect kind in `src/test/lint/webview-stylesheets.test.ts` (the project's form of the owner's grep; the grep itself is pasted in the STATUS note). (F) one item per commit per RUN.md §5; after fix-6 the P9 gate re-run with a `PHASE REVIEW P9 (fix-2..6)` brief over `cf9d794..HEAD`, then the RUN.md §7 stop for the owner's screenshot review.
+DECISION: Run the five fixes in tracker order (P9.fix-2 → P9.fix-6), one commit, one CI run and one screenshot check each; nothing needs the owner. Per option group: (A) the owner's order, which is the tracker's order and therefore RUN.md §3's, and the five are independent as scoped below (fix-3 leaves the row's inline padding at `--nuiget-space-6`; fix-6 aligns the other five elements to it). (B) one token, `--nuiget-row-height-comfortable: 78px`, for every comfortable row; no second token. Interpretation recorded for the owner: the amendment names Installed and Updates rows; Browse rows stay three lines at 78 px because a row with a description (Browse, D14) keeps its authors beside the version and the description as its third line, as "the 78 px height Browse already uses" says; every other comfortable row (Installed, Updates, transitive, All Projects) puts the authors on the third line. (C) C-1: the All Projects single-scroller rule (`main.css:192-205`) generalised to the whole Installed tab under a class `nuiget-installed--sections`, both transitive sections moved inside `.nuiget-installed-lists`, no virtualizer rewrite; plus one guarded line in `Listbox.moveTo` that scrolls the active option into view (finding N88, below). (D) D-2 as a primitive modifier: `.nuiget-toolbar-end { margin-inline-start: auto; }` in `primitives.css`, set on the primary button of the three toolbars; the toolbar's end padding becomes `--nuiget-space-3` (6 px) so the 8 px gate has slack. (E) no allow-list (the owner's gate is "= 0"): two new tokens in `tokens.css`, `--nuiget-space-hairline: 1px` and `--nuiget-inset: var(--nuiget-space-6)`, and a new `pxSpacing` defect kind in `src/test/lint/webview-stylesheets.test.ts` (the project's form of the owner's grep; the grep itself is pasted in the STATUS note). (F) one item per commit per RUN.md §5; after fix-6 the P9 gate re-run with a `PHASE REVIEW P9 (fix-2..6)` brief over `c2faac4..HEAD`, then the RUN.md §7 stop for the owner's screenshot review.
 
 WHY: The brief is accurate on the tree with one correction: `src/test/lint/webview-tokens.test.ts:72-80` holds no literal 66; it pairs `ROW_HEIGHT` of `Listbox.tsx:8` with the token, so fix-3 changes `tokens.css:28` and `Listbox.tsx:8` and that lint stays as it is; `tokenPx` in the UI tests (`sidebarWebview.ts:15`) reads the token at run time, so `main-installed.ui.test.ts:56-62` and `main-updates.ui.test.ts:55-61` need no change for the height, only the named additions of the owner's gate. C-1 is the proven path: `main.css:196-205` and `main.css:222-225` already run the virtualizer on a non-scrolling listbox (every row rendered), as 1.x did; C-2 would change the Listbox contract (ADR-008) in a fix item. The one primitive touch is forced by the restructure: `virtualizer.scrollToIndex` (`Listbox.tsx:129`) assigns `scrollTop` on a listbox that cannot scroll, and the focus at `Listbox.tsx:116` is `{ preventScroll: true }`, so ArrowDown past the fold leaves the active row out of view in an outer scroller; that is latent in All Projects since P5 and fix-2 would spread it to the primary list (ADR-008: accessibility is a property of primitives). The 1.x references confirm the targets: `installed-single-transitive-headers.jpg` and `transitive-details.jpg` show the transitive headers directly under the last direct row, their icons aligned with the direct rows' check boxes, three-line transitive cards; `updates-prerelease-two-line.jpg` shows three-line update cards with the check box centred and "Update All (5)" at the list's right edge; `browse-results.jpg` shows three-line Browse cards. D6 is not in play: no frozen file changes; D15 is the owner's own amendment and the plan's §5 rows are not edited (Appendix D practice), so it is recorded as an Appendix D row and in interaction model §1.
 
@@ -210,7 +210,7 @@ P9.fix-6 (files: `tokens.css`, `primitives.css:12, 247`, `main.css`, `src/test/l
 26. Lint: `findStylesheetDefects` gains `pxSpacing`: a declaration whose property matches `/^(padding|margin|gap|row-gap|column-gap)(-[a-z-]+)?$/` and whose value holds a length literal (`/(?<![\w.-])-?\d*\.?\d+(?:px|em|rem)\b/`); new `it('every padding, margin and gap is a spacing token')`; the two scanner self-tests (`the scanner finds planted defects`, `the scanner accepts what the primitives are allowed to write`, `toEqual` on the whole record) are named rewrites with a planted `padding: 1px 4px` and an accepted `calc(var(--nuiget-space-1) * -1)`.
 27. Gate, new test in `main-shell.ui.test.ts` `the title, search box, tabs, toolbar, section header and row content share one left inset (P9.fix-6)`: wait for `installed-list` rows, then `executeScript` the `left` of `.nuiget-main-title`, `.nuiget-main-search-input`, the `.nuiget-tab-label` inside `[data-testid="installed-tab"]`, `[data-testid="select-all-button"]`, the `.nuiget-section-chevron` inside `[data-testid="section-header-direct"]`, and the first child of the first `[data-testid="installed-list"] [role="option"]`; assert each within 1 px of the title's. Never through `tokenPx` (its regex needs a px literal; `--nuiget-inset` is an alias).
 28. View `main-installed-single`, `main-installed-single-light`, `main-installed-single-hc`.
-29. After fix-6 is green: tracker check (`grep -nE '^\| P9\.[^|]*\|[^|]*\| (open|in-progress|blocked) \|' docs/plans/STATUS.md` → empty), local gates pasted under `## Phase gates`, `PHASE REVIEW P9 (fix-2..6)` brief over `cf9d794..HEAD` to the architecture-advisor, then stop per RUN.md §7 with the run id and artifact name; `labs/2.0-P9-done` waits for `P9 approved`.
+29. After fix-6 is green: tracker check (`grep -nE '^\| P9\.[^|]*\|[^|]*\| (open|in-progress|blocked) \|' docs/plans/STATUS.md` → empty), local gates pasted under `## Phase gates`, `PHASE REVIEW P9 (fix-2..6)` brief over `c2faac4..HEAD` to the architecture-advisor, then stop per RUN.md §7 with the run id and artifact name; `labs/2.0-P9-done` waits for `P9 approved`.
 
 DO NOT:
 - Do not reorder the tracker rows or merge fixes into one commit; one item, one green commit, one viewed artifact each.

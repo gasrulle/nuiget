@@ -1,7 +1,7 @@
 # Candidates triage: every 2.0.1 candidate, bucketed for the UX overhaul
 
 Research dimension `candidates-triage` of the nUIget UX-overhaul sweep, 2026-10-22. Read-only against
-`/Users/owner/github/nuiget` `main` at `e4d6e97`. Every claim cites `path:line` on that tree, a command and its
+`/Users/owner/github/nuiget` `main` at `04ccbdc`. Every claim cites `path:line` on that tree, a command and its
 output, or a fetched URL. "Not verified" marks what was not checked.
 
 ## 1. Summary
@@ -41,8 +41,8 @@ What changes against the inherited verdicts:
   regular release afterwards" (`~/github/nuiget-ux-initiative-prompt.md:46-47`).
 - Every "2.0.1" in the 2.0 documents therefore meant "after a 2.0.0 that never shipped". None is backlog by
   default; each was bucketed again.
-- Base: `main` `e4d6e97`. `origin/main` is one commit ahead (`622352d`, `.github/dependabot.yml` and
-  `.github/workflows/dependabot-auto-merge.yml` only; `gh api repos/gasrulle/nuiget/compare/e4d6e97...622352d`), so
+- Base: `main` `04ccbdc`. `origin/main` is one commit ahead (`a187fdb`, `.github/dependabot.yml` and
+  `.github/workflows/dependabot-auto-merge.yml` only; `gh api repos/gasrulle/nuiget/compare/04ccbdc...a187fdb`), so
   no candidate is affected.
 
 ### 2.2 Bucket rules applied
@@ -162,7 +162,7 @@ hand-off is closed. `docs/adr/005-execution-context-and-outbound-policy.md:61` s
 
 ## 4. Reasons and evidence per row
 
-Lines are on `main` at `e4d6e97` unless a ref is named. Where the 2.0 documents cite lines that have moved, the
+Lines are on `main` at `04ccbdc` unless a ref is named. Where the 2.0 documents cite lines that have moved, the
 current line is given and the old one is called "cited".
 
 ### 4.1 Ledger rows
@@ -184,7 +184,7 @@ runs `extest setup-and-run ... --code_version max` (`package.json:310`); the loc
 (`package-lock.json`, `node -e` → `8.28.1`) and declares `"supportedVersions": {"vscode-min": "1.138.0",
 "vscode-max": "1.140.0"}` (`node_modules/vscode-extension-tester/package.json:59-61`). The capture run downloaded
 VS Code 1.140.0 and ChromeDriver 150.0.7871.124 (`scratchpad/research/ui-job.log:223`, `:231`; that log checks out
-`c50d335`, the commit of run 39025149785). So no WebDriver route can render the floor's Chromium. Options:
+`a1222b0`, the commit of run 39025149785). So no WebDriver route can render the floor's Chromium. Options:
 (A) a P0 harness item that renders the webview bundles under a fake host in a pinned Chromium matching the chosen
 floor, about 1–2 days (mine) plus a new browser binary and its settings patch; which Chromium builds are obtainable is
 not verified; (B) keep `src/test/lint/webview-css-baseline.test.ts` as the only guard, 0 days, although the overhaul

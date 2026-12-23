@@ -1,4 +1,4 @@
-# STATUS — src/core/cache   commit 93bfd17 (P6 tagged; parent of the P7.1 commit)   2026-10-16T05:30:00Z
+# STATUS — src/core/cache   commit 159349b (P6 tagged; parent of the P7.1 commit)   2026-10-16T05:30:00Z
 
 git status --porcelain --untracked-files=all (before the commit): modified `ARCHITECTURE.md`, `CHANGELOG.md`,
 `docs/plans/{STATUS,findings-ledger}.md`, `src/core/cache/{TieredCache,cache.test,index}.ts`, `src/extension.next{,.test}.ts`,
@@ -10,7 +10,7 @@ Item: **P7.1** — the orphan-state sweep and the `**Breaking:**` wording. This 
 ## Verified by running
 
 ```text
-baseline (on 93bfd17, tag labs/2.0-P6-done, CI run 38810252486): npm run check-types → exit 0 · npx eslint src → exit 0 ·
+baseline (on 159349b, tag labs/2.0-P6-done, CI run 38810252486): npm run check-types → exit 0 · npx eslint src → exit 0 ·
                                npx vitest run → Test Files 166 passed (166) · Tests 3396 passed | 6 skipped (3402)
 npx tsc --noEmit             → exit 0
 npm run check-types          → exit 0

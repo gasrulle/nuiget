@@ -4,7 +4,7 @@
     {
       "runId": "41319633060",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "ade20113",
+      "tree": "960ad04f",
       "look": "modern",
       "workflow": "wf_3df261e5-3f9",
       "note": "P2.9a moves no pixel: [diff] 54 at 0 px. main-installed-single 932 (02545da7…) and sidebar-sections 300 (628dce03…) are byte-identical to the judged run 41313169910: not re-run. main-updates and main-browse-results differ in bytes inside their masked live regions alone (0 px): one panel each, per the design ruling's DO 8, against main-installed-single's 932 artboard for lack of their own. Nothing new: every standing finding goes to its existing owner.",

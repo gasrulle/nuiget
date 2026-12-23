@@ -4,7 +4,7 @@
     {
       "runId": "43637775654",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "320b339 (push D; product of pushes A-D: f8e3d03, e709f7b, 5fd739a, 8b4dc9e, bc4302a, 2f711c3, 5696884, a6433d0, 320b339)",
+      "tree": "7f08d97 (push D; product of pushes A-D: 3247189, 4b7d6e6, 24f31e2, 01f7295, 8b5ab89, 41a9151, 5696884, 406050b, 7f08d97)",
       "look": "modern",
       "workflow": "wf_f12946f4-0d9",
       "note": "No artboard of their own: the main cells are judged against main-updates.dark-modern.1200.png and main-installed-details.dark-modern.1200.png with their specs, the side bar cells with rows against main-installed-all.dark-modern.1200.png and its spec (the P3.7c and P3.8 precedent), per the design-advisor push E ruling of 2026-11-14 (point 2).",
@@ -531,7 +531,7 @@
     {
       "runId": "43637775654",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "320b339 (push D; product of pushes A-D: f8e3d03, e709f7b, 5fd739a, 8b4dc9e, bc4302a, 2f711c3, 5696884, a6433d0, 320b339)",
+      "tree": "7f08d97 (push D; product of pushes A-D: 3247189, 4b7d6e6, 24f31e2, 01f7295, 8b5ab89, 41a9151, 5696884, 406050b, 7f08d97)",
       "look": "modern",
       "workflow": "wf_f2a6ad0d-a5a",
       "note": "No artboard of their own: the main cells are judged against main-updates.dark-modern.1200.png and main-installed-details.dark-modern.1200.png with their specs, the side bar cells with rows against main-installed-all.dark-modern.1200.png and its spec (the P3.7c and P3.8 precedent), per the design-advisor push E ruling of 2026-11-14 (point 2). Pending artboard (gate: the measurements, all on target on run 43637775654): the ten cells listed under pendingArtboard across both runs and the touched sidebar-installed-loading.",
@@ -639,7 +639,7 @@
           ],
           "disposition": "fixed",
           "owner": "P3.10",
-          "evidence": "run 43644736317 (E1, c4eae3b): DS-STATE-2@sidebar-installed-revalidating: bar at list top; rows 15; aria-busy; header spinner 0; track Δleft 0 Δwidth 0 (target 0 0) (hard), and DS-STATE-2@sidebar-updates-revalidating: … rows 14; aria-busy; header spinner 0 … (hard)",
+          "evidence": "run 43644736317 (E1, a046f31): DS-STATE-2@sidebar-installed-revalidating: bar at list top; rows 15; aria-busy; header spinner 0; track Δleft 0 Δwidth 0 (target 0 0) (hard), and DS-STATE-2@sidebar-updates-revalidating: … rows 14; aria-busy; header spinner 0 … (hard)",
           "ruling": "design-advisor follow-up 1 of UX-P3.10 push E, 2026-11-14: a pane header's spinner means a first load, never a revalidation (DS §9 :467, DECISIONS 2026-11-01)",
           "alsoFixes": [
             "sidebar-updates-revalidating#D1 (single judge, the same spinner in the Updates pane header)"

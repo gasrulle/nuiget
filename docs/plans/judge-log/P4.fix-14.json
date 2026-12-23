@@ -4,7 +4,7 @@
   {
    "runId": "44449385049",
    "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-   "tree": "9868b3d3 (proving push)",
+   "tree": "2b387d0e (proving push)",
    "look": "modern",
    "workflow": "wf_7ea7f75b-1bf",
    "note": "The one moved cell, sidebar-update-all-dialog (its list items now wrap after the id's dots with each version part whole), judged in screen mode against main-installed-all.dark-modern.1200 as the row reference, as UX-P4.fix-5 did (no dialog artboard). The three judges answered findings [] each (journal); no candidate, so no refuter ran. A first launch with artboardPng null was refused by the workflow (screen mode needs an artboard) before any agent ran.",

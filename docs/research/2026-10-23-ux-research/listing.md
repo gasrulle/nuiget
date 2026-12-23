@@ -1,6 +1,6 @@
 # Marketplace listing audit (research dimension: listing)
 
-Date 2026-10-22. Repository `/Users/owner/github/nuiget`, branch `main` at `e4d6e97`, read-only. Every probe output named
+Date 2026-10-22. Repository `/Users/owner/github/nuiget`, branch `main` at `04ccbdc`, read-only. Every probe output named
 below is saved under the scratchpad
 (`/private/tmp/claude-501/-Users-owner-github-nuiget/d222be63-cd0e-406f-80db-8a5a6aa9b485/scratchpad/`, folders
 `listing-probe/`, `gallery/`, `gallery2/`, `ghraw/`, `dl-gifs/`, scripts in `scripts/`).
@@ -30,7 +30,7 @@ below is saved under the scratchpad
 
 | Source | How it was read | Saved as |
 |---|---|---|
-| `README.md`, `CHANGELOG.md`, `package.json`, `.vscodeignore`, `scripts/check-docs-drift.mjs`, `docs/release-checklist.md` | `cat -n`, `grep -n` on `main` at `e4d6e97` | — |
+| `README.md`, `CHANGELOG.md`, `package.json`, `.vscodeignore`, `scripts/check-docs-drift.mjs`, `docs/release-checklist.md` | `cat -n`, `grep -n` on `main` at `04ccbdc` | — |
 | vsce 4.0.0 (the repository's own `node_modules/@vscode/vsce`, `package.json:330` `"@vscode/vsce": "^4.0.0"`) | `out/package.js` read and grepped | — |
 | VS Code publishing docs and manifest reference | `gh api repos/microsoft/vscode-docs/contents/...` raw, last commit `7f0009b1` 2026-10-20; manifest page `DateApproved: 10/21/2026` | `listing-probe/docs-publishing-extension.md`, `listing-probe/docs-extension-manifest.md` |
 | VS Code source (renderer of the Extensions view) | `gh api repos/microsoft/vscode/contents/...` at `main` `54d565d227` (2026-10-22) | `listing-probe/vscode-*.ts` |

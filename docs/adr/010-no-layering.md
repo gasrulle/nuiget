@@ -15,7 +15,7 @@ the 2.0 stylesheets already are from that:
   the primitive: all are overrides, most of them added by the parity phase P9 (finding V6). The P9 items corrected
   each symptom with a more specific selector where it showed; V2, for example, is `.nuiget-installed > .nuiget-toolbar`
   overriding the toolbar's end padding.
-- Six candidate lint rules hit exactly 116 places at `e4d6e97`: `pxLength` 58 (34 of them 1 px lines), `specificity`
+- Six candidate lint rules hit exactly 116 places at `04ccbdc`: `pxLength` 58 (34 of them 1 px lines), `specificity`
   41 (selectors above (0,2,0), up to (0,5,0)), `override` 16 (cross-file, 12 from P9), `duplicateSelector` 1,
   `deadRule` 0, `disableComment` 0. The list is a pure function of the stylesheets.
 - The component audit gives each of 46 units a verdict: one rebuild (the Updates tab), 32 refactors, 13 keeps, plus
@@ -62,7 +62,7 @@ the 2.0 stylesheets already are from that:
    `specificity`, `override` (the single-owner rule of Decision 4), `deadRule`, `disableComment`, and a TSX rule for
    Decision 5's `style` prop. The gate runs in CI against the tracked baseline
    `src/test/lint/__fixtures__/css-audit-baseline.json`: the 116 entries (file, rule, selector) of the code audit at
-   `e4d6e97` (sha256 `4417610d…` of the research copy). It fails on any hit outside the baseline and on any entry
+   `04ccbdc` (sha256 `4417610d…` of the research copy). It fails on any hit outside the baseline and on any entry
    whose file's rebuild or refactor item is `done`. The baseline only shrinks; a wish to add an entry is a design
    stop-and-ask. Negative control: with the baseline emptied, the new rules fail in exactly the 116 places and
    nowhere else, and the existing rules stay green.

@@ -4,7 +4,7 @@
     {
       "runId": "42250359112",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "1fa929f (reading commit)",
+      "tree": "11ae667 (reading commit)",
       "look": "modern",
       "workflow": "wf_5fa51b7f-20c",
       "note": "The Updates cells have no artboard of their own: judged against main-updates.dark-modern.1200.png and main-updates.spec.json (P2.8b's precedent).",
@@ -146,7 +146,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.1b",
-          "evidence": "91bce73: selectable={false} and status \"Read-only\" on an unsupported project's update rows; run 42257211352 `DS-STATE-7@main-updates-all: 0 disabled, 3 unselectable (0 under Transitive), 0 without a reason (hard)`; absent from the re-judge wf_f9fb33d9-742",
+          "evidence": "66b3431: selectable={false} and status \"Read-only\" on an unsupported project's update rows; run 42257211352 `DS-STATE-7@main-updates-all: 0 disabled, 3 unselectable (0 under Transitive), 0 without a reason (hard)`; absent from the re-judge wf_f9fb33d9-742",
           "ruling": "design-advisor, UX-P3.1b trigger 4, 2026-11-06 (docs/plans/handoff/P3.1b.md, Advisor decisions)"
         },
         {
@@ -618,7 +618,7 @@
     {
       "runId": "42250359112",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "1fa929f (reading commit)",
+      "tree": "11ae667 (reading commit)",
       "look": "modern",
       "workflow": "wf_267862ac-5ea",
       "note": "The Updates cells have no artboard of their own: judged against main-updates.dark-modern.1200.png and main-updates.spec.json (P2.8b's precedent).",
@@ -801,7 +801,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.1b",
-          "evidence": "91bce73: with sourcesUnavailable and no row the banner is the one message (body null); run 42257211352 `DS-COPY-3@main-updates-unavailable: 2 end with a full stop`; absent from the re-judge wf_f9fb33d9-742",
+          "evidence": "66b3431: with sourcesUnavailable and no row the banner is the one message (body null); run 42257211352 `DS-COPY-3@main-updates-unavailable: 2 end with a full stop`; absent from the re-judge wf_f9fb33d9-742",
           "ruling": "design-advisor, UX-P3.1b trigger 4, 2026-11-06 (docs/plans/handoff/P3.1b.md, Advisor decisions)"
         },
         {
@@ -851,7 +851,7 @@
     {
       "runId": "42257211352",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "91bce73 (fix commit)",
+      "tree": "66b3431 (fix commit)",
       "look": "modern",
       "workflow": "wf_f9fb33d9-742",
       "note": "The Updates cells have no artboard of their own: judged against main-updates.dark-modern.1200.png and main-updates.spec.json (P2.8b's precedent).",

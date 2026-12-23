@@ -4,7 +4,7 @@
     {
       "runId": "45988940086",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "64ce24fe (push 1)",
+      "tree": "c43aa76a (push 1)",
       "look": "modern",
       "workflow": "wf_463b6dbe-39d",
       "mode": "screen",
@@ -66,7 +66,7 @@
             "states"
           ],
           "disposition": "accepted-as-design",
-          "evidence": "design-system.md §8 \"Tab strip (Installed/Updates, and Consolidate under All Projects)\" and §9 \"Main · Consolidate (All Projects)\" (208536f5); the DECISIONS row of 2026-11-27 \"Consolidate tab (UX-P5.3b, G5)\": no artboard round; [diff] confined to the strip right of the Updates tab (GOLDEN CLASS ruling)",
+          "evidence": "design-system.md §8 \"Tab strip (Installed/Updates, and Consolidate under All Projects)\" and §9 \"Main · Consolidate (All Projects)\" (df06c322); the DECISIONS row of 2026-11-27 \"Consolidate tab (UX-P5.3b, G5)\": no artboard round; [diff] confined to the strip right of the Updates tab (GOLDEN CLASS ruling)",
           "ruling": "docs/plans/handoff/P5.3b.md, Advisor decisions, design-advisor opening ruling of 2026-11-27, DO 14 (\"The same disposition applies to the third tab on the three existing All Projects cells\"), and the GOLDEN CLASS ruling of 2026-11-27"
         }
       ],

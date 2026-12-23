@@ -231,7 +231,7 @@ export const ALIGN_2_STATUS: RuleStatus = 'hard';
 
 /**
  * DS-ALIGN-2 `banner-mark` (UX-P5.fix-29, design-advisor opening ruling of 2026-11-29, DO 3): a banner's severity glyph on its
- * sentence's first line and its action centred on the block. Hard since its push 2; the reading run 46269754012 (de3664ec) read 9.7
+ * sentence's first line and its action centred on the block. Hard since its push 2; the reading run 46269754012 (03257be5) read 9.7
  * on a two-line sentence and 18.8 on a three-line one, 0.6 on every one-line banner, every action 0.
  */
 export const BANNER_MARK_STATUS: RuleStatus = 'hard';
@@ -261,7 +261,7 @@ export const PANE_COLUMN_STATUS: RuleStatus = 'hard';
 /**
  * DS-OVERFLOW-3 `headers` (UX-P5.fix-30, design-advisor opening ruling of 2026-11-29, DO 5): a main-list group header's label badges
  * leave the pixels at a pane of 250 or less and are whole above it. Hard since that item's closing (run 46282783462: the 400 cell
- * `pane 172; … shown 0, clipped 2`; the negative control on b2db97bf, run 46285142924: `shown 2 … titles zero-wide 1`).
+ * `pane 172; … shown 0, clipped 2`; the negative control on 836e0261, run 46285142924: `shown 2 … titles zero-wide 1`).
  */
 export const GROUP_HEADERS_STATUS: RuleStatus = 'hard';
 
@@ -2598,7 +2598,7 @@ const transitiveRow = root.querySelector('[data-testid="group-row-transitive"]')
 const directRows = [...root.querySelectorAll('[data-testid="installed-list"] .nuiget-row:not([data-row-kind="group"]):not([data-row-kind="message"])')].filter(visible)
     .filter(row => !transitiveRow || (row.compareDocumentPosition(transitiveRow) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
 // The P0.10 hook, else P9.fix-2's own selector: the same header box, which a tree from before the hook (the negative
-// control's 80940aa) renders without the hook (UX-P0.17, D36).
+// control's 5467ec6) renders without the hook (UX-P0.17, D36).
 const transitiveToggle = root.querySelector('[data-testid="section-header-transitive"]');
 const transitiveBox = root.querySelector('[data-testid="section-box-transitive"]') ?? (transitiveToggle ? transitiveToggle.closest('.nuiget-section-header') : null);
 const transitiveGap = directRows.length > 0 && visible(transitiveBox)

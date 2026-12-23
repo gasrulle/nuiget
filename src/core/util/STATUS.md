@@ -1,4 +1,4 @@
-# STATUS — src/core/util   commit dd1ed73 (parent of the P1.2 commit)   2026-10-12T11:58:23Z
+# STATUS — src/core/util   commit 554240e (parent of the P1.2 commit)   2026-10-12T11:58:23Z
 
 git status --short src/core/util vitest.config.mts: `?? src/core/util/`, ` M vitest.config.mts` (both belong to
 the P1.2 commit, together with ` M CHANGELOG.md`, ` M ARCHITECTURE.md`, ` M docs/plans/STATUS.md` and

@@ -4,7 +4,7 @@
     {
       "runId": "43661836795",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "955b108 (push A)",
+      "tree": "82c9866 (push A)",
       "look": "modern",
       "workflow": "wf_cba3f761-5f9",
       "note": "Cells with their own artboard judged against it; error, unavailable and dialog cells against the P3.1b / P3.2 / P3.5 surrogates (main-updates, main-installed-details), side bar cells against main-installed-all (P3.8). Single-judge findings are informational; each with its `owner`.",
@@ -671,7 +671,7 @@
     {
       "runId": "43661836795",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "955b108 (push A)",
+      "tree": "82c9866 (push A)",
       "look": "modern",
       "workflow": "wf_7060d1da-0af",
       "note": "Cells with their own artboard judged against it; error, unavailable and dialog cells against the P3.1b / P3.2 / P3.5 surrogates (main-updates, main-installed-details), side bar cells against main-installed-all (P3.8). Single-judge findings are informational; each with its `owner`.",
@@ -1232,7 +1232,7 @@
     {
       "runId": "43661836795",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "955b108 (push A)",
+      "tree": "82c9866 (push A)",
       "look": "modern",
       "workflow": "wf_b6f71d4d-136",
       "note": "Cells with their own artboard judged against it; error, unavailable and dialog cells against the P3.1b / P3.2 / P3.5 surrogates (main-updates, main-installed-details), side bar cells against main-installed-all (P3.8). Single-judge findings are informational; each with its `owner`.",

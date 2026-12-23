@@ -1,14 +1,14 @@
-# STATUS — src/webview/sidebar (UX-P3.8 `done`)   commit 40abf19 (closed on run 43456752429)   2026-11-13
+# STATUS — src/webview/sidebar (UX-P3.8 `done`)   commit 93988f8 (closed on run 43456752429)   2026-11-13
 
 git status --short src/webview/sidebar: clean before the edit.
 
-Item: **UX-P3.8 Sidebar Browse and states** (X22, X67; SB9, SB14; DS-STATE-1..4). This note replaces the P9.fix-1 note (history at `3f2a2e0`).
+Item: **UX-P3.8 Sidebar Browse and states** (X22, X67; SB9, SB14; DS-STATE-1..4). This note replaces the P9.fix-1 note (history at `bc15784`).
 
 ## Verified by running
 
-Baseline on 7e8f3d9 (this session, before UX-P3.fix-3; no source changed since): `npx tsc --noEmit` 0, `npm run check-types` 0, `npx eslint src` 0, `npx vitest run` `Test Files  178 passed (178)`, `Tests  2482 passed | 9 skipped (2491)`.
+Baseline on 75aed09 (this session, before UX-P3.fix-3; no source changed since): `npx tsc --noEmit` 0, `npm run check-types` 0, `npx eslint src` 0, `npx vitest run` `Test Files  178 passed (178)`, `Tests  2482 passed | 9 skipped (2491)`.
 
-After push 2's edits (on fe63e13, the review's fixes included):
+After push 2's edits (on 6b21601, the review's fixes included):
 
 - `npx tsc --noEmit` → exit 0; `npm run check-types` → exit 0; `npx eslint src` → exit 0; `npm run lint` → exit 0
 - `npx vitest run --project frontend src/webview/sidebar` → `Tests  78 passed (78)`
@@ -20,7 +20,7 @@ After push 2's edits (on fe63e13, the review's fixes included):
 - `npm run docs:check` → `docs:check — the documents agree with the tree.`, `docs:protocol:check — docs/protocol.md is up to date.`
 - `npm run check:matrix` → `check:matrix — 262 rows: 255 covered, 4 gap, 3 manual-credentials; 0 finding(s).`
 - `node scripts/check-css-baseline.mjs --item P3.8` → `check-css-baseline: 0 entries for P3.8`
-- `grep -n background src/webview/sidebar/sidebar.css` → `17:    background: var(--nuiget-color-bg-sidebar);` only (the view's own rule; nothing of 853edd4)
+- `grep -n background src/webview/sidebar/sidebar.css` → `17:    background: var(--nuiget-color-bg-sidebar);` only (the view's own rule; nothing of ef8e367)
 - `precommit-review` (wf_1d0c1321-a20, `--cached`, the re-run): blocking 1, non-blocking 4, refuted 0, incomplete 0. The blocking finding (Delete on a
   Browse row against ADR-013 Decision 2, a universal trigger) is closed by the architecture-advisor's ruling of 2026-11-13 (RUN-ux §4.4). Applied:
   DS-INSET-1's search-alone branch only for `sidebar-browse-` states (a `sidebar-sections` case asserts not measurable); the Installed bar test
@@ -31,12 +31,12 @@ After push 2's edits (on fe63e13, the review's fixes included):
   `measure-rules.test.ts` covers `cellList`'s two sidebar prefixes and DS-INSET-1's search-alone reading; a CHANGELOG `### Added` entry;
   the ARCHITECTURE sidebar paragraph; README's Delete row; matrix R262 and R61 narrowed; ADR-013 Decision 2 under Deviations.
 
-On 57b28d9 (after d136c89 and e3f3574, the gates of the tree as committed; precommit-review of the range below):
+On 274a0bc (after c0ea81c and d94fd14, the gates of the tree as committed; precommit-review of the range below):
 
 - `npx tsc --noEmit` → exit 0; `npm run check-types` → exit 0; `npx eslint src` → exit 0
 - `npm test` → `Test Files  178 passed (178)`, `Tests  2489 passed | 9 skipped (2498)`, `[axe-coverage] 73 files, 42 rules passed somewhere, 0 missing`, exit 0
 - `npm run bench` → exit 0; `npx vitest run --project backend src/test/lint` → `Tests  425 passed (425)` (with the follow-up pins); `npm run docs:check` → agree
-- `precommit-review` (wf_9681c613-343, range `0343ba5..HEAD`): blocking 0, non-blocking 8, refuted 0, incomplete 0. Applied in the follow-up commit:
+- `precommit-review` (wf_9681c613-343, range `6897a83..HEAD`): blocking 0, non-blocking 8, refuted 0, incomplete 0. Applied in the follow-up commit:
   the remaining ruled exception lists pinned in `measure-rules.test.ts`; two DECISIONS rows (badge centring, DS-DIVIDER-1's browse reading);
   the tracker row names the badge box, cause and rule; these gate lines; the placeholders below; a CHANGELOG `### Changed` bullet; a gotcha
   row for a titled `Badge` read by `textContent`. Not applied: dropping `SIDEBAR_NO_ROW_STATES` from DS-HEIGHT-3, DS-ROW-1, DS-ROW-6 and
@@ -52,7 +52,7 @@ H27 counts owed by this item (design-advisor DO 1). Coloured-fringe pixels = cha
 | golden `sidebar-all-projects.dark-modern.300.png` | 157c6299264d | text selected | 27642 | 109 | 340 |
 | `captures/43314017322/sidebar-all-projects.dark-modern.300.png` | 076db9717809 | caret | 26594 | 0 | 0 |
 
-Reading (the design-advisor's caret reading holds): a caret in the focused box goes with a greyscale Installed pane header (and, in filter mode, its rows); a selection, which has no caret, keeps it LCD. The `sidebar-all-projects` golden holds a selected box, which `typeHeld` (4ca9b68) no longer produces: the 124 px of every run since UX-P3.7d. `sidebar-filter` read 0 px on runs 43314017322 and 43337212840 (both caret, both greyscale).
+Reading (the design-advisor's caret reading holds): a caret in the focused box goes with a greyscale Installed pane header (and, in filter mode, its rows); a selection, which has no caret, keeps it LCD. The `sidebar-all-projects` golden holds a selected box, which `typeHeld` (91b7eb3) no longer produces: the 124 px of every run since UX-P3.7d. `sidebar-filter` read 0 px on runs 43314017322 and 43337212840 (both caret, both greyscale).
 
 ## Push 3 (SB14), 2026-11-13
 
@@ -114,7 +114,7 @@ Verified by running (local, macOS, VS Code 1.140.0; never pixel evidence):
   299460 / 326720`, `dist/webview.js 587014 / 613761`, `dist/sidebar.js 360726 / 374532` (+309 bytes); `npm run package:vsix` →
   exit 0 (the VSIX the local readings ran on).
 
-**Red run 1 of push 3: 43454600679 on affe1b8** (`UI` red, `48 passing`, `1 failing`: `the sidebar search box takes the focus
+**Red run 1 of push 3: 43454600679 on 18a603d** (`UI` red, `48 passing`, `1 failing`: `the sidebar search box takes the focus
 when the view takes it (SB14, UX-P3.8)`, `Error: Timed out after 30000 ms waiting for the sidebar search box as the active element
 of the focused view`; every other job green). Cause, reproduced locally by running `sidebar-parity.ui.test.ts` and
 `sidebar.ui.test.ts` in CI order (`2) … takes the focus …` timed out): the box claims the focus once per document (the ruled
@@ -125,7 +125,7 @@ takes it (SB14, UX-P3.8)`, `13 passing`, `1 failing` the local-only parity case 
 sidebar` (`Timed out after 60000 ms waiting for two webviews`; `✔` on CI run 43454600679). Deviation: the remount precondition is
 added to the ruled steps (open, focus command, poll); the focus path itself is unchanged.
 
-**Push 3 closed on run 43456752429 (40abf19), green on every job** (`49 passing`, `94 passing`, classic `13 passing`),
+**Push 3 closed on run 43456752429 (93988f8), green on every job** (`49 passing`, `94 passing`, classic `13 passing`),
 `captures/43456752429/ui-log/`: `✔ the sidebar search box takes the focus when the view takes it (SB14, UX-P3.8) (3463ms)`;
 `[keys] sidebar` lines identical to run 43436877716 (`diff` empty), the ring line `a visible ring at every stop (hard)` among
 them; `✔ the sidebar search box rings in focusBorder at offset -1 (DS-FOCUS-1, UX-P2.4)`; every sidebar `[fringe]` line `0
@@ -159,7 +159,7 @@ After the StrictMode ref: `node esbuild.mjs --production --analyze` → `dist/ex
 
 ## Visual evidence (UI items)
 
-**Push 1, form (1), run 43342362387 on 82cb616: green on every job; the criterion does not hold** (design-advisor DO 2). `ui-diff.txt`:
+**Push 1, form (1), run 43342362387 on c88c3d9: green on every job; the criterion does not hold** (design-advisor DO 2). `ui-diff.txt`:
 `[diff] sidebar-all-projects.dark-modern.300: 124 px (0.052 %, tolerance 0 %, 7384 px masked, above)`,
 `[diff] summary: 88 compared, 87 at 0 px, 1 above tolerance, 0 without a golden, 0 refused`; `differs` 0 in both looks. Fringe bands
 (script above) of the run's crops:
@@ -175,14 +175,14 @@ After the StrictMode ref: `node esbuild.mjs --production --analyze` → `dist/ex
 The opaque section changed no pixel. Form (2) next (DO 4): the surface moved to the search row `.nuiget-sidebar-search`, the
 section's background removed; one proving run, same criterion; if it fails too, stop and return with the band counts.
 
-**Push 1b, form (2), run 43344632890 on 853edd4: green on every job; the criterion does not hold.** The same `[diff]` lines as
+**Push 1b, form (2), run 43344632890 on ef8e367: green on every job; the criterion does not hold.** The same `[diff]` lines as
 43342362387 (`sidebar-all-projects.dark-modern.300: 124 px … above`, `summary: 88 compared, 87 at 0 px, 1 above tolerance`),
 `differs` 0 in both looks. `sidebar-filter.dark-modern.300` bc89a8e8e26c again (1460; bands 55, 66 = 0),
 `sidebar-all-projects.dark-modern.300` 076db9717809 (byte-equal to 43314017322's; 26594; bands 55, 66 = 0),
 `sidebar-sections.dark-modern.300` 56224588abee (29222; 55:108 66:319). Neither form moved a pixel: returned to the
 design-advisor (DO 4); no browse golden adopted, SB14 not pushed.
 
-**Push 2, run 43353120809 on e3f3574 (fe63e13, 0343ba5, d136c89, e3f3574): green on every job.** `ui-log` (artifact 14006006730) and
+**Push 2, run 43353120809 on d94fd14 (6b21601, 6897a83, c0ea81c, d94fd14): green on every job.** `ui-log` (artifact 14006006730) and
 `ui-screenshots` (14005503441) in `captures/43353120809/`.
 
 - `[diff] sidebar-all-projects.dark-modern.300: 124 px (0.052 %, tolerance 0 %, 7384 px masked, above)` (the H27 witness); the eight new cells
@@ -258,12 +258,12 @@ Push 2 (jsdom and the lint suite; the UI job is its test):
   each; no title changed), as every earlier state item did.
 - Docs: interaction model §8 (`sidebar-installed-progress`, `sidebar-browse-progress`, `sidebar-browse-empty`, `sidebar-browse-error`
   moved from §8.1; `sidebar-updates-progress` and `sidebar-updates-error` stay for P3.10), §5 Delete row; two DECISIONS rows;
-  `design-system.md` §9 in its own commit fe63e13; tracker hand-offs to P3.10 and P4.2b.
+  `design-system.md` §9 in its own commit 6b21601; tracker hand-offs to P3.10 and P4.2b.
 
-- Local capture tier (first ruling DO 11; macOS DPR 2, never evidence): `node scripts/ui-harness.mjs --build-sha d136c89 --states
-  sidebar-browse-results,sidebar-browse-hover,sidebar-browse-empty` and the earlier run on 0343ba5: every crop throws locally at the crop step
+- Local capture tier (first ruling DO 11; macOS DPR 2, never evidence): `node scripts/ui-harness.mjs --build-sha c0ea81c --states
+  sidebar-browse-results,sidebar-browse-hover,sidebar-browse-empty` and the earlier run on 6897a83: every crop throws locally at the crop step
   ("the webview is 299 px wide"); the five reachable cells measured; the hard reds were 54 `not measurable` lines, sent to the design-advisor
-  (follow-up 2) and settled by its four lists. The first local run found the results predicate reading the badge's hidden title (fixed in d136c89).
+  (follow-up 2) and settled by its four lists. The first local run found the results predicate reading the badge's hidden title (fixed in c0ea81c).
 - Measurement notes (follow-up 2 DO 5): a sidebar Browse cell does not exercise the pane-header rules (DS-COPY-5, DS-HEIGHT-1, DS-TYPE-9,
   DS-GRID-2b, DS-OVERFLOW-2; DS-TYPE-5 and DS-DIVIDER-1 in its rowless cells), because the results replace the sections in browse mode; a
   rowless sidebar cell (Browse loading, empty, error; the Installed pane's first load) does not exercise the row and badge rules (DS-DENSITY-1,
@@ -297,7 +297,7 @@ advisor only if the exemplar keeps the editor focused).
 ## For the planning session (H27 hand-off, design-advisor follow-up 1 DO 6)
 
 A fix row for H27 with the sidebar box in use, placed by the planning session. It carries: the four DO 1 counts above; form 1 (an opaque
-section, 82cb616, run 43342362387) and form 2 (an opaque search row, 853edd4, run 43344632890), both byte-identical in every sidebar
+section, c88c3d9, run 43342362387) and form 2 (an opaque search row, ef8e367, run 43344632890), both byte-identical in every sidebar
 crop; the probe lines and counts of push 2's run and the greyscale `baseline` cells to re-adopt when cured (both in the additions below); as its first step a pixel rule for the coloured-fringe bands, landing `pending` on that row and failing on today's captures;
 and the candidates in order: P-b or P-c greyscale with P-a LCD: the quick-search popup's `will-change: transform`
 (`src/webview/shared/search/search.css:25-28`, a ruled UX-P3.7a probe), scoped or replaced with the main quick-search cells re-proved;
@@ -318,7 +318,7 @@ the witness. The probe stays in the suite as that row's instrument and is remove
 "box focused" and "webview document focused" (every greyscale shot had both; no capture has the focus elsewhere in the side bar, and the first
 ruling's DO 14 was never read on CI): the fix row's first probe shot should put the focus on a row.
 
-Closing run 43356657101 on 57b28d9: green on every job; `[diff] summary: 96 compared, 95 at 0 px, 1 above tolerance, 0 without a golden, 0
+Closing run 43356657101 on 274a0bc: green on every job; `[diff] summary: 96 compared, 95 at 0 px, 1 above tolerance, 0 without a golden, 0
 refused` (the eight new cells 0 px; `sidebar-all-projects.dark-modern.300: 124 px`, the witness); `differs` 0 in both looks.
 
 Second proposed row (follow-up 4; different cause, its own proving run): **compact row badge centring.** Box `sidebar-browse-hover.dark-modern.300`
@@ -346,7 +346,7 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 
 - `src/test/ui/v2/sidebar.ui.test.ts` ("the sidebar search box takes the focus when the view takes it (SB14, UX-P3.8)"): the
   design-advisor's ruled steps are open the view, run `nuiget.sidebarView.focus`, poll; the case adds `Developer: Reload Webviews`
-  after the open (the remount precondition of red run 43454600679's fix, 40abf19) and holds the command inside the wait. Never
+  after the open (the remount precondition of red run 43454600679's fix, 93988f8) and holds the command inside the wait. Never
   returned to the design-advisor; ratified by the design-advisor 2026-11-14 (planning brief, `docs/plans/handoff/P3.9.md`, "Planning session, 2026-11-14").
 - The first-open gap (an activity-bar open gives the view no focus) rests on one local macOS ExTester reading (`[sb14-open]`).
 - A first pointer click on a row of a fresh, unfocused sidebar (scratch, local, after `Developer: Reload Webviews` with the editor
@@ -461,7 +461,7 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 >
 > DECISION: (b), amended. Push 2 goes now and carries one probe that tells the caret from the popup. Its new cells are adopted as `baseline` in the greyscale form they have. The H27 cure leaves P3.8 for a fix row the planning session places. SB14 is pushed only if the probe's caret-only crop is LCD; otherwise P3.8 ends `blocked` on SB14 alone. This replaces my DO 4 clause "no browse golden is adopted greyscale" and my DO 15. No third form in this item, and not (c) yet.
 >
-> Checked: commits 82cb616 and 853edd4 are on `labs/ux`. The six crop hashes you give match (bc89a8e8e26c twice, 0290fdcaa8e6, 076db9717809, 56224588abee twice). I did not open 0290fdcaa8e6; the other hashes are byte-equal to PNGs I opened in the first ruling. The fringe counts are yours; I cannot run the script. `search.css:25-28` and `SearchBox.tsx:134, 353` read as you say.
+> Checked: commits c88c3d9 and ef8e367 are on `labs/ux`. The six crop hashes you give match (bc89a8e8e26c twice, 0290fdcaa8e6, 076db9717809, 56224588abee twice). I did not open 0290fdcaa8e6; the other hashes are byte-equal to PNGs I opened in the first ruling. The fringe counts are yours; I cannot run the script. `search.css:25-28` and `SearchBox.tsx:134, 353` read as you say.
 >
 > WHY:
 > - Two forms each had their one proving run and moved no pixel, so painting a surface is not the lever. A third guess without a discriminating reading would be the P2.9b pattern (two red runs on a probe-less theory).
@@ -471,7 +471,7 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 > - SB14 with an unexplained cause is the real risk. If a caret alone turns the pane greyscale, focus on first render makes every user's sidebar greyscale from the start. The probe's caret-only crop is exactly SB14's condition (focused, empty box, nothing typed).
 >
 > DO:
-> 1. In push 2, as a forward commit, remove the `background-color` that 853edd4 added on `.nuiget-sidebar-search` (and the rule, if it holds nothing else). Keep `--nuiget-listbox-bg` on `.nuiget-sidebar-browse`: it is the P3.7c carrier applied to the third sidebar list. No revert of history, no force.
+> 1. In push 2, as a forward commit, remove the `background-color` that ef8e367 added on `.nuiget-sidebar-search` (and the rule, if it holds nothing else). Keep `--nuiget-listbox-bg` on `.nuiget-sidebar-browse`: it is the P3.7c carrier applied to the third sidebar list. No revert of history, no force.
 > 2. Add one probe to the capture suite's `ui`-lane Modern UI pass, after the key walks, in the sidebar with Gateway and an empty box. It saves three shots under a `probe/` folder of the artifact. They are not states, have no golden and are never diffed.
 >    - P-a: the box clicked, nothing typed.
 >    - P-b: `@` typed, then Backspace, the caret still in the box.
@@ -501,7 +501,7 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 >
 > VERIFY:
 > - Push 2's run: three `[probe] h27` lines and three PNGs under `probe/` in `ui-screenshots`; `[diff] sidebar-all-projects.dark-modern.300: 124 px`; every other existing sidebar cell 0 px; the first ruling's push 2 checks.
-> - `grep -n 'background' src/webview/sidebar/sidebar.css` shows no declaration from 853edd4.
+> - `grep -n 'background' src/webview/sidebar/sidebar.css` shows no declaration from ef8e367.
 > - SB14 run, if pushed: the first ruling's push 3 checks, plus the two-section cells' band counts equal to the goldens'.
 > - Tracker: the P3.8 row no longer holds the H27 forms; the hand-off names the probe run and the cells to re-adopt.
 >
@@ -519,7 +519,7 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 >
 > WHY:
 > - **Brief correction first.** Option 3's premise is wrong: without `onDelete` the trash would still have a key. `package.json:333` and `:338` offer the Uninstall menu command on `webviewSection == 'browseRow' && nuiget.installed`, and the gotcha "Buttons inside `role="option"`" counts Shift+F10 as a key. Option 3 fails instead because it drops a named output: the plan row (`docs/plans/2026-10-23-nuiget-ux-execution-plan.md:517`) says "Uninstall and Delete on installed rows", and SB9's fix (`docs/plans/parity-audit-2026-10-16.md:1075`) says "pass `onDelete` to the Listbox for the same path".
-> - **The mismatch is an incomplete enumeration, not a contradiction.** `docs/adr/013-keyboard-and-menus.md:46-47` and D31 (plan line 94) both list "Installed and Updates rows". The plan row came in the same commit as the ADR (4fc363a), under the same owner approval. Decision 2 itself says (line 47-48) that the row's pointer action buttons "stay, mirrored by these keys", so a trash button on a Browse row calls for Delete under the ADR's own rule.
+> - **The mismatch is an incomplete enumeration, not a contradiction.** `docs/adr/013-keyboard-and-menus.md:46-47` and D31 (plan line 94) both list "Installed and Updates rows". The plan row came in the same commit as the ADR (7d8fcf1), under the same owner approval. Decision 2 itself says (line 47-48) that the row's pointer action buttons "stay, mirrored by these keys", so a trash button on a Browse row calls for Delete under the ADR's own rule.
 > - **Option 1 is closed by D6.** A frozen file changes only in an item that names it, and I may not relax that. P3.8's files column reads "sidebar". A grep of the plan for `docs/adr` finds only the guard description (line 189): no UX row names ADR-013's file, P4.2b ("sidebar, MainPanelHost, details") and P4.1 (`src/protocol/**`, host, entries, package.json) included.
 > - **A deferral path exists.** Plan §2.3 makes a contract/ADR mismatch a universal trigger for the architecture-advisor, §2.5 gives the note a "Deviations from contract/ADR/decision" section, and RUN-ux §4.4 closes a blocking finding by "consult the advisor the item names and paste the ruling". The design-advisor disclaimed the wording, so no such ruling existed when the review ran.
 > - **The unconfirmed Delete is today's tree, not a new deviation.** The sidebar Installed rows uninstall at once on Delete (`src/webview/sidebar/ProjectPackages.tsx:49`, `InstalledSection.tsx:150`), and the staged Browse path calls the same `usePackageRows().uninstall` (`packageRows.tsx:36-50`: busy check, `whyNotRemovable`, then `run('ops/remove')`). Decision 3's confirmation is P4.2a/P4.2b's for every list. The interaction model's "asks first" describes that target for all rows already.
@@ -554,8 +554,8 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 > - `git diff --stat` → empty immediately before the commit.
 >
 > CHECKED:
-> - `git status --short` and `git diff --stat` at fe63e13; `git diff --cached` of `/Users/owner/github/nuiget/src/webview/sidebar/BrowseResults.tsx`, of the staged tests' titles and of the interaction model's Delete lines; the frozen paths (no staged diff).
-> - `/Users/owner/github/nuiget/docs/adr/013-keyboard-and-menus.md` in full (Decisions 1-8, Consequences) and its history (one commit, 4fc363a).
+> - `git status --short` and `git diff --stat` at 6b21601; `git diff --cached` of `/Users/owner/github/nuiget/src/webview/sidebar/BrowseResults.tsx`, of the staged tests' titles and of the interaction model's Delete lines; the frozen paths (no staged diff).
+> - `/Users/owner/github/nuiget/docs/adr/013-keyboard-and-menus.md` in full (Decisions 1-8, Consequences) and its history (one commit, 7d8fcf1).
 > - The plan's §2.1, §2.3, D31, D39, and rows P3.8, P4.1, P4.2a, P4.2b; a grep of the plan for `docs/adr`.
 > - `/Users/owner/github/nuiget/docs/plans/STATUS-ux.md` rows P3.8, P4.1, P4.2a, P4.2b.
 > - `/Users/owner/github/nuiget/docs/plans/parity-audit-2026-10-16.md` 1066-1080 (SB9).
@@ -575,7 +575,7 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 >
 > DECISION: Option 3: option 1's mechanism (exception lists by fact), but with four precise lists instead of joining `NO_LIST_STATES` / `NO_ROW_STATES`, plus one in-helper reading for DS-DIVIDER-1 so the new flat list keeps its "no line between rows" check. None of the reds is a CSS defect.
 >
-> Checked: commits 0343ba5 and d136c89 exist locally; `measure.ts:176-196` (the lists), the sixteen rule definitions (`:256-345`), the evaluators of DS-INSET-3 (`:2208-2242`), DS-OVERFLOW-2 (`:2258`), DS-DIVIDER-1 (`:2500-2514`), DS-TYPE-9 (`:2797`), the header collector's `trailingEnd` (`:1084-1087`) and `SectionHeader.tsx:88-101`. The local values are yours (DPR 2, not evidence); `-revalidating` and `-error` are unmeasured by anyone.
+> Checked: commits 6897a83 and c0ea81c exist locally; `measure.ts:176-196` (the lists), the sixteen rule definitions (`:256-345`), the evaluators of DS-INSET-3 (`:2208-2242`), DS-OVERFLOW-2 (`:2258`), DS-DIVIDER-1 (`:2500-2514`), DS-TYPE-9 (`:2797`), the header collector's `trailingEnd` (`:1084-1087`) and `SectionHeader.tsx:88-101`. The local values are yours (DPR 2, not evidence); `-revalidating` and `-error` are unmeasured by anyone.
 >
 > WHY:
 > - Every red is "nothing to read", not a wrong value. Browse mode has no pane header (interaction model §2), and three browse cells and the loading cell have no row and no badge.
@@ -620,11 +620,11 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 > - `[measure] DS-DIVIDER-1@sidebar-browse-results: no pane header (browse); rows <n> unlined (hard)`, and the same on `-hover` and `-revalidating`.
 > - `[measure] DS-INSET-3@sidebar-browse-hover: row actions 6 (target 6) (hard)`, both looks.
 > - `[measure] DS-DIVIDER-1@sidebar-installed-loading` and `DS-GRID-2b@sidebar-installed-loading` still printed and green.
-> - `git diff 0343ba5 -- src/test/ui/v2/measure.ts` shows the three old lists untouched.
+> - `git diff 6897a83 -- src/test/ui/v2/measure.ts` shows the three old lists untouched.
 >
 > DEFECTS: none.
 >
-> Not checked: I did not trace DS-ROW-5, DS-TYPE-6, DS-DENSITY-1, DS-HC-1 or DS-HEIGHT-10 inside their helpers; I took "no row / no badge" from your lines and the rule texts. I did not read the diff of 0343ba5 beyond its file list.
+> Not checked: I did not trace DS-ROW-5, DS-TYPE-6, DS-DENSITY-1, DS-HC-1 or DS-HEIGHT-10 inside their helpers; I took "no row / no badge" from your lines and the rule texts. I did not read the diff of 6897a83 beyond its file list.
 
 ### 2026-11-13, design-advisor, follow-up 3: judge inputs, probe read (verbatim)
 
@@ -633,7 +633,7 @@ badge.bottom)| ≤ 1` and both distances ≥ 1, per visible badge of a compact r
 > DECISION: Split, on the P3.2 and P3.6 precedent. One `design-judge` call on the three Modern UI cells that show rows (`sidebar-browse-results`, `sidebar-browse-hover`, `sidebar-browse-revalidating`), against `docs/design/artboards/main-installed-all.dark-modern.1200.png` and `main-installed-all.spec.json` (the sidebar precedent of P3.7c/P3.7d). The four state cells (`sidebar-browse-loading`, `-empty`, `-error`, `sidebar-installed-loading`) and the classic hover cell are recorded `pending artboard` without a panel; their gate is the measurements. The probe result stands: SB14 is not pushed and P3.8 ends `blocked` on SB14 alone.
 >
 > Checked:
-> - Tree at e3f3574, with the adoption uncommitted in the working tree.
+> - Tree at d94fd14, with the adoption uncommitted in the working tree.
 > - The eight adopted crop hashes match the prefixes you give; the three probe PNGs are byte-identical (cab6a927734c).
 > - I opened `probe/h27-P-a.png`, `sidebar-browse-hover.dark-modern.300.png`, `sidebar-browse-error`, `sidebar-browse-empty` and `sidebar-installed-loading` from `captures/43353120809/`.
 > - I did not open `sidebar-browse-results`, `-revalidating`, `-loading` or the classic hover.
@@ -740,7 +740,7 @@ Brief: DO 14's readings, DO 17 by the Cmd+B proxy (the editor lost the focus wit
 > Checked:
 > - `src/host/SidebarHost.ts:57-61` sends `ui/focusSearch` on every change to visible; `src/webview/shared/shellChrome.ts:27` answers it with `searchRef.current?.focus()`. Both as you quote.
 > - The first ruling's DO 13 to 17 and VERIFY are at `src/webview/sidebar/STATUS.md:304-307, 324`.
-> - UX-P3.fix-4 is `done` with 5daf711 in its row.
+> - UX-P3.fix-4 is `done` with 7f53ee6 in its row.
 > - Not verified: every local reading in the brief (local macOS, illustrative only), and the working-tree diff, which I did not open.
 >
 > WHY:

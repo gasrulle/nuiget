@@ -4,7 +4,7 @@
     {
       "runId": "42292613923",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "7b45e6f (the -b reading commit)",
+      "tree": "95269a5 (the -b reading commit)",
       "look": "modern",
       "workflow": "wf_80e65d3c-e6d",
       "note": "The Browse states have no artboard of their own: judged against main-installed-details.dark-modern.1200.png and its spec (design-advisor ruling, P3.1b precedent). The quick-search states (main-quicksearch-open, -versions, -loading, -error, -grouped) are pending artboard: their gate is the measurements (DS-DIVIDER-3, DS-RADIUS-2 popup, DS-STATE-1).",
@@ -383,7 +383,7 @@
     {
       "runId": "42292613923",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "7b45e6f (the -b reading commit)",
+      "tree": "95269a5 (the -b reading commit)",
       "look": "modern",
       "workflow": "wf_860cbbfe-b58",
       "note": "The Browse states have no artboard of their own: judged against main-installed-details.dark-modern.1200.png and its spec (design-advisor ruling, P3.1b precedent). The quick-search states (main-quicksearch-open, -versions, -loading, -error, -grouped) are pending artboard: their gate is the measurements (DS-DIVIDER-3, DS-RADIUS-2 popup, DS-STATE-1).",

@@ -4,7 +4,7 @@
     {
       "runId": "40110663066",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "80940aa (negative control (a))",
+      "tree": "5467ec6 (negative control (a))",
       "look": "modern",
       "workflow": "wf_945eee44-f4c",
       "captures": {
@@ -1118,7 +1118,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.1e",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.1e (judge-only), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.1e (judge-only), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1196,7 +1196,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.1c",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.1c (DS-FOCUS-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.1c (DS-FOCUS-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1255,7 +1255,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.9",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.9 (DS-SCROLL-1), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.9 (DS-SCROLL-1), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1333,7 +1333,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.1a",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.1a (judge-only, DS-HEIGHT-1, DS-DIVIDER-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.1a (judge-only, DS-HEIGHT-1, DS-DIVIDER-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1392,7 +1392,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.6",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-COPY-5), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-COPY-5), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1451,7 +1451,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-DIVIDER-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-DIVIDER-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1510,7 +1510,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-HEIGHT-3), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-HEIGHT-3), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1569,7 +1569,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.3",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-HEIGHT-9), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-HEIGHT-9), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1628,7 +1628,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.8a",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.8a (DS-ROW-2), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.8a (DS-ROW-2), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1687,7 +1687,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.1e",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.1e (judge-only), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.1e (judge-only), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1746,7 +1746,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.5",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-HEIGHT-4), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-HEIGHT-4), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1824,7 +1824,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.3",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6, DS-INSET-3), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6, DS-INSET-3), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1883,7 +1883,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.11",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.11 (DS-COPY-1), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.11 (DS-COPY-1), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -1961,7 +1961,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.1a",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.1a (DS-OVERFLOW-6), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.1a (DS-OVERFLOW-6), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2039,7 +2039,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3b",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.3b (DS-STATE-3, DS-INSET-4), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.3b (DS-STATE-3, DS-INSET-4), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2098,7 +2098,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.9",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.9 (DS-SCROLL-1), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.9 (DS-SCROLL-1), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2176,7 +2176,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-ROW-3), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-ROW-3), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2235,7 +2235,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-COLOR-5), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-COLOR-5), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2313,7 +2313,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-DIVIDER-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-DIVIDER-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2372,7 +2372,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-HEIGHT-3), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-HEIGHT-3), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2431,7 +2431,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-ICON-3, DS-ROW-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-ICON-3, DS-ROW-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2490,7 +2490,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P1.4b",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P1.4b (DS-ICON-4), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P1.4b (DS-ICON-4), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2549,7 +2549,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P1.4b",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P1.4b (DS-ICON-4), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P1.4b (DS-ICON-4), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2608,7 +2608,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-TYPE-6, judge-only), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-TYPE-6, judge-only), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2686,7 +2686,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.6",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-TYPE-5, DS-HEIGHT-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-TYPE-5, DS-HEIGHT-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2745,7 +2745,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.6",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-COPY-5), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-COPY-5), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2823,7 +2823,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.1e",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.1e (DS-HEIGHT-1, judge-only), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.1e (DS-HEIGHT-1, judge-only), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2919,7 +2919,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.5",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-HEIGHT-4, DS-INSET-1, judge-only), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-HEIGHT-4, DS-INSET-1, judge-only), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -2978,7 +2978,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.5",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-INSET-3, DS-INSET-2), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-INSET-3, DS-INSET-2), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3037,7 +3037,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.11",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.11 (DS-COPY-1), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.11 (DS-COPY-1), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3096,7 +3096,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.3",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6, DS-COLOR-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6, DS-COLOR-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3155,7 +3155,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.3",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-HEIGHT-6), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-HEIGHT-6), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3232,7 +3232,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.4",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.4 (DS-HEIGHT-7, DS-INSET-2), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.4 (DS-HEIGHT-7, DS-INSET-2), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3291,7 +3291,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.3",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6, DS-COLOR-1), whose rule reads hard on the state since",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6, DS-COLOR-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3350,7 +3350,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3b",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.3b (judge-only), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.3b (judge-only), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3409,7 +3409,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3b",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.3b (DS-INSET-4), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.3b (DS-INSET-4), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3468,7 +3468,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3b",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.3b (DS-INSET-4, DS-HEIGHT-5), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.3b (DS-INSET-4, DS-HEIGHT-5), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3545,7 +3545,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3a",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.3a (DS-COPY-2), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.3a (DS-COPY-2), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -3604,7 +3604,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3a",
-          "evidence": "the frozen 80940aa capture of a negative-control panel; ordered to UX-P3.3a (DS-COPY-5), the item that owns the rule",
+          "evidence": "the frozen 5467ec6 capture of a negative-control panel; ordered to UX-P3.3a (DS-COPY-5), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         }
       ]
@@ -3612,7 +3612,7 @@
     {
       "runId": "40111706433",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "57a9bdd (the labs/ux base, negative control (b))",
+      "tree": "fec7428 (the labs/ux base, negative control (b))",
       "look": "modern",
       "workflow": "wf_592675f5-c5c",
       "captures": {
@@ -4286,7 +4286,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-COLOR-5, DS-COLOR-2), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-COLOR-5, DS-COLOR-2), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4382,7 +4382,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.8a",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.8a (DS-ROW-2, judge-only), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.8a (DS-ROW-2, judge-only), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4441,7 +4441,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.6",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-INSET-3), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-INSET-3), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4500,7 +4500,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.6",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-TYPE-5), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-TYPE-5), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4559,7 +4559,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.6",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-COPY-5), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.6 (DS-COPY-5), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4618,7 +4618,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.5",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-HEIGHT-4), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.5 (DS-HEIGHT-4), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4677,7 +4677,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.11",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; ordered to UX-P3.11 (DS-COPY-1), the item that owns the rule",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; ordered to UX-P3.11 (DS-COPY-1), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4736,7 +4736,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.3",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-COLOR-6), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4795,7 +4795,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.3",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-HEIGHT-9), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.3 (DS-HEIGHT-9), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4854,7 +4854,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.2",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-DIVIDER-1), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.2 (DS-DIVIDER-1), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4913,7 +4913,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3b",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; ordered to UX-P3.3b (DS-TYPE-7, DS-INSET-4), the item that owns the rule",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; ordered to UX-P3.3b (DS-TYPE-7, DS-INSET-4), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -4972,7 +4972,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3a",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; ordered to UX-P3.3a (DS-COPY-2), the item that owns the rule",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; ordered to UX-P3.3a (DS-COPY-2), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -5068,7 +5068,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.3a",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; ordered to UX-P3.3a (DS-GRID-2, judge-only, DS-TYPE-5), the item that owns the rule",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; ordered to UX-P3.3a (DS-GRID-2, judge-only, DS-TYPE-5), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -5127,7 +5127,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P3.9",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; ordered to UX-P3.9 (DS-DIVIDER-6), the item that owns the rule",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; ordered to UX-P3.9 (DS-DIVIDER-6), the item that owns the rule",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         },
         {
@@ -5186,7 +5186,7 @@
           ],
           "disposition": "fixed",
           "owner": "UX-P2.1a",
-          "evidence": "the frozen 57a9bdd capture of a negative-control panel; fixed on labs/ux by UX-P2.1a (DS-OVERFLOW-6), whose rule reads hard on the state since",
+          "evidence": "the frozen fec7428 capture of a negative-control panel; fixed on labs/ux by UX-P2.1a (DS-OVERFLOW-6), whose rule reads hard on the state since",
           "ruling": "docs/plans/handoff/P2.fix-8.md, Advisor decisions, 2026-11-05 UX-P2.fix-8 (design-advisor): every standing finding on an old tree is `fixed` with the rule and the item that fixed it, as P0.19 did"
         }
       ]
@@ -5196,7 +5196,7 @@
     "P9.fix-2": "met (40110663066 main-transitive-expanded#D4: the Installed list split into two separately scrolling boxes; with #D1, the doubled Transitive header)",
     "P9.fix-5": "met (40110663066 main-installed-details#D26: Uninstall after the installed version and Update after the select, on two rows)",
     "V4": "not met (missing: DS-GRID-2b, box [0,703,412,28], the net8.0 framework header on the base main-transitive-details: base log captures/40111706433/ui-output.txt `transitive-net8.0 9.3/19.2`; no standing or single-judge finding names the header's gap)",
-    "V3": "not pixel-reachable: no base or 80940aa capture of main-installed-all shows the badge (negative-control.md:35, DOM only); carried by DS-INSET-3 (c) and DS-INSET-2, hard since UX-P2.6; the only admissible capture showing it is main-installed-unsupported's (reference-2.0, sha256 59c1f945…), a state without an artboard",
+    "V3": "not pixel-reachable: no base or 5467ec6 capture of main-installed-all shows the badge (negative-control.md:35, DOM only); carried by DS-INSET-3 (c) and DS-INSET-2, hard since UX-P2.6; the only admissible capture showing it is main-installed-unsupported's (reference-2.0, sha256 59c1f945…), a state without an artboard",
     "main-updates": "pending artboard (P3.1a)",
     "note": "Read with UX-P0.19's block (P0.19.json, not edited): D37 (a) stays not met (V4 not met on both of its cells; V3 not pixel-reachable; main-updates pending artboard); D37's date not recorded."
   }

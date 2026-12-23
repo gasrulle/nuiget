@@ -1,6 +1,6 @@
 # Feature-gap analysis: nUIget 2.0 against Visual Studio, Rider, C# Dev Kit and the VS Code Marketplace
 
-Research sweep of the UX overhaul, dimension **feature-gaps**, 2026-10-22. Repository `main` at `e4d6e97`, read-only.
+Research sweep of the UX overhaul, dimension **feature-gaps**, 2026-10-22. Repository `main` at `04ccbdc`, read-only.
 
 ## 0. Summary
 
@@ -33,7 +33,7 @@ Research sweep of the UX overhaul, dimension **feature-gaps**, 2026-10-22. Repos
 
 | Tag | Meaning |
 |---|---|
-| `path:line` | Read in the repository at `e4d6e97` (read-only). |
+| `path:line` | Read in the repository at `04ccbdc` (read-only). |
 | `[F:key]` | A web page fetched with WebFetch in this session. WebFetch returns a small model's summary of the page; labels in quotation marks were quoted by that summary. The URLs are in §8. |
 | `[MKT]` | VS Code Marketplace gallery API (`POST https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery`, filterType 10, sortBy install count), run on 2026-10-22. Raw JSON is in `scratchpad/research/mkt/`. |
 | `[RM:id]` | The extension's own README, changelog or `package.json`, downloaded from the Marketplace CDN through the asset URLs of `[MKT]` into `scratchpad/research/mkt/dl/`. These are **self-reported claims**: no competitor was installed or run. |
@@ -54,7 +54,7 @@ advisor ruling.
 | Browse without a query, paging | No: an empty box is the Installed/Updates mode; a search returns at most `searchResultLimit` (default 20, max 100) with no "load more" | `interaction-model.md:29`; `handlers.ts:303`; `package.json` configuration |
 | Prerelease | Shared session toggle (header checkbox, sidebar title-bar beaker) | `interaction-model.md:14-21`; `package.json` view/title |
 | Version selection | Dropdown with "(installed)"; the button reads Install, Update or Downgrade | `interaction-model.md:143-146`; `DetailsPane.tsx:185` |
-| Floating and range versions | Shown with badges; the details pane will not change them ("A floating or ranged version is changed in the project file"). This is **parity with 1.18.9**, whose button was also disabled (`0457c75:PackageDetailsPanel.tsx:282-287`). Exact pins are never offered as updates | `DetailsPane.tsx:107,119`; `domain.ts:13-22`; ledger N6 |
+| Floating and range versions | Shown with badges; the details pane will not change them ("A floating or ranged version is changed in the project file"). This is **parity with 1.18.9**, whose button was also disabled (`7af3ea7:PackageDetailsPanel.tsx:282-287`). Exact pins are never offered as updates | `DetailsPane.tsx:107,119`; `domain.ts:13-22`; ledger N6 |
 | Pinning or ignoring updates | No action to pin, unpin or ignore a package's updates | grep, no hit |
 | Dependency view | Dependencies per target framework in the details pane, collapsed with counts. Transitive packages per framework, each with "Required by" top-level ids (first 5, plus `fullChain`) | `DetailsInfo.tsx:83-103`; `domain.ts` `TransitivePackage`; `TransitiveSection.tsx:27-33` |
 | Vulnerabilities | From each allowed source's `VulnerabilityInfo`. Direct rows carry a "Vulnerable" badge. The details pane gives severity in words, an icon and the advisory link. `@vulnerable` filters direct rows. The Installed tab counts vulnerable **direct** packages. Transitive rows carry the badge only once the section is expanded | `vulnerability.ts:2,107-108`; `InstalledProjectSection.tsx:42-58,147`; `DetailsInfo.tsx:153-161`; `MainShell.tsx:187-190`; `TransitiveSection.tsx:159` |
@@ -492,7 +492,7 @@ search (a nuget.org type index is n/v today).
 
 ## 5. Parity-audit rows still open (`docs/plans/parity-audit-2026-10-16.md`, closure table lines 25-98)
 
-All 20 rows were re-checked on `main` at `e4d6e97`. Each is still open as written. The checks:
+All 20 rows were re-checked on `main` at `04ccbdc`. Each is still open as written. The checks:
 - `SidebarView.tsx:177,198` (SB2);
 - `SectionHeader.tsx:51` (SB13);
 - `SidebarView.tsx:108` (SB14);

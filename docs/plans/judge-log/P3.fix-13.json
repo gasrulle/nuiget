@@ -4,7 +4,7 @@
     {
       "runId": "43746892037",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "de27fe0 (the proving push)",
+      "tree": "6e6f26d (the proving push)",
       "look": "modern",
       "workflow": "wf_2b6d085d-a5a",
       "note": "The four moved cells, each against its committed golden as the artboard and its state's spec. D37 is not met: every finding carries a disposition and an owner (GOLDEN ruling DO 5).",

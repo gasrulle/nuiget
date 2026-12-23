@@ -10,7 +10,7 @@ from the UI jobs of its own runs, under the same rule.
 | | |
 |---|---|
 | CI run | 38818381022 (all 13 jobs green) |
-| Commit | `758241c` on `labs/2.0` |
+| Commit | `1854867` on `labs/2.0` |
 | Date | 2026-10-15 (UTC) |
 | Runner image | GitHub-hosted `ubuntu-24.04`, image version 20261012.334 |
 | .NET SDK | 10.0.402 (`setup-dotnet` with `10.0.x`) |
@@ -84,7 +84,7 @@ and 319 313 bytes (P7.fix-2) under 321 341, 575 626 and 350 684. Verdict: perf �
 ## After the legacy deletion (P8.2)
 
 Plan item P8.2 re-read the perf job by the median rule above on the last five runs on `labs/2.0` up to the P8.2b
-commit: P7.fix-4, the `e29549f` chore, P8.1, P8.2a and P8.2b. Every perf job of these runs ran on GitHub-hosted
+commit: P7.fix-4, the `8ea22f5` chore, P8.1, P8.2a and P8.2b. Every perf job of these runs ran on GitHub-hosted
 `ubuntu-24.04`, image version `20261012.601`, with .NET SDK 10.0.402. That image is newer than the baseline's
 `20261012.334.1`, so the numbers are compared, not re-based: every median is within tolerance and the baseline above is
 unchanged. The P8.2c run comes after its own commit and is not in the table. Times in ms.
@@ -118,7 +118,7 @@ capture and keyboard walk; the job log's artifact `ui-log`, file `ui-output.txt`
 shard `UI shard (B)`, and the aggregate `UI`'s `ui-log` holds them in `ui-output.B.txt`). Every run below ran on GitHub-hosted
 `ubuntu-26.04`, image version `20261026.180.1`, VS Code 1.140.0, Chromium 150. Times in ms.
 
-| Mark | 41023390081 (`48dd773`) | 41025682652 (`7386a58`) | 41027778946 (`5c16a70`) | Median |
+| Mark | 41023390081 (`f0e39c5`) | 41025682652 (`92f524c`) | 41027778946 (`fd2395e`) | Median |
 |---|---:|---:|---:|---:|
 | `panel open again → first row` | ≤ 147 | ≤ 181 | ≤ 142 | ≤ 147 |
 | `panel open again → authoritative list` | ≤ 147 | ≤ 181 | ≤ 142 | ≤ 147 |
@@ -135,10 +135,10 @@ shard `UI shard (B)`, and the aggregate `UI`'s `ui-log` holds them in `ui-output
 The median is descriptive, not a rule: the values vary between runs of one commit, and the items that compare with them
 set their own comparison rule.
 
-The run of `48dd773` printed the reopen as `panel open`; the label became `panel open again` at `7386a58`. The run of
-`7386a58` also tried to time the session's first panel: its recorder was armed in the suite's `before` hook and was to be
+The run of `f0e39c5` printed the reopen as `panel open`; the label became `panel open again` at `92f524c`. The run of
+`92f524c` also tried to time the session's first panel: its recorder was armed in the suite's `before` hook and was to be
 read at the end of the exemplar test, but the exemplar closes every editor group, so no recorder was left to read
-(`[perf] panel open: not measured …`), and the failed entry delayed every capture by 60 s. `5c16a70` removed the attempt.
+(`[perf] panel open: not measured …`), and the failed entry delayed every capture by 60 s. `fd2395e` removed the attempt.
 The timed test's own code is the same in the three runs.
 
 What each chain measures:
@@ -195,7 +195,7 @@ below holds under all three sets (not recomputed here for the 237). Times in ms.
 | fast (≤ 14m) | 40 | 184 | 240 | 245 | 437.5 |
 | slow (≥ 15m) | 21 | 248 | 373 | 381 | 556 |
 
-After, the item's three green runs (7f7be39a and the two docs commits on it), each line with its ratio to its class median:
+After, the item's three green runs (21331e5f and the two docs commits on it), each line with its ratio to its class median:
 
 | Run | Class | refresh | first row | authoritative | icons | select → details | select → dependencies | recorder started |
 |---|---|---|---|---|---|---|---|---|
@@ -279,7 +279,7 @@ that class's medians in the UX-P4.9 table above (tolerance 1.5 ×). Times in ms.
 
 | Run | Class | refresh → list settled | first row | authoritative list | icons |
 |---|---|---|---|---|---|
-| 46336097677 (8bccf057) | fast (14m) | 154 (0.84 ×) | 58 (0.24 ×) | 171 (0.70 ×) | 265 (0.61 ×) |
+| 46336097677 (846e2a36) | fast (14m) | 154 (0.84 ×) | 58 (0.24 ×) | 171 (0.70 ×) | 265 (0.61 ×) |
 
 `project chosen → first row` fell from the class median 240 to 58: the first row no longer waits for the walk.
 
@@ -300,9 +300,9 @@ median ratio of `search → first result` below 1.0; the others at most 1.5).
 
 | Run | Class | search → first result | search again | select → details | select → dependencies | recorder started |
 |---|---|---:|---:|---:|---:|---:|
-| 46489345111 (714ade06) | slow (19m) | 210 (0.23 ×) | 244 (1.28 ×) | 9 (1.00 ×) | 197 (0.92 ×) | 212 (1.03 ×) |
-| 46495815615 (f5ab22a4) | slow (17m) | 160 (0.18 ×) | 198 (1.04 ×) | 7 (0.78 ×) | 245 (1.14 ×) | 159 (0.77 ×) |
-| 46501124142 (fdc94075) | slow (20m) | 155 (0.17 ×) | 176 (0.92 ×) | 11 (1.22 ×) | 190 (0.89 ×) | 209 (1.01 ×) |
+| 46489345111 (3dd7a92c) | slow (19m) | 210 (0.23 ×) | 244 (1.28 ×) | 9 (1.00 ×) | 197 (0.92 ×) | 212 (1.03 ×) |
+| 46495815615 (15bd9f3d) | slow (17m) | 160 (0.18 ×) | 198 (1.04 ×) | 7 (0.78 ×) | 245 (1.14 ×) | 159 (0.77 ×) |
+| 46501124142 (48754ecc) | slow (20m) | 155 (0.17 ×) | 176 (0.92 ×) | 11 (1.22 ×) | 190 (0.89 ×) | 209 (1.01 ×) |
 
 Verdict: pass. Median ratios: `search → first result` 0.18 (below 1.0); `search again` 1.04, `select → details` 1.00,
 `select → dependencies` 0.92, `recorder started` 1.01 (each at most 1.5). The first row no longer waits for the icons and lookups.

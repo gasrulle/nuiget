@@ -1,6 +1,6 @@
 # UX inventory of nUIget 2.0 (main panel and sidebar)
 
-Dimension: `ux-inventory`. Research sweep of 2026-10-22, repository `/Users/owner/github/nuiget`, branch `main` at `e4d6e97`
+Dimension: `ux-inventory`. Research sweep of 2026-10-22, repository `/Users/owner/github/nuiget`, branch `main` at `04ccbdc`
 (the merged 2.0 tree). Read-only: no file under the repository was changed. Every claim cites `path:line` (repository
 relative), a fetched URL, a command, or a capture PNG under
 `/private/tmp/claude-501/-Users-owner-github-nuiget/d222be63-cd0e-406f-80db-8a5a6aa9b485/scratchpad/captures/39025149785/20261017T103410/`

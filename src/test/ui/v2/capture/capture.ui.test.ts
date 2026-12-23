@@ -434,7 +434,7 @@ const NO_COUNT_STATES = ['main-installed-empty', 'main-installed-error', 'main-u
  * Holds every envelope of one request type (`installed/get`, or `updates/get` since UX-P3.1b; one type per hold, never two)
  * before it is dispatched: the outer frame hands the host's messages to the content frame through its `postMessage`, so a
  * wrapper there sees them first. A `message` listener cannot: on `window` listeners run in registration order whatever their
- * capture flag, so the bus's comes first (run on 2e5c48c; UX-P2.8b architecture follow-up). The stream is held too, or the
+ * capture flag, so the bus's comes first (run on 457d4ba; UX-P2.8b architecture follow-up). The stream is held too, or the
  * provisional chunk paints rows, unless the hold is the answer-only form of the Provisional cells (`'answer'`, `installed/get`
  * since UX-P4.fix-23 and `search/query` since UX-P5.9a): its chunks reach the bus and their request ids are kept in `passed`, a
  * `found` chunk's also in `found`, its answers are held. A failure (`failHeld`) or a rewrite (`rewriteHeld`) then applies to every later answer of

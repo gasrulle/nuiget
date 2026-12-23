@@ -26,7 +26,7 @@ commit; the rows on the pull request were filled in UX-P7.5's closing commit, on
 | `node esbuild.mjs --production --analyze` | `dist/extension.js 311528 / 320512`, `dist/webview.js 631687 / 638976`, `dist/sidebar.js 375441 / 382976` (bytes / ceiling) |
 | `npm run package:vsix`, `npm run check:vsix` | exit 0 (`Packaged: nuiget-v2.0.0.vsix (16 files, 467.58 KB)`, local build, not the release asset) and `check:vsix: OK` |
 | CI on the release pull request | run 47785252127 (`pull_request`, 07a71e88) green on every job it runs (`Lint`, both `Test` jobs, `E2E (1.90.0)`, `E2E (stable)`, `UI`, `Build & Package` among them; the Tier B lanes and the negative control skipped, as on every non-dispatch run); its `vsix` artifact id 16044966578, 478,131 B, archive digest sha256:5b4a7dc8e03280a93b28211b28d6fa948ba41c8515d3fd324f639a0b2f0a40f7. The release asset is `publish.yml`'s own build from the tag (step 7). The pull request reads `BLOCKED` until the ruleset requires `E2E (1.90.0)` instead of `E2E (1.85.0)` (step 1) |
-| README images | every image URL pinned to the adopting commit's full SHA (`node scripts/check-readme.mjs` → 0): five URLs on `49b7f1923378322e6323e7e18e4015893117ca43`, contained in the pushed tag `labs/ux-P7-done` |
+| README images | every image URL pinned to the adopting commit's full SHA (`node scripts/check-readme.mjs` → 0): five URLs on `01515be4444281ebd43087541bd0284122bc7dca`, contained in the pushed tag `labs/ux-P7-done` |
 | Release pull request | `labs/ux` → `main`: https://github.com/gasrulle/nuiget/pull/39 |
 
 ## Manual checks before publishing — the only ones
@@ -54,7 +54,7 @@ the bump pull request; its merge; `main`'s `CI` push run on the merge commit gre
 `publish.yml` on the tag, a dry run and then the real run; `github-release.yml` on `main` with the real run's id; the
 record. Until UX-P7.17a and UX-P7.17b are `done`, the release path stays 2.0.3's (the architecture-advisor's ruling of
 2026-12-19, `docs/plans/handoff/P7.17-rulings.md`): steps 4 to 7 on the owner's machine, as written in
-`git show 5210a241:docs/release-checklist.md` and recorded for 2.0.3 below. There the tag is pushed by hand
+`git show c9997e1a:docs/release-checklist.md` and recorded for 2.0.3 below. There the tag is pushed by hand
 (`git fetch origin main`, `git tag v<version> origin/main`, `git push origin v<version>`), Open VSX is read back from that
 machine (`https://open-vsx.org/api/Gasrulle/nuiget/<version>` shows the version, `verified: true` and
 `publishedWithTrustedPublishing: true`, and the file it links for download has the sha256 of the run's summary), and the
@@ -87,7 +87,7 @@ The repository deletes a pull request's head branch on merge (`delete_branch_on_
 squash merge deletes `labs/ux` by itself. The README's images are pinned to the full SHA of the `labs/ux` commit that
 adopted the image pool (D41 as amended on 2026-12-05), and a squash merge puts no `labs/ux` commit on `main`: after the
 merge that commit stays reachable only through a `labs/ux-*-done` tag. Before merging, re-read the pinned commit from
-`README.md` and check that a `labs/ux-*` tag on `origin` (the P7 phase tag `labs/ux-P7-done`) contains it and `d5f4d185`,
+`README.md` and check that a `labs/ux-*` tag on `origin` (the P7 phase tag `labs/ux-P7-done`) contains it and `742442a9`,
 the UX-P7.3 adoption commit. `git tag --contains` reads local tags, so fetch the remote's tags first:
 
 ```bash
@@ -95,7 +95,7 @@ git fetch --tags origin
 ```
 
 ```bash
-git tag --contains d5f4d185
+git tag --contains 742442a9
 ```
 
 ```bash
@@ -198,8 +198,7 @@ file of the run's sha256, and Open VSX reads it `verified` and `publishedWithTru
 Only then does it create the release `nUIget <version>`, neither a draft nor a pre-release, with the section as its body
 and the VSIX as its one asset, and read it back (its summary names the release, the run id and the sha256); record those
 in the release's row. A run red before `Create the release` wrote nothing and may be dispatched again on the owner's word.
-The release's author is `github-actions[bot]`. `docs/images/nuiget.gif` stays in the repository: the 1.18.9 README that
-VS Code 1.85 to 1.89 users still install links it.
+The release's author is `github-actions[bot]`.
 
 ### 8. After publishing
 
@@ -225,10 +224,10 @@ Run by the planning session on the owner's "Go, release today"; the full record 
 | Step | Result |
 |---|---|
 | 1 | `E2E (1.85.0)` replaced by `E2E (1.90.0)` in the `main` ruleset (web UI, the owner signed in) |
-| 2 | `labs/ux-P7-done` (e0ca0edc) contains d5f4d185 and the README's pin 49b7f192 |
-| 3 | Pull request 39 squash-merged as 093f96d5 with an explicit subject and body (1,019 commits otherwise) |
-| 4 | Tag `v2.0.0` first at 093f96d5; moved to 866f7646 after pull request 41 (`@vscode/vsce` 4.1.1), on the owner's "Bump vsce, move tag" |
-| 5 | Dry runs 47809211022 (093f96d5) and 47819530338 (866f7646), both green |
+| 2 | `labs/ux-P7-done` (f638fcf4) contains 742442a9 and the README's pin 01515be4 |
+| 3 | Pull request 39 squash-merged as de97754d with an explicit subject and body (1,019 commits otherwise) |
+| 4 | Tag `v2.0.0` first at de97754d; moved to c33d930e after pull request 41 (`@vscode/vsce` 4.1.1), on the owner's "Bump vsce, move tag" |
+| 5 | Dry runs 47809211022 (de97754d) and 47819530338 (c33d930e), both green |
 | 6 | Run 47809533397 red (vsce 4.0.0, 400 `No api-version was supplied`), not rerun; run 47819818616 green, "Published Gasrulle.nuiget v2.0.0.", Marketplace 2.0.0 validated 12:36:38Z |
 | 7 | GitHub release v2.0.0, not a pre-release, body `## [2.0.0]`, asset the VSIX of run 47819818616, sha256 7628109c52ad14c7848dabc604af72ac1888ccffb5f46461b3e0edb105e942f6 |
 | 8 | The README re-pin left optional; the CHANGELOG boundary move is UX-P7.6 |
@@ -243,8 +242,8 @@ Run by a release thread on the owner's release go and his answer for each step; 
 |---|---|
 | Bump | Pull request 52, `bump-version` from `main`: 2.0.1, `## [2.0.1] - 2026-12-08`; CI run 48154192069 green |
 | 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pin 9352f2c0 is reachable through `refs/pull/50/head` only (its five URLs read HTTP 200 with the tree's sha256) |
-| 3 | Pull request 52 squash-merged as 847bb7d7 |
-| 4 | Tag `v2.0.1` at 847bb7d7 |
+| 3 | Pull request 52 squash-merged as ce2255ec |
+| 4 | Tag `v2.0.1` at ce2255ec |
 | 5 | Dry run 48159353714 green |
 | 6 | Run 48164906121 green, "Published Gasrulle.nuiget v2.0.1."; Marketplace 2.0.1 validated 21:33:26Z |
 | 7 | GitHub release v2.0.1, not a pre-release, body `## [2.0.1]`, asset the VSIX of run 48164906121, sha256 b1c3cc0007509ee3f02f7cae79be551f4562a980f575c1eba6fcededd0d48210 |
@@ -262,8 +261,8 @@ each step is the owner's word in the release thread.
 |---|---|
 | Bump | Pull request 62, `bump-version` from `main`: 2.0.2, `## [2.0.2] - 2026-12-18`; CI run 50212105151 green |
 | 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pin 9352f2c0 is unchanged (the bump run's `UI` job read 8 of 8 images) |
-| 3 | Pull request 62 squash-merged as d82cce98 |
-| 4 | Tag `v2.0.2` at d82cce98 |
+| 3 | Pull request 62 squash-merged as 9a80ee44 |
+| 4 | Tag `v2.0.2` at 9a80ee44 |
 | 5 | Dry run 50262213362 green |
 | 6 | Run 50263085448 green, "Published Gasrulle.nuiget v2.0.2."; Marketplace 2.0.2 validated 09:15:00Z, with the name, description and 9 tags of UX-P7.9 read back |
 | 7 | GitHub release v2.0.2, not a pre-release, body `## [2.0.2]`, asset the VSIX of run 50263085448, sha256 c1d3c3187bb4e67c2d0675e5f2cfa4b756b539f1c89bd8a03c907c76fcbc66f8 (equal to the Marketplace's copy) |
@@ -282,8 +281,8 @@ each step is his word.
 |---|---|
 | Bump | Pull request 98, `bump-version` from `main`: 2.0.3, `## [2.0.3] - 2026-12-19` (the `### Added` entry of UX-P7.13b and one `### Changed` headline); CI run 50521920131 green |
 | 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pin 0e5f0fbe is reachable through `refs/pull/95/head` (ae1f831); `hero.gif` there hashes to the manifest's 819eaac5…c160; the bump run's `UI` job read `images 11/11, broken 0` in both themes |
-| 3 | Pull request 98 squash-merged as 99fa9962 (its tree equal to the tested head's) |
-| 4 | Tag `v2.0.3` at 99fa9962, after `main`'s run 50523464145 on it was green |
+| 3 | Pull request 98 squash-merged as c5dc3a41 (its tree equal to the tested head's) |
+| 4 | Tag `v2.0.3` at c5dc3a41, after `main`'s run 50523464145 on it was green |
 | 5 | Dry run 50524979296 green, `Publish` and `Publish to Open VSX` skipped |
 | 6 | Run 50525337204 green: `Publish` "Published Gasrulle.nuiget v2.0.3." (Marketplace 2.0.3 validated, last updated 18:49:38Z) and `Publish to Open VSX` "Published Gasrulle.nuiget v2.0.3" (Open VSX 2.0.3, `verified: true`, `publishedWithTrustedPublishing: true`, 18:45:32Z): the Open VSX step's first proof |
 | 7 | GitHub release `nUIget 2.0.3`, not a pre-release, body `## [2.0.3]`, asset the VSIX of run 50525337204, 486,328 B, sha256 664cf853f4a2a0bca54128f9fc8900acdf2b45321a5af0c4ec7d51426d39a497, equal to the Marketplace's and Open VSX's copies |
@@ -301,8 +300,8 @@ from the cloud, none on the owner's machine.
 |---|---|
 | Bump | Pull request 116, `bump-version` from `main`: 2.0.4, `## [2.0.4] - 2026-12-20` (the two `### Fixed` headlines of UX-P7.fix-12 and UX-P7.fix-13); CI run 50637339353 green |
 | 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's pins are unchanged (the bump run's `UI` read `images 11/11, broken 0` in both themes) |
-| 3 | Pull request 116 squash-merged as 74fb02dd (its tree equal to the tested head's); `main`'s run 50638947838 on it green |
-| 4 | `release-tag.yml` run 50640774667 green: tag `v2.0.4` at 74fb02dd |
+| 3 | Pull request 116 squash-merged as c56a8d8c (its tree equal to the tested head's); `main`'s run 50638947838 on it green |
+| 4 | `release-tag.yml` run 50640774667 green: tag `v2.0.4` at c56a8d8c |
 | 5 | Dry run 50640853324 green, `Publish` and `Publish to Open VSX` skipped |
 | 6 | Run 50641066508 green: `Publish` "Published Gasrulle.nuiget v2.0.4." and `Publish to Open VSX` "Published Gasrulle.nuiget v2.0.4" (trusted publishing) |
 | 7 | `github-release.yml` run 50641265488 green: both stores read back serving sha256 47255d44b3536836d5fd118f50a495fc5a7873697d2179cb941df29f4a311d2e (Open VSX `verified` and `publishedWithTrustedPublishing`); GitHub release `nUIget 2.0.4` by `github-actions[bot]`, not a pre-release, body `## [2.0.4]`, asset the VSIX of run 50641066508, 486,804 B |

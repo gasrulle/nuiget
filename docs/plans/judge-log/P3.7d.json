@@ -4,7 +4,7 @@
     {
       "runId": "42474985049",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "9aca120 (the reading commit, after 6690821 and 50fd222)",
+      "tree": "a46ba4e (the reading commit, after 6690821 and 96ac53b)",
       "look": "modern",
       "workflow": "wf_557a800e-30e",
       "note": "No sidebar artboard: sidebar-all-projects-updates is judged against main-installed-all.dark-modern.1200.png and its spec (design-advisor ruling of 2026-11-08, DO 7; the P3.7c precedent); the Modern UI cell.",

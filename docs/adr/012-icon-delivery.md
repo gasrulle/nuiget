@@ -19,7 +19,7 @@ Status: accepted · Date: 2026-10-23 · Amended: 2026-10-30 (UX plan item UX-P1.
 - Every icon is a `/* @__PURE__ */ React.memo(…)` call so that a bundle keeps only the icons it uses
   (`webview-icons-pure.test.ts` pins this and the count, finding N63). An icon renders no `style` (ADR-006).
 - Regenerating the 23 icons from the current drawings costs +6,203 bytes in the panel bundle and +2,834 in the
-  sidebar bundle (measured), against 26,372 and 17,332 bytes of headroom at `e4d6e97`. One new drawing
+  sidebar bundle (measured), against 26,372 and 17,332 bytes of headroom at `04ccbdc`. One new drawing
   (`settings-gear`) uses a 24-unit viewBox, so the viewBox must come from each SVG.
 - The Content Security Policy admits bundled fonts (`font-src ${cspSource}`, ADR-006), but the build does not ship
   one: esbuild has no font loader configured, `dist/*.ttf` is outside the VSIX allow-list of

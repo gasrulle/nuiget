@@ -4,7 +4,7 @@
     {
       "runId": "42413441389",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "902a402 (series -a reading commit d16a444 and its fix-forward)",
+      "tree": "4f05e50 (series -a reading commit ff1dea5 and its fix-forward)",
       "look": "modern",
       "workflow": "wf_f0a0925b-d6e",
       "note": "Series -a. No sources artboard exists: main-sources and main-sources-remove-dialog are judged against main-installed-details.dark-modern.1200.png and its spec as the page beneath (design-advisor ruling UX-P3.6 DO 11, P3.5 DO 9); a finding outside `.nuiget-dialog` that compares the page beneath is accepted-as-design under it. The three cells (main-sources-revalidating, -empty, -error) are pending artboard: their gate is the hard measurements (DS-STATE-1..4, DS-COLOR-1, DS-COPY-3, DS-GRID-1/2a, DS-HEIGHT-6/8/9, DS-TYPE-1/4).",
@@ -267,7 +267,7 @@
     {
       "runId": "42420897265",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "57e91c3 (series -b reading commit)",
+      "tree": "4e77c8c (series -b reading commit)",
       "look": "modern",
       "workflow": "wf_ca2a8061-302",
       "note": "Series -b. main-sources-add is judged against main-installed-details.dark-modern.1200.png and its spec as the page beneath (design-advisor ruling UX-P3.6 DO 11). main-sources-add-invalid is gated by the hard measurements (DS-HEIGHT-6/7, DS-RADIUS-1, DS-GRID-1). The geometry judge returned no findings (an empty list, not an error).",
@@ -396,7 +396,7 @@
       "refuted": [],
       "closingRerun": {
         "runId": "42424449942",
-        "tree": "ca57951 (series -b closing commit)",
+        "tree": "06ccd44 (series -b closing commit)",
         "workflow": "wf_42c5f841-5b1",
         "capture": {
           "png": "captures/42424449942/main-sources-add.dark-modern.1200.png",

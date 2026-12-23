@@ -4,10 +4,10 @@
     {
       "runId": "43726017923",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "27791f9 (commit 2, the proving push)",
+      "tree": "93901d7 (commit 2, the proving push)",
       "look": "modern",
       "workflow": "wf_a1a6ef29-e8a",
-      "note": "Five main states against their own artboards, copied in 27791f9 from the reading run 43722806484; sidebar-sections against main-installed-all (as UX-P3.11). Single-judge findings are informational; each with its owner.",
+      "note": "Five main states against their own artboards, copied in 93901d7 from the reading run 43722806484; sidebar-sections against main-installed-all (as UX-P3.11). Single-judge findings are informational; each with its owner.",
       "captures": {
         "main-installed-single": {
           "png": "captures/43726017923/main-installed-single.dark-modern.932.png",

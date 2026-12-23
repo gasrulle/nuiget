@@ -4,7 +4,7 @@
   {
    "runId": "44169068801",
    "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-   "tree": "b9de5dce (proving push)",
+   "tree": "32bb7a85 (proving push)",
    "look": "modern",
    "workflow": "wf_9f1abf0f-68b",
    "note": "Four states (main-details-readonly, main-updates-empty, main-browse-empty, main-installed-bulk-dialog); no dialog or empty-state artboard: main-installed-details, main-updates and main-installed-all as the references.",
@@ -89,7 +89,7 @@
       "geometry"
      ],
      "disposition": "fixed",
-     "evidence": "re-run 44175345104 (c947764b): no longer standing (design-judge wf_97fffb1c-fa5, 0 candidates); DS-FOCUS-1@main-details-readonly/controls slot 420×656 in list 420×656 (hard)",
+     "evidence": "re-run 44175345104 (a7016073): no longer standing (design-judge wf_97fffb1c-fa5, 0 candidates); DS-FOCUS-1@main-details-readonly/controls slot 420×656 in list 420×656 (hard)",
      "ruling": "design-advisor GOLDEN ruling of 2026-11-17, UX-P4.4 (docs/plans/handoff/P4.4.md, Advisor decisions), DO 1-5"
     },
     {
@@ -138,7 +138,7 @@
   {
    "runId": "44175345104",
    "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-   "tree": "c947764b (fix push)",
+   "tree": "a7016073 (fix push)",
    "look": "modern",
    "workflow": "wf_97fffb1c-fa5",
    "note": "The re-judge of main-details-readonly after the slot fills its list (GOLDEN ruling DO 5): 0 candidates; the three judges returned no finding.",

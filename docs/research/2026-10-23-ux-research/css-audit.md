@@ -1,7 +1,7 @@
 # CSS audit of the 2.0 webview stylesheets (dimension: css-audit)
 
 Research sweep of the nUIget UX overhaul, 2026-10-22. Repository `/Users/owner/github/nuiget`, branch `main` at
-`e4d6e97`, read-only. Nothing was written, built or staged in the repository (`git status --porcelain
+`04ccbdc`, read-only. Nothing was written, built or staged in the repository (`git status --porcelain
 --untracked-files=all` was empty after the esbuild run, which wrote only to the scratchpad).
 
 ## 1. Answer first
@@ -38,13 +38,13 @@ Two cascade defects came out of the trace and are not lint matters: hover beats 
   `dist/sidebar.css` = primitives.css (1) → tokens.css (638) → sidebar.css (806) → search.css (908). So `search.css`
   comes after the feature stylesheet and wins ties over it.
 - Attribution: `git diff --quiet labs/2.0 main -- <file>` exits 0 for all five files, so `git blame -w -M -C labs/2.0`
-  line numbers are valid on `main` (main's history has one squash commit, `7772aa2`, for all five). "Introduced by"
+  line numbers are valid on `main` (main's history has one squash commit, `f11e4f2`, for all five). "Introduced by"
   uses `git log -L<range> labs/2.0` (the oldest commit of the range), checked with `git show` where blame's copy
-  detection disagreed (blame gives P5.7 `f8bfe3f` for `main.css:703-704` because the two declarations were copied from
-  `.nuiget-details-group h4`; `git log -L702,709` shows the rule was introduced by P9.11 `0e02690`).
+  detection disagreed (blame gives P5.7 `c4ce415` for `main.css:703-704` because the two declarations were copied from
+  `.nuiget-details-group h4`; `git log -L702,709` shows the rule was introduced by P9.11 `196dd58`).
 - Strata used below: **P3-P8** (the 2.0 build, items P3.1-P5.11, P8.x), **P9.x** (the parity items P9.2-P9.11),
-  **P9.fix-N** (the owner's screenshot review loop of 2026-10-17: P9.fix-2 `1784642`, P9.fix-3 `8c1f643`, P9.fix-4
-  `b83316d`, P9.fix-5 `aacde06`, P9.fix-6 `c50d335`).
+  **P9.fix-N** (the owner's screenshot review loop of 2026-10-17: P9.fix-2 `1784642`, P9.fix-3 `e1f46d2`, P9.fix-4
+  `8333c64`, P9.fix-5 `dc9f712`, P9.fix-6 `a1222b0`).
 - Scripts (scratchpad, re-runnable): `css-audit-work/analyze.mjs` (all rules, writes `facts.json`), `trace.mjs` with
   `installed-screen.html` (cascade trace on a synthetic Installed screen matched by jsdom), `tables.mjs`,
   `counts.mjs`, `speccheck.mjs`, `dead.mjs`, `build.mjs`; the baseline is also in `css-audit-work/baseline.json`
@@ -123,64 +123,64 @@ seven and 34 declarations.
 
 | # | file:line | selector | property | value | rule first line (blame) | declaration line (blame) |
 |---|---|---|---|---|---|---|
-| 1 | shared/primitives/primitives.css:10 | `.nuiget-visually-hidden` | width | `1px` | P3.2 81ec41d | P3.2 81ec41d |
-| 2 | shared/primitives/primitives.css:11 | `.nuiget-visually-hidden` | height | `1px` | P3.2 81ec41d | P3.2 81ec41d |
-| 3 | shared/primitives/primitives.css:135 | `.nuiget-row-check` | border | `1px solid var(--nuiget-color-border)` | P5.4 4a083b5 | P5.1 d7a79ba |
-| 4 | shared/primitives/primitives.css:240 | `.nuiget-row--comfortable` | border-bottom | `1px solid var(--nuiget-color-border)` | P3.2 81ec41d | P9.2 83afc1b |
-| 5 | shared/primitives/primitives.css:263 | `.nuiget-row-icon img, .nuiget-row-icon svg` | outline | `1px solid var(--nuiget-color-contrast-border)` | P9.2 83afc1b | P9.11 c946043 |
-| 6 | shared/primitives/primitives.css:264 | `.nuiget-row-icon img, .nuiget-row-icon svg` | outline-offset | `-1px` | P9.2 83afc1b | P9.11 c946043 |
-| 7 | shared/primitives/primitives.css:276 | `.nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | box-shadow | `inset 3px 0 0 var(--nuiget-color-focus)` | P9.2 83afc1b | P9.2 83afc1b |
-| 8 | shared/primitives/primitives.css:284 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-current="true"]` | box-shadow | `inset 3px 0 0 var(--nuiget-color-focus)` | P9.2 83afc1b | P9.2 83afc1b |
-| 9 | shared/primitives/primitives.css:330 | `.nuiget-row--compact .nuiget-row-authors, .nuiget-row--compact .nuiget-row-meta, .nuiget-row--compact .nuiget-row-description, .nuiget-row--compact .nuiget-row-status` | width | `1px` | P9.2 83afc1b | P3.2 81ec41d |
-| 10 | shared/primitives/primitives.css:331 | `.nuiget-row--compact .nuiget-row-authors, .nuiget-row--compact .nuiget-row-meta, .nuiget-row--compact .nuiget-row-description, .nuiget-row--compact .nuiget-row-status` | height | `1px` | P9.2 83afc1b | P3.2 81ec41d |
-| 11 | shared/primitives/primitives.css:361 | `.nuiget-row-option:focus-visible, .nuiget-icon-button:focus-visible, .nuiget-sash:focus-visible, .nuiget-section-toggle:focus-visible, .nuiget-button:focus-visible, .nuiget-tab:focus-visible, .nuiget-dialog:focus-visible, .nuiget-popover:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P3.2 81ec41d | P3.2 81ec41d |
-| 12 | shared/primitives/primitives.css:362 | `.nuiget-row-option:focus-visible, .nuiget-icon-button:focus-visible, .nuiget-sash:focus-visible, .nuiget-section-toggle:focus-visible, .nuiget-button:focus-visible, .nuiget-tab:focus-visible, .nuiget-dialog:focus-visible, .nuiget-popover:focus-visible` | outline-offset | `-1px` | P3.2 81ec41d | P3.2 81ec41d |
-| 13 | shared/primitives/primitives.css:402 | `.nuiget-badge` | border | `1px solid transparent` | P3.2 81ec41d | P3.2 c48d30b |
-| 14 | shared/primitives/primitives.css:510 | `.nuiget-button` | border | `1px solid var(--nuiget-color-button-border)` | P3.2 c48d30b | P9.11 c946043 |
-| 15 | shared/primitives/primitives.css:714 | `.nuiget-dialog` | width | `min(32em, 100%)` | P5.1 d7a79ba | P5.1 d7a79ba |
-| 16 | shared/primitives/primitives.css:718 | `.nuiget-dialog` | border | `1px solid var(--nuiget-color-border)` | P5.1 d7a79ba | P5.1 d7a79ba |
-| 17 | shared/primitives/primitives.css:767 | `.nuiget-popover` | border | `1px solid var(--nuiget-color-border)` | P5.1 d7a79ba | P5.1 d7a79ba |
-| 18 | shared/primitives/primitives.css:796 | `.nuiget-tablist` | border-block-end | `1px solid var(--nuiget-color-border)` | P5.1 d7a79ba | P5.1 d7a79ba |
-| 19 | shared/primitives/primitives.css:806 | `.nuiget-tab` | border | `1px solid var(--nuiget-color-contrast-border)` | P5.1 d7a79ba | P9.11 c946043 |
-| 20 | main/main.css:33 | `.nuiget-main-select` | max-width | `20em` | P5.3 7385eeb | P5.3 7385eeb |
-| 21 | main/main.css:36 | `.nuiget-main-select` | border | `1px solid var(--nuiget-color-dropdown-border)` | P5.3 7385eeb | P9.11 c946043 |
-| 22 | main/main.css:64 | `.nuiget-main input[type="checkbox"], .nuiget-dialog input[type="checkbox"]` | border | `1px solid var(--nuiget-color-checkbox-border)` | P9.11 c946043 | P9.11 c946043 |
-| 23 | main/main.css:78 | `.nuiget-main input[type="checkbox"]:checked::after, .nuiget-dialog input[type="checkbox"]:checked::after` | border-width | `0 2px 2px 0` | P9.11 c946043 | P9.11 c946043 |
-| 24 | main/main.css:90 | `.nuiget-main input[type="checkbox"]:focus-visible, .nuiget-dialog input[type="checkbox"]:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P9.11 c946043 | P5.3 7385eeb |
-| 25 | main/main.css:91 | `.nuiget-main input[type="checkbox"]:focus-visible, .nuiget-dialog input[type="checkbox"]:focus-visible` | outline-offset | `1px` | P9.11 c946043 | P9.11 c946043 |
-| 26 | main/main.css:112 | `.nuiget-main-search` | border-block-end | `1px solid var(--nuiget-color-border)` | P5.3 7385eeb | P9.11 0e02690 |
-| 27 | main/main.css:126 | `.nuiget-main-search-input` | border | `1px solid var(--nuiget-color-input-border)` | P5.3 7385eeb | P5.3 7385eeb |
-| 28 | main/main.css:139 | `.nuiget-main-select:focus-visible, .nuiget-main-search-input:focus` | outline | `1px solid var(--nuiget-color-focus)` | P5.3 7385eeb | P5.3 7385eeb |
-| 29 | main/main.css:140 | `.nuiget-main-select:focus-visible, .nuiget-main-search-input:focus` | outline-offset | `-1px` | P5.3 7385eeb | P5.3 7385eeb |
-| 30 | main/main.css:308 | `.nuiget-details-row > .nuiget-details-label` | min-width | `5em` | P9.fix-5 aacde06 | P5.7 f8bfe3f |
-| 31 | main/main.css:338 | `.nuiget-details-fact dt` | min-width | `7em` | P5.7 f8bfe3f | P5.7 f8bfe3f |
-| 32 | main/main.css:400 | `.nuiget-readme h1` | border-left | `4px solid var(--nuiget-color-link)` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 33 | main/main.css:401 | `.nuiget-readme h1` | font-size | `1.6em` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 34 | main/main.css:410 | `.nuiget-readme h2` | border-left | `3px solid var(--nuiget-color-link)` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 35 | main/main.css:411 | `.nuiget-readme h2` | font-size | `1.4em` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 36 | main/main.css:416 | `.nuiget-readme h3` | border-left | `3px solid var(--nuiget-color-border)` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 37 | main/main.css:417 | `.nuiget-readme h3` | font-size | `1.2em` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 38 | main/main.css:421 | `.nuiget-readme h4` | font-size | `1.05em` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 39 | main/main.css:427 | `.nuiget-readme h5, .nuiget-readme h6` | font-size | `1em` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 40 | main/main.css:447 | `.nuiget-readme code` | border | `1px solid var(--nuiget-color-border)` | P9.8 b61ada2 | P5.7 f8bfe3f |
-| 41 | main/main.css:463 | `.nuiget-readme table` | border | `1px solid var(--nuiget-color-border)` | P9.8 b61ada2 | P5.7 f8bfe3f |
-| 42 | main/main.css:470 | `.nuiget-readme th, .nuiget-readme td` | border-bottom | `1px solid var(--nuiget-color-border)` | P9.8 b61ada2 | P5.8 69205e2 |
-| 43 | main/main.css:486 | `.nuiget-readme blockquote` | border-left | `4px solid var(--nuiget-color-blockquote-border)` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 44 | main/main.css:498 | `.nuiget-readme hr` | border-top | `2px solid var(--nuiget-color-border)` | P9.8 b61ada2 | P9.8 b61ada2 |
-| 45 | main/main.css:525 | `.nuiget-readme-copy` | border | `1px solid var(--nuiget-color-border)` | P5.7 f8bfe3f | P5.7 f8bfe3f |
-| 46 | main/main.css:535 | `.nuiget-readme-copy:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P5.7 f8bfe3f | P5.3 7385eeb |
-| 47 | main/main.css:610 | `.nuiget-source-row` | border-bottom | `1px solid var(--nuiget-color-border)` | P5.8 69205e2 | P5.8 69205e2 |
-| 48 | main/main.css:641 | `.nuiget-add-source` | min-width | `min(28em, 80vw)` | P5.8 69205e2 | P5.8 69205e2 |
-| 49 | main/main.css:666 | `.nuiget-input` | border | `1px solid var(--nuiget-color-input-border)` | P5.8 69205e2 | P5.3 7385eeb |
-| 50 | main/main.css:678 | `.nuiget-input:focus` | outline | `1px solid var(--nuiget-color-focus)` | P5.8 69205e2 | P5.3 7385eeb |
-| 51 | main/main.css:679 | `.nuiget-input:focus` | outline-offset | `-1px` | P5.8 69205e2 | P5.3 7385eeb |
-| 52 | sidebar/sidebar.css:35 | `.nuiget-sidebar-search` | border | `1px solid var(--nuiget-color-input-border)` | P3.4 8c95e9e | P3.4 8c95e9e |
-| 53 | sidebar/sidebar.css:47 | `.nuiget-sidebar-search:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P3.4 8c95e9e | P3.4 8c95e9e |
-| 54 | sidebar/sidebar.css:48 | `.nuiget-sidebar-search:focus-visible` | outline-offset | `-1px` | P3.4 8c95e9e | P3.4 8c95e9e |
-| 55 | sidebar/sidebar.css:103 | `.nuiget-sidebar-section > .nuiget-section-header` | border-top | `1px solid var(--nuiget-color-section-header-border)` | P9.10 8388bff | P9.10 8388bff |
-| 56 | shared/search/search.css:39 | `.nuiget-search-popup` | max-height | `16em` | P9.6 eeef52d | P5.6 4dfa2e5 |
-| 57 | shared/search/search.css:43 | `.nuiget-search-popup` | border | `1px solid var(--nuiget-color-border)` | P9.6 eeef52d | P5.6 4dfa2e5 |
-| 58 | shared/search/search.css:46 | `.nuiget-search-popup` | box-shadow | `0 2px 8px var(--nuiget-color-shadow)` | P9.6 eeef52d | P5.6 4dfa2e5 |
+| 1 | shared/primitives/primitives.css:10 | `.nuiget-visually-hidden` | width | `1px` | P3.2 2a24469 | P3.2 2a24469 |
+| 2 | shared/primitives/primitives.css:11 | `.nuiget-visually-hidden` | height | `1px` | P3.2 2a24469 | P3.2 2a24469 |
+| 3 | shared/primitives/primitives.css:135 | `.nuiget-row-check` | border | `1px solid var(--nuiget-color-border)` | P5.4 946698e | P5.1 524cf28 |
+| 4 | shared/primitives/primitives.css:240 | `.nuiget-row--comfortable` | border-bottom | `1px solid var(--nuiget-color-border)` | P3.2 2a24469 | P9.2 f2e25cb |
+| 5 | shared/primitives/primitives.css:263 | `.nuiget-row-icon img, .nuiget-row-icon svg` | outline | `1px solid var(--nuiget-color-contrast-border)` | P9.2 f2e25cb | P9.11 309680f |
+| 6 | shared/primitives/primitives.css:264 | `.nuiget-row-icon img, .nuiget-row-icon svg` | outline-offset | `-1px` | P9.2 f2e25cb | P9.11 309680f |
+| 7 | shared/primitives/primitives.css:276 | `.nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | box-shadow | `inset 3px 0 0 var(--nuiget-color-focus)` | P9.2 f2e25cb | P9.2 f2e25cb |
+| 8 | shared/primitives/primitives.css:284 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-current="true"]` | box-shadow | `inset 3px 0 0 var(--nuiget-color-focus)` | P9.2 f2e25cb | P9.2 f2e25cb |
+| 9 | shared/primitives/primitives.css:330 | `.nuiget-row--compact .nuiget-row-authors, .nuiget-row--compact .nuiget-row-meta, .nuiget-row--compact .nuiget-row-description, .nuiget-row--compact .nuiget-row-status` | width | `1px` | P9.2 f2e25cb | P3.2 2a24469 |
+| 10 | shared/primitives/primitives.css:331 | `.nuiget-row--compact .nuiget-row-authors, .nuiget-row--compact .nuiget-row-meta, .nuiget-row--compact .nuiget-row-description, .nuiget-row--compact .nuiget-row-status` | height | `1px` | P9.2 f2e25cb | P3.2 2a24469 |
+| 11 | shared/primitives/primitives.css:361 | `.nuiget-row-option:focus-visible, .nuiget-icon-button:focus-visible, .nuiget-sash:focus-visible, .nuiget-section-toggle:focus-visible, .nuiget-button:focus-visible, .nuiget-tab:focus-visible, .nuiget-dialog:focus-visible, .nuiget-popover:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P3.2 2a24469 | P3.2 2a24469 |
+| 12 | shared/primitives/primitives.css:362 | `.nuiget-row-option:focus-visible, .nuiget-icon-button:focus-visible, .nuiget-sash:focus-visible, .nuiget-section-toggle:focus-visible, .nuiget-button:focus-visible, .nuiget-tab:focus-visible, .nuiget-dialog:focus-visible, .nuiget-popover:focus-visible` | outline-offset | `-1px` | P3.2 2a24469 | P3.2 2a24469 |
+| 13 | shared/primitives/primitives.css:402 | `.nuiget-badge` | border | `1px solid transparent` | P3.2 2a24469 | P3.2 ab521b5 |
+| 14 | shared/primitives/primitives.css:510 | `.nuiget-button` | border | `1px solid var(--nuiget-color-button-border)` | P3.2 ab521b5 | P9.11 309680f |
+| 15 | shared/primitives/primitives.css:714 | `.nuiget-dialog` | width | `min(32em, 100%)` | P5.1 524cf28 | P5.1 524cf28 |
+| 16 | shared/primitives/primitives.css:718 | `.nuiget-dialog` | border | `1px solid var(--nuiget-color-border)` | P5.1 524cf28 | P5.1 524cf28 |
+| 17 | shared/primitives/primitives.css:767 | `.nuiget-popover` | border | `1px solid var(--nuiget-color-border)` | P5.1 524cf28 | P5.1 524cf28 |
+| 18 | shared/primitives/primitives.css:796 | `.nuiget-tablist` | border-block-end | `1px solid var(--nuiget-color-border)` | P5.1 524cf28 | P5.1 524cf28 |
+| 19 | shared/primitives/primitives.css:806 | `.nuiget-tab` | border | `1px solid var(--nuiget-color-contrast-border)` | P5.1 524cf28 | P9.11 309680f |
+| 20 | main/main.css:33 | `.nuiget-main-select` | max-width | `20em` | P5.3 08910b8 | P5.3 08910b8 |
+| 21 | main/main.css:36 | `.nuiget-main-select` | border | `1px solid var(--nuiget-color-dropdown-border)` | P5.3 08910b8 | P9.11 309680f |
+| 22 | main/main.css:64 | `.nuiget-main input[type="checkbox"], .nuiget-dialog input[type="checkbox"]` | border | `1px solid var(--nuiget-color-checkbox-border)` | P9.11 309680f | P9.11 309680f |
+| 23 | main/main.css:78 | `.nuiget-main input[type="checkbox"]:checked::after, .nuiget-dialog input[type="checkbox"]:checked::after` | border-width | `0 2px 2px 0` | P9.11 309680f | P9.11 309680f |
+| 24 | main/main.css:90 | `.nuiget-main input[type="checkbox"]:focus-visible, .nuiget-dialog input[type="checkbox"]:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P9.11 309680f | P5.3 08910b8 |
+| 25 | main/main.css:91 | `.nuiget-main input[type="checkbox"]:focus-visible, .nuiget-dialog input[type="checkbox"]:focus-visible` | outline-offset | `1px` | P9.11 309680f | P9.11 309680f |
+| 26 | main/main.css:112 | `.nuiget-main-search` | border-block-end | `1px solid var(--nuiget-color-border)` | P5.3 08910b8 | P9.11 196dd58 |
+| 27 | main/main.css:126 | `.nuiget-main-search-input` | border | `1px solid var(--nuiget-color-input-border)` | P5.3 08910b8 | P5.3 08910b8 |
+| 28 | main/main.css:139 | `.nuiget-main-select:focus-visible, .nuiget-main-search-input:focus` | outline | `1px solid var(--nuiget-color-focus)` | P5.3 08910b8 | P5.3 08910b8 |
+| 29 | main/main.css:140 | `.nuiget-main-select:focus-visible, .nuiget-main-search-input:focus` | outline-offset | `-1px` | P5.3 08910b8 | P5.3 08910b8 |
+| 30 | main/main.css:308 | `.nuiget-details-row > .nuiget-details-label` | min-width | `5em` | P9.fix-5 dc9f712 | P5.7 c4ce415 |
+| 31 | main/main.css:338 | `.nuiget-details-fact dt` | min-width | `7em` | P5.7 c4ce415 | P5.7 c4ce415 |
+| 32 | main/main.css:400 | `.nuiget-readme h1` | border-left | `4px solid var(--nuiget-color-link)` | P9.8 b800f13 | P9.8 b800f13 |
+| 33 | main/main.css:401 | `.nuiget-readme h1` | font-size | `1.6em` | P9.8 b800f13 | P9.8 b800f13 |
+| 34 | main/main.css:410 | `.nuiget-readme h2` | border-left | `3px solid var(--nuiget-color-link)` | P9.8 b800f13 | P9.8 b800f13 |
+| 35 | main/main.css:411 | `.nuiget-readme h2` | font-size | `1.4em` | P9.8 b800f13 | P9.8 b800f13 |
+| 36 | main/main.css:416 | `.nuiget-readme h3` | border-left | `3px solid var(--nuiget-color-border)` | P9.8 b800f13 | P9.8 b800f13 |
+| 37 | main/main.css:417 | `.nuiget-readme h3` | font-size | `1.2em` | P9.8 b800f13 | P9.8 b800f13 |
+| 38 | main/main.css:421 | `.nuiget-readme h4` | font-size | `1.05em` | P9.8 b800f13 | P9.8 b800f13 |
+| 39 | main/main.css:427 | `.nuiget-readme h5, .nuiget-readme h6` | font-size | `1em` | P9.8 b800f13 | P9.8 b800f13 |
+| 40 | main/main.css:447 | `.nuiget-readme code` | border | `1px solid var(--nuiget-color-border)` | P9.8 b800f13 | P5.7 c4ce415 |
+| 41 | main/main.css:463 | `.nuiget-readme table` | border | `1px solid var(--nuiget-color-border)` | P9.8 b800f13 | P5.7 c4ce415 |
+| 42 | main/main.css:470 | `.nuiget-readme th, .nuiget-readme td` | border-bottom | `1px solid var(--nuiget-color-border)` | P9.8 b800f13 | P5.8 a144de5 |
+| 43 | main/main.css:486 | `.nuiget-readme blockquote` | border-left | `4px solid var(--nuiget-color-blockquote-border)` | P9.8 b800f13 | P9.8 b800f13 |
+| 44 | main/main.css:498 | `.nuiget-readme hr` | border-top | `2px solid var(--nuiget-color-border)` | P9.8 b800f13 | P9.8 b800f13 |
+| 45 | main/main.css:525 | `.nuiget-readme-copy` | border | `1px solid var(--nuiget-color-border)` | P5.7 c4ce415 | P5.7 c4ce415 |
+| 46 | main/main.css:535 | `.nuiget-readme-copy:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P5.7 c4ce415 | P5.3 08910b8 |
+| 47 | main/main.css:610 | `.nuiget-source-row` | border-bottom | `1px solid var(--nuiget-color-border)` | P5.8 a144de5 | P5.8 a144de5 |
+| 48 | main/main.css:641 | `.nuiget-add-source` | min-width | `min(28em, 80vw)` | P5.8 a144de5 | P5.8 a144de5 |
+| 49 | main/main.css:666 | `.nuiget-input` | border | `1px solid var(--nuiget-color-input-border)` | P5.8 a144de5 | P5.3 08910b8 |
+| 50 | main/main.css:678 | `.nuiget-input:focus` | outline | `1px solid var(--nuiget-color-focus)` | P5.8 a144de5 | P5.3 08910b8 |
+| 51 | main/main.css:679 | `.nuiget-input:focus` | outline-offset | `-1px` | P5.8 a144de5 | P5.3 08910b8 |
+| 52 | sidebar/sidebar.css:35 | `.nuiget-sidebar-search` | border | `1px solid var(--nuiget-color-input-border)` | P3.4 cc7f5fa | P3.4 cc7f5fa |
+| 53 | sidebar/sidebar.css:47 | `.nuiget-sidebar-search:focus-visible` | outline | `1px solid var(--nuiget-color-focus)` | P3.4 cc7f5fa | P3.4 cc7f5fa |
+| 54 | sidebar/sidebar.css:48 | `.nuiget-sidebar-search:focus-visible` | outline-offset | `-1px` | P3.4 cc7f5fa | P3.4 cc7f5fa |
+| 55 | sidebar/sidebar.css:103 | `.nuiget-sidebar-section > .nuiget-section-header` | border-top | `1px solid var(--nuiget-color-section-header-border)` | P9.10 99bc88a | P9.10 99bc88a |
+| 56 | shared/search/search.css:39 | `.nuiget-search-popup` | max-height | `16em` | P9.6 b7c6d62 | P5.6 93e18f2 |
+| 57 | shared/search/search.css:43 | `.nuiget-search-popup` | border | `1px solid var(--nuiget-color-border)` | P9.6 b7c6d62 | P5.6 93e18f2 |
+| 58 | shared/search/search.css:46 | `.nuiget-search-popup` | box-shadow | `0 2px 8px var(--nuiget-color-shadow)` | P9.6 b7c6d62 | P5.6 93e18f2 |
 
 #### T-a2 percent, viewport and angle literals (informational, outside pxLength)
 
@@ -262,7 +262,7 @@ later rule must be in a linted stylesheet; `tokens.css` is read only as a possib
 blocks differ in context, so it contributes nothing).
 
 **Count: 1.** `.nuiget-row--comfortable` at `primitives.css:238` repeats `primitives.css:86` (P9.2 split the
-comfortable card into a second block: `83afc1b`, then `8c1f643` P9.fix-3). Both bundles.
+comfortable card into a second block: `f2e25cb`, then `e1f46d2` P9.fix-3). Both bundles.
 
 Across files: `body { margin: 0; padding: 0; }` is in `main.css:7-10` and `sidebar.css:7-10`; they never share a bundle
 (§1 method), so the rule does not count them. No other prelude appears in two files.
@@ -295,7 +295,7 @@ Where the specificity comes from:
 
 - **State as attributes on descendants.** The 12-selector `color: inherit` block (`primitives.css:172-185`) restyles
   six secondary text classes under `[aria-selected]` and `[aria-current]`, each (0,3,0); it grew from 6 selectors
-  (P5.11 `a571f66`) to 12 (P9.2 `83afc1b`) and was edited again by P9.4 `803b93f` and P9.6 `fc8b150`
+  (P5.11 `caea607`) to 12 (P9.2 `f2e25cb`) and was edited again by P9.4 `cc6e34f` and P9.6 `d0514c2`
   (`git log -L172,185`; selector count per `git show <sha>:…primitives.css`).
 - **Two selection models in one primitive.** `[aria-multiselectable="true"]` prefixes (`primitives.css:117,122,279,283`)
   override the single-select rules, and the comfortable card's accent needs (0,5,0) to undo and redo itself.
@@ -308,47 +308,47 @@ Where the specificity comes from:
 
 | # | file:line | specificity | class | selector | selector line (blame) |
 |---|---|---|---|---|---|
-| 1 | shared/primitives/primitives.css:102 | (0,3,0) | b>2 | `.nuiget-row:hover .nuiget-row-option` | P3.2 81ec41d |
-| 2 | shared/primitives/primitives.css:117 | (0,4,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"]` | P5.4 4a083b5 |
-| 3 | shared/primitives/primitives.css:122 | (0,4,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | P5.4 4a083b5 |
-| 4 | shared/primitives/primitives.css:145 | (0,3,0) | b>2 | `.nuiget-row-option[aria-disabled="true"] .nuiget-row-name` | P3.2 81ec41d |
-| 5 | shared/primitives/primitives.css:172 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version` | P5.11 a571f66 |
-| 6 | shared/primitives/primitives.css:173 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-description` | P5.11 a571f66 |
-| 7 | shared/primitives/primitives.css:174 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-status` | P5.11 a571f66 |
-| 8 | shared/primitives/primitives.css:175 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version` | P5.11 a571f66 |
-| 9 | shared/primitives/primitives.css:176 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-description` | P5.11 a571f66 |
-| 10 | shared/primitives/primitives.css:177 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-status` | P9.2 83afc1b |
-| 11 | shared/primitives/primitives.css:178 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version-new` | P9.2 83afc1b |
-| 12 | shared/primitives/primitives.css:179 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-authors` | P9.2 83afc1b |
-| 13 | shared/primitives/primitives.css:180 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-meta` | P9.6 fc8b150 |
-| 14 | shared/primitives/primitives.css:181 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version-new` | P9.2 83afc1b |
-| 15 | shared/primitives/primitives.css:182 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-authors` | P9.6 fc8b150 |
-| 16 | shared/primitives/primitives.css:183 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-meta` | P9.6 fc8b150 |
-| 17 | shared/primitives/primitives.css:275 | (0,3,0) | b>2 | `.nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | P9.2 83afc1b |
-| 18 | shared/primitives/primitives.css:279 | (0,5,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | P9.2 83afc1b |
-| 19 | shared/primitives/primitives.css:283 | (0,5,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-current="true"]` | P9.2 83afc1b |
-| 20 | shared/primitives/primitives.css:344 | (0,3,0) | b>2 | `.nuiget-row:hover .nuiget-row-actions` | P3.2 81ec41d |
-| 21 | shared/primitives/primitives.css:345 | (0,3,0) | b>2 | `.nuiget-row:focus-within .nuiget-row-actions` | P3.2 81ec41d |
-| 22 | shared/primitives/primitives.css:495 | (0,3,0) | b>2 | `.nuiget-section-toggle[aria-expanded="true"] .nuiget-section-chevron` | P3.2 c48d30b |
-| 23 | shared/primitives/primitives.css:530 | (0,3,0) | b>2 | `.nuiget-button:disabled:hover` | P5.1 d7a79ba |
-| 24 | main/main.css:55 | (0,2,1) | b=2, c>0 | `.nuiget-main input[type="checkbox"]` | P9.11 c946043 |
-| 25 | main/main.css:56 | (0,2,1) | b=2, c>0 | `.nuiget-dialog input[type="checkbox"]` | P9.11 c946043 |
-| 26 | main/main.css:71 | (0,3,2) | b>2 | `.nuiget-main input[type="checkbox"]:checked::after` | P9.11 c946043 |
-| 27 | main/main.css:72 | (0,3,2) | b>2 | `.nuiget-dialog input[type="checkbox"]:checked::after` | P9.11 c946043 |
-| 28 | main/main.css:82 | (0,3,1) | b>2 | `.nuiget-main input[type="checkbox"]:disabled` | P9.11 c946043 |
-| 29 | main/main.css:83 | (0,3,1) | b>2 | `.nuiget-dialog input[type="checkbox"]:disabled` | P9.11 c946043 |
-| 30 | main/main.css:88 | (0,3,1) | b>2 | `.nuiget-main input[type="checkbox"]:focus-visible` | P9.11 c946043 |
-| 31 | main/main.css:89 | (0,3,1) | b>2 | `.nuiget-dialog input[type="checkbox"]:focus-visible` | P9.11 c946043 |
-| 32 | main/main.css:404 | (0,2,1) | b=2, c>0 | `.nuiget-readme h1:first-child` | P9.8 b61ada2 |
-| 33 | main/main.css:479 | (0,2,2) | b=2, c>0 | `.nuiget-readme tbody tr:nth-child(even)` | P9.8 b61ada2 |
-| 34 | main/main.css:491 | (0,2,2) | b=2, c>0 | `.nuiget-readme blockquote p:last-child` | P9.8 b61ada2 |
-| 35 | main/main.css:543 | (0,3,0) | b>2 | `.nuiget-readme-copy[data-copied] .nuiget-readme-copy-icon--copy` | P9.8 b61ada2 |
-| 36 | main/main.css:544 | (0,3,0) | b>2 | `.nuiget-readme-copy:not([data-copied]) .nuiget-readme-copy-icon--check` | P9.8 b61ada2 |
-| 37 | main/main.css:702 | (0,3,0) | b>2 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | P9.11 0e02690 |
-| 38 | main/main.css:707 | (0,3,0) | b>2 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | P9.11 0e02690 |
-| 39 | sidebar/sidebar.css:108 | (0,3,0) | b>2 | `.nuiget-sidebar-section > .nuiget-section-header .nuiget-section-toggle` | P9.10 8388bff |
-| 40 | sidebar/sidebar.css:113 | (0,3,0) | b>2 | `.nuiget-sash--horizontal + .nuiget-sidebar-section > .nuiget-section-header` | P9.10 8388bff |
-| 41 | shared/search/search.css:19 | (0,2,2) | b=2, c>0 | `.nuiget-search-box > input[type="search"]::-webkit-search-cancel-button` | P9.7 3bfc748 |
+| 1 | shared/primitives/primitives.css:102 | (0,3,0) | b>2 | `.nuiget-row:hover .nuiget-row-option` | P3.2 2a24469 |
+| 2 | shared/primitives/primitives.css:117 | (0,4,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"]` | P5.4 946698e |
+| 3 | shared/primitives/primitives.css:122 | (0,4,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | P5.4 946698e |
+| 4 | shared/primitives/primitives.css:145 | (0,3,0) | b>2 | `.nuiget-row-option[aria-disabled="true"] .nuiget-row-name` | P3.2 2a24469 |
+| 5 | shared/primitives/primitives.css:172 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version` | P5.11 caea607 |
+| 6 | shared/primitives/primitives.css:173 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-description` | P5.11 caea607 |
+| 7 | shared/primitives/primitives.css:174 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-status` | P5.11 caea607 |
+| 8 | shared/primitives/primitives.css:175 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version` | P5.11 caea607 |
+| 9 | shared/primitives/primitives.css:176 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-description` | P5.11 caea607 |
+| 10 | shared/primitives/primitives.css:177 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-status` | P9.2 f2e25cb |
+| 11 | shared/primitives/primitives.css:178 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version-new` | P9.2 f2e25cb |
+| 12 | shared/primitives/primitives.css:179 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-authors` | P9.2 f2e25cb |
+| 13 | shared/primitives/primitives.css:180 | (0,3,0) | b>2 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-meta` | P9.6 d0514c2 |
+| 14 | shared/primitives/primitives.css:181 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version-new` | P9.2 f2e25cb |
+| 15 | shared/primitives/primitives.css:182 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-authors` | P9.6 d0514c2 |
+| 16 | shared/primitives/primitives.css:183 | (0,3,0) | b>2 | `.nuiget-row-option[aria-current="true"] .nuiget-row-meta` | P9.6 d0514c2 |
+| 17 | shared/primitives/primitives.css:275 | (0,3,0) | b>2 | `.nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | P9.2 f2e25cb |
+| 18 | shared/primitives/primitives.css:279 | (0,5,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | P9.2 f2e25cb |
+| 19 | shared/primitives/primitives.css:283 | (0,5,0) | b>2 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-current="true"]` | P9.2 f2e25cb |
+| 20 | shared/primitives/primitives.css:344 | (0,3,0) | b>2 | `.nuiget-row:hover .nuiget-row-actions` | P3.2 2a24469 |
+| 21 | shared/primitives/primitives.css:345 | (0,3,0) | b>2 | `.nuiget-row:focus-within .nuiget-row-actions` | P3.2 2a24469 |
+| 22 | shared/primitives/primitives.css:495 | (0,3,0) | b>2 | `.nuiget-section-toggle[aria-expanded="true"] .nuiget-section-chevron` | P3.2 ab521b5 |
+| 23 | shared/primitives/primitives.css:530 | (0,3,0) | b>2 | `.nuiget-button:disabled:hover` | P5.1 524cf28 |
+| 24 | main/main.css:55 | (0,2,1) | b=2, c>0 | `.nuiget-main input[type="checkbox"]` | P9.11 309680f |
+| 25 | main/main.css:56 | (0,2,1) | b=2, c>0 | `.nuiget-dialog input[type="checkbox"]` | P9.11 309680f |
+| 26 | main/main.css:71 | (0,3,2) | b>2 | `.nuiget-main input[type="checkbox"]:checked::after` | P9.11 309680f |
+| 27 | main/main.css:72 | (0,3,2) | b>2 | `.nuiget-dialog input[type="checkbox"]:checked::after` | P9.11 309680f |
+| 28 | main/main.css:82 | (0,3,1) | b>2 | `.nuiget-main input[type="checkbox"]:disabled` | P9.11 309680f |
+| 29 | main/main.css:83 | (0,3,1) | b>2 | `.nuiget-dialog input[type="checkbox"]:disabled` | P9.11 309680f |
+| 30 | main/main.css:88 | (0,3,1) | b>2 | `.nuiget-main input[type="checkbox"]:focus-visible` | P9.11 309680f |
+| 31 | main/main.css:89 | (0,3,1) | b>2 | `.nuiget-dialog input[type="checkbox"]:focus-visible` | P9.11 309680f |
+| 32 | main/main.css:404 | (0,2,1) | b=2, c>0 | `.nuiget-readme h1:first-child` | P9.8 b800f13 |
+| 33 | main/main.css:479 | (0,2,2) | b=2, c>0 | `.nuiget-readme tbody tr:nth-child(even)` | P9.8 b800f13 |
+| 34 | main/main.css:491 | (0,2,2) | b=2, c>0 | `.nuiget-readme blockquote p:last-child` | P9.8 b800f13 |
+| 35 | main/main.css:543 | (0,3,0) | b>2 | `.nuiget-readme-copy[data-copied] .nuiget-readme-copy-icon--copy` | P9.8 b800f13 |
+| 36 | main/main.css:544 | (0,3,0) | b>2 | `.nuiget-readme-copy:not([data-copied]) .nuiget-readme-copy-icon--check` | P9.8 b800f13 |
+| 37 | main/main.css:702 | (0,3,0) | b>2 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | P9.11 196dd58 |
+| 38 | main/main.css:707 | (0,3,0) | b>2 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | P9.11 196dd58 |
+| 39 | sidebar/sidebar.css:108 | (0,3,0) | b>2 | `.nuiget-sidebar-section > .nuiget-section-header .nuiget-section-toggle` | P9.10 99bc88a |
+| 40 | sidebar/sidebar.css:113 | (0,3,0) | b>2 | `.nuiget-sash--horizontal + .nuiget-sidebar-section > .nuiget-section-header` | P9.10 99bc88a |
+| 41 | shared/search/search.css:19 | (0,2,2) | b=2, c>0 | `.nuiget-search-box > input[type="search"]::-webkit-search-cancel-button` | P9.7 b636705 |
 
 ### 5.1 Rules outside primitives.css that set a property on a primitive
 
@@ -384,31 +384,31 @@ Reaches by element selector, outside the class definition above (same effect, in
 
 | Rule | Reaches into | Effect |
 |---|---|---|
-| `main.css:56,72,83,89` `.nuiget-dialog input[type="checkbox"]…` | the `Dialog` primitive's content | the check box look lives in the main surface's stylesheet; it applies to dialogs of the main bundle only (P9.11 `c946043`) |
-| `main.css:352-356` `.nuiget-details-group h4` | `SectionHeader` rendered with `level={4}` (`DetailsInfo.tsx:88`, `SectionHeader.tsx:35,38` renders `<h4 className="nuiget-section-heading">`) | (0,1,1) beats `.nuiget-section-heading` (0,1,0): margin, font-size md, font-weight normal (P5.7 `f8bfe3f`) |
+| `main.css:56,72,83,89` `.nuiget-dialog input[type="checkbox"]…` | the `Dialog` primitive's content | the check box look lives in the main surface's stylesheet; it applies to dialogs of the main bundle only (P9.11 `309680f`) |
+| `main.css:352-356` `.nuiget-details-group h4` | `SectionHeader` rendered with `level={4}` (`DetailsInfo.tsx:88`, `SectionHeader.tsx:35,38` renders `<h4 className="nuiget-section-heading">`) | (0,1,1) beats `.nuiget-section-heading` (0,1,0): margin, font-size md, font-weight normal (P5.7 `c4ce415`) |
 | `search.css:11-17` `.nuiget-search-box > input` | the `className` the surface gives the input (`MainShell.tsx:261`, `SidebarView.tsx:150`) | (0,1,1) and later in the bundle: replaces the inline-end padding of `.nuiget-main-search-input` / `.nuiget-sidebar-search` (P9.7) |
 
 #### T-c2 rules outside primitives.css whose subject is a primitive class (17)
 
 | file:line | selector | primitive class | kind | declarations | rule introduced by (git log -L) |
 |---|---|---|---|---|---|
-| main/main.css:115 | `.nuiget-main-search .nuiget-progress` | nuiget-progress | OVERRIDE | `position: absolute; inset-inline: var(--nuiget-inset); bottom: 0` | P9.7 3bfc748 |
-| main/main.css:164 | `.nuiget-main-list .nuiget-tablist` | nuiget-tablist | OVERRIDE | `padding-inline-start: calc(var(--nuiget-inset) - var(--nuiget-space-4) - var(--nuiget-space-hairline))` | P9.fix-6 c50d335 |
-| main/main.css:168 | `.nuiget-main-list .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `padding-inline-start: var(--nuiget-inset)` | P9.fix-6 c50d335 |
-| main/main.css:190 | `.nuiget-installed > .nuiget-toolbar` | nuiget-toolbar | OVERRIDE | `flex: none; padding: var(--nuiget-space-2) var(--nuiget-inset); padding-inline-end: var(--nuiget-space-3)` | P5.4 7f8dfd1 |
+| main/main.css:115 | `.nuiget-main-search .nuiget-progress` | nuiget-progress | OVERRIDE | `position: absolute; inset-inline: var(--nuiget-inset); bottom: 0` | P9.7 b636705 |
+| main/main.css:164 | `.nuiget-main-list .nuiget-tablist` | nuiget-tablist | OVERRIDE | `padding-inline-start: calc(var(--nuiget-inset) - var(--nuiget-space-4) - var(--nuiget-space-hairline))` | P9.fix-6 a1222b0 |
+| main/main.css:168 | `.nuiget-main-list .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `padding-inline-start: var(--nuiget-inset)` | P9.fix-6 a1222b0 |
+| main/main.css:190 | `.nuiget-installed > .nuiget-toolbar` | nuiget-toolbar | OVERRIDE | `flex: none; padding: var(--nuiget-space-2) var(--nuiget-inset); padding-inline-end: var(--nuiget-space-3)` | P5.4 f1e2fdb |
 | main/main.css:218 | `.nuiget-installed--sections .nuiget-listbox` | nuiget-listbox | OVERRIDE | `flex: none; overflow: visible` | P9.fix-2 1784642 |
-| main/main.css:230 | `.nuiget-transitive .nuiget-listbox` | nuiget-listbox | OVERRIDE | `flex: none; overflow: visible` | P5.4 7f8dfd1 |
-| main/main.css:264 | `.nuiget-details .nuiget-tabpanel` | nuiget-tabpanel | OVERRIDE | `overflow: auto` | P9.8 b1ebfc7 |
-| main/main.css:358 | `.nuiget-details-group .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `text-transform: none` | P9.8 b1ebfc7 |
-| main/main.css:702 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | nuiget-section-heading | OVERRIDE | `font-size: var(--nuiget-font-size-md); font-weight: normal` | P9.11 0e02690 |
-| main/main.css:707 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `text-transform: none` | P9.11 0e02690 |
-| sidebar/sidebar.css:102 | `.nuiget-sidebar-section > .nuiget-section-header` | nuiget-section-header | OVERRIDE | `border-top: 1px solid var(--nuiget-color-section-header-border); background: var(--nuiget-color-section-header-bg); color: var(--nuiget-color-section-header-fg)` | P9.10 8388bff |
-| sidebar/sidebar.css:108 | `.nuiget-sidebar-section > .nuiget-section-header .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `color: inherit` | P9.10 8388bff |
-| sidebar/sidebar.css:113 | `.nuiget-sash--horizontal + .nuiget-sidebar-section > .nuiget-section-header` | nuiget-section-header | OVERRIDE | `border-top-color: transparent` | P9.10 8388bff |
-| sidebar/sidebar.css:118 | `.nuiget-sidebar-section-content .nuiget-row-option` | nuiget-row-option | OVERRIDE | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2))` | P9.10 8388bff |
-| sidebar/sidebar.css:123 | `.nuiget-sidebar-project .nuiget-section-heading` | nuiget-section-heading | OVERRIDE | `font-size: var(--nuiget-font-size-md); font-weight: normal` | P9.10 8388bff |
-| sidebar/sidebar.css:128 | `.nuiget-sidebar-project .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-tree-indent)); text-transform: none` | P9.10 8388bff |
-| sidebar/sidebar.css:133 | `.nuiget-sidebar-project .nuiget-row-option` | nuiget-row-option | OVERRIDE | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2) + var(--nuiget-tree-indent))` | P9.10 8388bff |
+| main/main.css:230 | `.nuiget-transitive .nuiget-listbox` | nuiget-listbox | OVERRIDE | `flex: none; overflow: visible` | P5.4 f1e2fdb |
+| main/main.css:264 | `.nuiget-details .nuiget-tabpanel` | nuiget-tabpanel | OVERRIDE | `overflow: auto` | P9.8 20c2e8b |
+| main/main.css:358 | `.nuiget-details-group .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `text-transform: none` | P9.8 20c2e8b |
+| main/main.css:702 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | nuiget-section-heading | OVERRIDE | `font-size: var(--nuiget-font-size-md); font-weight: normal` | P9.11 196dd58 |
+| main/main.css:707 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `text-transform: none` | P9.11 196dd58 |
+| sidebar/sidebar.css:102 | `.nuiget-sidebar-section > .nuiget-section-header` | nuiget-section-header | OVERRIDE | `border-top: 1px solid var(--nuiget-color-section-header-border); background: var(--nuiget-color-section-header-bg); color: var(--nuiget-color-section-header-fg)` | P9.10 99bc88a |
+| sidebar/sidebar.css:108 | `.nuiget-sidebar-section > .nuiget-section-header .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `color: inherit` | P9.10 99bc88a |
+| sidebar/sidebar.css:113 | `.nuiget-sash--horizontal + .nuiget-sidebar-section > .nuiget-section-header` | nuiget-section-header | OVERRIDE | `border-top-color: transparent` | P9.10 99bc88a |
+| sidebar/sidebar.css:118 | `.nuiget-sidebar-section-content .nuiget-row-option` | nuiget-row-option | OVERRIDE | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2))` | P9.10 99bc88a |
+| sidebar/sidebar.css:123 | `.nuiget-sidebar-project .nuiget-section-heading` | nuiget-section-heading | OVERRIDE | `font-size: var(--nuiget-font-size-md); font-weight: normal` | P9.10 99bc88a |
+| sidebar/sidebar.css:128 | `.nuiget-sidebar-project .nuiget-section-toggle` | nuiget-section-toggle | OVERRIDE | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-tree-indent)); text-transform: none` | P9.10 99bc88a |
+| sidebar/sidebar.css:133 | `.nuiget-sidebar-project .nuiget-row-option` | nuiget-row-option | OVERRIDE | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2) + var(--nuiget-tree-indent))` | P9.10 99bc88a |
 
 
 ## 6. (d) Override chains
@@ -432,22 +432,22 @@ overriding rule (`git log -L`): P5.4 4 (two of them widened by P9.fix-2), P9.8 1
 
 | # | file:line | selector | declaration | overrides | bundle | rule introduced by (git log -L) | declaration line last changed by (blame) |
 |---|---|---|---|---|---|---|---|
-| 1 | main/main.css:169 | `.nuiget-main-list .nuiget-section-toggle` | `padding-inline-start: var(--nuiget-inset)` | `shared/primitives/primitives.css:474 .nuiget-section-toggle { padding: 0 var(--nuiget-space-2) }` | main | P9.fix-6 c50d335 | P9.fix-6 c50d335 |
-| 2 | main/main.css:219 | `.nuiget-installed--sections .nuiget-listbox` | `flex: none` | `shared/primitives/primitives.css:56 .nuiget-listbox { flex: 1 }` | main | P5.4 7f8dfd1 as --all (widened to --sections by P9.fix-2 1784642) | P5.4 7f8dfd1 |
-| 3 | main/main.css:220 | `.nuiget-installed--sections .nuiget-listbox` | `overflow: visible` | `shared/primitives/primitives.css:58 .nuiget-listbox { overflow: auto }` | main | P5.4 7f8dfd1 as --all (widened to --sections by P9.fix-2 1784642) | P5.4 7f8dfd1 |
-| 4 | main/main.css:231 | `.nuiget-transitive .nuiget-listbox` | `flex: none` | `shared/primitives/primitives.css:56 .nuiget-listbox { flex: 1 }` | main | P5.4 7f8dfd1 | P5.4 7f8dfd1 |
-| 5 | main/main.css:232 | `.nuiget-transitive .nuiget-listbox` | `overflow: visible` | `shared/primitives/primitives.css:58 .nuiget-listbox { overflow: auto }` | main | P5.4 7f8dfd1 | P5.4 7f8dfd1 |
-| 6 | main/main.css:359 | `.nuiget-details-group .nuiget-section-toggle` | `text-transform: none` | `shared/primitives/primitives.css:480 .nuiget-section-toggle { text-transform: uppercase }` | main | P9.8 b1ebfc7 | P9.8 b1ebfc7 |
-| 7 | main/main.css:703 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | `font-size: var(--nuiget-font-size-md)` | `shared/primitives/primitives.css:463 .nuiget-section-heading { font-size: var(--nuiget-font-size-sm) }` | main | P9.11 0e02690 | P5.7 f8bfe3f |
-| 8 | main/main.css:704 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | `font-weight: normal` | `shared/primitives/primitives.css:464 .nuiget-section-heading { font-weight: 600 }` | main | P9.11 0e02690 | P5.7 f8bfe3f |
-| 9 | main/main.css:708 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | `text-transform: none` | `shared/primitives/primitives.css:480 .nuiget-section-toggle { text-transform: uppercase }` | main | P9.11 0e02690 | P9.11 0e02690 |
-| 10 | sidebar/sidebar.css:109 | `.nuiget-sidebar-section > .nuiget-section-header .nuiget-section-toggle` | `color: inherit` | `shared/primitives/primitives.css:477 .nuiget-section-toggle { color: var(--nuiget-color-fg) }` | sidebar | P9.10 8388bff | P9.10 8388bff |
-| 11 | sidebar/sidebar.css:119 | `.nuiget-sidebar-section-content .nuiget-row-option` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2))` | `shared/primitives/primitives.css:97 .nuiget-row-option { padding: 0 var(--nuiget-space-4) }`<br>`shared/primitives/primitives.css:247 .nuiget-row--comfortable .nuiget-row-option { padding: var(--nuiget-space-5) var(--nuiget-inset) }` | sidebar | P9.10 8388bff | P9.10 8388bff |
-| 12 | sidebar/sidebar.css:124 | `.nuiget-sidebar-project .nuiget-section-heading` | `font-size: var(--nuiget-font-size-md)` | `shared/primitives/primitives.css:463 .nuiget-section-heading { font-size: var(--nuiget-font-size-sm) }` | sidebar | P9.10 8388bff | P9.10 8388bff |
-| 13 | sidebar/sidebar.css:125 | `.nuiget-sidebar-project .nuiget-section-heading` | `font-weight: normal` | `shared/primitives/primitives.css:464 .nuiget-section-heading { font-weight: 600 }` | sidebar | P9.10 8388bff | P9.10 8388bff |
-| 14 | sidebar/sidebar.css:129 | `.nuiget-sidebar-project .nuiget-section-toggle` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-tree-indent))` | `shared/primitives/primitives.css:474 .nuiget-section-toggle { padding: 0 var(--nuiget-space-2) }` | sidebar | P9.10 8388bff | P9.10 8388bff |
-| 15 | sidebar/sidebar.css:130 | `.nuiget-sidebar-project .nuiget-section-toggle` | `text-transform: none` | `shared/primitives/primitives.css:480 .nuiget-section-toggle { text-transform: uppercase }` | sidebar | P9.10 8388bff | P9.10 8388bff |
-| 16 | sidebar/sidebar.css:134 | `.nuiget-sidebar-project .nuiget-row-option` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2) + var(--nuiget-tree-indent))` | `shared/primitives/primitives.css:97 .nuiget-row-option { padding: 0 var(--nuiget-space-4) }`<br>`shared/primitives/primitives.css:247 .nuiget-row--comfortable .nuiget-row-option { padding: var(--nuiget-space-5) var(--nuiget-inset) }` | sidebar | P9.10 8388bff | P9.10 8388bff |
+| 1 | main/main.css:169 | `.nuiget-main-list .nuiget-section-toggle` | `padding-inline-start: var(--nuiget-inset)` | `shared/primitives/primitives.css:474 .nuiget-section-toggle { padding: 0 var(--nuiget-space-2) }` | main | P9.fix-6 a1222b0 | P9.fix-6 a1222b0 |
+| 2 | main/main.css:219 | `.nuiget-installed--sections .nuiget-listbox` | `flex: none` | `shared/primitives/primitives.css:56 .nuiget-listbox { flex: 1 }` | main | P5.4 f1e2fdb as --all (widened to --sections by P9.fix-2 1784642) | P5.4 f1e2fdb |
+| 3 | main/main.css:220 | `.nuiget-installed--sections .nuiget-listbox` | `overflow: visible` | `shared/primitives/primitives.css:58 .nuiget-listbox { overflow: auto }` | main | P5.4 f1e2fdb as --all (widened to --sections by P9.fix-2 1784642) | P5.4 f1e2fdb |
+| 4 | main/main.css:231 | `.nuiget-transitive .nuiget-listbox` | `flex: none` | `shared/primitives/primitives.css:56 .nuiget-listbox { flex: 1 }` | main | P5.4 f1e2fdb | P5.4 f1e2fdb |
+| 5 | main/main.css:232 | `.nuiget-transitive .nuiget-listbox` | `overflow: visible` | `shared/primitives/primitives.css:58 .nuiget-listbox { overflow: auto }` | main | P5.4 f1e2fdb | P5.4 f1e2fdb |
+| 6 | main/main.css:359 | `.nuiget-details-group .nuiget-section-toggle` | `text-transform: none` | `shared/primitives/primitives.css:480 .nuiget-section-toggle { text-transform: uppercase }` | main | P9.8 20c2e8b | P9.8 20c2e8b |
+| 7 | main/main.css:703 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | `font-size: var(--nuiget-font-size-md)` | `shared/primitives/primitives.css:463 .nuiget-section-heading { font-size: var(--nuiget-font-size-sm) }` | main | P9.11 196dd58 | P5.7 c4ce415 |
+| 8 | main/main.css:704 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-heading` | `font-weight: normal` | `shared/primitives/primitives.css:464 .nuiget-section-heading { font-weight: 600 }` | main | P9.11 196dd58 | P5.7 c4ce415 |
+| 9 | main/main.css:708 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | `text-transform: none` | `shared/primitives/primitives.css:480 .nuiget-section-toggle { text-transform: uppercase }` | main | P9.11 196dd58 | P9.11 196dd58 |
+| 10 | sidebar/sidebar.css:109 | `.nuiget-sidebar-section > .nuiget-section-header .nuiget-section-toggle` | `color: inherit` | `shared/primitives/primitives.css:477 .nuiget-section-toggle { color: var(--nuiget-color-fg) }` | sidebar | P9.10 99bc88a | P9.10 99bc88a |
+| 11 | sidebar/sidebar.css:119 | `.nuiget-sidebar-section-content .nuiget-row-option` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2))` | `shared/primitives/primitives.css:97 .nuiget-row-option { padding: 0 var(--nuiget-space-4) }`<br>`shared/primitives/primitives.css:247 .nuiget-row--comfortable .nuiget-row-option { padding: var(--nuiget-space-5) var(--nuiget-inset) }` | sidebar | P9.10 99bc88a | P9.10 99bc88a |
+| 12 | sidebar/sidebar.css:124 | `.nuiget-sidebar-project .nuiget-section-heading` | `font-size: var(--nuiget-font-size-md)` | `shared/primitives/primitives.css:463 .nuiget-section-heading { font-size: var(--nuiget-font-size-sm) }` | sidebar | P9.10 99bc88a | P9.10 99bc88a |
+| 13 | sidebar/sidebar.css:125 | `.nuiget-sidebar-project .nuiget-section-heading` | `font-weight: normal` | `shared/primitives/primitives.css:464 .nuiget-section-heading { font-weight: 600 }` | sidebar | P9.10 99bc88a | P9.10 99bc88a |
+| 14 | sidebar/sidebar.css:129 | `.nuiget-sidebar-project .nuiget-section-toggle` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-tree-indent))` | `shared/primitives/primitives.css:474 .nuiget-section-toggle { padding: 0 var(--nuiget-space-2) }` | sidebar | P9.10 99bc88a | P9.10 99bc88a |
+| 15 | sidebar/sidebar.css:130 | `.nuiget-sidebar-project .nuiget-section-toggle` | `text-transform: none` | `shared/primitives/primitives.css:480 .nuiget-section-toggle { text-transform: uppercase }` | sidebar | P9.10 99bc88a | P9.10 99bc88a |
+| 16 | sidebar/sidebar.css:134 | `.nuiget-sidebar-project .nuiget-row-option` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2) + var(--nuiget-tree-indent))` | `shared/primitives/primitives.css:97 .nuiget-row-option { padding: 0 var(--nuiget-space-4) }`<br>`shared/primitives/primitives.css:247 .nuiget-row--comfortable .nuiget-row-option { padding: var(--nuiget-space-5) var(--nuiget-inset) }` | sidebar | P9.10 99bc88a | P9.10 99bc88a |
 
 Same-file chains are left out of the rule: 64 more pairs by the same test inside one file (primitives.css 55, main.css
 6, sidebar.css 2, search.css 1). In `primitives.css` they are the primitive's own state and modifier rules (hover,
@@ -465,20 +465,20 @@ one element is listed, the winner last. "P9" marks a declaration whose line blam
 
 | Element | Property | Chain (loser → winner) | P9? |
 |---|---|---|---|
-| tab (`.nuiget-tab`) | border bottom width/style | `primitives.css:806` `border: 1px solid var(--nuiget-color-contrast-border)` (P9.11 `c946043`) → `:807` `border-block-end: var(--nuiget-space-1) solid transparent` (P5.1) | 806 is P9.11, written above the P5.1 underline |
+| tab (`.nuiget-tab`) | border bottom width/style | `primitives.css:806` `border: 1px solid var(--nuiget-color-contrast-border)` (P9.11 `309680f`) → `:807` `border-block-end: var(--nuiget-space-1) solid transparent` (P5.1) | 806 is P9.11, written above the P5.1 underline |
 | tab, selected | border-bottom-color | `:806` (P9.11) → `:807` (P5.1) → `:821` `[aria-selected]` `--nuiget-color-focus` (P5.1) | yes (806) |
 | tab | color | `:809` muted → `:816` `:hover` fg → `:822` `[aria-selected]` fg | no |
-| tab bar (`.nuiget-tablist`) | padding-inline-start | only `main.css:164` sets it (P9.fix-6 `c50d335`), a calc that subtracts the tab's padding and border to land the label on the inset | yes (P9.fix-6) |
-| bulk toolbar | padding-right | `main.css:192` `padding: space-2 inset` (P9.fix-6) → `main.css:194` `padding-inline-end: space-3` (P9.fix-4 `b83316d`), same rule | yes, both |
+| tab bar (`.nuiget-tablist`) | padding-inline-start | only `main.css:164` sets it (P9.fix-6 `a1222b0`), a calc that subtracts the tab's padding and border to land the label on the inset | yes (P9.fix-6) |
+| bulk toolbar | padding-right | `main.css:192` `padding: space-2 inset` (P9.fix-6) → `main.css:194` `padding-inline-end: space-3` (P9.fix-4 `8333c64`), same rule | yes, both |
 | toolbar "Uninstall selected" | margin-inline-start | `primitives.css:843` `.nuiget-toolbar-end { margin-inline-start: auto }` (P9.fix-4) | yes |
 | toolbar buttons | background, color, cursor | `.nuiget-button` → `--secondary` / `:disabled` → `:hover` variants, all `primitives.css:507-534` (P3.2) | no |
 | section toggle (Direct, Transitive, project) | padding-left | `primitives.css:474` `padding: 0 space-2` (P3.2) → `main.css:169` `padding-inline-start: inset` (P9.fix-6) | yes |
-| project section toggle (All Projects) | text-transform | `primitives.css:480` uppercase (P3.2) → `main.css:708` none (P9.11 `0e02690`) | yes |
+| project section toggle (All Projects) | text-transform | `primitives.css:480` uppercase (P3.2) → `main.css:708` none (P9.11 `196dd58`) | yes |
 | project heading (All Projects) | font-size, font-weight | `primitives.css:463-464` sm, 600 → `main.css:703-704` md, normal (rule P9.11; lines blamed to P5.7 by copy detection) | yes |
 | provisional badge in the project header | (no chain) | `.nuiget-section-actions` (`primitives.css:499-503`) has no inline-end padding and no feature rule adds one (V3, §11) | n/a |
 | project section, project content | flex | `main.css:201` `flex: 1` → `main.css:219` `flex: none` (P5.4, widened P9.fix-2) | P9.fix-2 widened |
 | list (`.nuiget-listbox`) | flex, overflow | `primitives.css:56,58` `flex: 1; overflow: auto` → `main.css:219-220` `flex: none; overflow: visible` (P5.4 / P9.fix-2); transitive list also → `main.css:231-232` (P5.4), identical values | P9.fix-2 |
-| row option (comfortable) | gap | `primitives.css:94` space-3 (P3.2) → `:246` space-5 (P9.2 `83afc1b`) | yes |
+| row option (comfortable) | gap | `primitives.css:94` space-3 (P3.2) → `:246` space-5 (P9.2 `f2e25cb`) | yes |
 | row option (comfortable) | padding | `primitives.css:97` `0 space-4` (P3.2) → `:247` `space-5 inset` (P9.2, value P9.fix-6) | yes |
 | row option, bulk-selected and current | background | `:107` `[aria-selected]` active (P3.2) → `:103` STATE hover (P3.2, wins by specificity) → `:118` multiselect selected inactive (P5.4) → `:123` multiselect current active (P3.2) | no |
 | same | color | `:98` fg → `:108` active fg → `:119` inherit (P5.4) → `:124` active fg | no |
@@ -486,9 +486,9 @@ one element is listed, the winner last. "P9" marks a declaration whose line blam
 | row version, authors on a selected row | color | `:158`/`:225` muted (P3.2) → `:184` inherit (P5.11, selector list grown in P9.2/P9.6) | yes (selector list) |
 | row actions | visibility | `:341` hidden → `:347` hover / focus-within visible | no |
 | row badge with tone | border-color | `primitives.css:402` `1px solid transparent` (P3.2) → `:417/421/425` tone colour (P5.11) | no |
-| details actions grid | (no chain) | `main.css:287-292` grid (P9.fix-5 `aacde06`), `.nuiget-details-label` (`main.css:294-297`); the version select borrows `.nuiget-main-select` from the header (`DetailsPane.tsx:184`) | n/a |
+| details actions grid | (no chain) | `main.css:287-292` grid (P9.fix-5 `dc9f712`), `.nuiget-details-label` (`main.css:294-297`); the version select borrows `.nuiget-main-select` from the header (`DetailsPane.tsx:184`) | n/a |
 | details Uninstall / Update buttons | background, color | `.nuiget-button` → `--secondary` → `:hover` (P3.2) | no |
-| search input | padding-right | `main.css:125` `padding: 0 space-3` (P5.3) → `search.css:12` `padding-inline-end: var(--nuiget-target-min)` (P9.7 `3e6a622`) → `search.css:16` `2 × target-min` when clearable (P9.7 `3bfc748`) | yes, invisible to the class-based rule (subject is `input`) |
+| search input | padding-right | `main.css:125` `padding: 0 space-3` (P5.3) → `search.css:12` `padding-inline-end: var(--nuiget-target-min)` (P9.7 `8c51387`) → `search.css:16` `2 × target-min` when clearable (P9.7 `b636705`) | yes, invisible to the class-based rule (subject is `input`) |
 | header title | margin-right | `main.css:96` `margin: 0` → `:97` `margin-inline-end: auto` (P9.7), same rule | yes |
 
 Reading of the trace: the P3-P5 primitives set the base; P9.2 rebuilt the comfortable card inside the primitive
@@ -546,14 +546,14 @@ the list's right edge, because the background is on `.nuiget-row-option` (`primi
 
 | file | selector | first | then | second line (blame) |
 |---|---|---|---|---|
-| shared/primitives/primitives.css | `.nuiget-tab` | `806 border: 1px solid var(--nuiget-color-contrast-border)` | `807 border-block-end: var(--nuiget-space-1) solid transparent` | P5.1 d7a79ba |
-| main/main.css | `.nuiget-main input[type="checkbox"]:checked::after, .nuiget-dialog input[type="checkbox"]:checked::after` | `77 border: solid var(--nuiget-color-checkbox-fg)` | `78 border-width: 0 2px 2px 0` | P9.11 c946043 |
-| main/main.css | `.nuiget-main-title` | `96 margin: 0` | `97 margin-inline-end: auto` | P9.7 3bfc748 |
-| main/main.css | `.nuiget-installed > .nuiget-toolbar` | `192 padding: var(--nuiget-space-2) var(--nuiget-inset)` | `194 padding-inline-end: var(--nuiget-space-3)` | P9.fix-4 b83316d |
-| main/main.css | `.nuiget-readme hr` | `497 border: 0` | `498 border-top: 2px solid var(--nuiget-color-border)` | P9.8 b61ada2 |
-| main/main.css | `.nuiget-readme pre` | `507 padding: var(--nuiget-space-4)` | `508 padding-top: calc(var(--nuiget-target-min) + var(--nuiget-space-2))` | P9.8 b61ada2 |
-| main/main.css | `.nuiget-readme-copy` | `529 font: inherit` | `530 font-size: var(--nuiget-font-size-sm)` | P5.4 7f8dfd1 |
-| shared/search/search.css | `.nuiget-search-box > input[type="search"]::-webkit-search-cancel-button` | `20 -webkit-appearance: none` | `21 appearance: none` | P9.7 3bfc748 |
+| shared/primitives/primitives.css | `.nuiget-tab` | `806 border: 1px solid var(--nuiget-color-contrast-border)` | `807 border-block-end: var(--nuiget-space-1) solid transparent` | P5.1 524cf28 |
+| main/main.css | `.nuiget-main input[type="checkbox"]:checked::after, .nuiget-dialog input[type="checkbox"]:checked::after` | `77 border: solid var(--nuiget-color-checkbox-fg)` | `78 border-width: 0 2px 2px 0` | P9.11 309680f |
+| main/main.css | `.nuiget-main-title` | `96 margin: 0` | `97 margin-inline-end: auto` | P9.7 b636705 |
+| main/main.css | `.nuiget-installed > .nuiget-toolbar` | `192 padding: var(--nuiget-space-2) var(--nuiget-inset)` | `194 padding-inline-end: var(--nuiget-space-3)` | P9.fix-4 8333c64 |
+| main/main.css | `.nuiget-readme hr` | `497 border: 0` | `498 border-top: 2px solid var(--nuiget-color-border)` | P9.8 b800f13 |
+| main/main.css | `.nuiget-readme pre` | `507 padding: var(--nuiget-space-4)` | `508 padding-top: calc(var(--nuiget-target-min) + var(--nuiget-space-2))` | P9.8 b800f13 |
+| main/main.css | `.nuiget-readme-copy` | `529 font: inherit` | `530 font-size: var(--nuiget-font-size-sm)` | P5.4 f1e2fdb |
+| shared/search/search.css | `.nuiget-search-box > input[type="search"]::-webkit-search-cancel-button` | `20 -webkit-appearance: none` | `21 appearance: none` | P9.7 b636705 |
 
 
 ## 7. (e) Near-identical blocks between the stylesheets
@@ -875,67 +875,67 @@ Gaps (known, not covered):
 
 | file:line | selector | declaration | overrides | declaration line (blame) |
 |---|---|---|---|---|
-| shared/primitives/primitives.css:103 | `.nuiget-row:hover .nuiget-row-option` | `background: var(--nuiget-color-list-hover-bg)` | `shared/primitives/primitives.css:107 .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-active-bg) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:108 | `.nuiget-row-option[aria-selected="true"]` | `color: var(--nuiget-color-list-active-fg)` | `shared/primitives/primitives.css:98 .nuiget-row-option { color: var(--nuiget-color-fg) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:118 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"]` | `background: var(--nuiget-color-list-inactive-bg)` | `shared/primitives/primitives.css:103 .nuiget-row:hover .nuiget-row-option { background: var(--nuiget-color-list-hover-bg) }`<br>`shared/primitives/primitives.css:107 .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-active-bg) }` | P5.4 4a083b5 |
-| shared/primitives/primitives.css:119 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"]` | `color: inherit` | `shared/primitives/primitives.css:98 .nuiget-row-option { color: var(--nuiget-color-fg) }`<br>`shared/primitives/primitives.css:108 .nuiget-row-option[aria-selected="true"] { color: var(--nuiget-color-list-active-fg) }` | P5.4 4a083b5 |
-| shared/primitives/primitives.css:123 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | `background: var(--nuiget-color-list-active-bg)` | `shared/primitives/primitives.css:103 .nuiget-row:hover .nuiget-row-option { background: var(--nuiget-color-list-hover-bg) }`<br>`shared/primitives/primitives.css:107 .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-active-bg) }`<br>`shared/primitives/primitives.css:118 .nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-inactive-bg) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:124 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | `color: var(--nuiget-color-list-active-fg)` | `shared/primitives/primitives.css:98 .nuiget-row-option { color: var(--nuiget-color-fg) }`<br>`shared/primitives/primitives.css:108 .nuiget-row-option[aria-selected="true"] { color: var(--nuiget-color-list-active-fg) }`<br>`shared/primitives/primitives.css:119 .nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"] { color: inherit }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:125 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | `forced-color-adjust: none` | `shared/primitives/primitives.css:110 .nuiget-row-option[aria-selected="true"] { forced-color-adjust: none }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-version { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-description` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-description { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-status` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-status { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-version { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-description` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-description { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-status` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-status { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version-new` | `color: inherit` | `shared/primitives/primitives.css:211 .nuiget-row-version-new { color: var(--nuiget-color-version-new) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-authors` | `color: inherit` | `shared/primitives/primitives.css:225 .nuiget-row-authors { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-meta` | `color: inherit` | `shared/primitives/primitives.css:216 .nuiget-row-meta { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version-new` | `color: inherit` | `shared/primitives/primitives.css:211 .nuiget-row-version-new { color: var(--nuiget-color-version-new) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-authors` | `color: inherit` | `shared/primitives/primitives.css:225 .nuiget-row-authors { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-meta` | `color: inherit` | `shared/primitives/primitives.css:216 .nuiget-row-meta { color: var(--nuiget-color-fg-muted) }` | P5.11 a571f66 |
-| shared/primitives/primitives.css:246 | `.nuiget-row--comfortable .nuiget-row-option` | `gap: var(--nuiget-space-5)` | `shared/primitives/primitives.css:94 .nuiget-row-option { gap: var(--nuiget-space-3) }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:247 | `.nuiget-row--comfortable .nuiget-row-option` | `padding: var(--nuiget-space-5) var(--nuiget-inset)` | `shared/primitives/primitives.css:97 .nuiget-row-option { padding: 0 var(--nuiget-space-4) }` | P9.fix-6 c50d335 |
-| shared/primitives/primitives.css:280 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | `box-shadow: none` | `shared/primitives/primitives.css:276 .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--nuiget-color-focus) }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:284 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-current="true"]` | `box-shadow: inset 3px 0 0 var(--nuiget-color-focus)` | `shared/primitives/primitives.css:276 .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--nuiget-color-focus) }`<br>`shared/primitives/primitives.css:280 .nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"] { box-shadow: none }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:292 | `.nuiget-row--compact .nuiget-row-body` | `flex-direction: row` | `shared/primitives/primitives.css:190 .nuiget-row-body { flex-direction: column }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:294 | `.nuiget-row--compact .nuiget-row-body` | `gap: var(--nuiget-space-3)` | `shared/primitives/primitives.css:193 .nuiget-row-body { gap: var(--nuiget-space-1) }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:299 | `.nuiget-row--compact .nuiget-row-line` | `display: contents` | `shared/primitives/primitives.css:197 .nuiget-row-line { display: flex }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:300 | `.nuiget-row--compact .nuiget-row-line` | `overflow: visible` | `shared/primitives/primitives.css:201 .nuiget-row-line { overflow: hidden }` | P9.2 57b8273 |
-| shared/primitives/primitives.css:304 | `.nuiget-row--compact .nuiget-row-name` | `flex-grow: 0` | `shared/primitives/primitives.css:269 .nuiget-row--comfortable .nuiget-row-name { flex: 0 1 auto }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:305 | `.nuiget-row--compact .nuiget-row-name` | `flex-shrink: 0` | `shared/primitives/primitives.css:269 .nuiget-row--comfortable .nuiget-row-name { flex: 0 1 auto }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:306 | `.nuiget-row--compact .nuiget-row-name` | `flex-basis: auto` | `shared/primitives/primitives.css:269 .nuiget-row--comfortable .nuiget-row-name { flex: 0 1 auto }` | P9.2 83afc1b |
-| shared/primitives/primitives.css:332 | `.nuiget-row--compact .nuiget-row-authors` | `overflow: hidden` | `shared/primitives/primitives.css:224 .nuiget-row-authors { overflow: hidden }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:332 | `.nuiget-row--compact .nuiget-row-description` | `overflow: hidden` | `shared/primitives/primitives.css:164 .nuiget-row-description { overflow: hidden }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:347 | `.nuiget-row:hover .nuiget-row-actions` | `visibility: visible` | `shared/primitives/primitives.css:341 .nuiget-row-actions { visibility: hidden }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:347 | `.nuiget-row:focus-within .nuiget-row-actions` | `visibility: visible` | `shared/primitives/primitives.css:341 .nuiget-row-actions { visibility: hidden }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:347 | `.nuiget-row--busy .nuiget-row-actions` | `visibility: visible` | `shared/primitives/primitives.css:341 .nuiget-row-actions { visibility: hidden }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:384 | `.nuiget-icon-button:hover` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:377 .nuiget-icon-button { color: var(--nuiget-color-fg-muted) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:384 | `.nuiget-icon-button[aria-pressed="true"]` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:377 .nuiget-icon-button { color: var(--nuiget-color-fg-muted) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:388 | `.nuiget-icon-button:disabled` | `color: var(--nuiget-color-fg-muted)` | `shared/primitives/primitives.css:377 .nuiget-icon-button { color: var(--nuiget-color-fg-muted) }`<br>`shared/primitives/primitives.css:384 .nuiget-icon-button:hover { color: var(--nuiget-color-fg) }`<br>`shared/primitives/primitives.css:384 .nuiget-icon-button[aria-pressed="true"] { color: var(--nuiget-color-fg) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:389 | `.nuiget-icon-button:disabled` | `cursor: default` | `shared/primitives/primitives.css:378 .nuiget-icon-button { cursor: pointer }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:519 | `.nuiget-button:hover` | `background: var(--nuiget-color-button-hover-bg)` | `shared/primitives/primitives.css:512 .nuiget-button { background: var(--nuiget-color-button-bg) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:531 | `.nuiget-button:disabled` | `background: var(--nuiget-color-button-secondary-bg)` | `shared/primitives/primitives.css:512 .nuiget-button { background: var(--nuiget-color-button-bg) }`<br>`shared/primitives/primitives.css:519 .nuiget-button:hover { background: var(--nuiget-color-button-hover-bg) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:532 | `.nuiget-button:disabled` | `color: var(--nuiget-color-fg-muted)` | `shared/primitives/primitives.css:513 .nuiget-button { color: var(--nuiget-color-button-fg) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:533 | `.nuiget-button:disabled` | `cursor: default` | `shared/primitives/primitives.css:515 .nuiget-button { cursor: pointer }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:531 | `.nuiget-button:disabled:hover` | `background: var(--nuiget-color-button-secondary-bg)` | `shared/primitives/primitives.css:512 .nuiget-button { background: var(--nuiget-color-button-bg) }`<br>`shared/primitives/primitives.css:519 .nuiget-button:hover { background: var(--nuiget-color-button-hover-bg) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:532 | `.nuiget-button:disabled:hover` | `color: var(--nuiget-color-fg-muted)` | `shared/primitives/primitives.css:513 .nuiget-button { color: var(--nuiget-color-button-fg) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:533 | `.nuiget-button:disabled:hover` | `cursor: default` | `shared/primitives/primitives.css:515 .nuiget-button { cursor: pointer }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:604 | `.nuiget-progress--indeterminate .nuiget-progress-bar` | `width: 30%` | `shared/primitives/primitives.css:594 .nuiget-progress-bar { width: var(--nuiget-progress-value) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:643 | `.nuiget-banner--warning .nuiget-banner-icon` | `color: var(--nuiget-color-warning)` | `shared/primitives/primitives.css:639 .nuiget-banner-icon { color: var(--nuiget-color-info) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:647 | `.nuiget-banner--error .nuiget-banner-icon` | `color: var(--nuiget-color-error)` | `shared/primitives/primitives.css:639 .nuiget-banner-icon { color: var(--nuiget-color-info) }`<br>`shared/primitives/primitives.css:643 .nuiget-banner--warning .nuiget-banner-icon { color: var(--nuiget-color-warning) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:690 | `.nuiget-sash:hover` | `background: var(--nuiget-color-focus)` | `shared/primitives/primitives.css:661 .nuiget-sash { background: var(--nuiget-color-border) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:690 | `.nuiget-sash:focus-visible` | `background: var(--nuiget-color-focus)` | `shared/primitives/primitives.css:661 .nuiget-sash { background: var(--nuiget-color-border) }` | P3.2 c48d30b |
-| shared/primitives/primitives.css:780 | `.nuiget-dialog-layer ~ .nuiget-popover` | `z-index: var(--nuiget-z-dialog)` | `shared/primitives/primitives.css:762 .nuiget-popover { z-index: var(--nuiget-z-popover) }` | P5.1 d7a79ba |
-| shared/primitives/primitives.css:816 | `.nuiget-tab:hover` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:809 .nuiget-tab { color: var(--nuiget-color-fg-muted) }` | P3.2 81ec41d |
-| shared/primitives/primitives.css:821 | `.nuiget-tab[aria-selected="true"]` | `border-block-end-color: var(--nuiget-color-focus)` | `shared/primitives/primitives.css:806 .nuiget-tab { border: 1px solid var(--nuiget-color-contrast-border) }`<br>`shared/primitives/primitives.css:807 .nuiget-tab { border-block-end: var(--nuiget-space-1) solid transparent }` | P5.1 d7a79ba |
-| shared/primitives/primitives.css:822 | `.nuiget-tab[aria-selected="true"]` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:809 .nuiget-tab { color: var(--nuiget-color-fg-muted) }`<br>`shared/primitives/primitives.css:816 .nuiget-tab:hover { color: var(--nuiget-color-fg) }` | P3.2 81ec41d |
-| main/main.css:44 | `.nuiget-main-select:disabled` | `color: var(--nuiget-color-fg-muted)` | `main/main.css:39 .nuiget-main-select { color: var(--nuiget-color-dropdown-fg) }` | P5.3 7385eeb |
-| main/main.css:219 | `.nuiget-installed--sections .nuiget-installed-project` | `flex: none` | `main/main.css:201 .nuiget-installed-project { flex: 1 }` | P5.4 7f8dfd1 |
-| main/main.css:219 | `.nuiget-installed--sections .nuiget-installed-project-content` | `flex: none` | `main/main.css:201 .nuiget-installed-project-content { flex: 1 }` | P5.4 7f8dfd1 |
-| main/main.css:231 | `.nuiget-transitive .nuiget-listbox` | `flex: none` | `main/main.css:219 .nuiget-installed--sections .nuiget-listbox { flex: none }` | P5.4 7f8dfd1 |
-| main/main.css:232 | `.nuiget-transitive .nuiget-listbox` | `overflow: visible` | `main/main.css:220 .nuiget-installed--sections .nuiget-listbox { overflow: visible }` | P5.4 7f8dfd1 |
-| main/main.css:708 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | `text-transform: none` | `main/main.css:359 .nuiget-details-group .nuiget-section-toggle { text-transform: none }` | P9.11 0e02690 |
-| shared/search/search.css:107 | `.nuiget-search-option--active .nuiget-search-option-expand` | `color: inherit` | `shared/search/search.css:103 .nuiget-search-option-expand { color: var(--nuiget-color-fg-muted) }` | P5.6 4dfa2e5 |
-| sidebar/sidebar.css:114 | `.nuiget-sash--horizontal + .nuiget-sidebar-section > .nuiget-section-header` | `border-top-color: transparent` | `sidebar/sidebar.css:103 .nuiget-sidebar-section > .nuiget-section-header { border-top: 1px solid var(--nuiget-color-section-header-border) }` | P9.10 8388bff |
-| sidebar/sidebar.css:134 | `.nuiget-sidebar-project .nuiget-row-option` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2) + var(--nuiget-tree-indent))` | `sidebar/sidebar.css:119 .nuiget-sidebar-section-content .nuiget-row-option { padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2)) }` | P9.10 8388bff |
+| shared/primitives/primitives.css:103 | `.nuiget-row:hover .nuiget-row-option` | `background: var(--nuiget-color-list-hover-bg)` | `shared/primitives/primitives.css:107 .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-active-bg) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:108 | `.nuiget-row-option[aria-selected="true"]` | `color: var(--nuiget-color-list-active-fg)` | `shared/primitives/primitives.css:98 .nuiget-row-option { color: var(--nuiget-color-fg) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:118 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"]` | `background: var(--nuiget-color-list-inactive-bg)` | `shared/primitives/primitives.css:103 .nuiget-row:hover .nuiget-row-option { background: var(--nuiget-color-list-hover-bg) }`<br>`shared/primitives/primitives.css:107 .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-active-bg) }` | P5.4 946698e |
+| shared/primitives/primitives.css:119 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"]` | `color: inherit` | `shared/primitives/primitives.css:98 .nuiget-row-option { color: var(--nuiget-color-fg) }`<br>`shared/primitives/primitives.css:108 .nuiget-row-option[aria-selected="true"] { color: var(--nuiget-color-list-active-fg) }` | P5.4 946698e |
+| shared/primitives/primitives.css:123 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | `background: var(--nuiget-color-list-active-bg)` | `shared/primitives/primitives.css:103 .nuiget-row:hover .nuiget-row-option { background: var(--nuiget-color-list-hover-bg) }`<br>`shared/primitives/primitives.css:107 .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-active-bg) }`<br>`shared/primitives/primitives.css:118 .nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"] { background: var(--nuiget-color-list-inactive-bg) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:124 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | `color: var(--nuiget-color-list-active-fg)` | `shared/primitives/primitives.css:98 .nuiget-row-option { color: var(--nuiget-color-fg) }`<br>`shared/primitives/primitives.css:108 .nuiget-row-option[aria-selected="true"] { color: var(--nuiget-color-list-active-fg) }`<br>`shared/primitives/primitives.css:119 .nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-selected="true"] { color: inherit }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:125 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row-option[aria-current="true"]` | `forced-color-adjust: none` | `shared/primitives/primitives.css:110 .nuiget-row-option[aria-selected="true"] { forced-color-adjust: none }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-version { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-description` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-description { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-status` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-status { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-version { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-description` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-description { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-status` | `color: inherit` | `shared/primitives/primitives.css:158 .nuiget-row-status { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-version-new` | `color: inherit` | `shared/primitives/primitives.css:211 .nuiget-row-version-new { color: var(--nuiget-color-version-new) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-authors` | `color: inherit` | `shared/primitives/primitives.css:225 .nuiget-row-authors { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-selected="true"] .nuiget-row-meta` | `color: inherit` | `shared/primitives/primitives.css:216 .nuiget-row-meta { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-version-new` | `color: inherit` | `shared/primitives/primitives.css:211 .nuiget-row-version-new { color: var(--nuiget-color-version-new) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-authors` | `color: inherit` | `shared/primitives/primitives.css:225 .nuiget-row-authors { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:184 | `.nuiget-row-option[aria-current="true"] .nuiget-row-meta` | `color: inherit` | `shared/primitives/primitives.css:216 .nuiget-row-meta { color: var(--nuiget-color-fg-muted) }` | P5.11 caea607 |
+| shared/primitives/primitives.css:246 | `.nuiget-row--comfortable .nuiget-row-option` | `gap: var(--nuiget-space-5)` | `shared/primitives/primitives.css:94 .nuiget-row-option { gap: var(--nuiget-space-3) }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:247 | `.nuiget-row--comfortable .nuiget-row-option` | `padding: var(--nuiget-space-5) var(--nuiget-inset)` | `shared/primitives/primitives.css:97 .nuiget-row-option { padding: 0 var(--nuiget-space-4) }` | P9.fix-6 a1222b0 |
+| shared/primitives/primitives.css:280 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"]` | `box-shadow: none` | `shared/primitives/primitives.css:276 .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--nuiget-color-focus) }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:284 | `.nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-current="true"]` | `box-shadow: inset 3px 0 0 var(--nuiget-color-focus)` | `shared/primitives/primitives.css:276 .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--nuiget-color-focus) }`<br>`shared/primitives/primitives.css:280 .nuiget-listbox[aria-multiselectable="true"] .nuiget-row--comfortable .nuiget-row-option[aria-selected="true"] { box-shadow: none }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:292 | `.nuiget-row--compact .nuiget-row-body` | `flex-direction: row` | `shared/primitives/primitives.css:190 .nuiget-row-body { flex-direction: column }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:294 | `.nuiget-row--compact .nuiget-row-body` | `gap: var(--nuiget-space-3)` | `shared/primitives/primitives.css:193 .nuiget-row-body { gap: var(--nuiget-space-1) }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:299 | `.nuiget-row--compact .nuiget-row-line` | `display: contents` | `shared/primitives/primitives.css:197 .nuiget-row-line { display: flex }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:300 | `.nuiget-row--compact .nuiget-row-line` | `overflow: visible` | `shared/primitives/primitives.css:201 .nuiget-row-line { overflow: hidden }` | P9.2 ab37d7e |
+| shared/primitives/primitives.css:304 | `.nuiget-row--compact .nuiget-row-name` | `flex-grow: 0` | `shared/primitives/primitives.css:269 .nuiget-row--comfortable .nuiget-row-name { flex: 0 1 auto }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:305 | `.nuiget-row--compact .nuiget-row-name` | `flex-shrink: 0` | `shared/primitives/primitives.css:269 .nuiget-row--comfortable .nuiget-row-name { flex: 0 1 auto }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:306 | `.nuiget-row--compact .nuiget-row-name` | `flex-basis: auto` | `shared/primitives/primitives.css:269 .nuiget-row--comfortable .nuiget-row-name { flex: 0 1 auto }` | P9.2 f2e25cb |
+| shared/primitives/primitives.css:332 | `.nuiget-row--compact .nuiget-row-authors` | `overflow: hidden` | `shared/primitives/primitives.css:224 .nuiget-row-authors { overflow: hidden }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:332 | `.nuiget-row--compact .nuiget-row-description` | `overflow: hidden` | `shared/primitives/primitives.css:164 .nuiget-row-description { overflow: hidden }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:347 | `.nuiget-row:hover .nuiget-row-actions` | `visibility: visible` | `shared/primitives/primitives.css:341 .nuiget-row-actions { visibility: hidden }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:347 | `.nuiget-row:focus-within .nuiget-row-actions` | `visibility: visible` | `shared/primitives/primitives.css:341 .nuiget-row-actions { visibility: hidden }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:347 | `.nuiget-row--busy .nuiget-row-actions` | `visibility: visible` | `shared/primitives/primitives.css:341 .nuiget-row-actions { visibility: hidden }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:384 | `.nuiget-icon-button:hover` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:377 .nuiget-icon-button { color: var(--nuiget-color-fg-muted) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:384 | `.nuiget-icon-button[aria-pressed="true"]` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:377 .nuiget-icon-button { color: var(--nuiget-color-fg-muted) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:388 | `.nuiget-icon-button:disabled` | `color: var(--nuiget-color-fg-muted)` | `shared/primitives/primitives.css:377 .nuiget-icon-button { color: var(--nuiget-color-fg-muted) }`<br>`shared/primitives/primitives.css:384 .nuiget-icon-button:hover { color: var(--nuiget-color-fg) }`<br>`shared/primitives/primitives.css:384 .nuiget-icon-button[aria-pressed="true"] { color: var(--nuiget-color-fg) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:389 | `.nuiget-icon-button:disabled` | `cursor: default` | `shared/primitives/primitives.css:378 .nuiget-icon-button { cursor: pointer }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:519 | `.nuiget-button:hover` | `background: var(--nuiget-color-button-hover-bg)` | `shared/primitives/primitives.css:512 .nuiget-button { background: var(--nuiget-color-button-bg) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:531 | `.nuiget-button:disabled` | `background: var(--nuiget-color-button-secondary-bg)` | `shared/primitives/primitives.css:512 .nuiget-button { background: var(--nuiget-color-button-bg) }`<br>`shared/primitives/primitives.css:519 .nuiget-button:hover { background: var(--nuiget-color-button-hover-bg) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:532 | `.nuiget-button:disabled` | `color: var(--nuiget-color-fg-muted)` | `shared/primitives/primitives.css:513 .nuiget-button { color: var(--nuiget-color-button-fg) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:533 | `.nuiget-button:disabled` | `cursor: default` | `shared/primitives/primitives.css:515 .nuiget-button { cursor: pointer }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:531 | `.nuiget-button:disabled:hover` | `background: var(--nuiget-color-button-secondary-bg)` | `shared/primitives/primitives.css:512 .nuiget-button { background: var(--nuiget-color-button-bg) }`<br>`shared/primitives/primitives.css:519 .nuiget-button:hover { background: var(--nuiget-color-button-hover-bg) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:532 | `.nuiget-button:disabled:hover` | `color: var(--nuiget-color-fg-muted)` | `shared/primitives/primitives.css:513 .nuiget-button { color: var(--nuiget-color-button-fg) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:533 | `.nuiget-button:disabled:hover` | `cursor: default` | `shared/primitives/primitives.css:515 .nuiget-button { cursor: pointer }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:604 | `.nuiget-progress--indeterminate .nuiget-progress-bar` | `width: 30%` | `shared/primitives/primitives.css:594 .nuiget-progress-bar { width: var(--nuiget-progress-value) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:643 | `.nuiget-banner--warning .nuiget-banner-icon` | `color: var(--nuiget-color-warning)` | `shared/primitives/primitives.css:639 .nuiget-banner-icon { color: var(--nuiget-color-info) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:647 | `.nuiget-banner--error .nuiget-banner-icon` | `color: var(--nuiget-color-error)` | `shared/primitives/primitives.css:639 .nuiget-banner-icon { color: var(--nuiget-color-info) }`<br>`shared/primitives/primitives.css:643 .nuiget-banner--warning .nuiget-banner-icon { color: var(--nuiget-color-warning) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:690 | `.nuiget-sash:hover` | `background: var(--nuiget-color-focus)` | `shared/primitives/primitives.css:661 .nuiget-sash { background: var(--nuiget-color-border) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:690 | `.nuiget-sash:focus-visible` | `background: var(--nuiget-color-focus)` | `shared/primitives/primitives.css:661 .nuiget-sash { background: var(--nuiget-color-border) }` | P3.2 ab521b5 |
+| shared/primitives/primitives.css:780 | `.nuiget-dialog-layer ~ .nuiget-popover` | `z-index: var(--nuiget-z-dialog)` | `shared/primitives/primitives.css:762 .nuiget-popover { z-index: var(--nuiget-z-popover) }` | P5.1 524cf28 |
+| shared/primitives/primitives.css:816 | `.nuiget-tab:hover` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:809 .nuiget-tab { color: var(--nuiget-color-fg-muted) }` | P3.2 2a24469 |
+| shared/primitives/primitives.css:821 | `.nuiget-tab[aria-selected="true"]` | `border-block-end-color: var(--nuiget-color-focus)` | `shared/primitives/primitives.css:806 .nuiget-tab { border: 1px solid var(--nuiget-color-contrast-border) }`<br>`shared/primitives/primitives.css:807 .nuiget-tab { border-block-end: var(--nuiget-space-1) solid transparent }` | P5.1 524cf28 |
+| shared/primitives/primitives.css:822 | `.nuiget-tab[aria-selected="true"]` | `color: var(--nuiget-color-fg)` | `shared/primitives/primitives.css:809 .nuiget-tab { color: var(--nuiget-color-fg-muted) }`<br>`shared/primitives/primitives.css:816 .nuiget-tab:hover { color: var(--nuiget-color-fg) }` | P3.2 2a24469 |
+| main/main.css:44 | `.nuiget-main-select:disabled` | `color: var(--nuiget-color-fg-muted)` | `main/main.css:39 .nuiget-main-select { color: var(--nuiget-color-dropdown-fg) }` | P5.3 08910b8 |
+| main/main.css:219 | `.nuiget-installed--sections .nuiget-installed-project` | `flex: none` | `main/main.css:201 .nuiget-installed-project { flex: 1 }` | P5.4 f1e2fdb |
+| main/main.css:219 | `.nuiget-installed--sections .nuiget-installed-project-content` | `flex: none` | `main/main.css:201 .nuiget-installed-project-content { flex: 1 }` | P5.4 f1e2fdb |
+| main/main.css:231 | `.nuiget-transitive .nuiget-listbox` | `flex: none` | `main/main.css:219 .nuiget-installed--sections .nuiget-listbox { flex: none }` | P5.4 f1e2fdb |
+| main/main.css:232 | `.nuiget-transitive .nuiget-listbox` | `overflow: visible` | `main/main.css:220 .nuiget-installed--sections .nuiget-listbox { overflow: visible }` | P5.4 f1e2fdb |
+| main/main.css:708 | `.nuiget-installed-project--grouped > .nuiget-section-header .nuiget-section-toggle` | `text-transform: none` | `main/main.css:359 .nuiget-details-group .nuiget-section-toggle { text-transform: none }` | P9.11 196dd58 |
+| shared/search/search.css:107 | `.nuiget-search-option--active .nuiget-search-option-expand` | `color: inherit` | `shared/search/search.css:103 .nuiget-search-option-expand { color: var(--nuiget-color-fg-muted) }` | P5.6 93e18f2 |
+| sidebar/sidebar.css:114 | `.nuiget-sash--horizontal + .nuiget-sidebar-section > .nuiget-section-header` | `border-top-color: transparent` | `sidebar/sidebar.css:103 .nuiget-sidebar-section > .nuiget-section-header { border-top: 1px solid var(--nuiget-color-section-header-border) }` | P9.10 99bc88a |
+| sidebar/sidebar.css:134 | `.nuiget-sidebar-project .nuiget-row-option` | `padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2) + var(--nuiget-tree-indent))` | `sidebar/sidebar.css:119 .nuiget-sidebar-section-content .nuiget-row-option { padding-inline-start: calc(var(--nuiget-space-2) + var(--nuiget-icon-size-md) + var(--nuiget-space-2)) }` | P9.10 99bc88a |

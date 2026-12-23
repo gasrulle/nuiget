@@ -4,7 +4,7 @@
     {
       "runId": "42445799846",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "6886b20 (the reading commit 97f9e88 and the docs commit)",
+      "tree": "733ec1a (the reading commit 5330548 and the docs commit)",
       "look": "modern",
       "workflow": "wf_58085223-ff2",
       "note": "No sidebar artboard: the four sidebar states are judged against main-installed-single.dark-modern.932.png and its spec (P2.9a precedent). The sash band carries UX-P3.7a follow-up 1 (P3.9); the placeholder goes to P3.11 by the design ruling's DO 8 (Chromium draws no ellipsis on ::placeholder).",

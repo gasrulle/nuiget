@@ -1,4 +1,4 @@
-# STATUS — src   commit 999948e (parent of the P8.2b commit)   2026-10-16T12:20:22Z
+# STATUS — src   commit d7f386c (parent of the P8.2b commit)   2026-10-16T12:20:22Z
 
 git status --short src (before the commit): the owner's staged P8.2 block (130 paths deleted, 60 of them tests; 20
 renames by `-B -M`, 18 under default rendering plus `M src/extension.ts` and `M src/webview/sidebar/index.tsx`) and
@@ -8,12 +8,12 @@ the session's edits: `src/extension.test.ts`, `src/test/__mocks__/vscode.ts`, `s
 Item: **P8.2b** — the tree green again after the owner's deletion block, by the P8.2 ⚑ ruling (DO 10-16) and its two
 follow-ups of 2026-10-16 (docs/plans/STATUS.md, "P8.2b — follow-up …: DO 10 rendering" and "P8.2b — DO 12: the 1.x-only
 fence rows and three comment stragglers"). The 1.x extension is gone from `src`; `src/extension.ts` is the 2.0
-composition root and `src/webview/sidebar` the 2.0 sidebar. This note replaces the P7.2c note (history at `e898b91`).
+composition root and `src/webview/sidebar` the 2.0 sidebar. This note replaces the P7.2c note (history at `6f8aeae`).
 
 ## Verified by running
 
 ```text
-DO 10 (before any edit, 999948e + the owner's staged block)
+DO 10 (before any edit, d7f386c + the owner's staged block)
   git diff --cached --diff-filter=D --name-only | grep -cE '\.test\.tsx?$'   → 60
   git diff --cached --diff-filter=D --name-only | wc -l                     → 130
   git diff --cached --diff-filter=R --name-status | grep -c '^R100'         → 18 (with -B -M: 20)

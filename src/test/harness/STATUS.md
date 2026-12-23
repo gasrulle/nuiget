@@ -1,4 +1,4 @@
-# STATUS — src/test/harness   commit e898b91 (P7.2c commit 1; parent of commit 2)   2026-10-16T00:01:38Z
+# STATUS — src/test/harness   commit 6f8aeae (P7.2c commit 1; parent of commit 2)   2026-10-16T00:01:38Z
 
 git status --porcelain --untracked-files=all (before commit 2): modified `.github/copilot-instructions.md`, `ARCHITECTURE.md`,
 `CHANGELOG.md`, `docs/adr/004-project-model.md`, `docs/perf-baseline.md`, `docs/plans/STATUS.md`,
@@ -6,13 +6,13 @@ git status --porcelain --untracked-files=all (before commit 2): modified `.githu
 and the STATUS notes of `src`, `src/core/project`, `src/test/harness`
 
 Item: **P7.2c, commit 2** (step 10 of the ⚑ ruling): the fake `msbuild` answers the combined first run. This note
-replaces the P6.4b note (in this file's history at `58ad2dd`).
+replaces the P6.4b note (in this file's history at `d53f3a6`).
 
 ## Verified by running
 
 ```text
-baseline at 87e9d18 (before commit 1): tsc 0 · eslint 0 · vitest 167 files, 3404 passed, 6 skipped (SDK)
-commit 1 e898b91 → CI run 38824530026, 13 of 13 jobs success; SDK probe green on 10.0.402 against the regenerated
+baseline at a738217 (before commit 1): tsc 0 · eslint 0 · vitest 167 files, 3404 passed, 6 skipped (SDK)
+commit 1 6f8aeae → CI run 38824530026, 13 of 13 jobs success; SDK probe green on 10.0.402 against the regenerated
                               10.0.401.json
 npx tsc --noEmit / npm run check-types / npx eslint src / npm run lint → exit 0 each
 DOTNET_ROOT=… NUIGET_SDK_TESTS=1 npx vitest run --project backend src/core/project/evaluator.test.ts --reporter=verbose →

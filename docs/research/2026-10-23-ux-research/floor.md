@@ -1,6 +1,6 @@
 # The VS Code floor for the nUIget UX overhaul
 
-Date: 2026-10-23. Repository `/Users/owner/github/nuiget` at `e4d6e97` (main), read-only. Every fact below was
+Date: 2026-10-23. Repository `/Users/owner/github/nuiget` at `04ccbdc` (main), read-only. Every fact below was
 checked against the tree, the microsoft/vscode history (`gh api`, raw.githubusercontent.com), the Electron release
 pages, MDN browser-compat-data or the Marketplace; the research reports' claims were treated as hypotheses.
 
@@ -121,7 +121,7 @@ unless a BCD URL is given. "First VS Code" is from §1. "Needed" = named by a DS
 `@types/vscode` tags published after 1.110: 1.115.0 1.116.0 1.118.0 1.120.0 1.125.0 1.134.0 1.136.0 1.137.0 1.138.0
 1.140.0 (`npm view @types/vscode versions`, 2026-10-23); a pin must be ≤ `engines.vscode` (vsce check, §2).
 
-## 5. Cost items common to any raise (path:line at e4d6e97)
+## 5. Cost items common to any raise (path:line at 04ccbdc)
 
 | Item | Where | Note |
 |---|---|---|

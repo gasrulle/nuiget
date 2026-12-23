@@ -4,7 +4,7 @@
     {
       "runId": "43470510120",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "eb70248 (the proving push; DS-ROW-7 pending)",
+      "tree": "1ca7e0b (the proving push; DS-ROW-7 pending)",
       "look": "modern",
       "workflow": "wf_9370fa6c-3de",
       "note": "No sidebar artboard: the moved cell and the finding's own state are judged against main-installed-all.dark-modern.1200.png and its spec, as UX-P3.8's judge did (design-advisor follow-up 3 of UX-P3.8). The one moved cell is sidebar-all-projects.dark-modern.300; sidebar-browse-hover is the state of P3.8's sidebar-browse-hover#D1 (its list masked, so its pixels did not count as moved).",

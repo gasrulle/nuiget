@@ -1,8 +1,8 @@
 # Component audit of `src/webview/**` (UX-overhaul research, dimension: component-audit)
 
-Date 2026-10-22 · repository `/Users/owner/github/nuiget`, branch `main` at `e4d6e97` (read-only) · author: research agent
+Date 2026-10-22 · repository `/Users/owner/github/nuiget`, branch `main` at `04ccbdc` (read-only) · author: research agent
 
-All paths are repository-relative unless absolute. `path:line` refers to the tree at `e4d6e97`. Commands were run
+All paths are repository-relative unless absolute. `path:line` refers to the tree at `04ccbdc`. Commands were run
 read-only from the repository root; the two scripts used live in the scratchpad
 (`/private/tmp/claude-501/-Users-owner-github-nuiget/d222be63-cd0e-406f-80db-8a5a6aa9b485/scratchpad/scripts/coupling.mjs`,
 `.../scripts/exports.mjs`, `.../scripts/costs.mjs`). Claims marked **hypothesis** were not verified; claims marked

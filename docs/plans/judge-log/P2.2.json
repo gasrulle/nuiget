@@ -4,7 +4,7 @@
     {
       "runId": "41194870145",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "5f2535b",
+      "tree": "e3590e5",
       "look": "modern",
       "workflow": "wf_78fe788c-7e5",
       "note": "main-installed-details has no artboard of its own: it was judged against main-installed-single's 932 artboard and spec, because the workflow requires strings in screen mode.",

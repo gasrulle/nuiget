@@ -1,4 +1,4 @@
-# STATUS — src/test/benchmarks   commit 779a6cd (parent of the P8.2a commit)   2026-10-16T14:30:00Z
+# STATUS — src/test/benchmarks   commit 31ced0c (parent of the P8.2a commit)   2026-10-16T14:30:00Z
 
 git status --porcelain --untracked-files=all (before the commit): six renames `src/test/benchmarks/core-*.bench.ts` →
 `src/core/{versioning,cache,ops,queries,catalog,http}/…`, seven new benches (`src/core/{project,feeds,cli,util}`,
@@ -11,7 +11,7 @@ Item: **P8.2a**, by the P8.2 ⚑ ruling of 2026-10-16 (verbatim in `docs/plans/S
 deletion mechanism and the split"). Scope of this note since P8.2a: the runner helper (`benchmark.ts`), its test
 (`benchmark.test.ts`), the runner (`run.mjs`) and `benchmarks/baseline.json`. The 2.0 benchmarks sit next to the
 modules they measure (`benchmarks/README.md` lists them). The thirteen 1.x benchmarks still here and `setup.ts` go in
-the owner's block below. Earlier notes of this directory (P2.12 to P7.5c) are in its history at `756dcd1`.
+the owner's block below. Earlier notes of this directory (P2.12 to P7.5c) are in its history at `8df32ce`.
 
 ## Verified by running
 

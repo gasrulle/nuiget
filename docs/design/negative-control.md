@@ -1,7 +1,7 @@
 # Negative control
 
 The harness is accepted only when it reports, by measurement, the defects a tree is known to have (plan D36): run from
-HEAD against the VSIX of `80940aa` (`1784642^`, the tree before the five P9.fix commits) it must report the P9.fix
+HEAD against the VSIX of `5467ec6` (`1784642^`, the tree before the five P9.fix commits) it must report the P9.fix
 defects with coordinates, and against the `labs/ux` base it must report V2–V5 by measurement and nothing else at
 blocking severity. A selector the old tree lacks is `not measurable`, never a pass. The runs use
 `node scripts/ui-harness.mjs` through the `negative-control` job of `.github/workflows/ci.yml` (UX-P0.16): the job builds
@@ -11,32 +11,32 @@ Coordinates are CSS px in the webview's frame (origin its top-left, DPR 1, the f
 of `src/test/ui/v2/measure.ts` with `getBoundingClientRect`; `x:` values are left or right edges, `y:` values centres or
 edges, as each rule's line names them. Nothing here is read off a PNG.
 
-## (a) The pre-fix tree `80940aa` (UX-P0.17)
+## (a) The pre-fix tree `5467ec6` (UX-P0.17)
 
-- Dispatch run 40110663066 on `84de0f9` (`gh workflow run ci.yml --ref labs/ux -f negative_sha=80940aa`), job
+- Dispatch run 40110663066 on `6360ef0` (`gh workflow run ci.yml --ref labs/ux -f negative_sha=5467ec6`), job
   `Negative control` green (it fails only when the harness did not measure). Log `negative-output.txt` sha256
   53c66303a030a46242edfa238410e32dc056fa54e8b1ebd1a3b360fb648ba8db.
-- Tree: `80940aa`, its VSIX `/tmp/nuiget-80940aa/nuiget-80940aa.vsix` sha256
-  ac63d68130f77bb785382e0acf89b57ce3752554f722dd0c72f319bc3cc57dfe (the first dispatch, run 40106245758 on `fa8f304`, built
+- Tree: `5467ec6`, its VSIX `/tmp/nuiget-5467ec6/nuiget-5467ec6.vsix` sha256
+  ac63d68130f77bb785382e0acf89b57ce3752554f722dd0c72f319bc3cc57dfe (the first dispatch, run 40106245758 on `f746a42`, built
   7edf7a06451cbb167d0980b854d42748e11b632d446f4647b4e95e2ef9f94be9 from the same commit: `vsce package` is not
   byte-reproducible).
 - Host: `[capture] lane ui vscode 1.140.0 chromium 150 linux dpr 1 look modern window 1440x900 png 1440x900`; Tier A, Modern
   UI. The capture suite: `30 passing`, `13 failing` (the captures with a red hard rule, and one cell not reached).
-- HEAD's counterpart: push run 40109705646 on `84de0f9` (the same harness on the working tree's VSIX), every PF line green.
+- HEAD's counterpart: push run 40109705646 on `6360ef0` (the same harness on the working tree's VSIX), every PF line green.
 
-| Rule | P9.fix (commit) | On `80940aa` | On HEAD |
+| Rule | P9.fix (commit) | On `5467ec6` | On HEAD |
 |---|---|---|---|
 | PF-2 | P9.fix-2 (`1784642`): the transitive section pinned below the list | red in every cell: two scrollers | `gap 0 … one scroller` |
-| PF-3a | P9.fix-3 (`8c1f643`): authors truncated | not red: `14 authors, none cut` / `15 authors, none cut` (deviation below) | the same |
-| PF-3b | P9.fix-3 (`8c1f643`): check box and icon off-centre | red in every cell: check box −14.5, icon −3.5 | −0.5 and −0.5 |
-| PF-4 | P9.fix-4 (`b83316d`): toolbar buttons bunched left | red in every cell: 18.3 to 199.3 px short of the list edge | 6 px |
-| PF-5 | P9.fix-5 (`aacde06`): details buttons in two columns | red in every cell | one left edge |
-| PF-6 | P9.fix-6 (`c50d335`): drifting left insets | red in every cell: spread 12 | spread 0 |
+| PF-3a | P9.fix-3 (`e1f46d2`): authors truncated | not red: `14 authors, none cut` / `15 authors, none cut` (deviation below) | the same |
+| PF-3b | P9.fix-3 (`e1f46d2`): check box and icon off-centre | red in every cell: check box −14.5, icon −3.5 | −0.5 and −0.5 |
+| PF-4 | P9.fix-4 (`8333c64`): toolbar buttons bunched left | red in every cell: 18.3 to 199.3 px short of the list edge | 6 px |
+| PF-5 | P9.fix-5 (`dc9f712`): details buttons in two columns | red in every cell | one left edge |
+| PF-6 | P9.fix-6 (`a1222b0`): drifting left insets | red in every cell: spread 12 | spread 0 |
 
-No PF line on `80940aa` reads `not measurable`. Per capture cell (the `[measure]` line verbatim, its coordinates, and
+No PF line on `5467ec6` reads `not measurable`. Per capture cell (the `[measure]` line verbatim, its coordinates, and
 HEAD's line for the same cell):
 
-| Rule | State | Theme | Width | `80940aa` (dispatch 40110663066) | Coordinates | HEAD (push run 40109705646) |
+| Rule | State | Theme | Width | `5467ec6` (dispatch 40110663066) | Coordinates | HEAD (push run 40109705646) |
 |---|---|---|---|---|---|---|
 | PF-2 | main-installed-single | dark-high-contrast | 1200 | `PF-2@main-installed-single: gap -376 (at most 16; last direct row 1155, transitive header 779, two scrollers) (hard)` | y: last direct row 1155, transitive header 779 (two scrollers) | `PF-2@main-installed-single: gap 0 (at most 16; last direct row 1335, transitive header 1335, one scroller) (hard)` |
 | PF-2 | main-installed-single | dark-modern | 1200 | `PF-2@main-installed-single: gap -309 (at most 16; last direct row 1088, transitive header 779, two scrollers) (hard)` | y: last direct row 1088, transitive header 779 (two scrollers) | `PF-2@main-installed-single: gap 0 (at most 16; last direct row 1256, transitive header 1256, one scroller) (hard)` |
@@ -75,7 +75,7 @@ HEAD's line for the same cell):
 | PF-6 | main-installed-single | light-modern | 1200 | `PF-6@main-installed-single: spread 12 (row 16, search 16, section 4, tab 9, title 16, toolbar 8) (hard)` | x: row 16, search 16, section 4, tab 9, title 16, toolbar 8) (hard | `PF-6@main-installed-single: spread 0 (row 16, search 16, section 16, tab 16, title 16, toolbar 16) (hard)` |
 
 **PF-2.** The header is found by P9.fix-2's own selector (`section-header-transitive`, its closest
-`.nuiget-section-header`): `80940aa` has no `section-box-transitive`, the hook UX-P0.10 added to the same element. On the
+`.nuiget-section-header`): `5467ec6` has no `section-box-transitive`, the hook UX-P0.10 added to the same element. On the
 old tree the header sits at y 779, under the direct list, which scrolls by itself; `last direct row` is the bottom of the
 last rendered row of that virtualized list, inside its own scroller, so the gap is negative and the line reads
 `two scrollers`.
@@ -83,23 +83,23 @@ last rendered row of that virtualized list, inside its own scroller, so the gap 
 **PF-3a (deviation from the row's literal "each of PF-2…PF-6 red").** PF-3a stays as bound (hard, `main-installed-single`,
 panel 1200) and reads `14 authors, none cut` / `15 authors, none cut` on both trees: at 1200 no author string of the dense
 workspace is long enough to be cut, on either tree, so this is a true measurement, not a blind one. P9.fix-3 is reported on
-`80940aa` by PF-3b. The cut exists at panel 932 on both trees (illustration only, not evidence:
-`main-installed-single.dark-modern.932.png` of `80940aa`, first dispatch 40106245758, sha256
+`5467ec6` by PF-3b. The cut exists at panel 932 on both trees (illustration only, not evidence:
+`main-installed-single.dark-modern.932.png` of `5467ec6`, first dispatch 40106245758, sha256
 66782c9818d593698906324cde6599ac35557a778a4630005d5f5833aaf78bc0; of HEAD, run 40105259227, sha256
 018ce01e8652e6ded838c53473de3132d468c063436abc94ca2ed3cd95a9bfd9). PF-3a is not bound at 932 and gains no own-line clause:
 composition A (D46) and DS-ROW-1 / T-27 put the version and the authors on one line, so either would be red by design after
 UX-P2.2; truncation at narrow widths is DS-ROW-5's (pending UX-P2.2), DS-ROW-1's and DS-OVERFLOW-1's. Design-advisor and
 architecture-advisor rulings of 2026-10-24 (`docs/plans/handoff/P0.17.md`); the owner ratifies at the P0 gate. Ratified
-2026-10-30 (tracker `## Phase gates`, the P0 gate on 2fa38d6).
+2026-10-30 (tracker `## Phase gates`, the P0 gate on 8033a2a).
 
-**Cell not reached.** `main-installed-single.dark-modern.220.png` on `80940aa`: `not reachable (Timed out after 120000 ms
+**Cell not reached.** `main-installed-single.dark-modern.220.png` on `5467ec6`: `not reachable (Timed out after 120000 ms
 waiting for data-testid="package-row-fluentvalidation")`, so no PF line exists for that cell; HEAD measures PF-2, PF-3b and
-PF-6 there. Every rule is red on `80940aa` in the six other cells of the state.
+PF-6 there. Every rule is red on `5467ec6` in the six other cells of the state.
 
 ## (b) The `labs/ux` base (UX-P0.18)
 
-- Push run 40111706433 on `57a9bdd` (the per-push `ui` job, the harness on the working tree's VSIX), every job green. The
-  product tree of that SHA is the 2.0 tree before any screen item (`git diff --stat 1a608e4..57a9bdd -- src/webview src/host
+- Push run 40111706433 on `fec7428` (the per-push `ui` job, the harness on the working tree's VSIX), every job green. The
+  product tree of that SHA is the 2.0 tree before any screen item (`git diff --stat c2efa3c..fec7428 -- src/webview src/host
   src/extension.ts` is empty: only measurement hooks were added before UX-P0.12). Logs: `ui-output.txt` sha256
   376c06d7e0be8ab6c2e2e0948b9b8bec796e6a03925bd6072de11a34c8f6439f, `ui-classic-output.txt` sha256
   655721fc871d0141e3b09f1f3666dd8b13eb9201a73476382f56d68c6e2a0ae0.
@@ -231,7 +231,7 @@ line box off the spec and a secondary text one size step off are major or minor,
 each is classified, so no V-row is added. Every other blocking-class pending value of the run is classified: DS-OVERFLOW-6 and MS-8's
 chrome by V72 on P2.1a, DS-OVERFLOW-1 and -6 at 220 and 400 by V50 on P2.7 and P3.3b.
 
-The item's own run 40114517304 (on `63cbc67`) went red on one line, `DS-TYPE-6@main-browse-details: meta 11.05 ×45 (target 11);
+The item's own run 40114517304 (on `4f21123`) went red on one line, `DS-TYPE-6@main-browse-details: meta 11.05 ×45 (target 11);
 description 11.05 ×15 (target 13); 0 meta off descriptionForeground (hard)` (`42 passing`, `1 failing`; `[diff] 40 compared, 40 at 0
 px`, the classic pass not run): the first ruling had filed `main-browse-details` under browse, and the design-advisor's follow-up of
 2026-10-24 sends that state to P3.2 through `pendingStates`, the details scope staying hard (fix-forward commit).

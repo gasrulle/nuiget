@@ -3,11 +3,11 @@
   "runs": [
     {
       "runId": "41251431515",
-      "rubric": "4fc363ad5a7d0dd749f37df4c0271554c8e07f64",
-      "tree": "6fc9fd7",
+      "rubric": "7d8fcf1fe8709821ec7ac5bfc628cb9f6db5eb83",
+      "tree": "2b4174c",
       "look": "modern",
       "workflow": "wf_268121a1-037",
-      "note": "main-installed-details has no artboard of its own: it was judged against main-installed-single's 932 artboard and spec. Run 41249211807 (wf_5bbc41f7-a08) was the first proving run: its #D6, the source select 4 px from the gear, is fixed by 6fc9fd7; its goldens were never adopted.",
+      "note": "main-installed-details has no artboard of its own: it was judged against main-installed-single's 932 artboard and spec. Run 41249211807 (wf_5bbc41f7-a08) was the first proving run: its #D6, the source select 4 px from the gear, is fixed by 2b4174c; its goldens were never adopted.",
       "captures": {
         "main-installed-single": {
           "png": "captures/41251431515/main-installed-single.dark-modern.932.png",

@@ -1,6 +1,6 @@
 # User signal: nUIget UX overhaul research (dimension `user-signal`, 2026-10-22)
 
-Repository: `/Users/owner/github/nuiget`, branch `main` at `e4d6e97`. Read-only. Nothing was written under the
+Repository: `/Users/owner/github/nuiget`, branch `main` at `04ccbdc`. Read-only. Nothing was written under the
 repository; the scripts and intermediate files are in the scratchpad (paths in §9).
 
 ## 0. Headline
@@ -48,11 +48,11 @@ repository; the scripts and intermediate files are in the scratchpad (paths in �
 | 11 | Wayback Machine | `curl 'https://web.archive.org/cdx/search/cdx?url=marketplace.visualstudio.com/items%3FitemName%3DGasrulle.nuiget…'` | `[]` (no captures); a second wildcard query timed out |
 | 12 | Web mentions | WebSearch "nUIget VS Code NuGet package manager extension Gasrulle" | no hit names nUIget |
 | 13 | CHANGELOG.md | two scripted passes (§5.1) plus reading by hand of lines 137–920 | yes |
-| 14 | git log of 1.x | `git log --oneline 0457c75 --reverse \| wc -l` → 117; `git log --format='%s' 0457c75 \| grep -ci fix` → 24 | yes |
+| 14 | git log of 1.x | `git log --oneline 7af3ea7 --reverse \| wc -l` → 117; `git log --format='%s' 7af3ea7 \| grep -ci fix` → 24 | yes |
 | 15 | Owner's hands-on findings | `docs/plans/2026-10-11-nuiget-2.0-execution-plan.md:321-341`, `docs/plans/parity-audit-2026-10-16.md`, `docs/plans/STATUS.md:136-141,1127-1131`, `docs/plans/findings-ledger.md:188-192,461-473` | yes |
 | 16 | NuGet registration API docs | WebFetch `https://learn.microsoft.com/en-us/nuget/api/registration-base-url-resource` | yes |
 
-Evidence rule: every row in the tables below cites a `path:line` on `main@e4d6e97`, a command and its output, or a URL I
+Evidence rule: every row in the tables below cites a `path:line` on `main@04ccbdc`, a command and its output, or a URL I
 fetched. "Hypothesis" marks anything that does not.
 
 ## 2. Reach: who could have given a signal
@@ -76,7 +76,7 @@ fetched. "Hypothesis" marks anything that does not.
 
 Reach caveat: CHANGELOG 1.2.1 (2026-02-11) fixes "Marketplace showing 'Works with: Universal' instead of Desktop"
 (`CHANGELOG.md:846`), and 1.7.0 mentions "marketplace rendering" (`CHANGELOG.md:684`). The extension was therefore
-probably on the Marketplace in February under the same id (`git show 7f04a38:package.json` → `nuiget Gasrulle`). The
+probably on the Marketplace in February under the same id (`git show 88b8fc4:package.json` → `nuiget Gasrulle`). The
 current listing starts on 2026-03-09 at 1.11.0, so the earlier listing history is unknown (not verified; Wayback has no
 capture). 83 installs is therefore a lower bound since 2026-03-09, not lifetime reach.
 
@@ -86,7 +86,7 @@ capture). 83 installs is therefore a lower bound since 2026-03-09, not lifetime 
 
 | # | Author | Opened → closed | Class | Area | Outcome |
 |---|---|---|---|---|---|
-| 11 | AGiorgetti (external) | 2026-07-30 → 2026-10-10 (72 days) | bug | Updates (correctness of update candidates) | fixed in 1.18.9 (`b28eead`; `CHANGELOG.md:141`); owner comment 2026-10-10 |
+| 11 | AGiorgetti (external) | 2026-07-30 → 2026-10-10 (72 days) | bug | Updates (correctness of update candidates) | fixed in 1.18.9 (`58611be`; `CHANGELOG.md:141`); owner comment 2026-10-10 |
 
 That is the complete list: `gh issue list --state all` returns one item. Issue numbers 1–10 and 12–31 are PRs.
 
@@ -109,22 +109,22 @@ What 2.0 does with it:
 
 - Unlisted versions: handled. Update candidates come from a listed-only list (`src/core/feeds/registration.ts:2-3,131,144`;
   `src/core/feeds/updates.ts:78` passes `listedOnly: true`; `src/core/feeds/types.ts:88-89`).
-- Deprecation: **not surfaced in 1.x or in 2.0.** `git grep -i deprecat 0457c75 -- src` → 0 files.
+- Deprecation: **not surfaced in 1.x or in 2.0.** `git grep -i deprecat 7af3ea7 -- src` → 0 files.
   `grep -rn -i deprecat src` on main → one hit, a comment in `src/core/http/ssrf.ts:115` about IPv4 address forms. The
   NuGet registration catalog entry has an optional `deprecation` object (`reasons` Legacy/CriticalBugs/Other,
   `message`, `alternatePackage`), per
   https://learn.microsoft.com/en-us/nuget/api/registration-base-url-resource §"Catalog entry" and §"Package
   deprecation". 2.0 already reads that document for versions and details (`registration.ts`).
 
-Closed without a fix: **none.** #11 was fixed. PR #2 was closed unmerged, but its fix landed as `6931f78` (1.14.1,
+Closed without a fix: **none.** #11 was fixed. PR #2 was closed unmerged, but its fix landed as `fd365a4` (1.14.1,
 `CHANGELOG.md:488`).
 
 ### 3.2 Pull requests as signal
 
 | PR | Author | Signal |
 |---|---|---|
-| #2 (closed, 2026-03-19) | Copilot coding agent, prompted by the owner | The owner's own words in the prompt: "In the sidepanel when searching a package and installing the package by clicking the +. Sometimes i get a wildcard version instead of the latest version pinned." Fixed in 1.14.1 (`6931f78`, `CHANGELOG.md:488`). The same class is still a 2.0 gotcha ("A webview install without a version", `.github/copilot-instructions.md`, 2.0 gotcha table). |
-| #12 (merged) | owner | `fix(search): preserve full NuGet prerelease versions` (`1821d0e`; `CHANGELOG.md:135`): version-string correctness again |
+| #2 (closed, 2026-03-19) | Copilot coding agent, prompted by the owner | The owner's own words in the prompt: "In the sidepanel when searching a package and installing the package by clicking the +. Sometimes i get a wildcard version instead of the latest version pinned." Fixed in 1.14.1 (`fd365a4`, `CHANGELOG.md:488`). The same class is still a 2.0 gotcha ("A webview install without a version", `.github/copilot-instructions.md`, 2.0 gotcha table). |
+| #12 (merged) | owner | `fix(search): preserve full NuGet prerelease versions` (`f7135c5`; `CHANGELOG.md:135`): version-string correctness again |
 | #1, #3–#10, #13–#18, #26–#28, #30 | owner | Engineering, release and CI. The PR bodies of #6, #9 and #10 are the empty PR template (`gh pr view 6/9/10 --json body`), so there is no user-facing rationale in them |
 | #19–#25, #29, #31 | Dependabot | dependency bumps, no signal |
 
@@ -259,10 +259,10 @@ above the tree (microsoft/vscode#161753, as recorded 2026-10-13, not re-verified
 - The 1.15.2/1.15.3 duplication (§5.3).
 - 1.17.3/1.17.4 are in the CHANGELOG but not on the Marketplace; 1.13.1/1.13.2 are on the Marketplace with no entry.
 
-## 6. git log of 1.x (to `0457c75`)
+## 6. git log of 1.x (to `7af3ea7`)
 
-- `git log --oneline 0457c75 --reverse | wc -l` → **117** commits (2026-02-06 … 2026-10-11).
-- `git log --format='%s' 0457c75 | grep -ci fix` → **24**.
+- `git log --oneline 7af3ea7 --reverse | wc -l` → **117** commits (2026-02-06 … 2026-10-11).
+- `git log --format='%s' 7af3ea7 | grep -ci fix` → **24**.
 - Six commits are squash merges with generic subjects ("Labs/redesign (#6)", "Labs/test suite (#7)", "Labs/playground
   search (#9)", "Labs/1.18.5 (#10)", "Labs/testing (#4)", "Labs/quality (#5)") whose PR bodies are empty templates.
   Commit subjects are therefore a low-resolution source, and the CHANGELOG (§5) is the primary one.
@@ -272,15 +272,15 @@ The 24 `fix` subjects, classified by hand
 
 | Area | Commits |
 |---|---|
-| Release, version or changelog housekeeping | 3e009c5, a38aeee, e7b7235, 57a2aa9 (also security), 6ae1e08, 232efe0, 075aa23, 85e76a9 (readme) |
-| Build scripts | 58f245c, 2cde75a |
-| Sidebar behaviour | 1f2323e (refresh on external .csproj changes), 8bcb494 (sidebar project package display), 646bbbb (sash position), 719c9be (tooltips) |
-| Visual | 77db728 (top border "for better visibility"), 037b177 (colours and opacity of row actions) |
-| Loading state | 876a3aa (stuck loading spinner on errors) |
-| Version correctness | 6931f78 (wildcard version on sidebar install), b28eead (unlisted updates, #11), 1821d0e (prerelease versions) |
-| Operations | 3b6c28b (batch uninstall and notifications), 4435a92 (project loading and updates) |
-| Metadata | 69df3f8 (RegistrationsBaseUrl check) |
-| Dependencies / security | 8a52b90 (npm audit) |
+| Release, version or changelog housekeeping | 1261a45, 81b367b, 5a40857, 4148850 (also security), d620ef3, 65e4ec7, 78eeb27, 7891e35 (readme) |
+| Build scripts | eba863e, 1728e29 |
+| Sidebar behaviour | 099f2c2 (refresh on external .csproj changes), c54bfcb (sidebar project package display), f68aa1a (sash position), 278517f (tooltips) |
+| Visual | e4d2ee5 (top border "for better visibility"), f5350ce (colours and opacity of row actions) |
+| Loading state | 7bc7dd2 (stuck loading spinner on errors) |
+| Version correctness | fd365a4 (wildcard version on sidebar install), 58611be (unlisted updates, #11), f7135c5 (prerelease versions) |
+| Operations | f7c29a6 (batch uninstall and notifications), 5ea7077 (project loading and updates) |
+| Metadata | c87b0d0 (RegistrationsBaseUrl check) |
+| Dependencies / security | 7bac3a3 (npm audit) |
 
 This is the same picture as §5: sidebar behaviour, version correctness, loading state and visual visibility. 35 of the
 117 subjects contain "version" (`grep -ci version git-1x-subjects.txt` → 35), mostly in a release sense ("update
@@ -356,7 +356,7 @@ and the details-pane contrast tolerance (L108-110).
 | Id | Letter | Sev | Decision-relevant | Claim | Evidence | Proposal |
 |---|---|---|---|---|---|---|
 | F1 | W | high | yes | No external signal on 2.0; almost none on 1.x. The only acceptance evidence available is the owner's review and the harness | §2 table; reviews API `totalReviewCount 0`; Q&A API empty; `hasDiscussionsEnabled false`; Marketplace latest 1.18.9; #11 the only issue; traffic 4 unique viewers | The plan names owner-as-proxy as the method, with V1–V5 and the owner's verbatim reviews as acceptance evidence, and plans the first outside signal at the 2.0.0 pre-release (intake ready, F3) |
-| F2 | W | medium | yes | The only external issue is about trusting the Updates list. Its "deprecated" half is unaddressed in 1.x and 2.0 | #11 body; `registration.ts:131,144`, `updates.ts:78`; `git grep -i deprecat 0457c75 -- src` → 0; main grep → `ssrf.ts:115` only; NuGet registration docs §Package deprecation | The feature-gap dimension decides whether rows and details show deprecation (reasons, message, alternate package) from the registration that 2.0 already reads |
+| F2 | W | medium | yes | The only external issue is about trusting the Updates list. Its "deprecated" half is unaddressed in 1.x and 2.0 | #11 body; `registration.ts:131,144`, `updates.ts:78`; `git grep -i deprecat 7af3ea7 -- src` → 0; main grep → `ssrf.ts:115` only; NuGet registration docs §Package deprecation | The feature-gap dimension decides whether rows and details show deprecation (reasons, message, alternate package) from the registration that 2.0 already reads |
 | F3 | W | medium | yes | Issue intake routes to 21 deleted 1.x paths, offers 1.x UI areas and is the only way to file (blank issues off). The one external issue waited 72 days for a reply | `config.yml:1`; `01-bug-report.yml:16-24`; `02-feature-request.yml:15-31`; `03-performance-issue.yml:16-22`; `04-ui-ux-issue.yml:16-21,62,66,69`; `pull_request_template.md:43-45`; #11 dates | A small plan item before the pre-release: rewrite the forms' routing hints and UI-area options for the 2.0 surfaces (main panel tabs, search results, details, sources dialog, sidebar sections), so the first outside reports arrive classified |
 | F4 | W | high | yes | The owner's fixes were gated on horizontal edges and on which tokens are used; the owner then filed V2/V4/V5 on the same elements. Perceived alignment and rhythm are unmeasured | `STATUS.md:139,141,1130`; `main-installed.ui.test.ts:92-102`; `main-shell.ui.test.ts:64-84`; `webview-stylesheets.test.ts:24,55,102`; `tokens.css:14-23`; ledger `:188-192,469-473` | The measurement harness measures rendered vertical distances (header → toolbar → section header → first row), sibling centre lines and baselines (Select all against Uninstall selected), chrome heights against workbench equivalents, and containment (no child box outside its list). V1–V5 must turn red before any fix |
 | F5 | W | medium | yes | Visibility and alignment regressions recur by theme in both generations | `CHANGELOG.md:308` (light), `:682` (dark), `:699` (HC), `:721-723` (alignment); parity MH6 (HC borders) `parity-audit-2026-10-16.md:66`; captures exist in light and HC for one state only (`main-installed-single-light/-hc.png`) | Run the harness's checks for each named state under Dark Modern, Light Modern and HC, not only `main-installed-single` |

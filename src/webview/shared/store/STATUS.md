@@ -1,4 +1,4 @@
-# STATUS — src/webview/shared/store   UX-P5.3a   commit 830471b3 (base; the item's commit written on it)   2026-11-27T08:21:41+01:00
+# STATUS — src/webview/shared/store   UX-P5.3a   commit 9976dfef (base; the item's commit written on it)   2026-11-27T08:21:41+01:00
 
 git status --short (at writing): `src/webview/shared/store/allProjects.tsx`, `src/webview/shared/store/allProjects.test.tsx`,
 `ARCHITECTURE.md`, `docs/plans/regression-matrix.md`, `docs/plans/STATUS-ux.md`, this note.
@@ -9,7 +9,7 @@ tree, so the plan's row is the spec.
 
 ## Verified by running
 
-Baseline on 830471b3 (UX-P5.fix-10's docs commit, push run 45955071708 green): tsc 0, check-types 0, eslint 0, `npx vitest run` 184 files /
+Baseline on 9976dfef (UX-P5.fix-10's docs commit, push run 45955071708 green): tsc 0, check-types 0, eslint 0, `npx vitest run` 184 files /
 2932 passed / 9 skipped.
 
 ```text
@@ -30,7 +30,7 @@ None: not a UI item (the view is UX-P5.3b).
 
 ## Done (tested)
 
-Everything below, on run 45958260827 (e117cbb4), green on every job; `[diff] summary: 126 compared, 126 at 0 px`.
+Everything below, on run 45958260827 (80ce4fca), green on every job; `[diff] summary: 126 compared, 126 at 0 px`.
 
 ## Done (untested)
 
@@ -64,4 +64,4 @@ None: the item is not ⚑ and raised no stop-and-ask. The host applies the given
 
 ## Exact next step (one item ID)
 
-UX-P5.3a is done (e117cbb4, run 45958260827). Next row in table order: P5.3b (⚑-design).
+UX-P5.3a is done (80ce4fca, run 45958260827). Next row in table order: P5.3b (⚑-design).

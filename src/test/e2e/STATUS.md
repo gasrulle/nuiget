@@ -1,6 +1,6 @@
-# STATUS — src/test/e2e   commit ca8b6e8 (P5.12b block d; parent of the closing commit)   2026-10-17T02:00:00Z
+# STATUS — src/test/e2e   commit 1dbb273 (P5.12b block d; parent of the closing commit)   2026-10-17T02:00:00Z
 
-git status --porcelain --untracked-files=all (before the closing commit): modified `docs/plans/{STATUS,findings-ledger}.md` and the three STATUS notes of `src/test/{ui/v2,harness,e2e}` (all belong to P5.12b's closing commit; the code of blocks a to d is in a3324c4, 5084c2c, 258612d, ca8b6e8)
+git status --porcelain --untracked-files=all (before the closing commit): modified `docs/plans/{STATUS,findings-ledger}.md` and the three STATUS notes of `src/test/{ui/v2,harness,e2e}` (all belong to P5.12b's closing commit; the code of blocks a to d is in 8224566, 59407a3, de6b2c8, 1dbb273)
 
 Item: **P5.12b, block (a)**: the carry-overs of P5.12a: the verbatim probe of `dotnet package add` without
 `--version` (writes `Version="*"`) is the evidence below; `docs/plans/test-retirement-map.md` maps each legacy e2e
@@ -25,14 +25,14 @@ note 7). Their headers and items:
 
 ## Verified by running
 
-*From the note at commit ca8b6e8 (P5.12b block d; parent of the closing commit):*
+*From the note at commit 1dbb273 (P5.12b block d; parent of the closing commit):*
 
 P5.12b:
 
 ```text
-baseline at c388eea (P5.12a, CI run 38738178339 green on all 11 jobs): tsc 0 · eslint 0 · vitest 159 files, 3235 passed, 4 skipped (SDK)
-block (a) a3324c4 → CI run 38742547111 green; block (b) 5084c2c → CI run 38744845857 green;
-block (c) 258612d → CI run 38747113531 green; block (d) ca8b6e8 → CI run 38748766418 (see the tracker row)
+baseline at c9ac6c5 (P5.12a, CI run 38738178339 green on all 11 jobs): tsc 0 · eslint 0 · vitest 159 files, 3235 passed, 4 skipped (SDK)
+block (a) 8224566 → CI run 38742547111 green; block (b) 59407a3 → CI run 38744845857 green;
+block (c) de6b2c8 → CI run 38747113531 green; block (d) 1dbb273 → CI run 38748766418 (see the tracker row)
 npx tsc --noEmit / npm run check-types / npx eslint src → exit 0 each (after every block)
 npm test (NUIGET_SDK_TESTS=1, DOTNET_ROOT set) → exit 0 · Test Files 160 passed (160) · Tests 3243 passed (3243)
 npm run bench → exit 0 (after every block)
@@ -42,8 +42,8 @@ DOTNET_ROOT=… NUIGET_SDK_TESTS=1 npx vitest run --project backend src/core/cli
 npx vitest run src/test/harness/scenarios.test.ts -t N73, 40 times → 40 of 40
 NUIGET_V2=1 npm run test:ui:v2 -- --storage /tmp/nuiget-ui-v2, five times (rm -rf dist before each) →
                                32 passing ×5, the N66 test announced in each; git status --porcelain src/test/e2e/fixtures empty after each
-git diff --diff-filter=DR --stat c388eea..HEAD -- 'src/**/*.test.ts' 'src/**/*.test.tsx' src/test/e2e/index.ts → empty
-git diff --stat c388eea..HEAD -- .github/workflows/ci.yml .vscode-test.mjs src/protocol src/core/contracts.ts docs/adr src/core/catalog src/test/__mocks__/vscode.ts → empty
+git diff --diff-filter=DR --stat c9ac6c5..HEAD -- 'src/**/*.test.ts' 'src/**/*.test.tsx' src/test/e2e/index.ts → empty
+git diff --stat c9ac6c5..HEAD -- .github/workflows/ci.yml .vscode-test.mjs src/protocol src/core/contracts.ts docs/adr src/core/catalog src/test/__mocks__/vscode.ts → empty
 npm run package:vsix: SKIPPED: no host, service or esbuild change (tests and docs only)
 test -e .claude/.contract-change → false
 ```
@@ -51,7 +51,7 @@ test -e .claude/.contract-change → false
 *From the note at P5.12a:*
 
 ```text
-baseline at 3a1969c (P5.11, CI run 38735710769 green on all 11 jobs): tsc 0 · eslint 0 · vitest 159 files, 3235 passed, 4 skipped (SDK)
+baseline at 05d9a45 (P5.11, CI run 38735710769 green on all 11 jobs): tsc 0 · eslint 0 · vitest 159 files, 3235 passed, 4 skipped (SDK)
 npx tsc --noEmit / npm run check-types / npx eslint src / npm run lint → exit 0 each
 npm test (NUIGET_SDK_TESTS=1, DOTNET_ROOT set) → exit 0 · Test Files 159 passed (159) · Tests 3239 passed (3239)
 npm run bench → exit 0
@@ -101,7 +101,7 @@ $ diff before.csproj TestProject.csproj
 
 ## Done (tested)
 
-*From the note at commit ca8b6e8 (P5.12b block d; parent of the closing commit):*
+*From the note at commit 1dbb273 (P5.12b block d; parent of the closing commit):*
 
 - The map rows of the nine legacy e2e files and `index.ts`.
 
@@ -130,7 +130,7 @@ $ diff before.csproj TestProject.csproj
 
 ## Not started
 
-*From the note at commit ca8b6e8 (P5.12b block d; parent of the closing commit):*
+*From the note at commit 1dbb273 (P5.12b block d; parent of the closing commit):*
 
 - None for P5.12b. Next: P5.13.
 
@@ -140,7 +140,7 @@ $ diff before.csproj TestProject.csproj
 
 ## Deviations from contract/ADR (file:line each)
 
-*From the note at commit ca8b6e8 (P5.12b block d; parent of the closing commit):*
+*From the note at commit 1dbb273 (P5.12b block d; parent of the closing commit):*
 
 - None.
 
@@ -152,7 +152,7 @@ $ diff before.csproj TestProject.csproj
 
 ## Advisor decisions (date, item, question, answer verbatim)
 
-*From the note at commit ca8b6e8 (P5.12b block d; parent of the closing commit):*
+*From the note at commit 1dbb273 (P5.12b block d; parent of the closing commit):*
 
 The P5.12b ruling (2026-10-16) is verbatim in `docs/plans/STATUS.md`.
 
@@ -162,7 +162,7 @@ The P5.12b ruling (2026-10-16) is verbatim in `docs/plans/STATUS.md`.
 
 ## Exact next step (one item ID)
 
-*From the note at commit ca8b6e8 (P5.12b block d; parent of the closing commit):*
+*From the note at commit 1dbb273 (P5.12b block d; parent of the closing commit):*
 
 P5.13 (⚑ mandatory consultation), after the closing commit's CI run is green.
 

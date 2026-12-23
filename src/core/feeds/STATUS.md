@@ -1,4 +1,4 @@
-# STATUS — src/core/feeds   commit 9994f98f (UX-P7.1's fix lands on it)   2026-12-05T12:19:11+01:00
+# STATUS — src/core/feeds   commit 8074e288 (UX-P7.1's fix lands on it)   2026-12-05T12:19:11+01:00
 
 Item: UX-P7.1 "⚑ Icon breaker (DP3; X2, V31), pre-release blocker", tracker row `docs/plans/STATUS-ux.md`. Its source change is
 `src/core/feeds/icons.ts` alone, so this directory's note is the item's handoff note (plan §2.5); it no longer points at
@@ -17,7 +17,7 @@ git status --porcelain --untracked-files=all (before staging the fix):
 
 ## Verified by running
 
-Baseline (the tree of 9994f98f, UX-P7.0b's closing gates): `npx tsc --noEmit` 0, `npm run check-types` 0, `npx eslint src` 0, `npm test` →
+Baseline (the tree of 8074e288, UX-P7.0b's closing gates): `npx tsc --noEmit` 0, `npm run check-types` 0, `npx eslint src` 0, `npm test` →
 `Test Files  194 passed (194)`, `Tests  3315 passed | 9 skipped (3324)`; `npm run bench` exit 0; bundles extension 310,963, webview 629,980,
 sidebar 374,413.
 
@@ -50,12 +50,12 @@ The fix (architecture-advisor opening ruling, DO 1 to 13):
 
 ## Visual evidence (UI items)
 
-Not a UI item (ruling DECISION h): no judge, measurement, golden or ARIA step. The fix's push run 47514141752 on 253b3fa8 is green on every job: `ui-log`
+Not a UI item (ruling DECISION h): no judge, measurement, golden or ARIA step. The fix's push run 47514141752 on b52cbccc is green on every job: `ui-log`
 `ui-output.txt` sha256 3083dd0c386fce1ca61954da39340e347723a9988b975cd3349168520e8e5c6e, `56 passing (3m)`, `164 passing (17m)`; `[diff] summary: 147 compared,
 147 at 0 px, 0 above tolerance, 0 without a golden, 0 refused`.
 
 DO 15: `node scripts/check-readme-images.mjs --adopt captures/47514141752/ui-screenshots/marketing` → `check-readme-images: adopted 12 images and hero.gif (main
-run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055)`; five PNGs changed bytes
+run 47514141752 at b52cbccc3e7e1881efc395cb3187c760a75221b7; sidebar run 47514141752 at b52cbccc3e7e1881efc395cb3187c760a75221b7)`; five PNGs changed bytes
 (`main-marketing-browse.dark-modern`, `-installed.light-modern`, `-readme.dark-modern`, `-readme.light-modern`, `-updates.light-modern`), the hero did not
 (sha256 373d02f5478eeac555a56da3f1d033f533d348aa673b33dd1226c7cdd8659a1b, 263,949 B; its DECISIONS row names the run); `node scripts/check-readme-images.mjs` →
 `check-readme-images: 0 finding(s)`; `node scripts/check-readme.mjs` → `check-readme: 0 finding(s)`. The re-pin follows in its own commit.
@@ -75,12 +75,12 @@ run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 4751414
 
 ## Done (untested)
 
-- Nothing. The closing push's run 47516480104 on ffcf45fe is green on every job (recorded in UX-P7.fix-1's first commit).
+- Nothing. The closing push's run 47516480104 on 8ed742ea is green on every job (recorded in UX-P7.fix-1's first commit).
 
 ## Not started
 
-- Nothing in this row. The re-pin (the third commit): the five README image URLs move from f842a805 to c75f7c80, the adopting commit; each file read with
-  `git show c75f7c80:resources/readme/<file>` and hashed against the manifest: `hero.gif 373d02f5478e`, `main-marketing-browse.dark-modern.png 17aeed0326da`,
+- Nothing in this row. The re-pin (the third commit): the five README image URLs move from 22e2e17c to fa6a2e24, the adopting commit; each file read with
+  `git show fa6a2e24:resources/readme/<file>` and hashed against the manifest: `hero.gif 373d02f5478e`, `main-marketing-browse.dark-modern.png 17aeed0326da`,
   `main-marketing-readme.dark-modern.png eb11df0b6044`, `sidebar-marketing-sections.dark-modern.png fca028afc8a7`, `main-marketing-consolidate.dark-modern.png
   f80f252148a2`, all `match`; `node scripts/check-readme.mjs` and `node scripts/check-readme-images.mjs` → 0 finding(s).
 
@@ -92,7 +92,7 @@ run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 4751414
 
 - 2026-12-05, architecture-advisor (opening ruling; brief: the row, `icons.ts`, the breaker tests, options 1 to 5). Answer verbatim:
 
-> The brief is wrong on one point, and it changes the DO list: the existing test at `/Users/owner/github/nuiget/src/core/feeds/icons.test.ts:347` does not survive the plan's rule. In it source A answers `found` at line 359, yet line 375 expects `isSourceSuppressed(A)` to be `true` after five further misses. Under "a source that ever answered `found` is never suppressed" that assertion goes red. The rest of the brief matches the tree (9994f98f, clean).
+> The brief is wrong on one point, and it changes the DO list: the existing test at `/Users/owner/github/nuiget/src/core/feeds/icons.test.ts:347` does not survive the plan's rule. In it source A answers `found` at line 359, yet line 375 expects `isSourceSuppressed(A)` to be `true` after five further misses. Under "a source that ever answered `found` is never suppressed" that assertion goes red. The rest of the brief matches the tree (8074e288, clean).
 >
 > ```text
 > DECISION: Option 1 + 2 + 3 combined, with these values. Not a UI item.
@@ -198,7 +198,7 @@ run 47514141752 at 253b3fa83219712689ba8a6727ca8c77632eb055; sidebar run 4751414
 > - `npx vitest run --project backend src/core/feeds/icons.test.ts -t "breaker never silences a source that answered found" --reporter=verbose` → 1 passed.
 > - `npx vitest run --project backend src/core/feeds` → all passed, exit 0.
 > - `npm test` → 194 files passed, 3317 passed | 9 skipped, exit 0.
-> - `git diff --stat 9994f98f -- src/core/catalog src/core/feeds/types.ts src/core/contracts.ts src/protocol src/webview src/test/ui` → empty for the fix commit.
+> - `git diff --stat 8074e288 -- src/core/catalog src/core/feeds/types.ts src/core/contracts.ts src/protocol src/webview src/test/ui` → empty for the fix commit.
 > - `grep -n "until reset()" src/core/feeds/icons.ts` → no line.
 > - After the re-pin: `node scripts/check-readme-images.mjs` and `node scripts/check-readme.mjs` → 0 finding(s).
 >

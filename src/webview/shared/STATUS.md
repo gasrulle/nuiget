@@ -1,4 +1,4 @@
-# STATUS — src/webview/shared   UX-P3.12b (on 3b2b29d; the commit that holds this audit follows)   2026-11-16
+# STATUS — src/webview/shared   UX-P3.12b (on 660fb6a; the commit that holds this audit follows)   2026-11-16
 
 git status --porcelain --untracked-files=all (before the commit): modified `src/webview/shared/installed/rules.ts`,
 `src/webview/shared/installed/rules.test.ts`, `src/webview/sidebar/{packageRows,updateRows,SidebarView,InstalledSection,UpdatesSection}.tsx`,
@@ -7,7 +7,7 @@ git status --porcelain --untracked-files=all (before the commit): modified `src/
 
 Item: **UX-P3.12b** — the code half of UX-P3.12 "Leftover stylesheet debt; store-slice audit" under the
 architecture-advisor's opening ruling and its ruling on the DO 10 stop (both pasted in `docs/plans/handoff/P3.12.md`,
-which holds the item's whole record). This note replaces the P9.fix-1 note (history at `3b2b29d`) and records the
+which holds the item's whole record). This note replaces the P9.fix-1 note (history at `660fb6a`) and records the
 store-slice audit that the plan row asks for here; the next item in this directory rewrites it, so the tracker row
 cites the commit that holds it.
 

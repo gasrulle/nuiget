@@ -3,8 +3,8 @@
   "runs": [
     {
       "runId": "41237104975",
-      "rubric": "4fc363ad5a7d0dd749f37df4c0271554c8e07f64",
-      "tree": "b1cff96",
+      "rubric": "7d8fcf1fe8709821ec7ac5bfc628cb9f6db5eb83",
+      "tree": "4c8c492",
       "look": "modern",
       "workflow": "wf_695b2ff2-281",
       "note": "main-installed-details has no artboard of its own: it was judged against main-installed-single's 932 artboard and spec.",

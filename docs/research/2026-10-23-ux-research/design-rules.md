@@ -1,6 +1,6 @@
 # Design rules for nUIget: what "native" means, as measurable rules
 
-Research dimension: **design-rules** · 2026-10-22 · repository `main` at `e4d6e97`, read-only.
+Research dimension: **design-rules** · 2026-10-22 · repository `main` at `04ccbdc`, read-only.
 Report path: `/private/tmp/claude-501/-Users-owner-github-nuiget/d222be63-cd0e-406f-80db-8a5a6aa9b485/scratchpad/research/design-rules.md`
 
 ## 0. Answer first

@@ -13,7 +13,7 @@ P7.16b row's (`docs/plans/handoff/P7.16-rulings.md`).
 
 ### §0.1 The architecture-advisor's brief
 
-Repository: /home/user/nuiget, branch labs/plans-faster-flow (from origin/main 345f5af1), uncommitted working tree. Read-only consultation.
+Repository: /home/user/nuiget, branch labs/plans-faster-flow (from origin/main 06ac8ef7), uncommitted working tree. Read-only consultation.
 
 ITEM: Placement of the owner's "faster flow" (a planning-thread change: RUN-ux §10 text, row UX-P7.16b released, new row UX-P7.16c, project-instruction text)          GATE STATUS: nothing run yet; docs/plans only
 OBSERVED: Measured on rows UX-P7.13a to UX-P7.14a (PRs 74-90): ~90 min per row; work 32 %, CI on code 28 %, CI again on the closing commit 17 %, planning thread + record PR 23 %; gaps between threads < 30 s. 6 of 7 closing commits changed only docs/plans/STATUS-ux.md and a handoff note, yet re-ran full UI (15-28 min), e.g. push run 50464162749 on f8fe2d5 ran its three UI shards, because scripts/ci-changes.mjs diffs from the merge base with origin/main. Push + pull_request double runs: the PR run finished 3-4 min after the push run on every one of the four latest rows. The owner (2026-12-19 16:52Z, verbatim) "fixa alla tre" on a report whose steps were: step 1 "ingen extra CI-körning på den sista anteckningscommiten, en körning per push i stället för två, tracker-raden i samma PR som ändringen, och en lättare start för trådarna"; step 2 "ett snabbspår för små ändringar, och flera små rader i samma PR"; step 3 "oberoende rader körs samtidigt". Then 16:53Z "gör inte det som kostar skydd" and "spara det till senare" (the protection-costing items are not placed). Timing constraint from the coordinator: UX-P7.14c is running now and release P7.15 follows; nothing may change what they depend on; text takes effect for rows started after P7.15 is done; CI rows land after 2.0.3 is published.
@@ -38,7 +38,7 @@ QUESTION: Does each part of the draft (RUN-ux §10.1 to §10.4, the P7.16b relea
 
 ### §0.2 The design-advisor's brief
 
-Repository: /home/user/nuiget, branch labs/plans-faster-flow (from origin/main 345f5af1), uncommitted working tree. Read-only consultation.
+Repository: /home/user/nuiget, branch labs/plans-faster-flow (from origin/main 06ac8ef7), uncommitted working tree. Read-only consultation.
 
 ITEM: Placement of the owner's "faster flow": the new RUN-ux §10 (docs/plans/RUN-ux.md, at the end of the file, lines ~372-446; please read it whole)          GATE STATUS: nothing run; docs/plans only
 OBSERVED: The owner approved (2026-12-19 16:52Z, verbatim "fixa alla tre") three steps to make the workflow faster: step 1 no extra CI on the docs-only closing commit, one run per push, the record in the same PR, a lighter thread start; step 2 a fast lane for small changes and several small rows in one PR; step 3 independent rows in parallel. At 16:53Z: "gör inte det som kostar skydd" (do nothing that costs protection) and "spara det till senare" for those items (not placed: auto-merge without a planning thread, no CI run after a golden adoption, more UI shard splits, coarser rows/shorter rulings, path-scoped split of the instructions file). His motivating example: two tiny CSS changes on two rows take ~3 hours today. Nothing changes for UX-P7.14c (running) or the release P7.15; §10 applies to rows started after P7.15 is done.

@@ -1,5 +1,5 @@
 <!--
-Target: scripts/hooks/guard.mjs, the `CONSULT` constant (line 11 at e4d6e97). Applied by the UX plan's P0 protocol
+Target: scripts/hooks/guard.mjs, the `CONSULT` constant (line 11 at 04ccbdc). Applied by the UX plan's P0 protocol
 item. guard.test.mjs asserts only that a frozen-path denial matches /architecture-advisor/, which the new text keeps.
 -->
 

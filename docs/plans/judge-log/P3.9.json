@@ -4,7 +4,7 @@
     {
       "runId": "43520312504",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "baea494 (the last attempt; the closing adopts from this run)",
+      "tree": "720aef3 (the last attempt; the closing adopts from this run)",
       "look": "modern",
       "workflow": "wf_a3d37f73-2d9",
       "note": "The six artboard states at their artboard widths.",
@@ -899,7 +899,7 @@
     {
       "runId": "43520312504",
       "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-      "tree": "baea494 (the last attempt; the closing adopts from this run)",
+      "tree": "720aef3 (the last attempt; the closing adopts from this run)",
       "look": "modern",
       "workflow": "wf_7dff07f5-4d7",
       "note": "No sidebar artboard: the two sidebar cells are judged against main-installed-all.dark-modern.1200.png and its spec, as UX-P3.8 and UX-P3.fix-5 did; main-details-readme against artboard A (main-installed-single.dark-modern.932), its scene.",
@@ -1102,7 +1102,7 @@
       "finding": "P3.7d judge: no scroll shadow over a scrolled list (DS-SCROLL-2)",
       "disposition": "fixed",
       "owner": "P3.fix-6",
-      "evidence": "both measured forms cost subpixel text (runs 43508009789, 43514791659); DS-SCROLL-2 pending P3.fix-6; fixed by UX-P3.fix-6, b3fa095, run 43851402714 (the scroller's own inset shadow, DS-SCROLL-2 hard)",
+      "evidence": "both measured forms cost subpixel text (runs 43508009789, 43514791659); DS-SCROLL-2 pending P3.fix-6; fixed by UX-P3.fix-6, 4311c21, run 43851402714 (the scroller's own inset shadow, DS-SCROLL-2 hard)",
       "ruling": "design-advisor follow-up 5 of 2026-11-13, DO 9"
     }
   ],

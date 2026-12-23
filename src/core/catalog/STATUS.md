@@ -1,4 +1,4 @@
-# STATUS — src/core/catalog   commit 7f7be39a (UX-P4.9 closed)   2026-11-20T14:19:55+01:00
+# STATUS — src/core/catalog   commit 21331e5f (UX-P4.9 closed)   2026-11-20T14:19:55+01:00
 
 The current handoff note for this directory is `docs/plans/handoff/P4.9.md` (UX-P4.9 spans `src/core/catalog` and
 `src/core/feeds`): the All Projects lite metadata in two phases (X43, `Catalog.allProjectsInstalled`) and the lite

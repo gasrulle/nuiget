@@ -4,7 +4,7 @@
   {
    "runId": "44278515805",
    "rubric": "aaec14b88b334d27334f33a0b68c38925fbae8a3",
-   "tree": "f127d04b (proving push, fix-forward)",
+   "tree": "62710a17 (proving push, fix-forward)",
    "look": "modern",
    "workflow": "wf_b957d553-47b",
    "note": "The one cell the item touched, judged against main-installed-all.dark-modern.1200 as the row reference (P4.fix-3's precedent; no dialog artboard). P4.fix-3's sidebar-update-all-dialog#D1 (the colon) does not recur. No standing finding.",
@@ -42,7 +42,7 @@
      ],
      "note": "informational (one lens): long package ids break mid-word and the arrow lands on either line in the 300 px side bar dialog; the wrapping is the list's (the same items wrapped with the colon form), not this item's copy change; reported to the planning session as a proposed row",
      "disposition": "fixed",
-     "reason": "UX-P4.fix-14 (a296a1a7 rule DS-OVERFLOW-7, 50e6c826 reading push, 9868b3d3 the fix, and its closing commit): a package item wraps after its id's dots with each version part whole; DS-OVERFLOW-7@sidebar-update-all-dialog/dialog-list read off 6 on run 44445946322 and ok on run 44449385049, hard since UX-P4.fix-14 (docs/plans/judge-log/P4.fix-14.json)"
+     "reason": "UX-P4.fix-14 (f22bb4cd rule DS-OVERFLOW-7, 225bdef3 reading push, 2b387d0e the fix, and its closing commit): a package item wraps after its id's dots with each version part whole; DS-OVERFLOW-7@sidebar-update-all-dialog/dialog-list read off 6 on run 44445946322 and ok on run 44449385049, hard since UX-P4.fix-14 (docs/plans/judge-log/P4.fix-14.json)"
     }
    ],
    "findings": [],

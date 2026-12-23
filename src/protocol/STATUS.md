@@ -4,7 +4,7 @@ git status --porcelain --untracked-files=all (before commit (b)): see `src/host/
 
 Item: **P9.9, commit (b)** — the advisor-approved contract change (D6, sentinel `P9.9`): the 45th request
 `ui/reportError` (`messages.ts`, `guards.ts`), `docs/adr/007-protocol.md` amended, `docs/protocol.md` regenerated. Ruling
-and follow-up verbatim in `src/host/STATUS.md`. This note replaces the P7.5b note (history at `a2fd5d2`).
+and follow-up verbatim in `src/host/STATUS.md`. This note replaces the P7.5b note (history at `bf6afbb`).
 
 ## Verified by running
 
@@ -64,7 +64,7 @@ CONTRACT CHANGE: unchanged from the ruling (sentinel `P9.9`; `messages.ts`, `gua
 
 VERIFY: `sed -n 257,260p src/host/handlers.test.ts` → the title says 45 and `toHaveLength(45)`; `grep -n "44 requests\|45 requests" ARCHITECTURE.md` → one line, `:41`, reading 45; `npx vitest run --project backend src/host src/protocol` → 0 failed; `npm run docs:check` → 0 after DO 14.
 
-Files checked: `/Users/owner/github/nuiget/src/host/handlers.test.ts:255-261`; `/Users/owner/github/nuiget/ARCHITECTURE.md:41`; `/Users/owner/github/nuiget/docs/adr/007-protocol.md:29`; `/Users/owner/github/nuiget/.claude/.contract-change` (content `P9.9`); `git status --short` (seven modified files: `docs/adr/007-protocol.md`, `docs/protocol.md`, `src/host/handlers.test.ts`, `src/host/handlers.ts`, `src/protocol/guards.ts`, `src/protocol/messages.ts`, `src/protocol/protocol.test.ts`); `git log --oneline -2` (`2975739` commit (a) on top of `428a060`).
+Files checked: `/Users/owner/github/nuiget/src/host/handlers.test.ts:255-261`; `/Users/owner/github/nuiget/ARCHITECTURE.md:41`; `/Users/owner/github/nuiget/docs/adr/007-protocol.md:29`; `/Users/owner/github/nuiget/.claude/.contract-change` (content `P9.9`); `git status --short` (seven modified files: `docs/adr/007-protocol.md`, `docs/protocol.md`, `src/host/handlers.test.ts`, `src/host/handlers.ts`, `src/protocol/guards.ts`, `src/protocol/messages.ts`, `src/protocol/protocol.test.ts`); `git log --oneline -2` (`2975739` commit (a) on top of `af15a2e`).
 `````
 
 ## Exact next step (one item ID)
