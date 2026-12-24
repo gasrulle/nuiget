@@ -47,6 +47,8 @@
     "      treeitem \"Unsupported.csproj requires .NET SDK # or newerVersions come from the project files; a full evaluation is pending. # of \" [expanded, level 2]",
     "      treeitem \"Unsupported project: requires .NET SDK # or newer.\" [level 3]",
     "      treeitem \"Utility.csproj # of #\" [expanded, level 2]",
+    "      treeitem \"YamlDotNet #\" [level 3]",
+    "        img \"Verified: the package id prefix is reserved by its owner\"",
     "      treeitem \"Transitive Packages # of #\" [expanded, level 1]",
     "      treeitem \"SQLitePCLRaw.lib.e_sqlite# #\" [level 2]",
     "        img \"Verified: the package id prefix is reserved by its owner\"",
