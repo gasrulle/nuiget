@@ -62,3 +62,12 @@ updates:
       # NUIGET_AXE_COVERAGE_WRITE=1. A later jest-axe re-pin nests its own copy under node_modules/jest-axe/node_modules/
       # while the harness keeps this one.
       - dependency-name: "axe-core"
+      # Not a major, so the blanket rule does not cover it. 0.0.16 is the first version on Mocha 12, whose own
+      # lib/mocha.cjs loads ES modules with require(): that needs Node 20.19, or 22.12 and newer, and the extension host
+      # of the engines.vscode minimum (VS Code 1.90, Node 20.9) ends with ERR_REQUIRE_ESM before any test runs; the
+      # `E2E (1.90.0)` job is the guard. Held at 0.0.15 on the owner's answer of 2026-12-24 (UX-P7.fix-20). The rule
+      # goes with the item that raises engines.vscode to a version whose extension host loads Mocha 12. The owner's
+      # standing note of that day: when another dependency needs a newer VS Code than engines.vscode allows, the
+      # raise of the minimum goes to the owner as a question, never a second hold here.
+      - dependency-name: "@vscode/test-cli"
+        versions: [">=0.0.16"]
