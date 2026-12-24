@@ -277,10 +277,10 @@ the pass yields notes for a new named state, not evidence.
 
 1. Commit with the `git-commit` skill: Conventional Commits; the body cites `UX-<ID>`, finding, rule and ADR IDs
    (example: `feat(webview/primitives): Toolbar end slot and symmetric insets (UX-P2.5, V2, V41, DS-INSET-2,
-   ADR-010)`); trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. The commit includes the tracker row
-   set to `done`, the HANDOFF NOTE, CHANGELOG and ARCHITECTURE changes. Put the commit's own SHA in the row's
-   Commit column in the **next** item's commit. Before committing check `git status --porcelain --untracked-files=all`
-   and add files by explicit path.
+   ADR-010)`); trailer `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, with the version of the model that
+   ran. The commit includes the tracker row set to `done`, the HANDOFF NOTE, CHANGELOG and ARCHITECTURE changes. Put the
+   commit's own SHA in the row's Commit column in the **next** item's commit. Before committing check `git status
+   --porcelain --untracked-files=all` and add files by explicit path.
 2. `git push -u origin <branch>`, the row's `labs/<row>` branch (§0; never `--force`).
 3. Wait for CI on that push, the branch's push run (since UX-P7.16b the one run a push makes; a pull request adds none):
    `gh run list --branch <branch> --event push --limit 1 --json databaseId,headSha,status` until a run for the pushed SHA
