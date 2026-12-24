@@ -308,6 +308,24 @@ from the cloud, none on the owner's machine.
 | 8 | The boundary move to `[2.0.4]` is P7.18a |
 | Manual checks | waived by the owner ("Skip them and publish"); the only product change since 2.0.3 is the row layout of UX-P7.fix-12 and UX-P7.fix-13 |
 
+## Release record — 2.0.5 (2026-12-24)
+
+Run by the release thread (a planning thread) on the owner's release go of 2026-12-24; the full record is P7.20's row in
+`docs/plans/STATUS-ux.md` (the 76th entry). Every step ran from the cloud. A patch without a product change.
+
+| Step | Result |
+|---|---|
+| Bump | Pull request 2, `bump-version` from `main`: 2.0.5, `## [2.0.5] - 2026-12-24` (one `### Fixed` headline); CI run 51470694237 green |
+| 1, 2 | Not needed: the ruleset already requires `E2E (1.90.0)`; no `labs/ux` merge. The README's images are pinned to the tag `v2.0.4` and equal the tree's files (the bump run's `UI` read `images 11/11, broken 0` in both themes) |
+| 3 | Pull request 2 squash-merged as 82f84292 (its tree equal to the tested head's); `main`'s run 51473214403 on it green |
+| 4 | `release-tag.yml` run 51476122865 green: tag `v2.0.5` at 82f84292 |
+| 5 | Dry run 51476245700 green, `Publish` and `Publish to Open VSX` skipped |
+| 6 | Run 51476452035 green: `Publish` "Published Gasrulle.nuiget v2.0.5." and `Publish to Open VSX` "Published Gasrulle.nuiget v2.0.5" (trusted publishing) |
+| 7 | `github-release.yml` run 51476656347 green: both stores read back serving sha256 01685567c5b1f283a2022795f2e637eb1af10f58ae072a14d589ab0e71a99a62 (Open VSX `verified` and `publishedWithTrustedPublishing`); GitHub release `nUIget 2.0.5` by `github-actions[bot]`, not a pre-release, body `## [2.0.5]`, asset the VSIX of run 51476452035, 486,808 B |
+| 8 | The boundary move to `[2.0.5]` is P7.20a |
+| Trusted publishers | in place in both stores by the owner's word of 2026-12-24, proven by run 51476452035 |
+| Manual checks | `focus: not touched since v2.0.4 (pin 1.140.0)`; `azure: needed (3 files: src/core/credentials/STATUS.md, src/core/http/STATUS.md, src/core/sources/STATUS.md)`: Markdown notes only, no shipped file, so R532 was not run |
+
 ## Before the next release
 
 - **A development or pre-release VSIX never carries the version number the Marketplace will publish next.** Every
