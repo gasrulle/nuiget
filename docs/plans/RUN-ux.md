@@ -487,11 +487,11 @@ A small change goes from the owner's words to a pull request in one thread, with
    lists the cells it expects to move. A batch may send one brief with one question per row; the answer is pasted
    verbatim into each row's note. Every other consultation §4 asks for is made before the edit it concerns.
 3. **The row.** The thread writes the row itself, after the table's last row, in the work commit: the owner's words
-   verbatim with the message link (a coordinator's paraphrase is not enough), the files, the Gate, the marks, and the
-   Notes line "Placed by the implementing thread under RUN-ux §10.3 on the owner's words of <date> (<message
-   link>)". A row is ⚑-design and runs G-UI (plan §2.8) when it changes a file under `src/webview/**` other than
-   `*.test.ts(x)` and `testSupport.ts`, or a file a README screen group covers (host rendering is excluded by step 1); this is a
-   rule of this section, not of plan §2.8. A row that changes only tests needs no mark.
+   verbatim with their date and time in UTC (a coordinator's paraphrase is not enough; never a link to a chat), the
+   files, the Gate, the marks, and the Notes line "Placed by the implementing thread under RUN-ux §10.3 on the owner's
+   words of <date and time>". A row is ⚑-design and runs G-UI (plan §2.8) when it changes a file under `src/webview/**`
+   other than `*.test.ts(x)` and `testSupport.ts`, or a file a README screen group covers (host rendering is excluded by
+   step 1); this is a rule of this section, not of plan §2.8. A row that changes only tests needs no mark.
 4. **Several at once.** Up to three small changes may share one branch and one pull request when they touch the same
    surface or area: one row and one work commit each, and at most 400 changed lines for the whole batch (§4.4's
    count). `precommit-review` runs with `--cached` before each row's commit; a review of the range afterwards does
