@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-12-24
+
 ### Changed
 
 - **The Extension's Homepage Is Now gasrulle.dev/nuiget**

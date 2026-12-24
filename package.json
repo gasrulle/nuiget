@@ -2,7 +2,7 @@
     "name": "nuiget",
     "displayName": "nUIget - NuGet Package Manager",
     "description": "NuGet package manager UI for .NET projects. Search, install, update and remove NuGet packages across projects and sources.",
-    "version": "2.0.5",
+    "version": "2.0.6",
     "publisher": "Gasrulle",
     "license": "MIT",
     "icon": "resources/icon.png",
